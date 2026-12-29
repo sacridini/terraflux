@@ -6,6 +6,7 @@
 """
 
 import gc
+import json
 import os
 import sys
 import tempfile
@@ -56,6 +57,20 @@ def raster(path, values, kind=gdal.GDT_Float32, bands=1):
 
 def read(path):
     return gdal.Open(str(path)).ReadAsArray()
+
+
+def same(a, b):
+    """Whether two results are the same: a map's cells, a layer's features, a table's text."""
+    a, b = Path(a), Path(b)
+    if a.suffix == ".tif":
+        return np.array_equal(read(a), read(b), equal_nan=True)
+    if a.suffix == ".csv":
+        return a.read_bytes() == b.read_bytes()
+
+    def features(path):
+        return [(f.attributes(), f.geometry().asWkt()) for f in QgsVectorLayer(str(path), "v", "ogr").getFeatures()]
+
+    return features(a) == features(b)
 
 
 def layer(kind, features, fields=""):
@@ -228,9 +243,31 @@ class Tools(unittest.TestCase):
         rows = self.rows(r["OUTPUT_TABLE"])
         self.assertEqual([(w["class"], w["ca"], w["pland"], w["np"]) for w in rows], [(1, 200, 50, 1), (2, 200, 50, 1)])
 
+    def bare(self, made, given, folder):
+        """The operator run by terraflux with only the settings `given` in the form (and those an output turns on),
+        its own defaults for the rest: what each output that differs from the plugin's is, or nothing."""
+        from terraflux_processing import model, process
+
+        tool, inputs, params, outputs = made
+        turned = {k for o in tool["outputs"] if o["name"] in outputs for k in o["sets"]}
+        params = {k: v for k, v in params.items() if k.upper() in given or k in turned}
+        folder.mkdir()
+        again = {k: folder / Path(v).name for k, v in outputs.items()}
+        (folder / "m.json").write_text(json.dumps(model.of_tool(tool, inputs, params, again)), encoding="utf-8")
+        process.run(self.plugin.provider.program,
+                    ["run", "m.json", "-o", "out", "--no-journal", "--messages", "json"], folder,
+                    lambda: False, lambda _: None)
+        return [k for k in outputs if not same(outputs[k], again[k])]
+
     def test_every_tool(self):
-        """Every tool of the catalogue with every output it can give, on small data; what one makes feeds the next."""
+        """Every tool of the catalogue with every output it can give, on small data; what one makes feeds the next.
+        The results are those of the operator with its own defaults: the form's are the same."""
+        from terraflux_processing import model, process
+
         folder = self.dir / "every"
+        made, of_tool = [], model.of_tool
+        model.of_tool = lambda *a: made.append(a) or of_tool(*a)
+        self.addCleanup(setattr, model, "of_tool", of_tool)
         (folder / "future").mkdir(parents=True)
         (folder / "base").mkdir()
         tools = {t["name"]: t for t in self.plugin.provider.tools}
@@ -273,6 +310,12 @@ class Tools(unittest.TestCase):
                     wrong.append(f"{name}: {str(e).strip()[-600:]}")
                     continue
                 times[name] = time.time() - t
+                try:
+                    differ = self.bare(made[-1], parameters, folder / f"bare {name}")
+                except process.Failed as e:
+                    differ = [str(e)]
+                if differ:
+                    wrong.append(f"{name}: not what the operator gives with its own defaults: {', '.join(differ)}")
                 for o in tool["outputs"]:
                     key = f"OUTPUT_{o['name'].upper()}"
                     if o["kind"] == "number":
@@ -383,5 +426,7 @@ if __name__ == "__main__":
         sys.path.append(str(p))
     print("QGIS", Qgis.version(), "Python", sys.version.split()[0])
     result = unittest.main(exit=False, verbosity=2).result
-    app.exitQgis()
-    sys.exit(not result.wasSuccessful())
+    sys.stdout.flush()
+    sys.stderr.flush()
+    # (not by exitQgis: the layers a failed test's traceback holds would make it crash, and hide the failure)
+    os._exit(not result.wasSuccessful())

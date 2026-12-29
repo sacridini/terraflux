@@ -118,6 +118,7 @@ def build(t):
                             "INPUT_POOLS": t.table("pools", ["lucode", "c_above", "c_below", "c_soil", "c_dead"],
                                                    [[1, 120, 30, 60, 10], [2, 5, 2, 40, 0], [3, 1, 0, 20, 0]])},
         "services_habitat_quality": {
+            "HALF_SATURATION": 0.05,
             "INPUT_LULC": lulc[1], "INPUT_FUTURE": lulc[2], "INPUT_BASE": lulc[0],
             "INPUT_THREAT_MAPS": [t.raster("urban", land[1] == 3), t.raster("farms", land[1] == 2)],
             "INPUT_FUTURE_THREAT_MAPS": [t.raster("urban", land[2] == 3, folder="future"),
@@ -128,7 +129,8 @@ def build(t):
                                          [[1, 1, 0.9, 0.6], [2, 0.3, 0.5, 0], [3, 0, 0, 0]]),
             "THREATS": t.table("threats", ["threat", "max_dist", "weight", "decay"],
                                [["urban", 1000, 1, "linear"], ["farms", 500, 0.6, "exponential"]])},
-        "services_ndr": {**water, "INPUT_DEM": dem, "INPUT_RUNOFF_PROXY": ones, "THRESHOLD": 100},
+        "services_ndr": {**water, "INPUT_DEM": dem, "INPUT_RUNOFF_PROXY": ones, "THRESHOLD": 100,
+                         "SUBSURFACE_CRITICAL_LENGTH": 200, "SUBSURFACE_EFFICIENCY": 0.8},
         "services_sdr": {**water, "INPUT_DEM": dem, "INPUT_EROSIVITY": t.raster("r", 6000 + 0 * r),
                          "INPUT_ERODIBILITY": t.raster("k", 0.03 + 0 * r), "THRESHOLD": 100},
         "services_pollination": {
@@ -140,6 +142,7 @@ def build(t):
             "GUILDS": t.table("guilds", ["species", "alpha", "relative_abundance", "foraging_activity_summer_index",
                                          "nesting_suitability_soil_index"], [["bee", 500, 1, 1, 1]])},
         "services_water_yield": {
+            "SEASONALITY": 5,
             **water, "INPUT_SUBWATERSHEDS": region, "INPUT_PRECIPITATION": t.raster("p", 1400.0 + r),
             "INPUT_ETO": t.raster("eto", 1100.0 + c), "INPUT_DEPTH": t.raster("depth", 2000.0 + 0 * r),
             "INPUT_PAWC": t.raster("pawc", 0.15 + 0 * r),

@@ -6351,7 +6351,12 @@ QGIS já tem equivalentes, ou não fazem sentido lá.
    O catálogo sai de `terraflux ops --json` do programa atual até a próxima release atualizar `website/data/ops.json`
    (sem isso, `--check` com o padrão acusa os operadores novos).
 5. Testes: cada ferramenta contra o resultado do `terraflux run`, em todas as versões do QGIS da lista acima; Windows,
-   Linux e macOS.
+   Linux e macOS. **Feito** (2026-12-29) no Windows: as 79 ferramentas, com todas as saídas, no 3.34.14, 3.40.3, 3.44.14
+   e 4.4.1 (Qt 6), cada resultado idêntico ao do operador com os padrões dele (o formulário envia os seus sempre: é isso
+   que confere o catálogo). No CI, `qgis-test` do `release.yml` repete no Linux com as imagens `qgis/qgis` e segura a
+   publicação; ainda não rodou (só roda numa release ou por Actions > release). Falta o macOS: não há imagem do QGIS para
+   o CI. Para testar outra versão aqui: `mamba create -p <pasta> -c conda-forge qgis=X.Y` (o 3.44 do conda só carrega
+   com `libabseil=20260526`).
 6. A instalação opcional e o reparo: o comando, o menu do app, o botão no plugin e os instaladores; atualizar, remover e
    cada defeito da lista de reparo testados.
 7. A página e o tutorial no site.

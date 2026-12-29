@@ -175,8 +175,37 @@ jobs:
           terraflux run "$RUNNER_TEMP/smoke/smoke.toml"
           test -s "$RUNNER_TEMP/smoke/out.tif"
 
+  # the QGIS plugin in each version of QGIS it is for (qgis/README.md), with the terraflux of the tar.gz: every tool,
+  # its results those of `terraflux run`. The images' Ubuntu or Debian must have the package's glibc (2.39) or newer
+  qgis-test:
+    needs: linux
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        qgis: ["3.34-noble", "3.40-noble", "3.44-noble", "4.4-resolute"]
+    container: qgis/qgis:${{ matrix.qgis }}
+    name: qgis-test (${{ matrix.qgis }})
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG || github.sha }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: linux
+          path: dist
+      - name: Test
+        shell: bash
+        run: |
+          mkdir -p /opt/terraflux
+          tar -xzf dist/terraflux-*-linux-x64.tar.gz -C /opt/terraflux --strip-components=1
+          export TERRAFLUX_EXE=/opt/terraflux/terraflux PYTHONDONTWRITEBYTECODE=1
+          "$TERRAFLUX_EXE" --version
+          python3 qgis/tests/run.py
+
   publish:
-    needs: [windows, macos, linux, linux-test]
+    needs: [windows, macos, linux, linux-test, qgis-test]
     if: inputs.tag != '' || github.ref_type == 'tag'
     runs-on: ubuntu-latest
     env:
