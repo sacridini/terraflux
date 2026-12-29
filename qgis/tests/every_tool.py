@@ -126,6 +126,9 @@ def build(t):
         "restoration_intactness": {"INPUT_FOOTPRINT": t.raster("footprint", (4 + 2 * smooth(7)).clip(0, 50))},
         "restoration_plan": {"INPUT_RESTORABLE": share, "TARGET": "5", "INPUT_LINEAR": [
             t.raster("carbon", 10 + smooth(8)), t.raster("water", 5 + smooth(9))]},
+        "restoration_conserve": {"INPUT_CONSERVABLE": share, "TARGET": "5", "INPUT_LINEAR": [t.raster("carbon", 10 + smooth(8))]},
+        "restoration_convert": {"INPUT_CONVERTIBLE": share, "TARGET": "5", "SENSE": "=",
+                                "INPUT_LINEAR": [t.raster("carbon", 10 + smooth(8))]},
         "change_simple": before_after, "change_fad": {**before_after, "WINDOWS": "7, 13"},
         "change_crosstab": {"INPUT_FROM": lulc[0], "INPUT_TO": lulc[2]},
         "change_components": {"INPUT_FROM": lulc[0], "INPUT_TO": lulc[2]},

@@ -87,18 +87,57 @@ output_names = { map = "Intactness" }
 [[tool]]
 op = "restoration.plan"
 title = "Restoration plan"
-help = "How much of each cell to restore for the most benefit, within an area and a budget (after Strassburg et al. 2020)."
-tags = ["prioritization", "optimization", "restoration", "budget"]
+help = "How much of each cell to restore for the most benefit, for species, carbon or the land's intactness, within an area and a budget (after Strassburg et al. 2020)."
+tags = ["prioritization", "optimization", "restoration", "budget", "extinction risk", "species", "carbon"]
 shown = ["target", "budget", "relative"]
-hidden = ["conservable", "convertible", "threat", "loss", "table", "gain", "increase", "levels", "nested", "threshold", "projected_change", "change_sense", "restrict", "compensate", "z", "weight", "linear_weights", "restoration_discount", "z_sd", "uncertainty", "cell_size", "weights", "min_benefit", "solver", "threads", "cell_area"]
-skip = ["conserved", "converted", "tradeoff", "gradient", "weights", "species"]
-layers = { linear = "names" }
-kinds = { target = "by_class" }
-names = { restorable = "Share of each cell that can be restored", linear = "Benefits per km² restored", cost = "Cost per km²", regions = "Regions (codes)", limit = "Limit on the share of each cell", hfi = "Human footprint", reduction = "Footprint a cell loses when restored", target = "Area to restore (km²)", budget = "Budget", relative = "The target is a share of the area that can be restored", method = "Method", steps = "Steps", sense = "Sense of the target", tolerance = "Tolerance", time_limit = "Time limit (s)", intactness_weight = "Weight of the intactness", intactness_form = "Form of the intactness", intactness_z = "Exponent of the intactness", radius = "Radius of the intactness (cells)", gamma = "Decay with the footprint", beta = "Decay with the distance (per km)" }
-docs = { target = "A number for the whole map, or one for each region: 1: 120, 2: 35." }
-defaults = { relative = false, gamma = 0.40235947810852507, beta = -0.2, sense = "<=" }
+hidden = ["conservable", "convertible", "threat", "loss", "increase", "restrict", "cell_size", "solver", "threads", "cell_area"]
+skip = ["conserved", "converted"]
+layers = { linear = "names", gain = "names" }
+kinds = { target = "by_class", projected_change = "by_class", levels = "list", weights = "rows", z = "value", z_sd = "value", restoration_discount = "value", linear_weights = "list" }
+names = { restorable = "Share of each cell that can be restored", table = "Area of habitat of the species", gain = "Habitat gained by restoring a cell", linear = "Benefits per km² restored", cost = "Cost per km²", regions = "Regions (codes)", limit = "Limit on the share of each cell", hfi = "Human footprint", reduction = "Footprint a cell loses when restored", target = "Area to restore (km²)", projected_change = "Projected change of each region (km²)", change_sense = "Sense of the projected changes", compensate = "Land demanded elsewhere is taken from the restoration", budget = "Budget", relative = "The target is a share of the area that can be restored", method = "Method", steps = "Steps", sense = "Sense of the target", tolerance = "Tolerance", time_limit = "Time limit (s)", weight = "Weight of the species", z = "Species-area exponent", z_sd = "Standard deviation of the exponent", uncertainty = "How the species' uncertainties add up", restoration_discount = "Habitat value restored land lacks", linear_weights = "Weights of the benefits", weights = "Sets of weights to compare", levels = "Levels of the trade-off curve", nested = "Every level contains the previous one", threshold = "Least share that counts in the gradient", min_benefit = "Benefit to reach at the least cost", intactness_weight = "Weight of the intactness", intactness_form = "Form of the intactness", intactness_z = "Exponent of the intactness", radius = "Radius of the intactness (cells)", gamma = "Decay with the footprint", beta = "Decay with the distance (per km)" }
+docs = { projected_change = "By region: 1: -30, 2: 20. Above 0 land is spared for restoration, below 0 it is demanded.", target = "A number for the whole map, or one for each region: 1: 120, 2: 35.", levels = "Shares of the target, separated by commas: 0.25, 0.5, 0.75, 1. For the trade-off and the gradient.", weights = "A table with a row for each set and a column for each benefit: extinction_risk, the names of the layers of the benefits, intactness. The plan is that of the best set.", table = "From the tool Area of habitat of species: the plan then avoids extinctions.", gain = "From the same tool: a layer for each species.", z = "One number, or one for each species separated by commas. Empty: 0.25.", z_sd = "One number, or one for each species. 0.1 in Strassburg et al. (2020). Empty: none.", restoration_discount = "From 0 to 1: one number, or one for each species. Empty: 0.", linear_weights = "A number for each layer of the benefits, separated by commas. Empty: 1 each.", weight = "Empty: 1.", intactness_weight = "Empty: 1." }
+defaults = { relative = false, gamma = 0.40235947810852507, beta = -0.2, sense = "<=", nested = true, change_sense = "=", compensate = true }
 create = ["restored", "summary"]
-output_names = { restored = "Share restored", summary = "Summary", benefits = "Benefits" }
+needs = { species = ["table"], tradeoff = ["levels"], gradient = ["levels"], weights = ["weights"] }
+output_names = { restored = "Share restored", summary = "Summary", benefits = "Benefits", species = "Risk of each species", tradeoff = "Trade-off curve", gradient = "Priority gradient", weights = "Sets of weights ranked" }
+
+[[tool]]
+name = "restoration_conserve"
+op = "restoration.plan"
+title = "Plan of land to conserve"
+help = "Which natural land under threat to protect, so that species or other benefits lose the least without it (after Strassburg et al. 2020)."
+tags = ["prioritization", "conservation", "protected areas", "extinction risk", "threat"]
+shown = ["target", "budget", "relative"]
+hidden = ["restorable", "convertible", "gain", "projected_change", "change_sense", "restrict", "compensate", "restoration_discount", "increase", "hfi", "reduction", "intactness_weight", "intactness_form", "intactness_z", "radius", "gamma", "beta", "levels", "nested", "threshold", "weights", "cell_size", "min_benefit", "solver", "threads", "cell_area"]
+skip = ["restored", "converted", "tradeoff", "gradient", "weights"]
+layers = { linear = "names", loss = "names" }
+kinds = { target = "by_class", z = "value", z_sd = "value", linear_weights = "list" }
+names = { conservable = "Share of each cell that can be conserved", threat = "Share lost without conservation", loss = "Habitat lost by converting a cell", table = "Area of habitat of the species", linear = "Benefits per km²", cost = "Cost per km²", regions = "Regions (codes)", limit = "Limit on the share of each cell", target = "Area to conserve (km²)", budget = "Budget", relative = "The target is a share of the area that can be conserved", method = "Method", steps = "Steps", sense = "Sense of the target", tolerance = "Tolerance", time_limit = "Time limit (s)", weight = "Weight of the species", z = "Species-area exponent", z_sd = "Standard deviation of the exponent", uncertainty = "How the species' uncertainties add up", linear_weights = "Weights of the benefits" }
+docs = { conservable = "The natural land.", threat = "From 0 to 1. Empty: all of it.", loss = "From the tool Area of habitat of species, a layer for each species.", target = "A number for the whole map, or one for each region: 1: 120, 2: 35.", table = "From the tool Area of habitat of species; the plan then avoids extinctions, with the habitat lost.", z = "One number, or one for each species separated by commas. Empty: 0.25.", z_sd = "One number, or one for each species. 0.1 in Strassburg et al. (2020). Empty: none.", linear_weights = "A number for each layer of the benefits, separated by commas. Empty: 1 each.", weight = "Empty: 1.", intactness_weight = "Empty: 1." }
+defaults = { relative = false, sense = "<=" }
+required = ["conservable"]
+create = ["conserved", "summary"]
+needs = { species = ["table"] }
+output_names = { conserved = "Share conserved", summary = "Summary", benefits = "Benefits", species = "Risk of each species" }
+
+[[tool]]
+name = "restoration_convert"
+op = "restoration.plan"
+title = "Plan of land to convert"
+help = "Where to meet a demand for land with the least harm to species or other benefits, restoring elsewhere if asked (after Strassburg et al. 2020)."
+tags = ["prioritization", "conversion", "land demand", "agriculture", "extinction risk", "restoration"]
+shown = ["target", "projected_change", "sense"]
+hidden = ["conservable", "threat", "increase", "hfi", "reduction", "intactness_weight", "intactness_form", "intactness_z", "radius", "gamma", "beta", "levels", "nested", "threshold", "weights", "cell_size", "min_benefit", "solver", "threads", "cell_area"]
+skip = ["conserved", "tradeoff", "gradient", "weights"]
+layers = { linear = "names", gain = "names", loss = "names" }
+kinds = { target = "by_class", projected_change = "by_class", z = "value", z_sd = "value", restoration_discount = "value", linear_weights = "list" }
+names = { restorable = "Share of each cell that can be restored", convertible = "Share of each cell that can be converted", loss = "Habitat lost by converting a cell", table = "Area of habitat of the species", gain = "Habitat gained by restoring a cell", linear = "Benefits per km²", cost = "Cost per km²", regions = "Regions (codes)", limit = "Limit on the share of each cell", target = "Area to convert (km²)", projected_change = "Projected change of each region (km²)", change_sense = "Sense of the projected changes", restrict = "Each region only in its direction", compensate = "Land demanded elsewhere is taken from the restoration", budget = "Budget", relative = "The target is a share of the area that can be converted", method = "Method", steps = "Steps", sense = "Sense of the target", tolerance = "Tolerance", time_limit = "Time limit (s)", weight = "Weight of the species", z = "Species-area exponent", z_sd = "Standard deviation of the exponent", uncertainty = "How the species' uncertainties add up", restoration_discount = "Habitat value restored land lacks", linear_weights = "Weights of the benefits" }
+docs = { convertible = "The natural land that may be converted.", loss = "From the tool Area of habitat of species, a layer for each species.", restorable = "With the land that can be converted: restores elsewhere.", target = "A number for the whole map, or one for each region: 1: 120, 2: 35. With land to restore it is the balance: what is restored less what is converted.", projected_change = "By region: 1: -30, 2: 20. Below 0 land is demanded, above 0 it is spared for restoration.", table = "From the tool Area of habitat of species; the plan then avoids extinctions, with the habitat lost and, to restore, gained.", gain = "From the same tool: a layer for each species.", z = "One number, or one for each species separated by commas. Empty: 0.25.", z_sd = "One number, or one for each species. 0.1 in Strassburg et al. (2020). Empty: none.", restoration_discount = "From 0 to 1: one number, or one for each species. Empty: 0.", linear_weights = "A number for each layer of the benefits, separated by commas. Empty: 1 each.", weight = "Empty: 1.", intactness_weight = "Empty: 1." }
+defaults = { relative = false, sense = "<=", change_sense = "=", restrict = true, compensate = true }
+required = ["convertible"]
+create = ["converted", "summary"]
+needs = { restored = ["restorable"], species = ["table"] }
+output_names = { restored = "Share restored", converted = "Share converted", summary = "Summary", benefits = "Benefits", species = "Risk of each species" }
 
 [[tool]]
 op = "distance.proximity"

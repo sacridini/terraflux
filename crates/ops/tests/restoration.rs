@@ -212,7 +212,7 @@ fn area_of_habitat_is_plangeas() {
         let out = run("sdm.area_of_habitat", inputs, params);
         let Value::Table(t) = &out["table"] else { panic!() };
         let valid: Vec<String> =
-            species.iter().enumerate().filter(|(i, _)| t.rows[*i][3] == 1.0).map(|(_, s)| s.clone()).collect();
+            species.iter().enumerate().filter(|(i, _)| t.rows[*i][4] == 1.0).map(|(_, s)| s.clone()).collect();
         let mut want_valid = strings(&d.texts[format!("{name}/species")]);
         want_valid.sort();
         let mut got = valid.clone();
@@ -223,7 +223,7 @@ fn area_of_habitat_is_plangeas() {
         let Value::Stack(gain) = &out["gain"] else { panic!() };
         for (i, s) in order.iter().enumerate() {
             let row = species.iter().position(|x| x == s).unwrap();
-            assert!(same(t.rows[row][0], now[i]) && same(t.rows[row][1], pot[i]), "{name} {s}: areas");
+            assert!(same(t.rows[row][1], now[i]) && same(t.rows[row][2], pot[i]), "{name} {s}: areas");
             let mut expected = vec![0.0; gain.layers[row].len()];
             let idx = &d.reference[&format!("{name}/gain_index/{s}")];
             let g = &d.reference[&format!("{name}/gain/{s}")];

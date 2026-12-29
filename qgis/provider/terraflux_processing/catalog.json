@@ -43526,12 +43526,15 @@
    "title": "Restoration plan",
    "group": "Distance & restoration",
    "group_id": "distance_restoration",
-   "help": "How much of each cell to restore for the most benefit, within an area and a budget (after Strassburg et al. 2020).",
+   "help": "How much of each cell to restore for the most benefit, for species, carbon or the land's intactness, within an area and a budget (after Strassburg et al. 2020).",
    "tags": [
     "prioritization",
     "optimization",
     "restoration",
-    "budget"
+    "budget",
+    "extinction risk",
+    "species",
+    "carbon"
    ],
    "url": "https://sacridini.github.io/terraflux/operators/distance-restoration/#op-restoration-plan",
    "inputs": [
@@ -43541,6 +43544,21 @@
      "required": false,
      "label": "Share of each cell that can be restored",
      "doc": "The share of every cell that can be restored (anthropic land)"
+    },
+    {
+     "name": "table",
+     "kind": "table",
+     "required": false,
+     "label": "Area of habitat of the species",
+     "doc": "From the tool Area of habitat of species: the plan then avoids extinctions."
+    },
+    {
+     "name": "gain",
+     "kind": "layers",
+     "required": false,
+     "label": "Habitat gained by restoring a cell",
+     "doc": "From the same tool: a layer for each species. Each layer goes by its name.",
+     "named": "names"
     },
     {
      "name": "linear",
@@ -43628,6 +43646,64 @@
      "default": "exact"
     },
     {
+     "name": "levels",
+     "kind": "list",
+     "required": false,
+     "label": "Levels of the trade-off curve",
+     "doc": "Shares of the target, separated by commas: 0.25, 0.5, 0.75, 1. For the trade-off and the gradient.",
+     "advanced": true
+    },
+    {
+     "name": "nested",
+     "kind": "bool",
+     "required": false,
+     "label": "Every level contains the previous one",
+     "doc": "Exact trade-offs: every level contains the previous (true)",
+     "advanced": true,
+     "default": true
+    },
+    {
+     "name": "threshold",
+     "kind": "number",
+     "required": false,
+     "label": "Least share that counts in the gradient",
+     "doc": "The gradient: a cell counts when its share is above (0)",
+     "advanced": true,
+     "default": 0.0
+    },
+    {
+     "name": "projected_change",
+     "kind": "by_class",
+     "required": false,
+     "label": "Projected change of each region (km²)",
+     "doc": "By region: 1: -30, 2: 20. Above 0 land is spared for restoration, below 0 it is demanded.",
+     "advanced": true
+    },
+    {
+     "name": "change_sense",
+     "kind": "choice",
+     "required": false,
+     "label": "Sense of the projected changes",
+     "doc": "The projected changes' rows (= default)",
+     "advanced": true,
+     "choices": [
+      "=",
+      "<=",
+      ">="
+     ],
+     "whole": false,
+     "default": "="
+    },
+    {
+     "name": "compensate",
+     "kind": "bool",
+     "required": false,
+     "label": "Land demanded elsewhere is taken from the restoration",
+     "doc": "Restore only: the land demanded elsewhere taken from it (true)",
+     "advanced": true,
+     "default": true
+    },
+    {
      "name": "steps",
      "kind": "integer",
      "required": false,
@@ -43652,11 +43728,67 @@
      "default": "<="
     },
     {
+     "name": "z",
+     "kind": "value",
+     "required": false,
+     "label": "Species-area exponent",
+     "doc": "One number, or one for each species separated by commas. Empty: 0.25.",
+     "advanced": true
+    },
+    {
+     "name": "weight",
+     "kind": "number",
+     "required": false,
+     "label": "Weight of the species",
+     "doc": "Empty: 1.",
+     "advanced": true,
+     "default": 1.0
+    },
+    {
+     "name": "linear_weights",
+     "kind": "list",
+     "required": false,
+     "label": "Weights of the benefits",
+     "doc": "A number for each layer of the benefits, separated by commas. Empty: 1 each.",
+     "advanced": true
+    },
+    {
+     "name": "restoration_discount",
+     "kind": "value",
+     "required": false,
+     "label": "Habitat value restored land lacks",
+     "doc": "From 0 to 1: one number, or one for each species. Empty: 0.",
+     "advanced": true
+    },
+    {
+     "name": "z_sd",
+     "kind": "value",
+     "required": false,
+     "label": "Standard deviation of the exponent",
+     "doc": "One number, or one for each species. 0.1 in Strassburg et al. (2020). Empty: none.",
+     "advanced": true
+    },
+    {
+     "name": "uncertainty",
+     "kind": "choice",
+     "required": false,
+     "label": "How the species' uncertainties add up",
+     "doc": "How the species' sensitivities to z add up: correlated (default), independent or linear (Strassburg et al.'s)",
+     "advanced": true,
+     "choices": [
+      "correlated",
+      "independent",
+      "linear"
+     ],
+     "whole": false,
+     "default": "correlated"
+    },
+    {
      "name": "intactness_weight",
      "kind": "number",
      "required": false,
      "label": "Weight of the intactness",
-     "doc": "The intactness benefit's weight (1; with hfi)",
+     "doc": "Empty: 1.",
      "advanced": true
     },
     {
@@ -43710,6 +43842,22 @@
      "default": 0.5
     },
     {
+     "name": "min_benefit",
+     "kind": "number",
+     "required": false,
+     "label": "Benefit to reach at the least cost",
+     "doc": "The cheapest plan whose weighted benefit reaches this (with cost; exact)",
+     "advanced": true
+    },
+    {
+     "name": "weights",
+     "kind": "rows",
+     "required": false,
+     "label": "Sets of weights to compare",
+     "doc": "A table with a row for each set and a column for each benefit: extinction_risk, the names of the layers of the benefits, intactness. The plan is that of the best set.",
+     "advanced": true
+    },
+    {
      "name": "tolerance",
      "kind": "number",
      "required": false,
@@ -43746,12 +43894,617 @@
      "sets": {}
     },
     {
+     "name": "tradeoff",
+     "kind": "table",
+     "label": "Trade-off curve",
+     "doc": "With levels: per level its share, the landscape target, the area and the weighted benefit",
+     "create": false,
+     "needs": [
+      "levels"
+     ],
+     "sets": {}
+    },
+    {
+     "name": "gradient",
+     "kind": "raster",
+     "label": "Priority gradient",
+     "doc": "With levels: the levels whose plan acts on the cell (conversion: the levels plus one less that)",
+     "create": false,
+     "needs": [
+      "levels"
+     ],
+     "sets": {}
+    },
+    {
      "name": "benefits",
      "kind": "table",
      "label": "Benefits",
-     "doc": "Per benefit (the risk, the linear ones, intactness): value, weight, weighted",
+     "doc": "Per benefit (extinction_risk, the linear ones by their names, intactness): value, weight, weighted",
      "create": false,
      "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "weights",
+     "kind": "table",
+     "label": "Sets of weights ranked",
+     "doc": "With weights: per set the weights (w.<benefit>), the benefits, the cost, and Strassburg et al.'s mean, sd, score and rank",
+     "create": false,
+     "needs": [
+      "weights"
+     ],
+     "sets": {}
+    },
+    {
+     "name": "species",
+     "kind": "table",
+     "label": "Risk of each species",
+     "doc": "Per species counted (named by the layers of the gain or the loss, else its row in the area of habitat's table): the habitat gained, the risk without and with the plan, the reduction",
+     "create": false,
+     "needs": [
+      "table"
+     ],
+     "sets": {}
+    }
+   ]
+  },
+  {
+   "op": "restoration.plan",
+   "name": "restoration_conserve",
+   "title": "Plan of land to conserve",
+   "group": "Distance & restoration",
+   "group_id": "distance_restoration",
+   "help": "Which natural land under threat to protect, so that species or other benefits lose the least without it (after Strassburg et al. 2020).",
+   "tags": [
+    "prioritization",
+    "conservation",
+    "protected areas",
+    "extinction risk",
+    "threat"
+   ],
+   "url": "https://sacridini.github.io/terraflux/operators/distance-restoration/#op-restoration-plan",
+   "inputs": [
+    {
+     "name": "conservable",
+     "kind": "raster",
+     "required": true,
+     "label": "Share of each cell that can be conserved",
+     "doc": "The natural land."
+    },
+    {
+     "name": "threat",
+     "kind": "raster",
+     "required": false,
+     "label": "Share lost without conservation",
+     "doc": "From 0 to 1. Empty: all of it."
+    },
+    {
+     "name": "loss",
+     "kind": "layers",
+     "required": false,
+     "label": "Habitat lost by converting a cell",
+     "doc": "From the tool Area of habitat of species, a layer for each species. Each layer goes by its name.",
+     "named": "names"
+    },
+    {
+     "name": "table",
+     "kind": "table",
+     "required": false,
+     "label": "Area of habitat of the species",
+     "doc": "From the tool Area of habitat of species; the plan then avoids extinctions, with the habitat lost."
+    },
+    {
+     "name": "linear",
+     "kind": "layers",
+     "required": false,
+     "label": "Benefits per km²",
+     "doc": "Linear benefits per km² restored (carbon...), a layer each. Each layer goes by its name.",
+     "named": "names"
+    },
+    {
+     "name": "cost",
+     "kind": "raster",
+     "required": false,
+     "label": "Cost per km²",
+     "doc": "The cost per km² restored (with budget)"
+    },
+    {
+     "name": "regions",
+     "kind": "raster",
+     "required": false,
+     "label": "Regions (codes)",
+     "doc": "Region codes, for targets per region"
+    },
+    {
+     "name": "limit",
+     "kind": "raster",
+     "required": false,
+     "label": "Limit on the share of each cell",
+     "doc": "The bound limit: a share per cell multiplying the restorable"
+    }
+   ],
+   "params": [
+    {
+     "name": "target",
+     "kind": "by_class",
+     "required": false,
+     "label": "Area to conserve (km²)",
+     "doc": "A number for the whole map, or one for each region: 1: 120, 2: 35.",
+     "advanced": false
+    },
+    {
+     "name": "budget",
+     "kind": "number",
+     "required": false,
+     "label": "Budget",
+     "doc": "The most the plan may cost (with cost)",
+     "advanced": false
+    },
+    {
+     "name": "relative",
+     "kind": "bool",
+     "required": false,
+     "label": "The target is a share of the area that can be conserved",
+     "doc": "The targets are shares of the area that can be restored",
+     "advanced": false,
+     "default": false
+    },
+    {
+     "name": "method",
+     "kind": "choice",
+     "required": false,
+     "label": "Method",
+     "doc": "Exact (default), steps or uniform",
+     "advanced": true,
+     "choices": [
+      "exact",
+      "steps",
+      "uniform"
+     ],
+     "whole": false,
+     "default": "exact"
+    },
+    {
+     "name": "steps",
+     "kind": "integer",
+     "required": false,
+     "label": "Steps",
+     "doc": "Steps: the parts of the target (default 1)",
+     "advanced": true,
+     "default": 1
+    },
+    {
+     "name": "sense",
+     "kind": "choice",
+     "required": false,
+     "label": "Sense of the target",
+     "doc": "The targets' sense: <= (default, at most), >=, =",
+     "advanced": true,
+     "choices": [
+      "<=",
+      ">=",
+      "="
+     ],
+     "whole": false,
+     "default": "<="
+    },
+    {
+     "name": "z",
+     "kind": "value",
+     "required": false,
+     "label": "Species-area exponent",
+     "doc": "One number, or one for each species separated by commas. Empty: 0.25.",
+     "advanced": true
+    },
+    {
+     "name": "weight",
+     "kind": "number",
+     "required": false,
+     "label": "Weight of the species",
+     "doc": "Empty: 1.",
+     "advanced": true,
+     "default": 1.0
+    },
+    {
+     "name": "linear_weights",
+     "kind": "list",
+     "required": false,
+     "label": "Weights of the benefits",
+     "doc": "A number for each layer of the benefits, separated by commas. Empty: 1 each.",
+     "advanced": true
+    },
+    {
+     "name": "z_sd",
+     "kind": "value",
+     "required": false,
+     "label": "Standard deviation of the exponent",
+     "doc": "One number, or one for each species. 0.1 in Strassburg et al. (2020). Empty: none.",
+     "advanced": true
+    },
+    {
+     "name": "uncertainty",
+     "kind": "choice",
+     "required": false,
+     "label": "How the species' uncertainties add up",
+     "doc": "How the species' sensitivities to z add up: correlated (default), independent or linear (Strassburg et al.'s)",
+     "advanced": true,
+     "choices": [
+      "correlated",
+      "independent",
+      "linear"
+     ],
+     "whole": false,
+     "default": "correlated"
+    },
+    {
+     "name": "tolerance",
+     "kind": "number",
+     "required": false,
+     "label": "Tolerance",
+     "doc": "Exact: the relative gap to the bound (1e-7)",
+     "advanced": true
+    },
+    {
+     "name": "time_limit",
+     "kind": "number",
+     "required": false,
+     "label": "Time limit (s)",
+     "doc": "Exact: seconds (default none)",
+     "advanced": true
+    }
+   ],
+   "outputs": [
+    {
+     "name": "conserved",
+     "kind": "raster",
+     "label": "Share conserved",
+     "doc": "The share of every cell's natural land conserved",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "summary",
+     "kind": "table",
+     "label": "Summary",
+     "doc": "The weighted benefit, the area (km²), the cost, the bound (exact), optimal (1), the rounds, the extinction risk's reduction and its standard deviation",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "benefits",
+     "kind": "table",
+     "label": "Benefits",
+     "doc": "Per benefit (extinction_risk, the linear ones by their names, intactness): value, weight, weighted",
+     "create": false,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "species",
+     "kind": "table",
+     "label": "Risk of each species",
+     "doc": "Per species counted (named by the layers of the gain or the loss, else its row in the area of habitat's table): the habitat gained, the risk without and with the plan, the reduction",
+     "create": false,
+     "needs": [
+      "table"
+     ],
+     "sets": {}
+    }
+   ]
+  },
+  {
+   "op": "restoration.plan",
+   "name": "restoration_convert",
+   "title": "Plan of land to convert",
+   "group": "Distance & restoration",
+   "group_id": "distance_restoration",
+   "help": "Where to meet a demand for land with the least harm to species or other benefits, restoring elsewhere if asked (after Strassburg et al. 2020).",
+   "tags": [
+    "prioritization",
+    "conversion",
+    "land demand",
+    "agriculture",
+    "extinction risk",
+    "restoration"
+   ],
+   "url": "https://sacridini.github.io/terraflux/operators/distance-restoration/#op-restoration-plan",
+   "inputs": [
+    {
+     "name": "restorable",
+     "kind": "raster",
+     "required": false,
+     "label": "Share of each cell that can be restored",
+     "doc": "With the land that can be converted: restores elsewhere."
+    },
+    {
+     "name": "convertible",
+     "kind": "raster",
+     "required": true,
+     "label": "Share of each cell that can be converted",
+     "doc": "The natural land that may be converted."
+    },
+    {
+     "name": "loss",
+     "kind": "layers",
+     "required": false,
+     "label": "Habitat lost by converting a cell",
+     "doc": "From the tool Area of habitat of species, a layer for each species. Each layer goes by its name.",
+     "named": "names"
+    },
+    {
+     "name": "table",
+     "kind": "table",
+     "required": false,
+     "label": "Area of habitat of the species",
+     "doc": "From the tool Area of habitat of species; the plan then avoids extinctions, with the habitat lost and, to restore, gained."
+    },
+    {
+     "name": "gain",
+     "kind": "layers",
+     "required": false,
+     "label": "Habitat gained by restoring a cell",
+     "doc": "From the same tool: a layer for each species. Each layer goes by its name.",
+     "named": "names"
+    },
+    {
+     "name": "linear",
+     "kind": "layers",
+     "required": false,
+     "label": "Benefits per km²",
+     "doc": "Linear benefits per km² restored (carbon...), a layer each. Each layer goes by its name.",
+     "named": "names"
+    },
+    {
+     "name": "cost",
+     "kind": "raster",
+     "required": false,
+     "label": "Cost per km²",
+     "doc": "The cost per km² restored (with budget)"
+    },
+    {
+     "name": "regions",
+     "kind": "raster",
+     "required": false,
+     "label": "Regions (codes)",
+     "doc": "Region codes, for targets per region"
+    },
+    {
+     "name": "limit",
+     "kind": "raster",
+     "required": false,
+     "label": "Limit on the share of each cell",
+     "doc": "The bound limit: a share per cell multiplying the restorable"
+    }
+   ],
+   "params": [
+    {
+     "name": "target",
+     "kind": "by_class",
+     "required": false,
+     "label": "Area to convert (km²)",
+     "doc": "A number for the whole map, or one for each region: 1: 120, 2: 35. With land to restore it is the balance: what is restored less what is converted.",
+     "advanced": false
+    },
+    {
+     "name": "projected_change",
+     "kind": "by_class",
+     "required": false,
+     "label": "Projected change of each region (km²)",
+     "doc": "By region: 1: -30, 2: 20. Below 0 land is demanded, above 0 it is spared for restoration.",
+     "advanced": false
+    },
+    {
+     "name": "sense",
+     "kind": "choice",
+     "required": false,
+     "label": "Sense of the target",
+     "doc": "The targets' sense: <= (default, at most), >=, =",
+     "advanced": false,
+     "choices": [
+      "<=",
+      ">=",
+      "="
+     ],
+     "whole": false,
+     "default": "<="
+    },
+    {
+     "name": "method",
+     "kind": "choice",
+     "required": false,
+     "label": "Method",
+     "doc": "Exact (default), steps or uniform",
+     "advanced": true,
+     "choices": [
+      "exact",
+      "steps",
+      "uniform"
+     ],
+     "whole": false,
+     "default": "exact"
+    },
+    {
+     "name": "change_sense",
+     "kind": "choice",
+     "required": false,
+     "label": "Sense of the projected changes",
+     "doc": "The projected changes' rows (= default)",
+     "advanced": true,
+     "choices": [
+      "=",
+      "<=",
+      ">="
+     ],
+     "whole": false,
+     "default": "="
+    },
+    {
+     "name": "restrict",
+     "kind": "bool",
+     "required": false,
+     "label": "Each region only in its direction",
+     "doc": "Restore and convert: every region in its direction only (true)",
+     "advanced": true,
+     "default": true
+    },
+    {
+     "name": "compensate",
+     "kind": "bool",
+     "required": false,
+     "label": "Land demanded elsewhere is taken from the restoration",
+     "doc": "Restore only: the land demanded elsewhere taken from it (true)",
+     "advanced": true,
+     "default": true
+    },
+    {
+     "name": "steps",
+     "kind": "integer",
+     "required": false,
+     "label": "Steps",
+     "doc": "Steps: the parts of the target (default 1)",
+     "advanced": true,
+     "default": 1
+    },
+    {
+     "name": "relative",
+     "kind": "bool",
+     "required": false,
+     "label": "The target is a share of the area that can be converted",
+     "doc": "The targets are shares of the area that can be restored",
+     "advanced": true,
+     "default": false
+    },
+    {
+     "name": "budget",
+     "kind": "number",
+     "required": false,
+     "label": "Budget",
+     "doc": "The most the plan may cost (with cost)",
+     "advanced": true
+    },
+    {
+     "name": "z",
+     "kind": "value",
+     "required": false,
+     "label": "Species-area exponent",
+     "doc": "One number, or one for each species separated by commas. Empty: 0.25.",
+     "advanced": true
+    },
+    {
+     "name": "weight",
+     "kind": "number",
+     "required": false,
+     "label": "Weight of the species",
+     "doc": "Empty: 1.",
+     "advanced": true,
+     "default": 1.0
+    },
+    {
+     "name": "linear_weights",
+     "kind": "list",
+     "required": false,
+     "label": "Weights of the benefits",
+     "doc": "A number for each layer of the benefits, separated by commas. Empty: 1 each.",
+     "advanced": true
+    },
+    {
+     "name": "restoration_discount",
+     "kind": "value",
+     "required": false,
+     "label": "Habitat value restored land lacks",
+     "doc": "From 0 to 1: one number, or one for each species. Empty: 0.",
+     "advanced": true
+    },
+    {
+     "name": "z_sd",
+     "kind": "value",
+     "required": false,
+     "label": "Standard deviation of the exponent",
+     "doc": "One number, or one for each species. 0.1 in Strassburg et al. (2020). Empty: none.",
+     "advanced": true
+    },
+    {
+     "name": "uncertainty",
+     "kind": "choice",
+     "required": false,
+     "label": "How the species' uncertainties add up",
+     "doc": "How the species' sensitivities to z add up: correlated (default), independent or linear (Strassburg et al.'s)",
+     "advanced": true,
+     "choices": [
+      "correlated",
+      "independent",
+      "linear"
+     ],
+     "whole": false,
+     "default": "correlated"
+    },
+    {
+     "name": "tolerance",
+     "kind": "number",
+     "required": false,
+     "label": "Tolerance",
+     "doc": "Exact: the relative gap to the bound (1e-7)",
+     "advanced": true
+    },
+    {
+     "name": "time_limit",
+     "kind": "number",
+     "required": false,
+     "label": "Time limit (s)",
+     "doc": "Exact: seconds (default none)",
+     "advanced": true
+    }
+   ],
+   "outputs": [
+    {
+     "name": "restored",
+     "kind": "raster",
+     "label": "Share restored",
+     "doc": "The share of every cell restored",
+     "create": false,
+     "needs": [
+      "restorable"
+     ],
+     "sets": {}
+    },
+    {
+     "name": "converted",
+     "kind": "raster",
+     "label": "Share converted",
+     "doc": "The share of every cell's natural land converted",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "summary",
+     "kind": "table",
+     "label": "Summary",
+     "doc": "The weighted benefit, the area (km²), the cost, the bound (exact), optimal (1), the rounds, the extinction risk's reduction and its standard deviation",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "benefits",
+     "kind": "table",
+     "label": "Benefits",
+     "doc": "Per benefit (extinction_risk, the linear ones by their names, intactness): value, weight, weighted",
+     "create": false,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "species",
+     "kind": "table",
+     "label": "Risk of each species",
+     "doc": "Per species counted (named by the layers of the gain or the loss, else its row in the area of habitat's table): the habitat gained, the risk without and with the plan, the reduction",
+     "create": false,
+     "needs": [
+      "table"
+     ],
      "sets": {}
     }
    ]
@@ -50140,7 +50893,7 @@
      "name": "table",
      "kind": "table",
      "label": "Area of habitat",
-     "doc": "Per species (in the ranges' order): its area of habitat now and potential (km²), its range's cells, and whether it counts (1: habitat now and potential, and suitable classes)",
+     "doc": "Per species (in the ranges' order): its name, its area of habitat now and potential (km²), its range's cells, and whether it counts (1: habitat now and potential, and suitable classes)",
      "create": true,
      "needs": [],
      "sets": {}
@@ -53251,11 +54004,12 @@
    "title": "Choose the columns of a table",
    "group": "Tables",
    "group_id": "tables",
-   "help": "Keeps the columns listed, in that order, or drops some.",
+   "help": "Keeps the columns listed, in that order, drops some, or gives them other names.",
    "tags": [
     "select columns",
     "drop columns",
-    "reorder"
+    "reorder",
+    "rename columns"
    ],
    "url": "https://sacridini.github.io/terraflux/operators/tables/#op-table-select",
    "inputs": [
@@ -53282,6 +54036,14 @@
      "required": false,
      "label": "Columns left out",
      "doc": "Names separated by commas.",
+     "advanced": false
+    },
+    {
+     "name": "rename",
+     "kind": "pairs",
+     "required": false,
+     "label": "New names",
+     "doc": "The name now and the new one: area: hectares, n: patches.",
      "advanced": false
     }
    ],
@@ -53518,6 +54280,13 @@
      "required": true,
      "label": "Flow accumulation",
      "doc": "A flow accumulation"
+    },
+    {
+     "name": "dem",
+     "kind": "raster",
+     "required": false,
+     "label": "Elevation without depressions",
+     "doc": "To trace the rivers of an mfd accumulation down the slope, as InVEST does."
     }
    ],
    "params": [
@@ -53529,6 +54298,14 @@
      "doc": "The smallest accumulation of a stream, in its units",
      "advanced": false,
      "default": 1000
+    },
+    {
+     "name": "trace",
+     "kind": "number",
+     "required": false,
+     "label": "Tributaries down to this share of it",
+     "doc": "From 0 to 1, with the elevation; InVEST takes 0.7. Empty: the threshold alone.",
+     "advanced": true
     }
    ],
    "outputs": [

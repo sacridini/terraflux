@@ -123,6 +123,33 @@ fn tidy(v: f64) -> f64 {
     (v * p).round() / p
 }
 
+/// The renderer of codes that are the steps of a scale: each step up to its last code, in the colour of its middle.
+fn stepped(steps: &[&[(f64, Color32, String)]], band: usize) -> String {
+    let (lo, hi) = (steps[0][0].0, steps.last().and_then(|s| s.last()).map_or(0.0, |c| c.0));
+    let items: String = steps
+        .iter()
+        .map(|s| {
+            let (_, colour, label) = &s[s.len() / 2];
+            let last = num(s[s.len() - 1].0);
+            format!(
+                "<item value=\"{last}\" color=\"{}\" alpha=\"{}\" label=\"{}\"/>",
+                hex(*colour),
+                colour.a(),
+                esc(label)
+            )
+        })
+        .collect();
+    format!(
+        "<rasterrenderer type=\"singlebandpseudocolor\" band=\"{band}\" opacity=\"1\" alphaBand=\"-1\" \
+         classificationMin=\"{lo}\" classificationMax=\"{hi}\" nodataColor=\"\"><rasterTransparency/>\
+         <minMaxOrigin><limits>None</limits><extent>WholeRaster</extent><statAccuracy>Estimated</statAccuracy>\
+         <cumulativeCutLower>0.02</cumulativeCutLower><cumulativeCutUpper>0.98</cumulativeCutUpper>\
+         <stdDevFactor>2</stdDevFactor></minMaxOrigin><rastershader><colorrampshader colorRampType=\"DISCRETE\" \
+         classificationMode=\"1\" clip=\"0\" minimumValue=\"{lo}\" maximumValue=\"{hi}\" labelPrecision=\"0\">{items}\
+         </colorrampshader></rastershader></rasterrenderer>"
+    )
+}
+
 /// The renderer of a map's band (1-based) in its look's colours: a paletted map of its classes (named by the
 /// legend, else as the viewer names them), or a pseudocolour ramp from the minimum to the maximum (stops spaced
 /// evenly, or by their logarithm). The colours as they are, not as a colour-blind reader sees them.
@@ -139,6 +166,15 @@ pub fn renderer(look: &Look, legend: Option<&[Class]>, band: usize) -> String {
             let mut classes = classes.clone();
             if let Some(p) = look.product {
                 classes.sort_by_key(|(v, _)| p.place(*v)); // (stable: what has no place keeps the order of its values)
+            }
+            if look.product.is_some() && legend.is_none() {
+                let named: Vec<_> =
+                    classes.iter().map(|(v, c)| (*v, *c, crate::legend_view::name(look, None, *v))).collect();
+                let steps: Vec<_> = named.chunk_by(|a, b| a.2 == b.2).collect();
+                // (a scale of codes, such as a cost from 0 to 100: a line per step of ten, not one per code)
+                if named.len() >= steps.len() + 10 && named.windows(2).all(|w| w[0].0 < w[1].0) {
+                    return stepped(&steps, band);
+                }
             }
             for (v, c) in &classes {
                 let label = crate::legend_view::name(look, legend, *v);
@@ -1201,6 +1237,17 @@ mod tests {
         let at = |label: &str| xml.find(&format!("label=\"{label}\"")).unwrap();
         assert!(at("Background") < at("Size class 1") && at("Size class 1") < at("Size class 2"));
         assert!(at("Size class 2") < at("Size class 4") && at("Size class 5") < at("Three largest objects"));
+    }
+
+    #[test]
+    fn a_scale_of_codes_has_a_line_per_step() {
+        let codes: Vec<f64> = (0..=104).map(f64::from).collect();
+        let look = crate::builder::Palette::Product(terraflux_ops::landscape::Product::Isochrone).look(&codes);
+        let xml = renderer(&look, None, 1);
+        assert!(xml.contains("colorRampType=\"DISCRETE\""), "{xml}");
+        assert_eq!(xml.matches("<item ").count(), 15); // ten steps, the cost of 100 and the four codes
+        assert!(xml.contains("<item value=\"9\"") && xml.contains("label=\"Cost 0-9\""));
+        assert!(xml.contains("<item value=\"104\"") && xml.contains("label=\"Unreachable\""));
     }
 
     #[test]

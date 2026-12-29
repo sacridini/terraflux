@@ -62,13 +62,13 @@ output_names = { table = "Pivoted table" }
 [[tool]]
 op = "table.select"
 title = "Choose the columns of a table"
-help = "Keeps the columns listed, in that order, or drops some."
-tags = ["select columns", "drop columns", "reorder"]
+help = "Keeps the columns listed, in that order, drops some, or gives them other names."
+tags = ["select columns", "drop columns", "reorder", "rename columns"]
 shared = ["table_data"]
-hidden = ["rename"]
-shown = ["columns", "drop"]
-names = { columns = "Columns kept (in this order)", drop = "Columns left out" }
-docs = { columns = "Names separated by commas. Empty: all.", drop = "Names separated by commas." }
+shown = ["columns", "drop", "rename"]
+names = { columns = "Columns kept (in this order)", drop = "Columns left out", rename = "New names" }
+docs = { columns = "Names separated by commas. Empty: all.", drop = "Names separated by commas.", rename = "The name now and the new one: area: hectares, n: patches." }
+kinds = { rename = "pairs" }
 output_names = { table = "Columns chosen" }
 
 [[tool]]

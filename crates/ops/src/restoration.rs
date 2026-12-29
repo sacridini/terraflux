@@ -375,7 +375,7 @@ impl Operator for AreaOfHabitat {
         .output(PortSpec::new(
             "table",
             Type::Table,
-            "per species (in the ranges' order): its area of habitat now and potential (km²), its range's \
+            "per species (in the ranges' order): its name, its area of habitat now and potential (km²), its range's \
              cells, and whether it counts (1: habitat now and potential, and suitable classes)",
         ))
         .output(PortSpec::new("gain", Type::Stack, "the habitat each species gains per unit of a cell restored"))
@@ -513,11 +513,14 @@ impl Operator for AreaOfHabitat {
         }
         let ns = species.len() as i64;
         let h = ffi::rest_habitat(&current, &orig, &area, ncell as i64, k as i32, &ptr, &idx, &suit, ns)?;
-        let mut table = Table::new(["current", "potential", "range_cells", "valid"].map(String::from).to_vec());
+        let mut table =
+            Table::new(["species", "current", "potential", "range_cells", "valid"].map(String::from).to_vec());
+        table.labels.insert("species".into(), species.clone());
         for s in 0..species.len() {
             let any = suit[s * k..(s + 1) * k].contains(&1);
             let valid = h.now[s] > 0.0 && h.potential[s] > 0.0 && any && listed[s];
-            table.rows.push(vec![h.now[s], h.potential[s], (ptr[s + 1] - ptr[s]) as f64, f64::from(u8::from(valid))]);
+            let cells = (ptr[s + 1] - ptr[s]) as f64;
+            table.rows.push(vec![(s + 1) as f64, h.now[s], h.potential[s], cells, f64::from(u8::from(valid))]);
         }
         let mut out = outputs([("table", Value::Table(table))]);
         if let Some(restore) = restore {

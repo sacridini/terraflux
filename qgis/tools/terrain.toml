@@ -39,8 +39,8 @@ help = "The cells with enough land upstream to be a river."
 tags = ["streams", "drainage network", "channels"]
 shared = ["rivers"]
 shown = ["threshold"]
-hidden = ["dem", "trace"]
-names = { accumulation = "Flow accumulation", threshold = "Least accumulation of a river" }
+names = { accumulation = "Flow accumulation", dem = "Elevation without depressions", threshold = "Least accumulation of a river", trace = "Tributaries down to this share of it" }
+docs = { dem = "To trace the rivers of an mfd accumulation down the slope, as InVEST does.", trace = "From 0 to 1, with the elevation; InVEST takes 0.7. Empty: the threshold alone." }
 defaults = { threshold = 1000 }
 output_names = { map = "Rivers" }
 

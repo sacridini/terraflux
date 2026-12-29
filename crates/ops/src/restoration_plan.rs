@@ -1633,7 +1633,7 @@ impl Operator for PlanRestoration {
         .output(PortSpec::new(
             "benefits",
             Type::Table,
-            "per benefit (the risk, the linear ones, intactness): value, weight, weighted",
+            "per benefit (extinction_risk, the linear ones by their names, intactness): value, weight, weighted",
         ))
         .output(PortSpec::optional(
             "weights",
@@ -1644,7 +1644,7 @@ impl Operator for PlanRestoration {
         .output(PortSpec::new(
             "species",
             Type::Table,
-            "per species counted (its row in the area of habitat's table): the habitat gained, the risk without and with the plan, the reduction",
+            "per species counted (named by the layers of the gain or the loss, else its row in the area of habitat's table): the habitat gained, the risk without and with the plan, the reduction",
         ))
         .param(
             PortSpec::optional("method", Type::Text, "exact (default), steps or uniform")
@@ -2048,8 +2048,10 @@ impl Operator for PlanRestoration {
             .collect();
         let values = p.values(&x);
         let weights = p.weights();
-        let mut benefits = Table::new(vec!["value".into(), "weight".into(), "weighted".into()]);
-        benefits.rows = values.iter().zip(&weights).map(|(v, w)| vec![*v, *w, v * w]).collect();
+        let mut benefits = Table::new(["benefit", "value", "weight", "weighted"].map(String::from).to_vec());
+        benefits.rows =
+            values.iter().zip(&weights).enumerate().map(|(k, (v, w))| vec![(k + 1) as f64, *v, *w, v * w]).collect();
+        benefits.labels.insert("benefit".into(), names.clone());
         let total: f64 = values.iter().zip(&weights).map(|(v, w)| v * w).sum();
         let area_x: f64 = p.area.iter().zip(&x).map(|(a, x)| a * x).sum();
         let cost = p.cost.as_ref().map_or(f64::NAN, |c| c.iter().zip(&x).map(|(c, x)| c * x).sum());
@@ -2067,6 +2069,11 @@ impl Operator for PlanRestoration {
             let how: String = args.param("uncertainty", "correlated".to_string())?;
             let rr = p.risk_reduction(0, &x, &z_sd, &how, 1e-6).map_err(err)?;
             (reduction, sd) = (rr.total, rr.sd);
+            if let Some(Value::Stack(of)) = args.get("gain").or(args.get("loss"))
+                && of.keys.iter().all(|k| matches!(k, crate::Key::Name(_)))
+            {
+                species.labels.insert("species".into(), of.keys.iter().map(|k| k.to_string()).collect());
+            }
             for (s, &row) in p.risks[0].species.iter().enumerate() {
                 species.rows.push(vec![(row + 1) as f64, rr.gained[s], rr.before[s], rr.after[s], rr.reduction[s]]);
             }
