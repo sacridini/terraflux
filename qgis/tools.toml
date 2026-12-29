@@ -10,16 +10,19 @@
 # shown         the settings always shown, in order; the others go to "Advanced parameters"
 # hidden        inputs and settings left out (they do not fit a form, or make no sense in QGIS)
 # skip          outputs left out
+# only          the inputs and settings kept, when most do not fit a form; only_outputs, the outputs
 # create        the outputs made by default (default: the first)
 # names, docs   the labels and the help of the inputs and settings (default: from the operator's);
 #               of the outputs: output_names, output_docs
 # defaults      of the settings, where the operator's help tells none (a yes or no needs one); "": none
-# kinds         of a setting: list, text, by_class ("1: 120, 2: 35", or one number for all) or table (a table's file)
+# kinds         of a setting: list, value (a number, a word, or a list of several), text, by_class ("1: 120, 2: 35", or one number for all) or table (a table's file)
 # layers        an input of several rasters: names (told apart by the layers' names), dates (the year in each name) or
 #               order (as listed)
 # geometry      point, line or polygon; of the outputs: output_geometry
 # limits        [least, largest]
 # needs         an output and the inputs or settings without which there is none
+# fields        a setting that is a field, and the input it is of
+# required      inputs a form must ask for though the operator can do without (it takes others in their place)
 # sets          an output and the settings it turns on when it is asked for
 
 [shared.metrics]
@@ -94,6 +97,7 @@ output_names = { maps = "Metrics around each cell" }
 [[tool]]
 op = "metrics.sample"
 title = "Metrics of sample plots"
+fields = { id_column = "plots" }
 help = "Landscape metrics around points or inside polygons, for the landscape, each class or each patch."
 tags = ["fragstats", "landscapemetrics", "buffer", "plots", "scale of effect"]
 shared = ["metrics"]
@@ -591,6 +595,7 @@ output_names = { points = "Points to label", cells = "Cells drawn" }
 [[tool]]
 op = "accuracy.assess"
 title = "Map accuracy and area"
+fields = { reference = "points" }
 help = "The accuracy of a map and the area of each class with its confidence interval, from labelled points (Olofsson et al. 2014)."
 tags = ["olofsson", "confusion matrix", "error matrix", "area estimate", "validation"]
 shown = ["reference", "confidence"]
@@ -703,6 +708,7 @@ output_names = { quickflow = "Quickflow (mm)", local_recharge = "Local recharge 
 [[tool]]
 op = "services.coastal_vulnerability"
 title = "Coastal vulnerability (InVEST)"
+fields = { slr_field = "slr" }
 help = "How exposed each point of the shore is to erosion and flooding, and what the habitats protect, as InVEST's coastal vulnerability model."
 tags = ["invest", "coast", "exposure", "waves", "mangrove", "erosion"]
 shown = ["habitats", "model_resolution", "max_fetch_distance", "dem_averaging_radius"]
@@ -954,6 +960,7 @@ output_names = { table = "Connectivity of each network", barriers = "Barriers, r
 [[tool]]
 op = "hydro.remove_barriers"
 title = "Barriers to remove under a budget"
+fields = { cost = "barriers", after = "barriers" }
 help = "The dams, weirs and culverts whose removal gives the most connectivity for a budget, and the best set at every cost."
 tags = ["dams", "barriers", "budget", "optimization", "fish ladder", "dci"]
 shared = ["rivers"]
@@ -975,6 +982,7 @@ limits = { s = [3, 999] }
 docs = { s = "The side of the window, an odd number of cells.", map = "The surface: an elevation model, a canopy height, an NDVI..." }
 
 [shared.spatial]
+fields = { field = "points" }
 names = { map = "Map of values", permutations = "Random permutations", seed = "Seed of the permutations", contiguity = "Neighbours", alpha = "Significance level", points = "Points", like = "Map whose cells to fill", field = "Field of the values", nmax = "Nearest points used" }
 docs = { nmax = "How many of the nearest points make each cell. Empty: all of them.", field = "The field with the values. Empty: the only field of numbers." }
 geometry = { points = "point" }
@@ -1312,3 +1320,228 @@ help = "The agreement of a simulated map with an observed one: kappa, and its pa
 tags = ["kappa", "validation", "agreement", "simulation"]
 shared = ["simulated"]
 output_names = { table = "Kappa" }
+
+# -- Networks of habitat ----------------------------------------------------------------------------------------------
+[[tool]]
+op = "networks.gtn_components"
+title = "Components of a habitat network (from MSPA)"
+help = "The networks that the cores and bridges of an MSPA map form, as GuidosToolbox: which cores are linked, their area and the equivalent connected area."
+tags = ["guidos", "mspa", "network", "eca", "bridges", "cores"]
+group = "Habitat networks"
+hidden = ["pixel_size"]
+names = { map = "MSPA map" }
+skip = ["report"]
+create = ["map", "summary"]
+output_names = { map = "Networks", components = "Component of each cell (ids)", stats = "Components", summary = "The whole network" }
+
+[[tool]]
+op = "networks.gtn_importance"
+title = "Importance of links and cores (from MSPA)"
+help = "How much connectivity is lost without each bridge and each stepping-stone core of an MSPA map, as GuidosToolbox."
+tags = ["guidos", "mspa", "network", "dpc", "bridges", "stepping stone"]
+group = "Habitat networks"
+hidden = ["title"]
+names = { map = "MSPA map" }
+skip = ["report"]
+output_names = { map = "Most important links and cores", importance = "Importance (dPC)", ids = "Links and cores (ids)", links = "Links", nodes = "Stepping-stone cores" }
+
+[shared.protected]
+names = { region = "Region", regions = "Regions", protected = "Protected areas", grid = "Grid", resistance = "Resistance map", id = "Field with the regions' names", distance = "Median dispersal distances (m)", probability = "Probability at that distance", transboundary = "Distance of the protected areas around the region (m)", transboundary_type = "Measured around", bound = "The region's parts as nodes", area_unit = "Unit of area", distance_type = "Distance between areas", transboundary_weight = "Weight of the areas around the region", cost_directions = "Neighbours of the least-cost distance", cost_function = "Cost of a step", preselect = "Only the protected areas near the region", pij_min = "Smallest probability of a link", cell_area = "Area of a cell (map units squared)", hexagonal = "Hexagons (no: squares)" }
+geometry = { region = "polygon", regions = "polygon", protected = "polygon", grid = "polygon" }
+limits = { probability = [0, 1] }
+defaults = { bound = false, hexagonal = true, protconn_index = true, preselect = true }
+
+[[tool]]
+op = "conn.protconn_regions"
+title = "ProtConn of several regions"
+fields = { id = "regions" }
+help = "The share of each region that is protected and connected (Saura et al. 2017): a row for each region and dispersal distance."
+tags = ["protected areas", "connectivity", "dispersal", "makurhini", "countries", "ecoregions"]
+shared = ["protected"]
+shown = ["id", "distance", "probability", "transboundary"]
+docs = { distance = "One distance or several, separated by commas (1000, 10000)." }
+defaults = { distance = "10000" }
+output_names = { table = "ProtConn by region" }
+
+[[tool]]
+op = "conn.connectivity_grid"
+title = "Connectivity of protected areas on a grid"
+help = "ProtConn in every cell of a grid of hexagons or squares over a region, as Makurhini: where the protected areas are connected, and where they are not."
+tags = ["protected areas", "connectivity", "makurhini", "hexagons", "grid"]
+shared = ["protected"]
+shown = ["cell_area", "distance"]
+names = { distance = "Median dispersal distance (m)", protconn_index = "ProtConn (no: probability of connectivity)" }
+defaults = { distance = 10000 }
+output_geometry = { grid = "polygon" }
+output_names = { grid = "Connectivity by cell" }
+
+# -- Movement ---------------------------------------------------------------------------------------------------------
+[shared.tracks]
+fields = { track = "tracks", time = "tracks", burst = "tracks" }
+names = { tracks = "Locations", time = "Field of the time", track = "Field of the animal", like = "Map whose cells to use", burst = "Field of the bursts", location_error = "Error of the locations (m)", location_error_na = "A missing error becomes", window_size = "Locations in a window (odd)", margin = "Margin of the window (odd)", res = "Cell size (map units)", max_cells = "Most cells of the map" }
+docs = { tracks = "Points of the animals' locations, with their time, in a projected coordinate system. Each animal's rows must follow one another in time.", time = "Empty: timestamp, time, datetime, date_time or t.", track = "Empty: individual-local-identifier, track, track_id, id, individual or animal." }
+kinds = { location_error = "value" }
+geometry = { tracks = "point" }
+
+[[tool]]
+op = "move.home_range"
+title = "Home ranges"
+help = "The area each animal uses: minimum convex polygon (MCP), kernel density (KDE) or local convex hulls (LoCoH), as the R package amt."
+tags = ["amt", "telemetry", "gps", "mcp", "kde", "locoh", "kernel", "movement ecology"]
+shared = ["tracks"]
+shown = ["method", "levels", "track"]
+names = { method = "Method", levels = "Share of the use inside (0 to 1)", bandwidth = "Bandwidth (KDE)", rescale = "Coordinates scaled for the bandwidth (KDE)", which_min = "Minimum of the criterion (KDE, lscv)", num_parts = "Most polygons wanted (KDE, ref_scaled)", factor = "Box around the locations grown by (KDE)", type = "Kind of hull (LoCoH)", n = "Neighbours, radius or distance (LoCoH)", rand_buffer = "Buffer of the hulls (LoCoH)" }
+docs = { levels = "One share or several, separated by commas (0.5, 0.95).", bandwidth = "ref, ref_scaled, pi, lscv or a number in map units." }
+kinds = { bandwidth = "value" }
+defaults = { levels = "0.95" }
+output_geometry = { polygons = "polygon" }
+output_names = { polygons = "Home ranges", table = "Areas", ud = "Use of the space (KDE)", bandwidths = "Bandwidths (KDE)" }
+
+[[tool]]
+op = "move.home_range_overlap"
+title = "Overlap of home ranges"
+fields = { track = "polygons" }
+required = ["polygons"]
+help = "How much the home ranges of the animals overlap, for each pair of them, as amt's hr_overlap."
+tags = ["amt", "telemetry", "gps", "overlap", "movement ecology"]
+hidden = ["ud", "type", "conditional", "levels"]
+shown = ["which"]
+geometry = { polygons = "polygon" }
+names = { polygons = "Home ranges (from the home ranges tool)", which = "Pairs", track = "Field of the animal" }
+output_names = { table = "Overlap" }
+
+[[tool]]
+op = "move.dbbmm_ud"
+title = "Use of the space (dynamic Brownian bridges)"
+help = "Where each animal most likely was between its locations (Kranstauber et al. 2012), as move2utils: a band for each animal, whose cells add up to 1."
+tags = ["move", "telemetry", "gps", "brownian bridge", "utilization distribution", "movement ecology"]
+shared = ["tracks"]
+hidden = ["verbose"]
+shown = ["location_error", "res", "track"]
+names = { dim_size = "Cells along the longest side", ext_factor = "Box around the locations widened by", time_step = "Step of the integration (minutes)", crs = "Computed in" }
+output_names = { ud = "Use of the space" }
+
+[[tool]]
+op = "move.corridor"
+title = "Corridors in tracks"
+help = "The stretches where an animal moves fast and always in the same direction (LaPoint et al. 2013), as move2utils: corridors it already uses."
+tags = ["move", "telemetry", "gps", "corridor", "movement ecology"]
+shared = ["tracks"]
+shown = ["speed_threshold", "circvar_threshold", "min_segments"]
+names = { speed_threshold = "A segment is fast from (m/s)", circvar_threshold = "Directions agree up to a variance of", min_segments = "Fewest neighbours of a segment" }
+docs = { speed_threshold = "Empty: the fastest quarter of the segments.", circvar_threshold = "From 0 to 1. Empty: the quarter that agrees most." }
+create = ["lines"]
+output_geometry = { tracks = "point", lines = "line" }
+output_names = { tracks = "Locations", table = "Locations (table)", lines = "Corridor segments", speed_threshold = "Speed used (m/s)", circvar_threshold = "Variance used", thresholds = "Thresholds used" }
+
+[[tool]]
+op = "move.steps"
+title = "Steps of tracks"
+help = "The steps between the consecutive locations of each animal, with length, direction, turning angle and duration, as amt."
+tags = ["amt", "telemetry", "gps", "step length", "turning angle", "movement ecology"]
+shared = ["tracks"]
+shown = ["track", "time"]
+hidden = ["lonlat"]
+names = { keep_cols = "Fields of the locations kept" }
+output_geometry = { steps = "line" }
+output_names = { steps = "Steps", table = "Steps (table)" }
+
+[[tool]]
+op = "move.track_summary"
+title = "Summary of tracks"
+help = "Each track as a line, with its length, net displacement, straightness, sinuosity and intensity of use, as amt."
+tags = ["amt", "telemetry", "gps", "straightness", "sinuosity", "movement ecology"]
+shared = ["tracks"]
+shown = ["track", "time"]
+output_geometry = { tracks = "line" }
+output_names = { tracks = "Tracks", table = "Summary" }
+
+[[tool]]
+op = "move.flag_speed"
+title = "Impossible speeds in tracks"
+help = "Finds, or takes out, the locations an animal could not have reached: beyond a speed limit, given or estimated from its body mass, as move2utils."
+tags = ["move", "telemetry", "gps", "outliers", "cleaning", "movement ecology"]
+shared = ["tracks"]
+shown = ["v_max", "mass", "mode", "remove"]
+names = { v_max = "Speed limit (m/s)", mass = "Or the body mass (kg)", mode = "And how it moves", jitter = "Also steps shorter than (m)", remove = "Take the locations out" }
+docs = { mass = "Without a speed limit: the limit of an animal of this mass, flying, running or swimming." }
+output_geometry = { tracks = "point" }
+output_names = { tracks = "Locations", table = "Locations (table)", v_max = "Speed limit used (m/s)" }
+
+[[tool]]
+op = "move.thin_time"
+title = "Thin tracks by time"
+help = "Keeps the locations about an interval apart, as move2utils: tracks of animals followed at different rates become comparable."
+tags = ["move", "telemetry", "gps", "resample", "interval", "movement ecology"]
+shared = ["tracks"]
+shown = ["interval", "tolerance"]
+kinds = { interval = "value", tolerance = "value" }
+names = { interval = "Interval", tolerance = "Tolerance", criterion = "Location kept", output = "Result" }
+docs = { interval = "Such as 45 mins, 2 hours or 1 day; a number alone is in seconds.", tolerance = "In the same form. Empty: a tenth of the interval." }
+output_geometry = { tracks = "point" }
+output_names = { tracks = "Locations", table = "Locations (table)" }
+
+# -- Conservation planning --------------------------------------------------------------------------------------------
+[shared.planning]
+kinds = { relative_targets = "value", absolute_targets = "value", prop = "value", spf = "value" }
+names = { features = "Features (species, habitats...)", cost = "Cost map", locked_in = "Cells always chosen", locked_out = "Cells never chosen", status = "Status of the cells", budget = "Budget", weights = "Weight of each feature" }
+docs = { features = "A map for each species, habitat or service: where it is, or how much.", cost = "The cost of each cell. A cell with no value is not a planning unit." }
+
+[[tool]]
+op = "prioritize.optimize"
+title = "Conservation planning (exact, as prioritizr)"
+help = "The cells that meet the targets of every species or habitat at the least cost, or do the most with a budget, by integer programming as the R package prioritizr: the best solution, not an approximation."
+tags = ["prioritizr", "marxan", "protected areas", "ilp", "optimisation", "targets"]
+shared = ["planning"]
+required = ["features", "cost"]
+only = ["features", "cost", "locked_in", "locked_out", "objective", "relative_targets", "absolute_targets", "budget", "feature_weights", "decisions", "boundary_penalty", "edge_factor", "gap", "time_limit"]
+only_outputs = ["solution", "summary", "coverage"]
+shown = ["objective", "relative_targets", "budget", "boundary_penalty"]
+names = { objective = "Objective", relative_targets = "Targets (share of each feature)", absolute_targets = "Targets (amount of each feature)", feature_weights = "Weight of each feature", decisions = "Decisions", boundary_penalty = "Penalty of the boundary (compact solutions)", edge_factor = "Weight of the outer edges", gap = "Largest gap to the best solution", time_limit = "Time limit (seconds)" }
+docs = { objective = "min_set: every target at the least cost. min_shortfall, max_features and max_cover: the most with a budget.", relative_targets = "One share for all (0.3) or one for each, in the order of the maps (0.3, 0.1).", budget = "The most the solution may cost, for the objectives with a budget." }
+defaults = { relative_targets = "0.3" }
+output_names = { solution = "Cells chosen", summary = "The solution", coverage = "Targets met" }
+
+[[tool]]
+op = "prioritize.zonation"
+title = "Priority ranking (Zonation)"
+help = "Ranks every cell from the least to the most valuable for all the species or habitats together, as Zonation 5: the top 10% is the best tenth of the landscape."
+tags = ["zonation", "ranking", "protected areas", "caz", "abf", "species"]
+shared = ["planning"]
+only = ["features", "cost", "hierarchic_mask", "analysis_area", "rule", "rule_param", "weights"]
+only_outputs = ["rank", "curves", "features", "auc"]
+shown = ["rule", "weights"]
+names = { hierarchic_mask = "Cells kept to the end (levels)", analysis_area = "Area to rank", rule = "Rule of removal", rule_param = "Parameter of the rule" }
+docs = { cost = "The cost of each cell.", weights = "One weight for each feature, in the order of the maps. Empty: all the same.", hierarchic_mask = "Cells of a higher level (a protected area: 1) are removed last.", analysis_area = "Only the cells other than 0 are ranked." }
+output_names = { rank = "Priority rank", curves = "Share of each feature left", features = "Features", auc = "Area under the curve" }
+
+[[tool]]
+op = "prioritize.marxan"
+title = "Reserve selection (Marxan)"
+help = "Several good sets of cells that meet the targets, by Marxan's simulated annealing, and how often each cell is chosen."
+tags = ["marxan", "annealing", "protected areas", "blm", "selection frequency"]
+shared = ["planning"]
+required = ["features", "cost"]
+only = ["features", "cost", "status", "blm", "prop", "spf", "num_reps", "num_iters", "seed"]
+only_outputs = ["map", "frequency_map", "summary", "penalties"]
+shown = ["prop", "blm", "num_reps"]
+names = { blm = "Boundary length modifier (BLM)", prop = "Targets (share of each feature)", spf = "Penalty of a target missed", num_reps = "Runs", num_iters = "Iterations of a run", seed = "Seed" }
+docs = { prop = "One share for all (0.3) or one for each, in the order of the maps (0.3, 0.1).", status = "0 available, 1 in the first solution, 2 always chosen, 3 never chosen." }
+defaults = { prop = "0.3" }
+create = ["map", "frequency_map"]
+output_names = { map = "Best solution", frequency_map = "Selection frequency", summary = "Runs", penalties = "Penalties" }
+
+[[tool]]
+op = "prioritize.proxirr"
+title = "Irreplaceability"
+help = "How far each cell is needed to meet the targets, measured straight from the maps and without choosing a reserve (proximate irreplaceability)."
+tags = ["irreplaceability", "protected areas", "targets", "cluz"]
+shared = ["planning"]
+required = ["features"]
+only = ["features", "prop", "triage"]
+only_outputs = ["beta", "gamma", "targets"]
+shown = ["prop"]
+names = { prop = "Targets (share of each feature)", triage = "Leave out targets above the total" }
+docs = { prop = "One share for all (0.3) or one for each, in the order of the maps (0.3, 0.1)." }
+defaults = { prop = "0.3" }
+output_names = { beta = "Irreplaceability (beta)", gamma = "Irreplaceability (gamma)", targets = "Targets" }

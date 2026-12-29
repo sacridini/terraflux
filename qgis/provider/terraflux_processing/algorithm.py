@@ -11,6 +11,7 @@ from qgis.core import (
     QgsProcessingParameterBoolean,
     QgsProcessingParameterEnum,
     QgsProcessingParameterFeatureSource,
+    QgsProcessingParameterField,
     QgsProcessingParameterMultipleLayers,
     QgsProcessingParameterNumber,
     QgsProcessingParameterRasterDestination,
@@ -136,6 +137,8 @@ class CatalogAlgorithm(TerrafluxAlgorithm):
             if "max" in p:
                 q.setMaximum(p["max"])
             return q
+        if p["kind"] == "field":
+            return QgsProcessingParameterField(key, label, default, _input(p["of"]), optional=optional)
         if p["kind"] == "table":
             return QgsProcessingParameterFeatureSource(key, label, [compat.VECTOR], optional=optional)
         return QgsProcessingParameterString(key, label, defaultValue=default, optional=optional)
@@ -215,7 +218,10 @@ class CatalogAlgorithm(TerrafluxAlgorithm):
                 return model.by_class(text)
             except ValueError as e:
                 raise QgsProcessingException(f"{p['label']}: {e}") from None
-        return (model.listed(text) or None) if p["kind"] == "list" else (text or None)
+        if p["kind"] in ("list", "value"):
+            values = model.listed(text)
+            return (values[0] if p["kind"] == "value" and len(values) == 1 else values) if values else None
+        return text or None
 
     def step(self, at):
         part, _, name = at.partition("__")[0].partition("_")

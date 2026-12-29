@@ -88,8 +88,9 @@ fn from_maps() {
     let mut cost = vec![1.0; ny * nx];
     cost[0] = f64::NAN;
     let cost = Map::new(grid.clone(), cost);
+    let maps = || vec![("features", Value::Stack(features.clone())), ("cost", Value::Map(cost.clone()))];
     let out = run(
-        vec![("features", Value::Stack(features)), ("cost", Value::Map(cost))],
+        maps(),
         serde_json::json!({"prop": [0.3, 0.3], "blm": 0.5, "num_reps": 3, "num_iters": 20000, "num_temp": 100, "seed": 5}),
     )
     .unwrap();
@@ -108,5 +109,13 @@ fn from_maps() {
         let kept: f64 = (1..ny * nx).filter(|&c| m.data[c] == 1.0).map(|c| layer[c]).sum();
         assert!(kept >= 0.25 * total, "feature {k}: {kept} of {total}");
     }
+    // one share is every feature's; no target at all is an error, not an empty reserve
+    let one = run(
+        maps(),
+        serde_json::json!({"prop": 0.3, "blm": 0.5, "num_reps": 3, "num_iters": 20000, "num_temp": 100, "seed": 5}),
+    )
+    .unwrap();
+    assert_eq!(table(&one, "best").rows, best.rows);
+    assert!(run(maps(), serde_json::json!({"num_reps": 1})).is_err());
     assert!(run(vec![], serde_json::json!({})).is_err());
 }

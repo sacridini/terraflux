@@ -6380,5 +6380,11 @@ QGIS já tem equivalentes, ou não fazem sentido lá.
    aberto (a mensagem sempre pede para reabri-lo).
 7. A página e o tutorial no site. **Feita a página** (2026-12-29): `website/content/app/qgis-plugin.md`, com a lista das
    ferramentas tirada do catálogo (bloco `tfqgis`). Falta um tutorial com figuras do QGIS.
-8. A versão 2 e as compostas; o plugin em português e espanhol.
+8. A versão 2 e as compostas; o plugin em português e espanhol. **Em curso** (2026-12-29): 125 ferramentas. Entraram
+   superfícies e formas de relevo, o resto da hidrologia, estatística espacial, paisagens neutras, a validação de mudança
+   simulada, as redes de habitat do MSPA, o ProtConn por região e em grade, movimento animal e priorização (prioritizr,
+   Zonation, Marxan, ProxIRR). Os campos de atributo são escolhidos da camada (`fields` no `tools.toml`), e `only` deixa
+   no formulário só o que cabe nele. O lote achou um defeito do operador: `prioritize.marxan` com mapas e um `prop` só
+   dava alvo 0. Faltam as compostas (rede de habitat por grafo, distâncias do gdistance, krigagem com o variograma
+   ajustado, distribuição de espécies, OBIA) e a tradução.
 9. Depois, quando o usuário pedir: a mesma casca no repositório oficial, com o reparo e o link para o download.

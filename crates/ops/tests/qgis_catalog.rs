@@ -17,10 +17,10 @@ fn file_kind(t: &Type) -> &'static str {
 fn setting_fits(kind: &str, p: &PortSpec) -> bool {
     match kind {
         "bool" => p.ty == Type::Bool,
-        "integer" => p.ty == Type::Integer,
-        "number" => matches!(p.ty, Type::Number | Type::Integer),
+        "integer" => matches!(p.ty, Type::Integer | Type::Any),
+        "number" => matches!(p.ty, Type::Number | Type::Integer | Type::Any),
         "choice" => !p.choices.is_empty(),
-        "text" | "list" | "by_class" | "table" => matches!(p.ty, Type::Text | Type::Any),
+        "text" | "list" | "value" | "by_class" | "table" | "field" => matches!(p.ty, Type::Text | Type::Any),
         _ => false,
     }
 }

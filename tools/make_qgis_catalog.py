@@ -22,7 +22,8 @@ CATALOG = ROOT / "qgis" / "provider" / "terraflux_processing" / "catalog.json"
 FILES = {"map": "raster", "raster": "raster", "stack": "raster", "vector": "vector", "table": "table"}
 KEYS = {"op", "title", "help", "tags", "shown", "hidden", "create", "names", "docs", "defaults", "kinds", "geometry",
         "limits", "needs", "output_names", "output_docs", "output_geometry", "shared", "group", "layers", "renamed",
-        "kinds_inputs", "sets", "skip"}
+        "kinds_inputs", "sets", "skip", "only", "only_outputs",
+        "fields", "required"}
 SITE = "https://sacridini.github.io/terraflux"
 
 
@@ -94,13 +95,13 @@ def entry(tool: dict, sig: dict, labels: dict, subjects: list, shared: dict) -> 
         if lost:
             raise SystemExit(f"{op}: {key} names what the operator does not have: {lost}")
 
-    for key in ("shown", "defaults", "limits", "kinds"):
+    for key in ("shown", "defaults", "limits", "kinds", "fields"):
         known(key, tool.get(key, ()), ports["params"])
-    for key in ("names", "docs", "hidden"):
+    for key in ("names", "docs", "hidden", "only"):
         known(key, tool.get(key, ()), given)
-    for key in ("geometry", "layers", "renamed", "kinds_inputs"):
+    for key in ("geometry", "layers", "renamed", "kinds_inputs", "required"):
         known(key, tool.get(key, ()), ports["inputs"])
-    for key in ("create", "needs", "sets", "skip", "output_names", "output_docs", "output_geometry"):
+    for key in ("create", "needs", "sets", "skip", "output_names", "output_docs", "output_geometry", "only_outputs"):
         known(key, tool.get(key, ()), ports["outputs"])
     for names in tool.get("needs", {}).values():
         known("needs", names, given)
@@ -108,6 +109,11 @@ def entry(tool: dict, sig: dict, labels: dict, subjects: list, shared: dict) -> 
         known("sets", settings, ports["params"])
     tool = whole(tool, shared, set(given))
     hidden = set(tool.get("hidden", ())) | {k for s in tool.get("sets", {}).values() for k in s}
+    if "only" in tool:
+        hidden |= set(given) - set(tool["only"])
+    skip = set(tool.get("skip", ()))
+    if "only_outputs" in tool:
+        skip |= set(ports["outputs"]) - set(tool["only_outputs"])
 
     def label(n):
         return tool.get("names", {}).get(n) or words(n)
@@ -131,7 +137,7 @@ def entry(tool: dict, sig: dict, labels: dict, subjects: list, shared: dict) -> 
             if n not in hidden:
                 raise SystemExit(f"{op}: the input {n} ({i['type']}) does not fit a form: hide it")
             continue
-        e = {"name": n, "kind": kind, "required": i["required"],
+        e = {"name": n, "kind": kind, "required": i["required"] or n in tool.get("required", ()),
              "label": tool.get("renamed", {}).get(n) or label(n), "doc": doc(i)}
         if kind == "vector":
             e["geometry"] = tool.get("geometry", {}).get(n, "any")
@@ -145,14 +151,19 @@ def entry(tool: dict, sig: dict, labels: dict, subjects: list, shared: dict) -> 
     params = []
     for p in (ports["params"][n] for n in order if n not in hidden):
         n = p["name"]
-        e = {"name": n, "kind": tool.get("kinds", {}).get(n), "required": p["required"], "label": label(n),
+        of = tool.get("fields", {}).get(n)
+        if of and of not in {i["name"] for i in inputs}:
+            raise SystemExit(f"{op}: the field {n} is of an input not in the form: {of}")
+        e = {"name": n, "kind": "field" if of else tool.get("kinds", {}).get(n), "required": p["required"], "label": label(n),
              "doc": doc(p), "advanced": n not in shown}
+        if of:
+            e["of"] = of
         if e["kind"] is None:
             e["kind"] = "choice" if p.get("choices") else {"any": "list"}.get(p["type"], p["type"])
         if e["kind"] == "choice":
             e["choices"] = p["choices"]
             e["whole"] = p["type"] == "integer"
-        if e["kind"] not in ("bool", "choice", "integer", "number", "list", "text", "by_class", "table"):
+        if e["kind"] not in ("bool", "choice", "integer", "number", "list", "value", "text", "by_class", "table", "field"):
             raise SystemExit(f"{op}: the setting {n} ({p['type']}) does not fit a form: give its kind, or hide it")
         default = tool.get("defaults", {}).get(n, default_of(p))
         if e["kind"] == "bool" and default is None:
@@ -169,7 +180,7 @@ def entry(tool: dict, sig: dict, labels: dict, subjects: list, shared: dict) -> 
 
     outputs = []
     written = {**FILES, "number": "number", "integer": "number"}
-    kept = [o for o in sig["outputs"] if o["type"] in written and o["name"] not in tool.get("skip", ())]
+    kept = [o for o in sig["outputs"] if o["type"] in written and o["name"] not in skip]
     first = next(o["name"] for o in kept if o["type"] in FILES)
     for o in kept:
         n = o["name"]

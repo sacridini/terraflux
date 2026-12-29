@@ -58,6 +58,15 @@ def build(t):
     relief = {"INPUT_MAP": dem}
     gauges = t.layer("Point", [(t.point(int(x), int(y)), [float(smooth(4)[int(y), int(x)])])
                                for x, y in np.random.default_rng(11).integers(2, 58, (60, 2))], "&field=rain:double")
+    # two animals followed every half hour, each around a place of its own
+    walk, fixes = np.random.default_rng(12), []
+    for name, x0, y0 in (("ana", 20, 25), ("bia", 35, 32)):
+        x, y = np.cumsum(walk.normal(size=(2, 150)), axis=1) * 0.6
+        fixes += [(t.point(float(x0 + 8 * np.sin(x[k] / 8)), float(y0 + 8 * np.sin(y[k] / 8))),
+                   [name, f"2024-05-{1 + k // 48:02}T{k // 2 % 24:02}:{k % 2 * 30:02}:00"]) for k in range(150)]
+    tracks = {"INPUT_TRACKS": t.layer("Point", fixes, "&field=track:string&field=timestamp:datetime")}
+    species = {"INPUT_FEATURES": [t.raster(f"species_{k}", (smooth(20 + k) + 1).clip(0)) for k in range(3)],
+               "INPUT_COST": t.raster("cost", 1 + np.abs(smooth(30)))}
     focal = {"INPUT_HABITAT": resistance, "INPUT_POINTS": core}
     usle = t.table("biophysical", ["lucode", "usle_c", "usle_p", "load_n", "eff_n", "crit_len_n",
                                    "proportion_subsurface_n", "load_p", "eff_p", "crit_len_p", "lulc_veg", "root_depth",
@@ -225,4 +234,18 @@ def build(t):
         "validate_three_map": {"INPUT_T0": lulc[0], "INPUT_T1": lulc[1], "INPUT_SIMULATED": lulc[2]},
         "validate_similarity": {"INPUT_START": lulc[0], "INPUT_OBSERVED": lulc[1], "INPUT_SIMULATED": lulc[2]},
         "validate_kappa": {"INPUT_REFERENCE": lulc[1], "INPUT_SIMULATED": lulc[2]},
+        "networks_gtn_components": {"INPUT_MAP": lambda done: done["landscape_mspa"]["OUTPUT_MAP"]},
+        "networks_gtn_importance": {"INPUT_MAP": lambda done: done["landscape_mspa"]["OUTPUT_MAP"]},
+        "conn_protconn_regions": {"INPUT_REGIONS": region, "INPUT_PROTECTED": protected, "DISTANCE": "1000"},
+        "conn_connectivity_grid": {"INPUT_REGION": region, "INPUT_PROTECTED": protected, "DISTANCE": 1000,
+                                   "CELL_AREA": 1e6},
+        "move_home_range": {**tracks, "METHOD": "kde", "LEVELS": "0.5, 0.95"},
+        "move_home_range_overlap": {"INPUT_POLYGONS": lambda done: done["move_home_range"]["OUTPUT_POLYGONS"]},
+        "move_dbbmm_ud": {**tracks, "LOCATION_ERROR": "20", "DIM_SIZE": 40},
+        "move_corridor": {**tracks, "SPEED_THRESHOLD": 0.001, "CIRCVAR_THRESHOLD": 1, "MIN_SEGMENTS": 1},
+        "move_steps": tracks, "move_track_summary": tracks, "move_flag_speed": {**tracks, "V_MAX": 0.02},
+        "move_thin_time": {**tracks, "INTERVAL": "2 hours"},
+        "prioritize_optimize": {**species, "RELATIVE_TARGETS": "0.2, 0.3, 0.1"}, "prioritize_zonation": species,
+        "prioritize_marxan": {**species, "PROP": "0.2", "NUM_REPS": 3, "NUM_ITERS": 20000},
+        "prioritize_proxirr": {"INPUT_FEATURES": species["INPUT_FEATURES"], "PROP": "0.2"},
     }

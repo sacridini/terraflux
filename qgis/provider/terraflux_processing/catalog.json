@@ -944,11 +944,12 @@
     },
     {
      "name": "id_column",
-     "kind": "text",
+     "kind": "field",
      "required": false,
      "label": "Field with the plots' names",
      "doc": "The plots' identifiers (default 1, 2...)",
-     "advanced": false
+     "advanced": false,
+     "of": "plots"
     },
     {
      "name": "type",
@@ -5418,11 +5419,12 @@
    "params": [
     {
      "name": "reference",
-     "kind": "text",
+     "kind": "field",
      "required": false,
      "label": "Field with the reference class",
      "doc": "The column of the reference class (default reference)",
      "advanced": false,
+     "of": "points",
      "default": "reference"
     },
     {
@@ -7074,11 +7076,12 @@
     },
     {
      "name": "slr_field",
-     "kind": "text",
+     "kind": "field",
      "required": false,
      "label": "Field of the sea-level rise",
      "doc": "The field of the sea-level rise points",
-     "advanced": true
+     "advanced": true,
+     "of": "slr"
     }
    ],
    "outputs": [
@@ -9007,11 +9010,12 @@
     },
     {
      "name": "cost",
-     "kind": "text",
+     "kind": "field",
      "required": false,
      "label": "Field with the cost",
      "doc": "The field with the cost of removing each barrier. Empty: the field cost, or 1 each.",
-     "advanced": false
+     "advanced": false,
+     "of": "barriers"
     },
     {
      "name": "objective",
@@ -9049,11 +9053,12 @@
     },
     {
      "name": "after",
-     "kind": "text",
+     "kind": "field",
      "required": false,
      "label": "Field with the passability once treated",
      "doc": "The attribute with a barrier's passability once treated, each way, for a fish ladder instead of a removal (default pass_after, or 1 without it)",
-     "advanced": true
+     "advanced": true,
+     "of": "barriers"
     },
     {
      "name": "direction",
@@ -10887,11 +10892,12 @@
    "params": [
     {
      "name": "field",
-     "kind": "text",
+     "kind": "field",
      "required": false,
      "label": "Field of the values",
      "doc": "The field with the values. Empty: the only field of numbers.",
-     "advanced": false
+     "advanced": false,
+     "of": "points"
     },
     {
      "name": "shape",
@@ -10989,11 +10995,12 @@
    "params": [
     {
      "name": "field",
-     "kind": "text",
+     "kind": "field",
      "required": false,
      "label": "Field of the values",
      "doc": "The field with the values. Empty: the only field of numbers.",
-     "advanced": false
+     "advanced": false,
+     "of": "points"
     },
     {
      "name": "model",
@@ -11553,6 +11560,1938 @@
      "label": "Kappa",
      "doc": "Kappa, kappa_location, kappa_histogram, correctness, cramer, jiu, correlation",
      "create": true,
+     "needs": [],
+     "sets": {}
+    }
+   ]
+  },
+  {
+   "op": "networks.gtn_components",
+   "name": "networks_gtn_components",
+   "title": "Components of a habitat network (from MSPA)",
+   "group": "Habitat networks",
+   "group_id": "habitat_networks",
+   "help": "The networks that the cores and bridges of an MSPA map form, as GuidosToolbox: which cores are linked, their area and the equivalent connected area.",
+   "tags": [
+    "guidos",
+    "mspa",
+    "network",
+    "eca",
+    "bridges",
+    "cores"
+   ],
+   "url": "https://sacridini.github.io/terraflux/operators/habitat-networks/#op-networks-gtn-components",
+   "inputs": [
+    {
+     "name": "map",
+     "kind": "raster",
+     "required": true,
+     "label": "MSPA map",
+     "doc": "The MSPA map (landscape.mspa)"
+    }
+   ],
+   "params": [],
+   "outputs": [
+    {
+     "name": "map",
+     "kind": "raster",
+     "label": "Networks",
+     "doc": "GTB's colours: the networks by component, isolated cores, missing",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "components",
+     "kind": "raster",
+     "label": "Component of each cell (ids)",
+     "doc": "The component of every core and bridge cell (0 elsewhere)",
+     "create": false,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "stats",
+     "kind": "table",
+     "label": "Components",
+     "doc": "Per component: its core and bridge cells, all, whether it has a bridge (1), and in hectares",
+     "create": false,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "summary",
+     "kind": "table",
+     "label": "The whole network",
+     "doc": "Components, networks, isolated cores, nodes, links, ECA (ha or cells), ECA in cells, ECA_max, ECA_max in cells, coherence (%)",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    }
+   ]
+  },
+  {
+   "op": "networks.gtn_importance",
+   "name": "networks_gtn_importance",
+   "title": "Importance of links and cores (from MSPA)",
+   "group": "Habitat networks",
+   "group_id": "habitat_networks",
+   "help": "How much connectivity is lost without each bridge and each stepping-stone core of an MSPA map, as GuidosToolbox.",
+   "tags": [
+    "guidos",
+    "mspa",
+    "network",
+    "dpc",
+    "bridges",
+    "stepping stone"
+   ],
+   "url": "https://sacridini.github.io/terraflux/operators/habitat-networks/#op-networks-gtn-importance",
+   "inputs": [
+    {
+     "name": "map",
+     "kind": "raster",
+     "required": true,
+     "label": "MSPA map",
+     "doc": "The MSPA map (landscape.mspa)"
+    }
+   ],
+   "params": [],
+   "outputs": [
+    {
+     "name": "map",
+     "kind": "raster",
+     "label": "Most important links and cores",
+     "doc": "GTB's colours: cores, bridges, links and nodes within 1, 5, 10 % of the most important",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "importance",
+     "kind": "raster",
+     "label": "Importance (dPC)",
+     "doc": "DPC of every link (positive) and node (negative) on its cells",
+     "create": false,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "ids",
+     "kind": "raster",
+     "label": "Links and cores (ids)",
+     "doc": "The link (positive) or node (negative) of every cell",
+     "create": false,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "links",
+     "kind": "table",
+     "label": "Links",
+     "doc": "Per link: its component, cells, dPC, the nodes it joins, its importance normalized to the largest (%)",
+     "create": false,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "nodes",
+     "kind": "table",
+     "label": "Stepping-stone cores",
+     "doc": "Per stepping-stone node: its component, cells, dPC, links (degree), normalized importance (%)",
+     "create": false,
+     "needs": [],
+     "sets": {}
+    }
+   ]
+  },
+  {
+   "op": "conn.protconn_regions",
+   "name": "conn_protconn_regions",
+   "title": "ProtConn of several regions",
+   "group": "Habitat networks",
+   "group_id": "habitat_networks",
+   "help": "The share of each region that is protected and connected (Saura et al. 2017): a row for each region and dispersal distance.",
+   "tags": [
+    "protected areas",
+    "connectivity",
+    "dispersal",
+    "makurhini",
+    "countries",
+    "ecoregions"
+   ],
+   "url": "https://sacridini.github.io/terraflux/operators/habitat-networks/#op-conn-protconn-regions",
+   "inputs": [
+    {
+     "name": "regions",
+     "kind": "vector",
+     "required": true,
+     "label": "Regions",
+     "doc": "The regions, one feature each",
+     "geometry": "polygon"
+    },
+    {
+     "name": "protected",
+     "kind": "vector",
+     "required": true,
+     "label": "Protected areas",
+     "doc": "The protected areas (polygons)",
+     "geometry": "polygon"
+    },
+    {
+     "name": "resistance",
+     "kind": "raster",
+     "required": false,
+     "label": "Resistance map",
+     "doc": "The resistance of least-cost distances"
+    }
+   ],
+   "params": [
+    {
+     "name": "id",
+     "kind": "field",
+     "required": false,
+     "label": "Field with the regions' names",
+     "doc": "The regions' id column (default 1, 2...)",
+     "advanced": false,
+     "of": "regions"
+    },
+    {
+     "name": "distance",
+     "kind": "list",
+     "required": true,
+     "label": "Median dispersal distances (m)",
+     "doc": "One distance or several, separated by commas (1000, 10000).",
+     "advanced": false,
+     "default": "10000"
+    },
+    {
+     "name": "probability",
+     "kind": "number",
+     "required": false,
+     "label": "Probability at that distance",
+     "doc": "The probability at that distance (default 0.5; null: exp(-1))",
+     "advanced": false,
+     "default": 0.5,
+     "min": 0,
+     "max": 1
+    },
+    {
+     "name": "transboundary",
+     "kind": "number",
+     "required": false,
+     "label": "Distance of the protected areas around the region (m)",
+     "doc": "The distance of the transboundary nodes",
+     "advanced": false
+    },
+    {
+     "name": "transboundary_type",
+     "kind": "choice",
+     "required": false,
+     "label": "Measured around",
+     "doc": "Around the nodes (default) or around the region",
+     "advanced": true,
+     "choices": [
+      "nodes",
+      "region"
+     ],
+     "whole": false,
+     "default": "nodes"
+    },
+    {
+     "name": "bound",
+     "kind": "bool",
+     "required": false,
+     "label": "The region's parts as nodes",
+     "doc": "The region's parts as nodes (ProtConn_Bound)",
+     "advanced": true,
+     "default": false
+    },
+    {
+     "name": "area_unit",
+     "kind": "text",
+     "required": false,
+     "label": "Unit of area",
+     "doc": "M2 (default), km2, ha, Dam2, inch2, foot2, yard2 or mile2",
+     "advanced": true
+    },
+    {
+     "name": "distance_type",
+     "kind": "choice",
+     "required": false,
+     "label": "Distance between areas",
+     "doc": "Edge (default) or least-cost",
+     "advanced": true,
+     "choices": [
+      "edge",
+      "least-cost"
+     ],
+     "whole": false,
+     "default": "edge"
+    },
+    {
+     "name": "transboundary_weight",
+     "kind": "number",
+     "required": false,
+     "label": "Weight of the areas around the region",
+     "doc": "The weight of transboundary pairs (1)",
+     "advanced": true,
+     "default": 1.0
+    },
+    {
+     "name": "cost_directions",
+     "kind": "choice",
+     "required": false,
+     "label": "Neighbours of the least-cost distance",
+     "doc": "Of least-cost: 8 (default) or 4",
+     "advanced": true,
+     "choices": [
+      "4",
+      "8"
+     ],
+     "whole": true,
+     "default": "8"
+    },
+    {
+     "name": "cost_function",
+     "kind": "choice",
+     "required": false,
+     "label": "Cost of a step",
+     "doc": "Makurhini (default) or mean",
+     "advanced": true,
+     "choices": [
+      "makurhini",
+      "mean"
+     ],
+     "whole": false,
+     "default": "makurhini"
+    },
+    {
+     "name": "preselect",
+     "kind": "bool",
+     "required": false,
+     "label": "Only the protected areas near the region",
+     "doc": "Keep only the protected areas near the region (true)",
+     "advanced": true,
+     "default": true
+    },
+    {
+     "name": "pij_min",
+     "kind": "number",
+     "required": false,
+     "label": "Smallest probability of a link",
+     "doc": "Probabilities below it make no edge (default 0)",
+     "advanced": true,
+     "default": 0.0
+    }
+   ],
+   "outputs": [
+    {
+     "name": "table",
+     "kind": "table",
+     "label": "ProtConn by region",
+     "doc": "The indicators per distance",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    }
+   ]
+  },
+  {
+   "op": "conn.connectivity_grid",
+   "name": "conn_connectivity_grid",
+   "title": "Connectivity of protected areas on a grid",
+   "group": "Habitat networks",
+   "group_id": "habitat_networks",
+   "help": "ProtConn in every cell of a grid of hexagons or squares over a region, as Makurhini: where the protected areas are connected, and where they are not.",
+   "tags": [
+    "protected areas",
+    "connectivity",
+    "makurhini",
+    "hexagons",
+    "grid"
+   ],
+   "url": "https://sacridini.github.io/terraflux/operators/habitat-networks/#op-conn-connectivity-grid",
+   "inputs": [
+    {
+     "name": "protected",
+     "kind": "vector",
+     "required": true,
+     "label": "Protected areas",
+     "doc": "The protected areas (polygons)",
+     "geometry": "polygon"
+    },
+    {
+     "name": "region",
+     "kind": "vector",
+     "required": true,
+     "label": "Region",
+     "doc": "The region",
+     "geometry": "polygon"
+    },
+    {
+     "name": "grid",
+     "kind": "vector",
+     "required": false,
+     "label": "Grid",
+     "doc": "The cells (else made with cell_area)",
+     "geometry": "polygon"
+    }
+   ],
+   "params": [
+    {
+     "name": "cell_area",
+     "kind": "number",
+     "required": false,
+     "label": "Area of a cell (map units squared)",
+     "doc": "The cells' area, in the region's units squared",
+     "advanced": false
+    },
+    {
+     "name": "distance",
+     "kind": "number",
+     "required": true,
+     "label": "Median dispersal distance (m)",
+     "doc": "The median dispersal distance",
+     "advanced": false,
+     "default": 10000
+    },
+    {
+     "name": "hexagonal",
+     "kind": "bool",
+     "required": false,
+     "label": "Hexagons (no: squares)",
+     "doc": "Hexagons (default) or squares",
+     "advanced": true,
+     "default": true
+    },
+    {
+     "name": "protconn_index",
+     "kind": "bool",
+     "required": false,
+     "label": "ProtConn (no: probability of connectivity)",
+     "doc": "ProtConn's indicators (default true), else PC",
+     "advanced": true,
+     "default": true
+    },
+    {
+     "name": "probability",
+     "kind": "number",
+     "required": false,
+     "label": "Probability at that distance",
+     "doc": "The probability at that distance (default 0.5)",
+     "advanced": true,
+     "default": 0.5,
+     "min": 0,
+     "max": 1
+    },
+    {
+     "name": "transboundary",
+     "kind": "number",
+     "required": false,
+     "label": "Distance of the protected areas around the region (m)",
+     "doc": "The distance of the transboundary nodes",
+     "advanced": true
+    },
+    {
+     "name": "area_unit",
+     "kind": "text",
+     "required": false,
+     "label": "Unit of area",
+     "doc": "M2 (default), km2, ha...",
+     "advanced": true
+    },
+    {
+     "name": "pij_min",
+     "kind": "number",
+     "required": false,
+     "label": "Smallest probability of a link",
+     "doc": "Probabilities below it make no edge",
+     "advanced": true
+    }
+   ],
+   "outputs": [
+    {
+     "name": "grid",
+     "kind": "vector",
+     "label": "Connectivity by cell",
+     "doc": "The cells with the indicators",
+     "create": true,
+     "needs": [],
+     "sets": {},
+     "geometry": "polygon"
+    }
+   ]
+  },
+  {
+   "op": "move.home_range",
+   "name": "move_home_range",
+   "title": "Home ranges",
+   "group": "Animal movement",
+   "group_id": "animal_movement",
+   "help": "The area each animal uses: minimum convex polygon (MCP), kernel density (KDE) or local convex hulls (LoCoH), as the R package amt.",
+   "tags": [
+    "amt",
+    "telemetry",
+    "gps",
+    "mcp",
+    "kde",
+    "locoh",
+    "kernel",
+    "movement ecology"
+   ],
+   "url": "https://sacridini.github.io/terraflux/operators/animal-movement/#op-move-home-range",
+   "inputs": [
+    {
+     "name": "tracks",
+     "kind": "vector",
+     "required": true,
+     "label": "Locations",
+     "doc": "Points of the animals' locations, with their time, in a projected coordinate system. Each animal's rows must follow one another in time.",
+     "geometry": "point"
+    },
+    {
+     "name": "like",
+     "kind": "raster",
+     "required": false,
+     "label": "Map whose cells to use",
+     "doc": "Kde: the raster whose cells the estimate takes (north up); else one made from the locations (res, factor)"
+    }
+   ],
+   "params": [
+    {
+     "name": "method",
+     "kind": "choice",
+     "required": false,
+     "label": "Method",
+     "doc": "Mcp (default), kde or locoh",
+     "advanced": false,
+     "choices": [
+      "mcp",
+      "kde",
+      "locoh"
+     ],
+     "whole": false,
+     "default": "mcp"
+    },
+    {
+     "name": "levels",
+     "kind": "list",
+     "required": false,
+     "label": "Share of the use inside (0 to 1)",
+     "doc": "One share or several, separated by commas (0.5, 0.95).",
+     "advanced": false,
+     "default": "0.95"
+    },
+    {
+     "name": "track",
+     "kind": "field",
+     "required": false,
+     "label": "Field of the animal",
+     "doc": "Empty: individual-local-identifier, track, track_id, id, individual or animal.",
+     "advanced": false,
+     "of": "tracks"
+    },
+    {
+     "name": "bandwidth",
+     "kind": "value",
+     "required": false,
+     "label": "Bandwidth (KDE)",
+     "doc": "ref, ref_scaled, pi, lscv or a number in map units.",
+     "advanced": true
+    },
+    {
+     "name": "rescale",
+     "kind": "choice",
+     "required": false,
+     "label": "Coordinates scaled for the bandwidth (KDE)",
+     "doc": "Kde bandwidths ref, pi, lscv: scale the coordinates first (none)",
+     "advanced": true,
+     "choices": [
+      "none",
+      "unitvar",
+      "xvar"
+     ],
+     "whole": false
+    },
+    {
+     "name": "which_min",
+     "kind": "choice",
+     "required": false,
+     "label": "Minimum of the criterion (KDE, lscv)",
+     "doc": "Lscv: the lowest criterion (global) or the largest local minimum",
+     "advanced": true,
+     "choices": [
+      "global",
+      "local"
+     ],
+     "whole": false
+    },
+    {
+     "name": "num_parts",
+     "kind": "integer",
+     "required": false,
+     "label": "Most polygons wanted (KDE, ref_scaled)",
+     "doc": "Ref_scaled: the most polygons wanted (1)",
+     "advanced": true,
+     "default": 1
+    },
+    {
+     "name": "res",
+     "kind": "number",
+     "required": false,
+     "label": "Cell size (map units)",
+     "doc": "Kde without like: the cell size (1/100 of the largest side)",
+     "advanced": true
+    },
+    {
+     "name": "factor",
+     "kind": "number",
+     "required": false,
+     "label": "Box around the locations grown by (KDE)",
+     "doc": "Kde without like: the box grown by this factor, 1 or more (1.5)",
+     "advanced": true,
+     "default": 1.5
+    },
+    {
+     "name": "type",
+     "kind": "choice",
+     "required": false,
+     "label": "Kind of hull (LoCoH)",
+     "doc": "Locoh: k (default), a or r",
+     "advanced": true,
+     "choices": [
+      "k",
+      "a",
+      "r"
+     ],
+     "whole": false,
+     "default": "k"
+    },
+    {
+     "name": "n",
+     "kind": "number",
+     "required": false,
+     "label": "Neighbours, radius or distance (LoCoH)",
+     "doc": "Locoh: the neighbours (k: a whole number, 10), the radius (r) or the cumulative distance (a)",
+     "advanced": true
+    },
+    {
+     "name": "rand_buffer",
+     "kind": "number",
+     "required": false,
+     "label": "Buffer of the hulls (LoCoH)",
+     "doc": "Locoh: the buffer of the hulls, the CRS's units, so that collinear locations have an area (1e-5)",
+     "advanced": true
+    }
+   ],
+   "outputs": [
+    {
+     "name": "polygons",
+     "kind": "vector",
+     "label": "Home ranges",
+     "doc": "A polygon for each track and level: track, level, what and area",
+     "create": true,
+     "needs": [],
+     "sets": {},
+     "geometry": "polygon"
+    },
+    {
+     "name": "table",
+     "kind": "table",
+     "label": "Areas",
+     "doc": "The areas: track, level and area, as the polygons",
+     "create": false,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "ud",
+     "kind": "raster",
+     "label": "Use of the space (KDE)",
+     "doc": "Kde: the UD of each track, the cells summing to 1",
+     "create": false,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "bandwidths",
+     "kind": "table",
+     "label": "Bandwidths (KDE)",
+     "doc": "Kde: the bandwidth of each track: hx and hy",
+     "create": false,
+     "needs": [],
+     "sets": {}
+    }
+   ]
+  },
+  {
+   "op": "move.home_range_overlap",
+   "name": "move_home_range_overlap",
+   "title": "Overlap of home ranges",
+   "group": "Animal movement",
+   "group_id": "animal_movement",
+   "help": "How much the home ranges of the animals overlap, for each pair of them, as amt's hr_overlap.",
+   "tags": [
+    "amt",
+    "telemetry",
+    "gps",
+    "overlap",
+    "movement ecology"
+   ],
+   "url": "https://sacridini.github.io/terraflux/operators/animal-movement/#op-move-home-range-overlap",
+   "inputs": [
+    {
+     "name": "polygons",
+     "kind": "vector",
+     "required": true,
+     "label": "Home ranges (from the home ranges tool)",
+     "doc": "Type hr: the polygons of move.home_range",
+     "geometry": "polygon"
+    }
+   ],
+   "params": [
+    {
+     "name": "which",
+     "kind": "choice",
+     "required": false,
+     "label": "Pairs",
+     "doc": "The pairs: consecutive (default), all or one_to_all",
+     "advanced": false,
+     "choices": [
+      "consecutive",
+      "all",
+      "one_to_all"
+     ],
+     "whole": false,
+     "default": "consecutive"
+    },
+    {
+     "name": "track",
+     "kind": "field",
+     "required": false,
+     "label": "Field of the animal",
+     "doc": "The column of the track in the polygons (the first)",
+     "advanced": true,
+     "of": "polygons"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "table",
+     "kind": "table",
+     "label": "Overlap",
+     "doc": "From, to (the tracks), level and overlap",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    }
+   ]
+  },
+  {
+   "op": "move.dbbmm_ud",
+   "name": "move_dbbmm_ud",
+   "title": "Use of the space (dynamic Brownian bridges)",
+   "group": "Animal movement",
+   "group_id": "animal_movement",
+   "help": "Where each animal most likely was between its locations (Kranstauber et al. 2012), as move2utils: a band for each animal, whose cells add up to 1.",
+   "tags": [
+    "move",
+    "telemetry",
+    "gps",
+    "brownian bridge",
+    "utilization distribution",
+    "movement ecology"
+   ],
+   "url": "https://sacridini.github.io/terraflux/operators/animal-movement/#op-move-dbbmm-ud",
+   "inputs": [
+    {
+     "name": "tracks",
+     "kind": "vector",
+     "required": true,
+     "label": "Locations",
+     "doc": "Points of the animals' locations, with their time, in a projected coordinate system. Each animal's rows must follow one another in time.",
+     "geometry": "point"
+    },
+    {
+     "name": "like",
+     "kind": "raster",
+     "required": false,
+     "label": "Map whose cells to use",
+     "doc": "The raster whose grid to compute on (north up, projected in metres); else one made from the locations"
+    }
+   ],
+   "params": [
+    {
+     "name": "location_error",
+     "kind": "value",
+     "required": false,
+     "label": "Error of the locations (m)",
+     "doc": "The standard deviation of the location error, metres: none, a number, a column or auto",
+     "advanced": false
+    },
+    {
+     "name": "res",
+     "kind": "number",
+     "required": false,
+     "label": "Cell size (map units)",
+     "doc": "Without like: the cell size, in the units of the computing CRS",
+     "advanced": false
+    },
+    {
+     "name": "track",
+     "kind": "field",
+     "required": false,
+     "label": "Field of the animal",
+     "doc": "Empty: individual-local-identifier, track, track_id, id, individual or animal.",
+     "advanced": false,
+     "of": "tracks"
+    },
+    {
+     "name": "dim_size",
+     "kind": "integer",
+     "required": false,
+     "label": "Cells along the longest side",
+     "doc": "Without like: the cells along the longest side (100)",
+     "advanced": true,
+     "default": 100
+    },
+    {
+     "name": "ext_factor",
+     "kind": "number",
+     "required": false,
+     "label": "Box around the locations widened by",
+     "doc": "The box of the locations widened by this fraction of its sides (0.5)",
+     "advanced": true,
+     "default": 0.5
+    },
+    {
+     "name": "time_step",
+     "kind": "number",
+     "required": false,
+     "label": "Step of the integration (minutes)",
+     "doc": "The step of the integration over time, minutes (a fraction of the shortest lag)",
+     "advanced": true
+    },
+    {
+     "name": "window_size",
+     "kind": "integer",
+     "required": false,
+     "label": "Locations in a window (odd)",
+     "doc": "Without the variance columns: the locations of a window, odd (31)",
+     "advanced": true,
+     "default": 31
+    },
+    {
+     "name": "margin",
+     "kind": "integer",
+     "required": false,
+     "label": "Margin of the window (odd)",
+     "doc": "Without the variance columns: odd, window_size at least 2 margin + 1 (11)",
+     "advanced": true,
+     "default": 11
+    },
+    {
+     "name": "location_error_na",
+     "kind": "choice",
+     "required": false,
+     "label": "A missing error becomes",
+     "doc": "What a missing error becomes (median)",
+     "advanced": true,
+     "choices": [
+      "median",
+      "mean",
+      "zero",
+      "approx"
+     ],
+     "whole": false
+    },
+    {
+     "name": "crs",
+     "kind": "choice",
+     "required": false,
+     "label": "Computed in",
+     "doc": "Projected (default): the computing CRS; input: the CRS of the tracks",
+     "advanced": true,
+     "choices": [
+      "projected",
+      "input"
+     ],
+     "whole": false,
+     "default": "projected"
+    },
+    {
+     "name": "max_cells",
+     "kind": "number",
+     "required": false,
+     "label": "Most cells of the map",
+     "doc": "The most cells a grid made from res or dim_size may have (1e8)",
+     "advanced": true
+    },
+    {
+     "name": "burst",
+     "kind": "field",
+     "required": false,
+     "label": "Field of the bursts",
+     "doc": "Auto (default: the bursts of move.resample are tracks of their own), none, or a column",
+     "advanced": true,
+     "of": "tracks"
+    },
+    {
+     "name": "time",
+     "kind": "field",
+     "required": false,
+     "label": "Field of the time",
+     "doc": "Empty: timestamp, time, datetime, date_time or t.",
+     "advanced": true,
+     "of": "tracks"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "ud",
+     "kind": "raster",
+     "label": "Use of the space",
+     "doc": "A band for each track (or burst), the cells summing to 1",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    }
+   ]
+  },
+  {
+   "op": "move.corridor",
+   "name": "move_corridor",
+   "title": "Corridors in tracks",
+   "group": "Animal movement",
+   "group_id": "animal_movement",
+   "help": "The stretches where an animal moves fast and always in the same direction (LaPoint et al. 2013), as move2utils: corridors it already uses.",
+   "tags": [
+    "move",
+    "telemetry",
+    "gps",
+    "corridor",
+    "movement ecology"
+   ],
+   "url": "https://sacridini.github.io/terraflux/operators/animal-movement/#op-move-corridor",
+   "inputs": [
+    {
+     "name": "tracks",
+     "kind": "vector",
+     "required": true,
+     "label": "Locations",
+     "doc": "Points of the animals' locations, with their time, in a projected coordinate system. Each animal's rows must follow one another in time.",
+     "geometry": "point"
+    }
+   ],
+   "params": [
+    {
+     "name": "speed_threshold",
+     "kind": "number",
+     "required": false,
+     "label": "A segment is fast from (m/s)",
+     "doc": "Empty: the fastest quarter of the segments.",
+     "advanced": false
+    },
+    {
+     "name": "circvar_threshold",
+     "kind": "number",
+     "required": false,
+     "label": "Directions agree up to a variance of",
+     "doc": "From 0 to 1. Empty: the quarter that agrees most.",
+     "advanced": false
+    },
+    {
+     "name": "min_segments",
+     "kind": "number",
+     "required": false,
+     "label": "Fewest neighbours of a segment",
+     "doc": "The fewest neighbours (all of them, the segment itself included) of a corridor segment (2)",
+     "advanced": false,
+     "default": 2.0
+    },
+    {
+     "name": "time",
+     "kind": "field",
+     "required": false,
+     "label": "Field of the time",
+     "doc": "Empty: timestamp, time, datetime, date_time or t.",
+     "advanced": true,
+     "of": "tracks"
+    },
+    {
+     "name": "track",
+     "kind": "field",
+     "required": false,
+     "label": "Field of the animal",
+     "doc": "Empty: individual-local-identifier, track, track_id, id, individual or animal.",
+     "advanced": true,
+     "of": "tracks"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "tracks",
+     "kind": "vector",
+     "label": "Locations",
+     "doc": "The tracks with the columns of the corridors",
+     "create": false,
+     "needs": [],
+     "sets": {},
+     "geometry": "point"
+    },
+    {
+     "name": "table",
+     "kind": "table",
+     "label": "Locations (table)",
+     "doc": "Their attributes that are numbers",
+     "create": false,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "lines",
+     "kind": "vector",
+     "label": "Corridor segments",
+     "doc": "The corridor segments as two-point lines, with their columns",
+     "create": true,
+     "needs": [],
+     "sets": {},
+     "geometry": "line"
+    },
+    {
+     "name": "speed_threshold",
+     "kind": "number",
+     "label": "Speed used (m/s)",
+     "doc": "The speed threshold used, m/s",
+     "create": false,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "circvar_threshold",
+     "kind": "number",
+     "label": "Variance used",
+     "doc": "The circular variance threshold used",
+     "create": false,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "thresholds",
+     "kind": "table",
+     "label": "Thresholds used",
+     "doc": "A row: speed_threshold, circvar_threshold, min_segments",
+     "create": false,
+     "needs": [],
+     "sets": {}
+    }
+   ]
+  },
+  {
+   "op": "move.steps",
+   "name": "move_steps",
+   "title": "Steps of tracks",
+   "group": "Animal movement",
+   "group_id": "animal_movement",
+   "help": "The steps between the consecutive locations of each animal, with length, direction, turning angle and duration, as amt.",
+   "tags": [
+    "amt",
+    "telemetry",
+    "gps",
+    "step length",
+    "turning angle",
+    "movement ecology"
+   ],
+   "url": "https://sacridini.github.io/terraflux/operators/animal-movement/#op-move-steps",
+   "inputs": [
+    {
+     "name": "tracks",
+     "kind": "vector",
+     "required": true,
+     "label": "Locations",
+     "doc": "Points of the animals' locations, with their time, in a projected coordinate system. Each animal's rows must follow one another in time.",
+     "geometry": "point"
+    }
+   ],
+   "params": [
+    {
+     "name": "track",
+     "kind": "field",
+     "required": false,
+     "label": "Field of the animal",
+     "doc": "Empty: individual-local-identifier, track, track_id, id, individual or animal.",
+     "advanced": false,
+     "of": "tracks"
+    },
+    {
+     "name": "time",
+     "kind": "field",
+     "required": false,
+     "label": "Field of the time",
+     "doc": "Empty: timestamp, time, datetime, date_time or t.",
+     "advanced": false,
+     "of": "tracks"
+    },
+    {
+     "name": "keep_cols",
+     "kind": "choice",
+     "required": false,
+     "label": "Fields of the locations kept",
+     "doc": "The tracks' other columns kept: start (of the location a step starts at), end, both (suffixes _start and _end) or none",
+     "advanced": true,
+     "choices": [
+      "none",
+      "start",
+      "end",
+      "both"
+     ],
+     "whole": false
+    }
+   ],
+   "outputs": [
+    {
+     "name": "steps",
+     "kind": "vector",
+     "label": "Steps",
+     "doc": "A line per step",
+     "create": true,
+     "needs": [],
+     "sets": {},
+     "geometry": "line"
+    },
+    {
+     "name": "table",
+     "kind": "table",
+     "label": "Steps (table)",
+     "doc": "Their attributes that are numbers",
+     "create": false,
+     "needs": [],
+     "sets": {}
+    }
+   ]
+  },
+  {
+   "op": "move.track_summary",
+   "name": "move_track_summary",
+   "title": "Summary of tracks",
+   "group": "Animal movement",
+   "group_id": "animal_movement",
+   "help": "Each track as a line, with its length, net displacement, straightness, sinuosity and intensity of use, as amt.",
+   "tags": [
+    "amt",
+    "telemetry",
+    "gps",
+    "straightness",
+    "sinuosity",
+    "movement ecology"
+   ],
+   "url": "https://sacridini.github.io/terraflux/operators/animal-movement/#op-move-track-summary",
+   "inputs": [
+    {
+     "name": "tracks",
+     "kind": "vector",
+     "required": true,
+     "label": "Locations",
+     "doc": "Points of the animals' locations, with their time, in a projected coordinate system. Each animal's rows must follow one another in time.",
+     "geometry": "point"
+    }
+   ],
+   "params": [
+    {
+     "name": "track",
+     "kind": "field",
+     "required": false,
+     "label": "Field of the animal",
+     "doc": "Empty: individual-local-identifier, track, track_id, id, individual or animal.",
+     "advanced": false,
+     "of": "tracks"
+    },
+    {
+     "name": "time",
+     "kind": "field",
+     "required": false,
+     "label": "Field of the time",
+     "doc": "Empty: timestamp, time, datetime, date_time or t.",
+     "advanced": false,
+     "of": "tracks"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "tracks",
+     "kind": "vector",
+     "label": "Tracks",
+     "doc": "A line per track with its summaries",
+     "create": true,
+     "needs": [],
+     "sets": {},
+     "geometry": "line"
+    },
+    {
+     "name": "table",
+     "kind": "table",
+     "label": "Summary",
+     "doc": "Their attributes that are numbers",
+     "create": false,
+     "needs": [],
+     "sets": {}
+    }
+   ]
+  },
+  {
+   "op": "move.flag_speed",
+   "name": "move_flag_speed",
+   "title": "Impossible speeds in tracks",
+   "group": "Animal movement",
+   "group_id": "animal_movement",
+   "help": "Finds, or takes out, the locations an animal could not have reached: beyond a speed limit, given or estimated from its body mass, as move2utils.",
+   "tags": [
+    "move",
+    "telemetry",
+    "gps",
+    "outliers",
+    "cleaning",
+    "movement ecology"
+   ],
+   "url": "https://sacridini.github.io/terraflux/operators/animal-movement/#op-move-flag-speed",
+   "inputs": [
+    {
+     "name": "tracks",
+     "kind": "vector",
+     "required": true,
+     "label": "Locations",
+     "doc": "Points of the animals' locations, with their time, in a projected coordinate system. Each animal's rows must follow one another in time.",
+     "geometry": "point"
+    }
+   ],
+   "params": [
+    {
+     "name": "v_max",
+     "kind": "number",
+     "required": false,
+     "label": "Speed limit (m/s)",
+     "doc": "The limit, m/s (or the CRS's units per second)",
+     "advanced": false
+    },
+    {
+     "name": "mass",
+     "kind": "number",
+     "required": false,
+     "label": "Or the body mass (kg)",
+     "doc": "Without a speed limit: the limit of an animal of this mass, flying, running or swimming.",
+     "advanced": false
+    },
+    {
+     "name": "mode",
+     "kind": "choice",
+     "required": false,
+     "label": "And how it moves",
+     "doc": "With mass: flying, running or swimming (no default)",
+     "advanced": false,
+     "choices": [
+      "flying",
+      "running",
+      "swimming"
+     ],
+     "whole": false
+    },
+    {
+     "name": "remove",
+     "kind": "bool",
+     "required": false,
+     "label": "Take the locations out",
+     "doc": "Give only the locations not flagged (false)",
+     "advanced": false,
+     "default": false
+    },
+    {
+     "name": "jitter",
+     "kind": "number",
+     "required": false,
+     "label": "Also steps shorter than (m)",
+     "doc": "Also flag steps shorter than this (metres)",
+     "advanced": true
+    },
+    {
+     "name": "time",
+     "kind": "field",
+     "required": false,
+     "label": "Field of the time",
+     "doc": "Empty: timestamp, time, datetime, date_time or t.",
+     "advanced": true,
+     "of": "tracks"
+    },
+    {
+     "name": "track",
+     "kind": "field",
+     "required": false,
+     "label": "Field of the animal",
+     "doc": "Empty: individual-local-identifier, track, track_id, id, individual or animal.",
+     "advanced": true,
+     "of": "tracks"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "tracks",
+     "kind": "vector",
+     "label": "Locations",
+     "doc": "The tracks with the columns of the flags",
+     "create": true,
+     "needs": [],
+     "sets": {},
+     "geometry": "point"
+    },
+    {
+     "name": "table",
+     "kind": "table",
+     "label": "Locations (table)",
+     "doc": "Their attributes that are numbers",
+     "create": false,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "v_max",
+     "kind": "number",
+     "label": "Speed limit used (m/s)",
+     "doc": "The limit used, m/s",
+     "create": false,
+     "needs": [],
+     "sets": {}
+    }
+   ]
+  },
+  {
+   "op": "move.thin_time",
+   "name": "move_thin_time",
+   "title": "Thin tracks by time",
+   "group": "Animal movement",
+   "group_id": "animal_movement",
+   "help": "Keeps the locations about an interval apart, as move2utils: tracks of animals followed at different rates become comparable.",
+   "tags": [
+    "move",
+    "telemetry",
+    "gps",
+    "resample",
+    "interval",
+    "movement ecology"
+   ],
+   "url": "https://sacridini.github.io/terraflux/operators/animal-movement/#op-move-thin-time",
+   "inputs": [
+    {
+     "name": "tracks",
+     "kind": "vector",
+     "required": true,
+     "label": "Locations",
+     "doc": "Points of the animals' locations, with their time, in a projected coordinate system. Each animal's rows must follow one another in time.",
+     "geometry": "point"
+    }
+   ],
+   "params": [
+    {
+     "name": "interval",
+     "kind": "value",
+     "required": true,
+     "label": "Interval",
+     "doc": "Such as 45 mins, 2 hours or 1 day; a number alone is in seconds.",
+     "advanced": false
+    },
+    {
+     "name": "tolerance",
+     "kind": "value",
+     "required": false,
+     "label": "Tolerance",
+     "doc": "In the same form. Empty: a tenth of the interval.",
+     "advanced": false
+    },
+    {
+     "name": "criterion",
+     "kind": "choice",
+     "required": false,
+     "label": "Location kept",
+     "doc": "Closest (default) or first",
+     "advanced": true,
+     "choices": [
+      "closest",
+      "first"
+     ],
+     "whole": false,
+     "default": "closest"
+    },
+    {
+     "name": "time",
+     "kind": "field",
+     "required": false,
+     "label": "Field of the time",
+     "doc": "Empty: timestamp, time, datetime, date_time or t.",
+     "advanced": true,
+     "of": "tracks"
+    },
+    {
+     "name": "track",
+     "kind": "field",
+     "required": false,
+     "label": "Field of the animal",
+     "doc": "Empty: individual-local-identifier, track, track_id, id, individual or animal.",
+     "advanced": true,
+     "of": "tracks"
+    },
+    {
+     "name": "output",
+     "kind": "choice",
+     "required": false,
+     "label": "Result",
+     "doc": "Selected (default): only the locations kept; flag: all, with the column thin_selected (1 kept, 0 not)",
+     "advanced": true,
+     "choices": [
+      "selected",
+      "flag"
+     ],
+     "whole": false,
+     "default": "selected"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "tracks",
+     "kind": "vector",
+     "label": "Locations",
+     "doc": "The locations kept (output flag: all)",
+     "create": true,
+     "needs": [],
+     "sets": {},
+     "geometry": "point"
+    },
+    {
+     "name": "table",
+     "kind": "table",
+     "label": "Locations (table)",
+     "doc": "Their attributes that are numbers",
+     "create": false,
+     "needs": [],
+     "sets": {}
+    }
+   ]
+  },
+  {
+   "op": "prioritize.optimize",
+   "name": "prioritize_optimize",
+   "title": "Conservation planning (exact, as prioritizr)",
+   "group": "Spatial prioritization",
+   "group_id": "spatial_prioritization",
+   "help": "The cells that meet the targets of every species or habitat at the least cost, or do the most with a budget, by integer programming as the R package prioritizr: the best solution, not an approximation.",
+   "tags": [
+    "prioritizr",
+    "marxan",
+    "protected areas",
+    "ilp",
+    "optimisation",
+    "targets"
+   ],
+   "url": "https://sacridini.github.io/terraflux/operators/spatial-prioritization/#op-prioritize-optimize",
+   "inputs": [
+    {
+     "name": "features",
+     "kind": "layers",
+     "required": true,
+     "label": "Features (species, habitats...)",
+     "doc": "A map for each species, habitat or service: where it is, or how much. Each layer goes by its name.",
+     "named": "names"
+    },
+    {
+     "name": "cost",
+     "kind": "raster",
+     "required": true,
+     "label": "Cost map",
+     "doc": "The cost of each cell. A cell with no value is not a planning unit."
+    },
+    {
+     "name": "locked_in",
+     "kind": "raster",
+     "required": false,
+     "label": "Cells always chosen",
+     "doc": "The units that must be selected (not 0)"
+    },
+    {
+     "name": "locked_out",
+     "kind": "raster",
+     "required": false,
+     "label": "Cells never chosen",
+     "doc": "The units that may not be selected (not 0)"
+    }
+   ],
+   "params": [
+    {
+     "name": "objective",
+     "kind": "choice",
+     "required": false,
+     "label": "Objective",
+     "doc": "min_set: every target at the least cost. min_shortfall, max_features and max_cover: the most with a budget.",
+     "advanced": false,
+     "choices": [
+      "min_set",
+      "min_shortfall",
+      "min_largest_shortfall",
+      "max_utility",
+      "max_features",
+      "max_cover",
+      "min_penalties",
+      "max_phylo_div",
+      "max_phylo_end",
+      "min_extinction_risk"
+     ],
+     "whole": false,
+     "default": "min_set"
+    },
+    {
+     "name": "relative_targets",
+     "kind": "value",
+     "required": false,
+     "label": "Targets (share of each feature)",
+     "doc": "One share for all (0.3) or one for each, in the order of the maps (0.3, 0.1).",
+     "advanced": false,
+     "default": "0.3"
+    },
+    {
+     "name": "budget",
+     "kind": "list",
+     "required": false,
+     "label": "Budget",
+     "doc": "The most the solution may cost, for the objectives with a budget.",
+     "advanced": false
+    },
+    {
+     "name": "boundary_penalty",
+     "kind": "number",
+     "required": false,
+     "label": "Penalty of the boundary (compact solutions)",
+     "doc": "Boundary penalties: the weight of the selection's boundary (its exposed edges times edge_factor)",
+     "advanced": false
+    },
+    {
+     "name": "absolute_targets",
+     "kind": "value",
+     "required": false,
+     "label": "Targets (amount of each feature)",
+     "doc": "An amount per feature",
+     "advanced": true
+    },
+    {
+     "name": "feature_weights",
+     "kind": "list",
+     "required": false,
+     "label": "Weight of each feature",
+     "doc": "A weight per feature",
+     "advanced": true
+    },
+    {
+     "name": "decisions",
+     "kind": "choice",
+     "required": false,
+     "label": "Decisions",
+     "doc": "Binary (default), proportion or semicontinuous",
+     "advanced": true,
+     "choices": [
+      "binary",
+      "proportion",
+      "semicontinuous"
+     ],
+     "whole": false,
+     "default": "binary"
+    },
+    {
+     "name": "edge_factor",
+     "kind": "number",
+     "required": false,
+     "label": "Weight of the outer edges",
+     "doc": "Boundary penalties: the weight of edges to no unit (0.5)",
+     "advanced": true,
+     "default": 0.5
+    },
+    {
+     "name": "features",
+     "kind": "list",
+     "required": false,
+     "label": "Features (species, habitats...)",
+     "doc": "A map for each species, habitat or service: where it is, or how much.",
+     "advanced": true
+    },
+    {
+     "name": "gap",
+     "kind": "number",
+     "required": false,
+     "label": "Largest gap to the best solution",
+     "doc": "The relative optimality gap (default 0.1)",
+     "advanced": true,
+     "default": 0.1
+    },
+    {
+     "name": "time_limit",
+     "kind": "number",
+     "required": false,
+     "label": "Time limit (seconds)",
+     "doc": "Seconds (default none)",
+     "advanced": true
+    }
+   ],
+   "outputs": [
+    {
+     "name": "solution",
+     "kind": "raster",
+     "label": "Cells chosen",
+     "doc": "Maps: the share of each unit selected (1 selected); zones: the zone of each unit (1.., 0 none)",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "summary",
+     "kind": "table",
+     "label": "The solution",
+     "doc": "The solution's objective, cost, units selected, the solver's gap and status (1 optimal); a row per solution of a portfolio",
+     "create": false,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "coverage",
+     "kind": "table",
+     "label": "Targets met",
+     "doc": "Per target: its feature, the amount held, the target, the feature's total, and whether it is met (of the first solution)",
+     "create": false,
+     "needs": [],
+     "sets": {}
+    }
+   ]
+  },
+  {
+   "op": "prioritize.zonation",
+   "name": "prioritize_zonation",
+   "title": "Priority ranking (Zonation)",
+   "group": "Spatial prioritization",
+   "group_id": "spatial_prioritization",
+   "help": "Ranks every cell from the least to the most valuable for all the species or habitats together, as Zonation 5: the top 10% is the best tenth of the landscape.",
+   "tags": [
+    "zonation",
+    "ranking",
+    "protected areas",
+    "caz",
+    "abf",
+    "species"
+   ],
+   "url": "https://sacridini.github.io/terraflux/operators/spatial-prioritization/#op-prioritize-zonation",
+   "inputs": [
+    {
+     "name": "features",
+     "kind": "layers",
+     "required": true,
+     "label": "Features (species, habitats...)",
+     "doc": "A map for each species, habitat or service: where it is, or how much. Each layer goes by its name.",
+     "named": "names"
+    },
+    {
+     "name": "cost",
+     "kind": "raster",
+     "required": false,
+     "label": "Cost map",
+     "doc": "The cost of each cell."
+    },
+    {
+     "name": "hierarchic_mask",
+     "kind": "raster",
+     "required": false,
+     "label": "Cells kept to the end (levels)",
+     "doc": "Cells of a higher level (a protected area: 1) are removed last."
+    },
+    {
+     "name": "analysis_area",
+     "kind": "raster",
+     "required": false,
+     "label": "Area to rank",
+     "doc": "Only the cells other than 0 are ranked."
+    }
+   ],
+   "params": [
+    {
+     "name": "rule",
+     "kind": "choice",
+     "required": false,
+     "label": "Rule of removal",
+     "doc": "CAZ2 (default), CAZ1, CAZMAX, ABF, CAZP, CAZPW, RAND, LOAD",
+     "advanced": false,
+     "choices": [
+      "CAZ2",
+      "CAZ1",
+      "CAZMAX",
+      "ABF",
+      "CAZP",
+      "CAZPW",
+      "RAND",
+      "LOAD"
+     ],
+     "whole": false,
+     "default": "CAZ2"
+    },
+    {
+     "name": "weights",
+     "kind": "list",
+     "required": false,
+     "label": "Weight of each feature",
+     "doc": "One weight for each feature, in the order of the maps. Empty: all the same.",
+     "advanced": false
+    },
+    {
+     "name": "rule_param",
+     "kind": "number",
+     "required": false,
+     "label": "Parameter of the rule",
+     "doc": "ABF's z (0.25), CAZP's and CAZPW's p (1)",
+     "advanced": true,
+     "default": 0.25
+    }
+   ],
+   "outputs": [
+    {
+     "name": "rank",
+     "kind": "raster",
+     "label": "Priority rank",
+     "doc": "The priority rank of each cell, 0-1",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "curves",
+     "kind": "table",
+     "label": "Share of each feature left",
+     "doc": "The performance curves: the rank, the cost removed and the share of each feature remaining",
+     "create": false,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "features",
+     "kind": "table",
+     "label": "Features",
+     "doc": "Per feature ranked: its layer (1..), weight, sum, cells with values, cells without data and quantization error (%)",
+     "create": false,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "auc",
+     "kind": "number",
+     "label": "Area under the curve",
+     "doc": "The area under the curve of the mean remaining share",
+     "create": false,
+     "needs": [],
+     "sets": {}
+    }
+   ]
+  },
+  {
+   "op": "prioritize.marxan",
+   "name": "prioritize_marxan",
+   "title": "Reserve selection (Marxan)",
+   "group": "Spatial prioritization",
+   "group_id": "spatial_prioritization",
+   "help": "Several good sets of cells that meet the targets, by Marxan's simulated annealing, and how often each cell is chosen.",
+   "tags": [
+    "marxan",
+    "annealing",
+    "protected areas",
+    "blm",
+    "selection frequency"
+   ],
+   "url": "https://sacridini.github.io/terraflux/operators/spatial-prioritization/#op-prioritize-marxan",
+   "inputs": [
+    {
+     "name": "features",
+     "kind": "layers",
+     "required": true,
+     "label": "Features (species, habitats...)",
+     "doc": "A map for each species, habitat or service: where it is, or how much. Each layer goes by its name.",
+     "named": "names"
+    },
+    {
+     "name": "cost",
+     "kind": "raster",
+     "required": true,
+     "label": "Cost map",
+     "doc": "The cost of each cell. A cell with no value is not a planning unit."
+    },
+    {
+     "name": "status",
+     "kind": "raster",
+     "required": false,
+     "label": "Status of the cells",
+     "doc": "0 available, 1 in the first solution, 2 always chosen, 3 never chosen."
+    }
+   ],
+   "params": [
+    {
+     "name": "prop",
+     "kind": "value",
+     "required": false,
+     "label": "Targets (share of each feature)",
+     "doc": "One share for all (0.3) or one for each, in the order of the maps (0.3, 0.1).",
+     "advanced": false,
+     "default": "0.3"
+    },
+    {
+     "name": "blm",
+     "kind": "number",
+     "required": false,
+     "label": "Boundary length modifier (BLM)",
+     "doc": "The boundary length modifier (default 0)",
+     "advanced": false,
+     "default": 0.0
+    },
+    {
+     "name": "num_reps",
+     "kind": "integer",
+     "required": false,
+     "label": "Runs",
+     "doc": "Runs (default 10)",
+     "advanced": false,
+     "default": 10
+    },
+    {
+     "name": "spf",
+     "kind": "value",
+     "required": false,
+     "label": "Penalty of a target missed",
+     "doc": "Maps: the features' penalty factors (default Marxan's)",
+     "advanced": true
+    },
+    {
+     "name": "num_iters",
+     "kind": "integer",
+     "required": false,
+     "label": "Iterations of a run",
+     "doc": "Annealing's iterations (default 1000000)",
+     "advanced": true,
+     "default": 1000000
+    },
+    {
+     "name": "seed",
+     "kind": "integer",
+     "required": false,
+     "label": "Seed",
+     "doc": "The random seed (default 1)",
+     "advanced": true,
+     "default": 1
+    }
+   ],
+   "outputs": [
+    {
+     "name": "summary",
+     "kind": "table",
+     "label": "Runs",
+     "doc": "Per run: its score, cost, units, boundary, penalty, shortfall, features missed, least proportion met and final score",
+     "create": false,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "penalties",
+     "kind": "table",
+     "label": "Penalties",
+     "doc": "Per feature: its id, target and penalty",
+     "create": false,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "map",
+     "kind": "raster",
+     "label": "Best solution",
+     "doc": "Maps: the best run's reserve (1 in, 0 out)",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "frequency_map",
+     "kind": "raster",
+     "label": "Selection frequency",
+     "doc": "Maps: how often each cell was selected",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    }
+   ]
+  },
+  {
+   "op": "prioritize.proxirr",
+   "name": "prioritize_proxirr",
+   "title": "Irreplaceability",
+   "group": "Spatial prioritization",
+   "group_id": "spatial_prioritization",
+   "help": "How far each cell is needed to meet the targets, measured straight from the maps and without choosing a reserve (proximate irreplaceability).",
+   "tags": [
+    "irreplaceability",
+    "protected areas",
+    "targets",
+    "cluz"
+   ],
+   "url": "https://sacridini.github.io/terraflux/operators/spatial-prioritization/#op-prioritize-proxirr",
+   "inputs": [
+    {
+     "name": "features",
+     "kind": "layers",
+     "required": true,
+     "label": "Features (species, habitats...)",
+     "doc": "A map for each species, habitat or service: where it is, or how much. Each layer goes by its name.",
+     "named": "names"
+    }
+   ],
+   "params": [
+    {
+     "name": "prop",
+     "kind": "value",
+     "required": false,
+     "label": "Targets (share of each feature)",
+     "doc": "One share for all (0.3) or one for each, in the order of the maps (0.3, 0.1).",
+     "advanced": false,
+     "default": "0.3"
+    },
+    {
+     "name": "triage",
+     "kind": "bool",
+     "required": false,
+     "label": "Leave out targets above the total",
+     "doc": "Targets above the global amount count 0 (default false)",
+     "advanced": true,
+     "default": false
+    }
+   ],
+   "outputs": [
+    {
+     "name": "targets",
+     "kind": "table",
+     "label": "Targets",
+     "doc": "Per feature: its id, global amount and target",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "beta",
+     "kind": "raster",
+     "label": "Irreplaceability (beta)",
+     "doc": "Maps: each cell's beta",
+     "create": false,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "gamma",
+     "kind": "raster",
+     "label": "Irreplaceability (gamma)",
+     "doc": "Maps: each cell's gamma",
+     "create": false,
      "needs": [],
      "sets": {}
     }

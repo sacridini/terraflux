@@ -1275,7 +1275,8 @@ impl Operator for Marxan {
         .param(PortSpec::optional(
             "prop",
             Type::Any,
-            "Marxan's PROP: every feature's target as a share of its total; maps: a list, a share per feature",
+            "maps: the targets as a share of each feature's total, one for all or a list, a share per feature; tables: \
+             Marxan's PROP, the share of the units in the first reserve (0; the targets are spec's)",
         ))
         .param(PortSpec::optional("targets", Type::Any, "maps: the features' targets (amounts)"))
         .param(PortSpec::optional("spf", Type::Any, "maps: the features' penalty factors (default Marxan's)"))
@@ -1337,11 +1338,10 @@ impl Operator for Marxan {
                     }
                 };
                 d.target = per("targets", 0.0)?;
-                // a list of shares per feature (a number is Marxan's PROP, for all)
-                d.prop = match args.params.get("prop") {
-                    Some(serde_json::Value::Array(_)) => per("prop", 0.0)?,
-                    _ => vec![0.0; nsp],
-                };
+                d.prop = per("prop", 0.0)?;
+                if d.target.iter().chain(&d.prop).all(|t| *t == 0.0) {
+                    return Err(err("give the targets: prop (shares of the totals) or targets (amounts)".into()));
+                }
                 d.spf = per("spf", -1.0)?;
                 let ids = (1..=cells.len()).map(|i| i as f64).collect();
                 (d, ids, Some(cells), Some(cost.grid.clone()))
@@ -1354,8 +1354,9 @@ impl Operator for Marxan {
         }
         let options = ffi::MarxanOptions {
             blm: args.param("blm", 0.0)?,
+            // Marxan's PROP; with maps the setting is the targets'
             prop: match args.params.get("prop") {
-                Some(serde_json::Value::Number(n)) => n.as_f64().unwrap(),
+                Some(serde_json::Value::Number(n)) if cells.is_none() => n.as_f64().unwrap(),
                 _ => 0.0,
             },
             iterations: args.param("num_iters", 1_000_000)?,
