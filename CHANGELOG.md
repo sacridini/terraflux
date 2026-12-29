@@ -7,6 +7,12 @@ version.
 
 ## [Unreleased]
 
+### Added
+- **`services.coastal_vulnerability`: InVEST's coastal vulnerability** (`crates/ops/src/services/coastal.rs`, `crates/gdal/src/geos/coast.rs`): the shore points of a coast ranked by their exposure to erosion and flooding in storms (relief, habitats, wind, waves, surge, geomorphology, sea level rise), with the role of the habitats and the people near each point. The same results as InVEST and as the library's `tf.services.coastal_vulnerability`, in projected and geographic inputs.
+- **`hydro.remove_barriers`: the barriers to remove from a river under a budget** (`crates/ops/src/river_network/removal.rs`): the set of dams, weirs and culverts whose removal (or treatment, a fish ladder) gains the most connectivity (DCI), for every cost up to the budget, by dynamic programming on the river's tree: proven the best while `gap` is 0. As the library's `tf.hydro.remove_barriers`.
+- **`carbon.release`: the emissions of land change over the years** (`crates/ops/src/carbon/release.rs`): what each carbon pool loses is committed in the year of the change and released at once, in equal parts over some years, by a rate of decay, or by shares of these; `vmd0055` gives Verra's schedule. As the library's `tf.services.carbon_release`.
+- **`vector.nearest` within the same class** (`crates/ops/src/vector_tools.rs`): `by` keeps the neighbours to those with the same value of an attribute (`other_by` when the other layer names it differently): the nearest patch of the same class, FRAGSTATS's ENN by class.
+
 ### Fixed
 - **`change.fos` counts a connectivity of 0 as foreground** (the library's `cpp/gtb/change.cpp`): GuidosToolbox's foreground is 0 to 100 (its rare class 0 to 9), but a 0 at either date was taken as missing, so the gains, the losses and the common foreground left those cells out and differed a little from `change.simple`'s.
 - **A restricted cell keeps its class whatever the rules say** (`lulcc.step`, CLUE-S and ordered allocation; the library's `cpp/sim/rules.cpp`): as in lulcc, a cell whose own class the conversion matrix or a neighbourhood rule no longer allowed was converted even when restricted, against lulcc's own manual ("cells that are not allowed to change").

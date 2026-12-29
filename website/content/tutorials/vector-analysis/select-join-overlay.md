@@ -243,7 +243,8 @@ row for each pair, the nearest first, and a column `rank` (1 to `k`) says which 
 input may stay **unconnected**: the layer is then compared with itself, and a feature is never its own neighbour.
 For forest patches that is the distance from each patch to the nearest *other* patch, which landscape ecology calls
 the **Euclidean nearest-neighbour distance** (ENN, in FRAGSTATS: McGarigal and Marks, 1995), the usual measure of
-how isolated a patch is.
+how isolated a patch is. With `by`, the name of an attribute, only features with the same value of it are neighbours:
+the nearest patch *of the same class*, which is FRAGSTATS's own definition.
 
 ```tfgraph
 #! caption: Give each record the name of its reserve, count the records and birds in each reserve, find the nearest water within 2 km and the three nearest water features, and the distance from each forest patch to the nearest other patch.
@@ -392,7 +393,23 @@ have the suffix `_2` (`patch_2` is the number of the nearest other patch). The *
 189 m**, but the median is 0: 50 of the 71 patches *touch* another patch (the patches are cut from the map by class,
 so a coniferous patch next to a broad-leaved one has distance 0 to it, and so do two patches that meet at a corner).
 The other 21 are on average 638 m from the nearest one, and at most 4,453 m. To measure the isolation of patches of
-*forest* and not of classes, [[vector.dissolve]] the patches first, or work with one `type`.
+*forest* and not of classes, [[vector.dissolve]] the patches first. To measure it class by class, give `by`:
+
+```python
+same = v.nearest(forest, by="type")                        # the nearest other patch of the same type
+print(same.groupby("type")["distance"].agg(["count", "mean", "median", "max"]).round(0).to_string())
+```
+
+```text
+              count    mean  median     max
+type
+broad-leaved     16  1746.0   711.0  9240.0
+coniferous       38   278.0   107.0  1540.0
+mixed            17  1443.0  1040.0  6966.0
+```
+
+No type has a median of 0 now: few patches touch another of their own type. The 38 coniferous patches are the
+closest together, and the broad-leaved ones the most isolated on average.
 
 ## Overlay: cut layers with each other
 

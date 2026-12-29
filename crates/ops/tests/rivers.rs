@@ -715,3 +715,99 @@ fn a_dam_splits_the_river_and_its_removal_is_ranked() {
     let reach0: f64 = (0..3).map(|j| c(0, j) * ws[j]).sum::<f64>() / total * 100.0;
     assert!(close(r[outlet], reach0) && close(row[5], reach0), "{} {} {reach0}", r[outlet], row[5]);
 }
+
+// -- hydro.remove_barriers --------------------------------------------------------------------------------------------
+
+/// The library's sets (tools/make_remove_barriers_reference.py), two of the barriers on one cell among them.
+#[test]
+fn the_barriers_to_remove_are_the_library_s() {
+    let j: serde_json::Value = serde_json::from_str(
+        &std::fs::read_to_string(root().join("tests/data/reference/remove_barriers.json")).unwrap(),
+    )
+    .unwrap();
+    let nums = |v: &serde_json::Value| -> Vec<f64> {
+        v.as_array().unwrap().iter().map(|x| x.as_f64().unwrap_or(f64::NAN)).collect()
+    };
+    let n = j["n"].as_u64().unwrap() as usize;
+    let mut g = terraflux_raster::Grid::new(n, n);
+    g.transform = [0.0, 1.0, 0.0, n as f64, 0.0, -1.0];
+    let g = Arc::new(g);
+    let map = |k: &str| Value::Map(terraflux_ops::Map::new(g.clone(), nums(&j[k])));
+    let points = nums(&j["x"]).into_iter().zip(nums(&j["y"]));
+    let columns = j["columns"].as_object().unwrap();
+    let barriers = Value::Vector(Arc::new(Vector {
+        geometries: points.map(|(x, y)| Geometry::Point([x, y])).collect(),
+        attributes: columns.iter().map(|(k, v)| (k.clone(), Column::Numbers(nums(v)))).collect(),
+        crs: None,
+    }));
+    let cases = j["cases"].as_array().unwrap();
+    assert!(cases.len() >= 8);
+    for (k, c) in cases.iter().enumerate() {
+        let mut inputs = vec![("dem", map("dem")), ("streams", map("streams")), ("barriers", barriers.clone())];
+        if c["weighted"] == true {
+            inputs.push(("weights", map("weights")));
+        }
+        let out = run("hydro.remove_barriers", inputs, c["params"].clone());
+        let same = |got: Vec<f64>, want: Vec<f64>, what: &str| {
+            assert_eq!(got.len(), want.len(), "case {k}: {what}");
+            for (a, b) in got.iter().zip(&want) {
+                let ok = (a.is_nan() && b.is_nan()) || (a - b).abs() <= 1e-9 * b.abs().max(1.0);
+                assert!(ok, "case {k}: {what}: {a} {b}");
+            }
+        };
+        same(table(&out, "curve").rows.concat(), nums(&c["curve"]), "curve");
+        same(table(&out, "table").rows.concat(), nums(&c["table"]), "table");
+        let Value::Vector(v) = &out["barriers"] else { panic!() };
+        for name in ["removed", "first_cost"] {
+            let col = v.attributes.iter().find(|(a, _)| a == name).unwrap().1.numbers();
+            same(col, nums(&c[name]), name);
+        }
+        let Value::Number(gap) = out["gap"] else { panic!() };
+        assert_eq!(gap, 0.0);
+    }
+}
+
+/// On random trees, thinned sets are never better than the exact ones, nor worse than their gap allows.
+#[test]
+fn thinned_sets_of_removals_are_within_their_gap() {
+    use terraflux_ops::river_network::{Objective, Segments, best_sets};
+
+    let mut seed = 7u64;
+    let mut next = || {
+        seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+        (seed >> 33) as f64 / (1u64 << 31) as f64
+    };
+    for symmetric in [true, false] {
+        for objective in [Objective::Potamodromous, Objective::Diadromous] {
+            let n = 18;
+            let below =
+                (0..n).map(|i| (i > 0).then(|| i - 1 - ((next() * i.min(5) as f64) as usize).min(i - 1))).collect();
+            let weight = (0..n).map(|_| next()).collect();
+            let up: Vec<f64> = (0..n).map(|_| if next() < 0.5 { 0.0 } else { next() }).collect();
+            let down: Vec<f64> = (0..n).map(|_| next()).collect();
+            let cost: Vec<f64> = (0..n).map(|i| if i == 0 { f64::NAN } else { next() }).collect();
+            let seg = Segments { below, weight, up, down };
+            let one = vec![1.0; n];
+            let of = |limit| best_sets(&seg, &cost, &one, &one, 3.0, symmetric, objective, limit);
+            let (exact, few) = (of(1_000_000), of(8));
+            assert_eq!(exact.g, 1.0);
+            let (a, b) = (exact.vals.last().unwrap()[0], few.vals.last().unwrap()[0]);
+            assert!(few.g > 1.0 && b <= a * (1.0 + 1e-12) && b >= a / few.g, "{a} {b} {}", few.g);
+            // and what a set says is what the network gives with its barriers gone
+            let last = exact.cost.len() - 1;
+            let gone = |x: &[f64]| (0..n).map(|s| if exact.has(last, s) { 1.0 } else { x[s] }).collect::<Vec<f64>>();
+            let after = Segments {
+                below: seg.below.clone(),
+                weight: seg.weight.clone(),
+                up: gone(&seg.up),
+                down: gone(&seg.down),
+            };
+            let reach = after.reach(symmetric, false);
+            let want = match objective {
+                Objective::Potamodromous => reach.iter().zip(&after.weight).map(|(r, w)| r * w).sum::<f64>(),
+                Objective::Diadromous => reach[0],
+            };
+            assert!(close(a, want), "{a} {want}");
+        }
+    }
+}

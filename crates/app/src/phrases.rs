@@ -336,6 +336,11 @@ const PHRASES: &[(&str, &str)] = &[
         "The carbon emitted and removed by land change along <maps>, by the stock of each class[ (dates {times})].",
     ),
     (
+        "carbon.release",
+        "The carbon of the land change along <maps> released over the years by each pool ({release})[, up to {until}][ \
+         (dates {times})].",
+    ),
+    (
         "cars.step",
         "A step of PLUS's CARS allocation on <landscape>, by <probability>[ toward <demand>][ per region <regional>]; \
          seed <seed>.",
@@ -640,6 +645,11 @@ const PHRASES: &[(&str, &str)] = &[
         "hydro.dci",
         "The dendritic connectivity index of the river network <streams> cut by the barriers <barriers>, over <dem>[, \
          weighted by <weights>].",
+    ),
+    (
+        "hydro.remove_barriers",
+        "The barriers to remove from <barriers> on the river network <streams> that gain the most connectivity for a \
+         budget of {budget}, over <dem>[, weighted by <weights>].",
     ),
     (
         "hydro.distance_to_channel",
@@ -1311,6 +1321,11 @@ const PHRASES: &[(&str, &str)] = &[
     ("sensitivity.analyze", "The sensitivity indices ({method}) of the runs <design> from their outputs <results>."),
     ("sensitivity.design", "The runs of a global sensitivity analysis ({method})[, n = {n}]; seed {seed}."),
     (
+        "services.coastal_vulnerability",
+        "InVEST's coastal vulnerability of <landmass> in <aoi>, by the waves <wwiii>, the depths <bathymetry>, the \
+         shelf <shelf_contour> and the elevations <dem>, shore points every {model_resolution} m.",
+    ),
+    (
         "services.ndr",
         "InVEST's nutrient delivery on <lulc> by the table <biophysical>, over <dem> and the runoff <runoff_proxy> in \
          <watersheds>, streams at {threshold} cells.",
@@ -1484,8 +1499,8 @@ const PHRASES: &[(&str, &str)] = &[
     ("vector.make_valid", "The invalid geometries of <vector> repaired."),
     (
         "vector.nearest",
-        "Each feature of <vector> with its [{k} ]nearest neighbours[ in <other>][ within {max_distance}] and the \
-         distance to them.",
+        "Each feature of <vector> with its [{k} ]nearest neighbours[ in <other>][ of the same {by}][ within \
+         {max_distance}] and the distance to them.",
     ),
     ("vector.overlay", "The {how} of the layers <vector> and <other>."),
     ("vector.points_along", "Points along the lines of <vector>[ every {spacing}][, {n} on each]."),

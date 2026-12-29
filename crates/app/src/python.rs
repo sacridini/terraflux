@@ -717,19 +717,21 @@ struct Scope<'a> {
     made: HashMap<String, Made>,
     carried: HashMap<String, String>,
     inputs: &'a BTreeMap<String, String>,
+    /// The model's folder (relative paths of files read while writing), when it is on disk.
+    folder: Option<&'a Path>,
     parent: Option<&'a Scope<'a>>,
 }
 
 impl<'a> Scope<'a> {
-    fn top(inputs: &'a BTreeMap<String, String>) -> Self {
-        Scope { made: HashMap::new(), carried: HashMap::new(), inputs, parent: None }
+    fn top(inputs: &'a BTreeMap<String, String>, folder: Option<&'a Path>) -> Self {
+        Scope { made: HashMap::new(), carried: HashMap::new(), inputs, folder, parent: None }
     }
 
     fn child<'b>(&'b self, carried: HashMap<String, String>) -> Scope<'b>
     where
         'a: 'b,
     {
-        Scope { made: HashMap::new(), carried, inputs: self.inputs, parent: Some(self) }
+        Scope { made: HashMap::new(), carried, inputs: self.inputs, folder: self.folder, parent: Some(self) }
     }
 
     fn made(&self, id: &str) -> Option<&Made> {
@@ -1118,7 +1120,7 @@ pub fn script(m: &Model, r: &Registry, model_path: Option<&Path>) -> Script {
     if !m.inputs.is_empty() {
         body.push('\n');
     }
-    let mut sc = Scope::top(&inputs);
+    let mut sc = Scope::top(&inputs, model_path.and_then(Path::parent));
     body.push_str(&w.nodes(&m.nodes, &mut sc, ""));
     // the Plots: what each shows, by matplotlib (left as comments: a window would stop the script)
     for p in &m.plots {
@@ -2548,7 +2550,13 @@ const FRAMES: &[Frame] = &[
         op: "vector.nearest",
         call: "tf.vector.nearest",
         first: &["vector", "other"],
-        named: &[("max_distance", "max_distance"), ("k", "k"), ("suffix", "suffix")],
+        named: &[
+            ("max_distance", "max_distance"),
+            ("k", "k"),
+            ("suffix", "suffix"),
+            ("by", "by"),
+            ("other_by", "other_by"),
+        ],
         gives: Gives::Features,
     },
     Frame {
@@ -2901,6 +2909,15 @@ fn tables_and_features(n: &Node, var: &str, sc: &Scope) -> Result<Option<Code>, 
             args.extend(named(f.named)?);
             if op == "vector.nearest" {
                 args.retain(|a| a != "k=1");
+                // (the library takes the attribute's two names as a pair)
+                if let Some(at) = args.iter().position(|a| a.starts_with("other_by=")) {
+                    let other = args.remove(at).replacen("other_by=", "", 1);
+                    for a in &mut args {
+                        if let Some(by) = a.strip_prefix("by=") {
+                            *a = format!("by=({by}, {other})");
+                        }
+                    }
+                }
             }
             // (the join's modes are the library's hows: attributes is first)
             if op == "vector.spatial_join" {
@@ -3488,6 +3505,18 @@ inputs = { vector = "at.vector" }
 params = { k = 2, max_distance = 40 }
 
 [[nodes]]
+id = "within"
+op = "vector.nearest"
+inputs = { vector = "at.vector" }
+params = { by = "class" }
+
+[[nodes]]
+id = "across"
+op = "vector.nearest"
+inputs = { vector = "at.vector", other = "ring.vector" }
+params = { by = "class", other_by = "kind" }
+
+[[nodes]]
 id = "pairs"
 op = "vector.spatial_join"
 inputs = { vector = "ring.vector", other = "at.vector" }
@@ -3700,6 +3729,8 @@ from = "counted.table"
         assert!(t.contains("three = tf.vector.nearest(at, ring, k=3)\n"), "{t}");
         assert!(t.contains("enn = tf.vector.nearest(at)\n"), "{t}");
         assert!(t.contains("twin = tf.vector.nearest(at, max_distance=40, k=2)\n"), "{t}");
+        assert!(t.contains("within = tf.vector.nearest(at, by=\"class\")\n"), "{t}");
+        assert!(t.contains("across = tf.vector.nearest(at, ring, by=(\"class\", \"kind\"))\n"), "{t}");
         assert!(t.contains("pairs = tf.vector.join(ring, at, predicate=\"contains\", how=\"all\")\n"), "{t}");
         assert!(t.contains("first = tf.vector.join(at, ring)\n"), "{t}");
         assert!(t.contains("pieces = tf.vector.overlay(ring, plots, how=\"symmetric_difference\")\n"), "{t}");

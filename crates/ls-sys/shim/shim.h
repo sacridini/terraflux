@@ -850,6 +850,22 @@ rust::Vec<double> serv_swy_baseflow(rust::Slice<const std::int32_t> mfd, rust::S
                                     rust::Slice<const double> l_sum, rust::Slice<const std::uint8_t> stream);
 // end services bridge (landschaft-d1)
 
+// services bridge: coastal vulnerability
+rust::Vec<double> serv_coastal_rays(rust::Slice<const double> points, rust::Slice<const std::uint8_t> on_land,
+                                    rust::Slice<const double> deltas, double max_fetch,
+                                    rust::Slice<const double> segments, std::int32_t threads);
+std::int64_t serv_coastal_ray_depth(rust::Slice<const double> starts, rust::Slice<const double> ends,
+                                    rust::Slice<const float> raster32, rust::Slice<const double> raster64,
+                                    std::int64_t ny, std::int64_t nx, rust::Slice<const double> gt, bool has_nodata,
+                                    double nodata, rust::Slice<double> depth, std::int32_t threads);
+void serv_coastal_aggregate(rust::Slice<const double> points, rust::Slice<const float> raster32,
+                            rust::Slice<const double> raster64, std::int64_t ny, std::int64_t nx,
+                            rust::Slice<const double> gt, bool has_nodata, double nodata, bool exact_nodata,
+                            rust::Slice<const std::uint8_t> kernel, std::int64_t ksize, std::int64_t pixel_dist,
+                            rust::Slice<double> sum, rust::Slice<std::int64_t> count,
+                            rust::Slice<std::uint8_t> nonzero, std::int32_t threads);
+// end services bridge: coastal vulnerability
+
 // surfaces: geomorphons, hilltops, gravity
 GeomorphonsOut surf_geomorphons(rust::Slice<const float> z, std::int32_t ny, std::int32_t nx, double north,
                                 double west, double ns_res, double ew_res, std::int32_t search_cells,

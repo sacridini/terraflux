@@ -6,7 +6,7 @@
 //! point, the points in a polygon counted), features in another coordinate system (`vector.reproject`), points from
 //! a table's columns (`vector.from_table`), and points drawn inside polygons (`vector.points`).
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::sync::Arc;
 
 use terraflux_gdal::geos::{GeosIndex, Predicate};
@@ -421,6 +421,23 @@ fn joined(a: &Vector, b: &Vector, from: &[(Option<usize>, Option<usize>)], suffi
     out
 }
 
+/// The places of the features with each value of an attribute, those without a value left out.
+fn same_value(v: &Vector, name: &str) -> std::result::Result<BTreeMap<String, Vec<usize>>, String> {
+    let column = v.column(name).ok_or_else(|| format!("the features have no attribute {name:?} (by)"))?;
+    let mut out: BTreeMap<String, Vec<usize>> = BTreeMap::new();
+    for i in 0..v.len() {
+        let value = match column {
+            Column::Numbers(x) if x[i].is_nan() => continue,
+            // (a class is 3 in one layer and 3.0, or "3", in the other)
+            Column::Numbers(x) => format!("{}", x[i] + 0.0),
+            Column::Texts(x) if x[i].is_empty() => continue,
+            Column::Texts(x) => x[i].clone(),
+        };
+        out.entry(value).or_default().push(i);
+    }
+    Ok(out)
+}
+
 /// The dimension of a geometry (0 points, 1 lines, 2 polygons; none when empty).
 fn dimension_of(g: &Geometry) -> Option<usize> {
     match g {
@@ -520,8 +537,7 @@ impl Operator for Overlay {
         if matches!(how.as_str(), "intersection" | "union" | "identity") {
             for (i, js) in meets.iter().enumerate() {
                 for &j in js {
-                    let cut =
-                        terraflux_gdal::intersection_of(&a.geometries[i], &b.geometries[j]).map_err(err)?;
+                    let cut = terraflux_gdal::intersection_of(&a.geometries[i], &b.geometries[j]).map_err(err)?;
                     if let Some(g) = cut.and_then(|g| of_kind(g, dim)) {
                         geoms.push(g);
                         from.push((Some(i), Some(j)));
@@ -723,7 +739,8 @@ impl Operator for Nearest {
              has fewer features or `max_distance` cuts them; a feature with no neighbour keeps one row with a \
              missing rank). Without `other` the layer is its own: a feature is never its own neighbour (by its \
              place in the layer, so a duplicate at distance 0 counts), all the neighbour's columns take the suffix, \
-             and `k` 1 is FRAGSTATS's ENN, the distance between a patch and the nearest of its layer.",
+             and `k` 1 is FRAGSTATS's ENN, the distance between a patch and the nearest of its layer. With `by`, \
+             only the features with the same value of that attribute are neighbours: the ENN within each class.",
             Access::None,
         )
         .input(PortSpec::new("vector", Type::Vector, "the features joined to"))
@@ -740,6 +757,12 @@ impl Operator for Nearest {
             Type::Integer,
             "how many nearest features of the other layer (1; 2 or more adds the column rank)",
         ))
+        .param(PortSpec::optional(
+            "by",
+            Type::Text,
+            "an attribute the neighbour must share, such as the class (a missing value has no neighbour)",
+        ))
+        .param(PortSpec::optional("other_by", Type::Text, "that attribute's name in the other layer (the same as by)"))
         .param(PortSpec::optional("suffix", Type::Text, "after a name of the other layer the first has (_2)"))
     }
 
@@ -758,19 +781,47 @@ impl Operator for Nearest {
             return Err(err(format!("k must be an integer of 1 or more, not {k}")));
         }
         let suffix: String = args.param("suffix", "_2".to_string())?;
-        let index = GeosIndex::new(&b.geometries).map_err(err)?;
+        let by: Option<String> = args.opt_param("by")?;
+        let other_by: Option<String> = args.opt_param("other_by")?;
+        if other_by.is_some() && by.is_none() {
+            return Err(err("other_by goes with by".to_string()));
+        }
         // the pairs (feature of a, neighbour, distance, rank); a feature without neighbour keeps one row
         let mut from: Vec<(Option<usize>, Option<usize>)> = Vec::new();
         let mut dist: Vec<f64> = Vec::new();
         let mut rank: Vec<f64> = Vec::new();
-        if k == 1 && !own {
+        if k == 1 && !own && by.is_none() {
+            let index = GeosIndex::new(&b.geometries).map_err(err)?;
             let found = index.nearest(&a.geometries, max).map_err(err)?;
             for (i, f) in found.iter().enumerate() {
                 from.push((Some(i), f.map(|(j, _)| j)));
                 dist.push(f.map_or(f64::NAN, |(_, d)| d));
             }
         } else {
-            let found = index.nearest_k(&a.geometries, k as usize, max, own).map_err(err)?;
+            let found = match &by {
+                None => {
+                    let index = GeosIndex::new(&b.geometries).map_err(err)?;
+                    index.nearest_k(&a.geometries, k as usize, max, own).map_err(err)?
+                }
+                Some(by) => {
+                    let to = other_by.as_ref().unwrap_or(by);
+                    let (left, right) = (same_value(a, by).map_err(err)?, same_value(&b, to).map_err(err)?);
+                    let mut found = vec![Vec::new(); a.len()];
+                    for (value, at) in &left {
+                        let Some(bt) = right.get(value) else { continue };
+                        let pick = |v: &Vector, at: &[usize]| -> Vec<Geometry> {
+                            at.iter().map(|&i| v.geometries[i].clone()).collect()
+                        };
+                        // (the places grow within a value, so a tie still goes to the first feature)
+                        let index = GeosIndex::new(&pick(&b, bt)).map_err(err)?;
+                        let near = index.nearest_k(&pick(a, at), k as usize, max, own).map_err(err)?;
+                        for (&i, ns) in at.iter().zip(near) {
+                            found[i] = ns.into_iter().map(|(j, d)| (bt[j], d)).collect();
+                        }
+                    }
+                    found
+                }
+            };
             for (i, ns) in found.iter().enumerate() {
                 if ns.is_empty() {
                     from.push((Some(i), None));

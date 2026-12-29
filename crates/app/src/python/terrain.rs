@@ -170,6 +170,28 @@ pub(super) const MAPPED: &[Py] = &[
         kind: Kind::Plain,
     },
     Py {
+        op: "hydro.remove_barriers",
+        call: "tf.hydro.remove_barriers",
+        args: &[
+            ("dem", ""),
+            ("streams", ""),
+            ("barriers", ""),
+            ("budget", ""),
+            ("cost", "cost"),
+            ("objective", "objective"),
+            ("after", "after"),
+            ("weights", "weights"),
+            ("passability", "passability"),
+            ("direction", "direction"),
+            ("snap", "snap"),
+            ("max_sets", "max_sets"),
+            ("flats", "flats"),
+        ],
+        defaults: &[],
+        outs: &[("curve", ".curve"), ("barriers", ".barriers"), ("table", ".table"), ("gap", ".gap")],
+        kind: Kind::Plain,
+    },
+    Py {
         op: "hydro.snap",
         call: "tf.hydro.snap_points",
         args: &[
@@ -231,6 +253,23 @@ pub(super) const MAPPED: &[Py] = &[
         ],
         defaults: &[],
         outs: &[("periods", ".periods"), ("transitions", ".transitions"), ("stocks", ".stocks"), ("net", ".net")],
+        kind: Kind::Plain,
+    },
+    Py {
+        op: "carbon.release",
+        call: "tf.services.carbon_release",
+        args: &[
+            ("maps", ""),
+            ("stock", ""),
+            ("release", ""),
+            ("until", "until"),
+            ("timing", "timing"),
+            ("co2", "co2"),
+            ("times", "times"),
+            ("cell_area", "cell_area"),
+        ],
+        defaults: &[],
+        outs: &[("years", ".years"), ("pools", ".pools"), ("committed", ".committed")],
         kind: Kind::Plain,
     },
     Py {
@@ -584,6 +623,7 @@ pub(super) fn special(n: &Node, var: &str, sc: &Scope) -> Result<Option<Code>, S
             ]);
             Ok(Some((code, o, Need::Flow)))
         }
+        "services.coastal_vulnerability" => coastal_vulnerability(n, var, sc),
         "services.pollination" => {
             let (notes, mut args) = arguments(n, sc, &["lulc"], &[("farms", "farms")], &["guilds", "biophysical"])?;
             let guilds = table_of(n, "guilds", sc)?.ok_or("give the guilds")?;
@@ -611,6 +651,101 @@ pub(super) fn special(n: &Node, var: &str, sc: &Scope) -> Result<Option<Code>, S
         }
         _ => Ok(None),
     }
+}
+
+/// Whether a habitat table (a file) has a column path (or data) filled in every row.
+fn table_has_paths(file: &std::path::Path) -> bool {
+    let Ok(text) = std::fs::read_to_string(file) else { return false };
+    let mut lines = text.trim_start_matches('\u{feff}').lines().filter(|l| !l.trim().is_empty());
+    let Some(head) = lines.next() else { return false };
+    let sep = [',', ';', '\t'].into_iter().max_by_key(|c| head.matches(*c).count()).unwrap_or(',');
+    let cells = |l: &str| l.split(sep).map(|v| v.trim().trim_matches('"').to_lowercase()).collect::<Vec<_>>();
+    let Some(k) = cells(head).iter().position(|c| c == "path" || c == "data") else { return false };
+    lines.all(|l| cells(l).get(k).is_some_and(|v| !v.is_empty()))
+}
+
+/// services.coastal_vulnerability: the library takes the habitats as one table with their data, InVEST's, or a dict
+/// {id: (data, rank, distance)}; a habitat without a path is taken from habitat_polygons or habitat_maps.
+fn coastal_vulnerability(n: &Node, var: &str, sc: &Scope) -> Result<Option<Code>, String> {
+    let (notes, mut args) = arguments(
+        n,
+        sc,
+        &["aoi", "landmass", "wwiii", "bathymetry", "shelf_contour", "dem"],
+        &[
+            ("geomorphology", "geomorphology"),
+            ("geomorphology_fill_value", "geomorphology_fill_value"),
+            ("population", "population"),
+            ("population_radius", "population_radius"),
+            ("slr", "slr"),
+            ("slr_field", "slr_field"),
+            ("model_resolution", "model_resolution"),
+            ("max_fetch_distance", "max_fetch_distance"),
+            ("dem_averaging_radius", "dem_averaging_radius"),
+        ],
+        &["habitats", "habitat_polygons", "habitat_maps"],
+    )?;
+    let polygons = value_of(n, "habitat_polygons", sc)?;
+    let maps = value_of(n, "habitat_maps", sc)?;
+    let habitats = match n.params.get("habitats") {
+        Some(Value::Array(rows)) => {
+            let mut entries = Vec::with_capacity(rows.len());
+            for r in rows {
+                let o = r.as_object().ok_or("its habitats: each row an object")?;
+                let get =
+                    |key: &str| o.iter().find(|(k, v)| k.trim().to_lowercase() == key && !v.is_null()).map(|(_, v)| v);
+                let id = match get("id").ok_or("its habitats need an id")? {
+                    Value::String(s) => text(s),
+                    v => text(&v.to_string()),
+                };
+                let rank = get("rank").ok_or("its habitats need a rank")?;
+                let distance = get("protection distance (m)")
+                    .or_else(|| get("distance"))
+                    .ok_or("its habitats need a protection distance")?;
+                let file = get("data").or_else(|| get("path")).and_then(|v| v.as_str()).filter(|s| !s.is_empty());
+                let data = match (file, &polygons, &maps) {
+                    (Some(f), ..) => path(f),
+                    (None, Some(p), Some(m)) => format!(
+                        "({p}[{p}[\"id\"] == {id}] if ({p}[\"id\"] == {id}).any() else {m}.sel(band={id}, drop=True))"
+                    ),
+                    (None, Some(p), None) => format!("{p}[{p}[\"id\"] == {id}]"),
+                    (None, None, Some(m)) => format!("{m}.sel(band={id}, drop=True)"),
+                    (None, None, None) => return Err(format!("the habitat {id} has no path and no data connected")),
+                };
+                entries.push(format!("{id}: ({data}, {}, {})", literal(rank), literal(distance)));
+            }
+            format!("{{{}}}", entries.join(", "))
+        }
+        v => {
+            // the library takes the data from the table alone: not from habitat_polygons or habitat_maps
+            let file = v.filter(|v| terraflux_graph::setting_ref(v).is_none()).and_then(|v| v.as_str());
+            let complete = file.is_some_and(|f| {
+                let f = std::path::Path::new(f.trim());
+                table_has_paths(&sc.folder.map_or_else(|| f.to_path_buf(), |d| d.join(f)))
+            });
+            if (polygons.is_some() || maps.is_some()) && !complete {
+                return Err("its habitat table needs a path in every row: the library does not take them from \
+                            habitat_polygons or habitat_maps"
+                    .into());
+            }
+            table_of(n, "habitats", sc)?.ok_or("give the habitats")?
+        }
+    };
+    args.insert(6, habitats);
+    let code = format!("{notes}{var} = tf.services.coastal_vulnerability({})\n", args.join(", "));
+    let o = [
+        "exposure",
+        "intermediate",
+        "habitat_protection",
+        "fetch",
+        "fetch_rays",
+        "wave_energies",
+        "missing_geomorphology",
+        "bathymetry",
+        "relief",
+        "population",
+    ]
+    .map(|port| (port, format!("{var}.{port}")));
+    Ok(Some((code, outs(&o), Need::Flow)))
 }
 
 #[cfg(test)]
@@ -769,5 +904,82 @@ params = { half_saturation = 0.1, threats = [{ threat = "road", max_dist = 600, 
             "{t}"
         );
         parses(t);
+    }
+
+    #[test]
+    fn the_coastal_model() {
+        let m = Model::from_toml(
+            r#"
+format = "terraflux/1"
+
+[[nodes]]
+id = "coast"
+op = "vector.read"
+params = { path = "coast.gpkg" }
+
+[[nodes]]
+id = "reefs"
+op = "vector.read"
+params = { path = "reefs.gpkg" }
+
+[[nodes]]
+id = "dem"
+op = "nlm.random"
+
+[[nodes]]
+id = "cv"
+op = "services.coastal_vulnerability"
+inputs = { aoi = "coast.vector", landmass = "coast.vector", wwiii = "coast.vector", bathymetry = "dem.map", shelf_contour = "coast.vector", dem = "dem.map", habitat_polygons = "reefs.vector" }
+params = { model_resolution = 250, max_fetch_distance = 12000, dem_averaging_radius = 5000, habitats = [{ id = "reef", rank = 1, distance = 800 }, { id = "kelp", rank = 2, distance = 100, path = "kelp.tif" }] }
+"#,
+        )
+        .unwrap();
+        let s = super::super::script(&m, &Registry::standard(), None);
+        assert!(s.left.is_empty(), "left: {:?}", s.left);
+        let t = &s.text;
+        assert!(t.contains("tf.services.coastal_vulnerability(") && t.contains("model_resolution=250"), "{t}");
+        assert!(t.contains("\"reef\": (reefs[reefs[\"id\"] == \"reef\"], 1, 800)"), "{t}");
+        assert!(t.contains("\"kelp\": (MODEL_DIR / \"kelp.tif\", 2, 100)"), "{t}");
+        parses(t);
+    }
+
+    /// A habitat table with the data in habitat_polygons: a script only when the table has every path.
+    #[test]
+    fn the_coastal_models_habitat_table() {
+        let dir = std::env::temp_dir().join(format!("terraflux-py-coastal-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let m = Model::from_toml(
+            r#"
+format = "terraflux/1"
+
+[[nodes]]
+id = "coast"
+op = "vector.read"
+params = { path = "coast.gpkg" }
+
+[[nodes]]
+id = "dem"
+op = "nlm.random"
+
+[[nodes]]
+id = "cv"
+op = "services.coastal_vulnerability"
+inputs = { aoi = "coast.vector", landmass = "coast.vector", wwiii = "coast.vector", bathymetry = "dem.map", shelf_contour = "coast.vector", dem = "dem.map", habitat_polygons = "coast.vector" }
+params = { model_resolution = 250, max_fetch_distance = 12000, dem_averaging_radius = 5000, habitats = "habitats.csv" }
+"#,
+        )
+        .unwrap();
+        let script = |table: &str| {
+            std::fs::write(dir.join("habitats.csv"), table).unwrap();
+            super::super::script(&m, &Registry::standard(), Some(&dir.join("model.toml")))
+        };
+        let s = script("id,rank,protection distance (m)\nreef,1,800\n");
+        assert_eq!(s.left.len(), 1, "{}", s.text);
+        let s = script("id,path,rank,protection distance (m)\nreef,,1,800\n");
+        assert_eq!(s.left.len(), 1, "{}", s.text);
+        let s = script("id,path,rank,protection distance (m)\nreef,reef.gpkg,1,800\n");
+        assert!(s.left.is_empty() && s.text.contains("tf.load_table("), "{:?} {}", s.left, s.text);
+        parses(&s.text);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

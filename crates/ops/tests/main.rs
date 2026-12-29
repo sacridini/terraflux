@@ -86,6 +86,7 @@ mod sdm_prepare;
 mod sdm_workflow;
 mod sensitivity;
 mod services;
+mod services_coastal;
 mod services_invest;
 mod signatures;
 mod similar;

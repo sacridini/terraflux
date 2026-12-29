@@ -76,3 +76,74 @@ fn emissions_and_removals_by_hand() {
     close(p.rows[0][2], 100.0 * 44.0 / 12.0);
     close(p.rows[1][3], (30.0 + 60.0) * 44.0 / 12.0);
 }
+
+// -- carbon.release ---------------------------------------------------------------------------------------------------
+
+/// The library's reference (tools/make_carbon_release_reference.py): its cases and the maps, a layer per date.
+fn release_reference() -> (serde_json::Value, Value) {
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../tests/data/reference/carbon_release.json");
+    let j: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+    let (ny, nx) = (j["shape"][0].as_u64().unwrap() as usize, j["shape"][1].as_u64().unwrap() as usize);
+    let layers: Vec<Arc<Vec<f64>>> = j["maps"].as_array().unwrap().iter().map(|m| Arc::new(numbers(m))).collect();
+    assert!(layers.iter().all(|l| l.len() == ny * nx));
+    let keys = (0..layers.len()).map(|k| Key::Name(format!("map {k}"))).collect();
+    let maps = Value::Stack(Stack { grid: Arc::new(Grid::new(nx, ny)), keys, layers });
+    (j, maps)
+}
+
+/// The numbers of a list, nested or not (null: NaN).
+fn numbers(v: &serde_json::Value) -> Vec<f64> {
+    match v {
+        serde_json::Value::Array(a) => a.iter().flat_map(numbers).collect(),
+        v => vec![v.as_f64().unwrap_or(f64::NAN)],
+    }
+}
+
+#[test]
+fn release_matches_the_library() {
+    let (j, maps) = release_reference();
+    let cases = j["cases"].as_array().unwrap();
+    assert!(cases.len() >= 4);
+    for (k, c) in cases.iter().enumerate() {
+        let out = run("carbon.release", vec![("maps", maps.clone())], c["params"].clone());
+        let same = |got: Vec<f64>, want: Vec<f64>, what: &str| {
+            assert_eq!(got.len(), want.len(), "case {k}: {what}");
+            for (i, (a, b)) in got.iter().zip(&want).enumerate() {
+                let ok = (a.is_nan() && b.is_nan()) || (a - b).abs() <= 1e-9 * b.abs().max(1.0);
+                assert!(ok, "case {k}: {what} {i}: {a} {b}");
+            }
+        };
+        same(table(&out["years"]).rows.concat(), numbers(&c["years"]), "years");
+        // the pools' rows: the column of names apart
+        let pools = table(&out["pools"]);
+        let names: Vec<String> = c["names"].as_array().unwrap().iter().map(|n| n.as_str().unwrap().into()).collect();
+        assert_eq!(pools.labels["pool"], names, "case {k}");
+        let at = pools.columns.iter().position(|c| c == "pool").unwrap();
+        let rows = pools.rows.iter().flat_map(|r| r.iter().enumerate().filter(|(i, _)| *i != at).map(|(_, v)| *v));
+        same(rows.collect(), numbers(&c["pools"]), "pools");
+        let Value::Map(m) = &out["committed"] else { panic!() };
+        same(m.data.to_vec(), numbers(&c["committed"]), "committed");
+    }
+}
+
+#[test]
+fn release_refuses_what_it_cannot_use() {
+    let (j, maps) = release_reference();
+    let good = &j["cases"][0]["params"];
+    let r = Registry::standard();
+    for (name, value, says) in [
+        ("release", serde_json::json!({"above_ground": "slow"}), "release"),
+        ("release", serde_json::json!("ipcc"), "release"),
+        ("until", serde_json::json!(1995), "until"),
+        ("timing", serde_json::json!("start"), "timing"),
+        ("times", serde_json::json!([1990, 2000, 2000, 2004]), "increase"),
+        ("times", serde_json::json!([1990.5, 2000, 2003, 2004]), "whole years"),
+        ("stock", serde_json::json!({"1": {"above_ground": 5}}), "stock"),
+    ] {
+        let mut params = good.as_object().unwrap().clone();
+        params.insert(name.into(), value);
+        let args = Args { node: "n", inputs: [("maps".to_string(), maps.clone())].into(), params: &params };
+        let e = r.get("carbon.release").unwrap().run(&mut Ctx::default(), &args).unwrap_err().to_string();
+        assert!(e.contains(says), "{name}: {e}");
+    }
+}

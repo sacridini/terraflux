@@ -286,6 +286,12 @@ pub const TIPS: &[(&str, &str)] = &[
          exports when there are no measured loads to calibrate against.",
     ),
     (
+        "services.coastal_vulnerability",
+        "The area of interest in a projected CRS in metres; the bathymetry must reach the maximum fetch beyond it. \
+         The exposure ranks the shore points against each other (quintiles): compare scenarios over one coast, not \
+         the ranks of two areas.",
+    ),
+    (
         "services.pollination",
         "The pollinators' guilds (nesting, flight season, foraging distance) and the floral resources of each \
          class are the model: take them from the literature or experts and record them.",
@@ -324,9 +330,20 @@ pub const TIPS: &[(&str, &str)] = &[
          model; the allocation only places it.",
     ),
     (
+        "hydro.remove_barriers",
+        "Read the curve before choosing: where it flattens, more money buys little. The sets need not nest: the best \
+         one of a larger budget may leave out a barrier of a smaller one. The cost and the passability of each barrier \
+         decide the answer: try other values.",
+    ),
+    (
         "carbon.emissions",
         "The stocks of each class in Mg of carbon per hectare (cite them); CO2 is carbon times 44/12. A loss is an \
-         emission at once here: decay of the dead wood and the soil over the years is not modelled.",
+         emission at once here: carbon.release spreads it over the years, pool by pool.",
+    ),
+    (
+        "carbon.release",
+        "The schedule decides the emissions of each year, never their total: say where it comes from (vmd0055 is Verra's \
+         default). The years before the first map are not counted: what older clearings still release is missing.",
     ),
     // data preparation
     (
@@ -391,7 +408,8 @@ pub const TIPS: &[(&str, &str)] = &[
          give distances that are not metres. A feature that meets one of the other layer has distance 0. Give \
          `max_distance` to leave without values those with nothing near. `k` above 1 gives the k nearest, one \
          row each with its `rank`. Leave `other` unconnected for the distances between the features of one layer \
-         (the patches' nearest neighbour, FRAGSTATS's ENN): none is its own neighbour.",
+         (the patches' nearest neighbour, FRAGSTATS's ENN): none is its own neighbour. `by` = the class's \
+         attribute keeps the neighbours to those of the same class.",
     ),
     (
         "vector.centroid",

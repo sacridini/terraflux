@@ -126,6 +126,7 @@
 #include "serv/ndr.hpp"
 #include "serv/pollination.hpp"
 #include "serv/swy.hpp"
+#include "serv/coastal.hpp"
 // end services bridge (landschaft-d1)
 #include "sim/plus.hpp"
 #include "sim/rglm.hpp"
@@ -4889,6 +4890,71 @@ rust::Vec<double> serv_swy_baseflow(rust::Slice<const std::int32_t> mfd, rust::S
     return to_rust<double>(out);
 }
 // end services bridge (landschaft-d1)
+
+// services bridge: coastal vulnerability
+
+rust::Vec<double> serv_coastal_rays(rust::Slice<const double> points, rust::Slice<const std::uint8_t> on_land,
+                                    rust::Slice<const double> deltas, double max_fetch,
+                                    rust::Slice<const double> segments, std::int32_t threads) {
+    const auto n = static_cast<i64>(points.size() / 2);
+    const auto ndir = static_cast<int>(deltas.size() / 2);
+    check(points.size() == static_cast<std::size_t>(2 * n) && deltas.size() == static_cast<std::size_t>(2 * ndir),
+          "the points and directions are pairs");
+    check(on_land.size() == static_cast<std::size_t>(n * ndir), "one on-land flag per point and direction");
+    check(segments.size() % 4 == 0, "the segments are x0, y0, x1, y1");
+    const auto rays = static_cast<std::size_t>(n * ndir);
+    std::vector<double> out(3 * rays);
+    serv::coastal_rays(points.data(), n, on_land.data(), deltas.data(), ndir, max_fetch, segments.data(),
+                       static_cast<i64>(segments.size() / 4), out.data(), out.data() + rays, threads);
+    return to_rust<double>(out);
+}
+
+std::int64_t serv_coastal_ray_depth(rust::Slice<const double> starts, rust::Slice<const double> ends,
+                                    rust::Slice<const float> raster32, rust::Slice<const double> raster64,
+                                    std::int64_t ny, std::int64_t nx, rust::Slice<const double> gt, bool has_nodata,
+                                    double nodata, rust::Slice<double> depth, std::int32_t threads) {
+    const auto r = static_cast<i64>(depth.size());
+    check(starts.size() == static_cast<std::size_t>(2 * r) && ends.size() == starts.size(), "a start and end per ray");
+    check(gt.size() == 6, "the geotransform has 6 numbers");
+    check(ny >= 0 && nx >= 0, "the raster's size is negative");
+    const auto cells = static_cast<std::size_t>(ny * nx);
+    if (raster64.empty()) {
+        check(raster32.size() == cells, "the raster differs in size from ny x nx");
+        return serv::coastal_ray_depth(starts.data(), ends.data(), r, raster32.data(), ny, nx, gt.data(), has_nodata,
+                                       nodata, depth.data(), threads);
+    }
+    check(raster64.size() == cells, "the raster differs in size from ny x nx");
+    return serv::coastal_ray_depth(starts.data(), ends.data(), r, raster64.data(), ny, nx, gt.data(), has_nodata,
+                                   nodata, depth.data(), threads);
+}
+
+void serv_coastal_aggregate(rust::Slice<const double> points, rust::Slice<const float> raster32,
+                            rust::Slice<const double> raster64, std::int64_t ny, std::int64_t nx,
+                            rust::Slice<const double> gt, bool has_nodata, double nodata, bool exact_nodata,
+                            rust::Slice<const std::uint8_t> kernel, std::int64_t ksize, std::int64_t pixel_dist,
+                            rust::Slice<double> sum, rust::Slice<std::int64_t> count,
+                            rust::Slice<std::uint8_t> nonzero, std::int32_t threads) {
+    const auto n = static_cast<i64>(sum.size());
+    check(points.size() == static_cast<std::size_t>(2 * n) && count.size() == sum.size() && nonzero.size() == sum.size(),
+          "one result per point");
+    check(gt.size() == 6, "the geotransform has 6 numbers");
+    check(ny >= 0 && nx >= 0, "the raster's size is negative");
+    check(ksize > 0 && kernel.size() == static_cast<std::size_t>(ksize * ksize), "the kernel is a square");
+    const auto cells = static_cast<std::size_t>(ny * nx);
+    std::vector<i64> counts(static_cast<std::size_t>(n));
+    if (raster64.empty()) {
+        check(raster32.size() == cells, "the raster differs in size from ny x nx");
+        serv::coastal_aggregate(points.data(), n, raster32.data(), ny, nx, gt.data(), has_nodata, nodata, exact_nodata,
+                                kernel.data(), ksize, pixel_dist, sum.data(), counts.data(), nonzero.data(), threads);
+    } else {
+        check(raster64.size() == cells, "the raster differs in size from ny x nx");
+        serv::coastal_aggregate(points.data(), n, raster64.data(), ny, nx, gt.data(), has_nodata, nodata, exact_nodata,
+                                kernel.data(), ksize, pixel_dist, sum.data(), counts.data(), nonzero.data(), threads);
+    }
+    for (std::size_t i = 0; i < counts.size(); ++i) count[i] = counts[i];
+}
+
+// end services bridge: coastal vulnerability
 
 // -- surfaces: geomorphons, hilltops, gravity ----------------------------------------------------------------------
 

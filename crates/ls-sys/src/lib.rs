@@ -3241,6 +3241,56 @@ pub mod ffi {
         ) -> Result<Vec<f64>>;
         // end services bridge (landschaft-d1)
 
+        // services bridge: coastal vulnerability
+        /// The fetch rays from the shore points against the coastline's segments (x0, y0, x1, y1): the lengths
+        /// (points x directions), then their ends (x, y), one block after the other.
+        fn serv_coastal_rays(
+            points: &[f64],
+            on_land: &[u8],
+            deltas: &[f64],
+            max_fetch: f64,
+            segments: &[f64],
+            threads: i32,
+        ) -> Result<Vec<f64>>;
+        /// InVEST's mean bathymetry along each ray, over a float32 or a float64 raster (the other empty): -1, or
+        /// the first ray off the raster, or -2 - ray when the raster has no value at all.
+        #[allow(clippy::too_many_arguments)]
+        fn serv_coastal_ray_depth(
+            starts: &[f64],
+            ends: &[f64],
+            raster32: &[f32],
+            raster64: &[f64],
+            ny: i64,
+            nx: i64,
+            gt: &[f64],
+            has_nodata: bool,
+            nodata: f64,
+            depth: &mut [f64],
+            threads: i32,
+        ) -> Result<i64>;
+        /// The sum, count and whether any is not 0 of the valid cells within the kernel of each point (count -1
+        /// where the window is off the raster), over a float32 or a float64 raster (the other empty).
+        #[allow(clippy::too_many_arguments)]
+        fn serv_coastal_aggregate(
+            points: &[f64],
+            raster32: &[f32],
+            raster64: &[f64],
+            ny: i64,
+            nx: i64,
+            gt: &[f64],
+            has_nodata: bool,
+            nodata: f64,
+            exact_nodata: bool,
+            kernel: &[u8],
+            ksize: i64,
+            pixel_dist: i64,
+            sum: &mut [f64],
+            count: &mut [i64],
+            nonzero: &mut [u8],
+            threads: i32,
+        ) -> Result<()>;
+        // end services bridge: coastal vulnerability
+
         /// Geomorphons (GRASS's r.geomorphon).
         #[allow(clippy::too_many_arguments)]
         fn surf_geomorphons(

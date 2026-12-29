@@ -8,6 +8,7 @@ use std::sync::OnceLock;
 use crate::Result;
 
 mod cluster;
+mod coast;
 mod cover;
 mod index;
 mod lines;
@@ -15,6 +16,10 @@ mod shape;
 mod shapes;
 mod split;
 pub use cluster::{delaunay, intersect, voronoi};
+pub use coast::{
+    clip, distances, line_merge, lines_within, points_along, points_intersect, valid, valid_or_buffered,
+    within_distance,
+};
 pub use cover::{coverage_invalid_edges, coverage_simplify};
 pub use index::{GeosIndex, Predicate};
 pub use lines::{nearest_points, project};
@@ -112,6 +117,10 @@ struct Api {
     GEOSNearestPoints_r: unsafe extern "C" fn(Ctx, G, G) -> Cs,
     GEOSCoordSeq_destroy_r: unsafe extern "C" fn(Ctx, Cs),
     GEOSProject_r: unsafe extern "C" fn(Ctx, G, G) -> c_double,
+    // services.coastal_vulnerability
+    GEOSisValid_r: unsafe extern "C" fn(Ctx, G) -> c_char,
+    GEOSLineMerge_r: unsafe extern "C" fn(Ctx, G) -> G,
+    GEOSInterpolateNormalized_r: unsafe extern "C" fn(Ctx, G, c_double) -> G,
     // vector.voronoi / delaunay
     GEOSDelaunayTriangulation_r: unsafe extern "C" fn(Ctx, G, c_double, c_int) -> G,
     // vector.coverage_*
@@ -268,6 +277,10 @@ fn load(path: &Path) -> Result<Geos> {
         GEOSNearestPoints_r: f!(GEOSNearestPoints_r),
         GEOSCoordSeq_destroy_r: f!(GEOSCoordSeq_destroy_r),
         GEOSProject_r: f!(GEOSProject_r),
+        // services.coastal_vulnerability
+        GEOSisValid_r: f!(GEOSisValid_r),
+        GEOSLineMerge_r: f!(GEOSLineMerge_r),
+        GEOSInterpolateNormalized_r: f!(GEOSInterpolateNormalized_r),
         // vector.voronoi / delaunay
         GEOSDelaunayTriangulation_r: f!(GEOSDelaunayTriangulation_r),
         // vector.coverage_*

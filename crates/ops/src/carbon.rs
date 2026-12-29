@@ -1,6 +1,9 @@
 //! The carbon of land change over a series of maps (the IPCC's stock-difference method): every cell's stock at
 //! every date from its class (a stock per class, or a curve of regrowth from the date the class appeared there), and
-//! the emissions and removals between the dates, by period and by transition (`carbon.emissions`).
+//! the emissions and removals between the dates, by period and by transition (`carbon.emissions`), and the emissions
+//! released over the years, by carbon pool (`carbon.release`).
+
+mod release;
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -14,6 +17,7 @@ use crate::{Args, Ctx, Error, Map, Operator, Outputs, Registry, Result, Stack, T
 
 pub fn register(r: &mut Registry) {
     r.add(Arc::new(Emissions));
+    release::register(r);
 }
 
 /// How the stock of a class grows from the date it appears in a cell.

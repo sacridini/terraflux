@@ -1800,8 +1800,10 @@ destravam outros são o 1 e o 3.
    atividade). Era um dos usos principais do Dinamica EGO no Brasil.
    - **Feito** (0.91.0): `carbon.emissions` (os estoques por classe e as curvas de rebrota, as emissões e remoções
      por período e transição) e o VT0007 (`redd.nrt`, `redd.vulnerability`, `redd.fit`, `redd.allocate`,
-     `redd.assess`), iguais ao UDef-ARP da Clark Labs; o template REDD+ baseline (VT0007). Falta: as emissões
-     comprometidas ou distribuídas no tempo (o decaimento da madeira morta e do solo).
+     `redd.assess`), iguais ao UDef-ARP da Clark Labs; o template REDD+ baseline (VT0007). Depois, **feito**
+     (Unreleased): `carbon.release` (`tf.services.carbon_release`), as emissões comprometidas e liberadas por ano e por
+     reservatório, de uma vez, em partes iguais, por uma taxa ou por frações destas (`vmd0055`, o calendário da Verra).
+     Os parâmetros do INPE-EM não puderam ser lidos (o site fora do ar) e não foram incluídos.
 3. **O LEAS do PLUS e o aprendizado de máquina em geral** (`ml.fit`, `ml.predict`). O `cars.step` recebe a
    probabilidade de crescimento pronta: falta o LEAS (a floresta aleatória sobre as expansões entre dois mapas), e
    sem ele o PLUS fica pela metade. Um `ml.*` genérico dá também o potencial de transição como o Land Change
@@ -1879,13 +1881,12 @@ destravam outros são o 1 e o 3.
      natcap.invest), depois aqui pelo `terraflux-ls-sys`, como os quatro de `services.rs`. Registrado no
      IDEAS do landschaft ("Do Terraflux para o landschaft", item 4).
    - **Feito** (1.21.0): `services.ndr`, `services.pollination`, `services.seasonal_water_yield`.
-   - **A fazer** (landschaft 1.55.0, 2026-10-27): `services.coastal_vulnerability` (o C++ em
-     `src/cpp/serv/coastal.cpp`: os 16 raios de fetch por ponto da costa contra a terra, a profundidade ao longo
-     deles, as janelas de raster; o resto em Python/shapely em `services/_coastal.py`, a portar; referências
-     `tests/data/reference/invest/coastal_{full,required,lonlat}.npz/json`). E os serviços com entradas em grades
-     diferentes, alinhadas e cortadas às bacias ou à AOI como o InVEST (`services/_common.py` `align_inputs`, o warp
-     do landschaft com o transformador aproximado do GDAL); a correção do SWY (recarga sem dado = sem recarga) já
-     vale aqui, conferir com as referências novas.
+   - **Feito** (Unreleased, 2026-12-29): `services.coastal_vulnerability` (os raios de fetch, a profundidade ao longo
+     deles e as janelas de raster pelo C++ da biblioteca, o resto portado para Rust com o GEOS), igual às três
+     referências do InVEST.
+   - **A fazer:** os serviços com entradas em grades diferentes, alinhadas e cortadas às bacias ou à AOI como o InVEST
+     (`services/_common.py` `align_inputs`, o warp da biblioteca com o transformador aproximado do GDAL); a correção do
+     SWY (recarga sem dado = sem recarga) já vale aqui, conferir com as referências novas.
 9. **Dispersão de espécies no tempo.** O SDM de vários períodos com a dispersão célula a célula (como o MigClim) ou
    com uma metapopulação (o modelo de função de incidência), juntando o `sdm.*` e o `conn.*` num laço.
    - **Feito** (0.97.0): `sdm.migrate`, o autômato do MigClim 1.6 (o mesmo resultado para uma semente: o
@@ -1936,8 +1937,12 @@ falta é tratar a rede como um **grafo de trechos**, a partir da tabela do `stre
      proximidade do igraph no grafo não dirigido dos trechos) e `hydro.dci` (o DCI potamódromo e diádromo, simétrico
      ou assimétrico, o índice de alcance de cada segmento e o ganho de remover cada barreira, o `d_index`), iguais
      ao riverconn 0.3 (`tools/make_river_dci_reference.py`); o template "Rivers: dams and their connectivity (DCI)".
-     Falta: o `fill_habitat_gaps` e a escolha de um conjunto de barragens a remover sob um orçamento (hoje, uma por
-     vez).
+     Falta: o `fill_habitat_gaps`.
+   - **Feito** (Unreleased, 2026-12-29): a escolha de um conjunto de barragens a remover sob um orçamento:
+     `hydro.remove_barriers` (`tf.hydro.remove_barriers`), o melhor conjunto de cada custo até o orçamento por programação
+     dinâmica na árvore do rio, conferido contra todos os subconjuntos. Exato enquanto nenhum trecho guarda mais de
+     `max_sets` conjuntos; acima disso, o `gap` diz o quanto pode ter faltado (fica largo com centenas de barreiras de
+     custos todos diferentes).
 4. **O Hydrography90m e o Environment90m no `data.download`:** a rede, as sub-bacias e as variáveis ambientais por
    sub-bacia do mundo inteiro a 90 m, sem derivar do DEM, como as fontes que já estão lá. Conferir antes se o
    servidor deixa o GDAL ler só a janela da grade (os tiles de 20° são grandes).
@@ -6218,8 +6223,8 @@ Os três primeiros do que faltava do PostGIS, na mesma forma: a função em `tf.
   uma linha por par com `rank`; sem `b`, a mesma camada sem a própria feição (o ENN do FRAGSTATS). Com k=1 e `b`,
   igual a antes.
 
-Depois: a parte 2 do tutorial de vetores, a tabela de equivalência, `python/api/vector.md`. Ideia para depois: `by`
-no `nearest` (vizinhos só da mesma classe, o ENN por classe).
+Depois: a parte 2 do tutorial de vetores, a tabela de equivalência, `python/api/vector.md`. O `by` do
+`nearest` (vizinhos só da mesma classe, o ENN por classe): **feito** (Unreleased, 2026-12-29).
 
 **Feito (2026-11-24), os três.** Biblioteca: terraflux-py d3ef6e1 (branch `vector-shapes`, sobre `origin/vector`, sem
 push). App: `201eb71d` (`vector.split`), `869b70a0` (`vector.shape`), `62cd3d62` (`vector.nearest` com `k` e `other`
@@ -6250,17 +6255,37 @@ só as ferramentas que fazem sentido lá. Decidido com o usuário em 2026-12-29:
   Terraflux instalado em outro processo: escreve um modelo, roda `terraflux run`, carrega as saídas. Um erro nosso não
   derruba o QGIS, e cancelar encerra só o processo que o plugin abriu.
 - **Instalação:** `terraflux qgis install` (e `uninstall`), o menu do app e uma opção nos instaladores fazem a mesma
-  coisa: copiam o plugin para a pasta de plugins de cada perfil do QGIS achado (3.x e 4.x) e só mexem na pasta dele. O
-  menu serve a quem instala o QGIS depois ou cria outro perfil. Atualizar o Terraflux atualiza o plugin; desinstalar o
+  coisa: copiam a casca para a pasta de plugins de cada perfil do QGIS achado (3.x e 4.x) e só mexem na pasta dele. O
+  menu serve a quem instala o QGIS depois ou cria outro perfil. Desinstalar o Terraflux a
   tira. A pessoa o ativa uma vez no gerenciador de plugins: não mudar a configuração do QGIS por fora, que ele pode
   regravar ao fechar.
+- **Uma casca só:** o que vai para o perfil do QGIS é um carregador fino, o mesmo nos dois canais (o Terraflux e, depois,
+  o repositório oficial). Ele acha o Terraflux instalado e carrega de lá o provedor, o catálogo e os ícones. Assim as
+  ferramentas são sempre as da versão instalada, e atualizar o Terraflux não exige copiar nada para os perfis.
+- **Reparar (pedido do usuário):** uma verificação que acha e conserta o que estiver errado, uma só, no Terraflux, e três
+  portas para ela: `terraflux qgis repair` (e `status`, que só conta), "QGIS plugin..." no menu do app e "Repair" no
+  próprio plugin, também no do repositório oficial. O que confere:
+  - o Terraflux achado, a versão dele e se ela serve ao carregador; sem Terraflux, o plugin leva ao download;
+  - cada perfil do QGIS: sem o plugin, com um carregador antigo, incompleto ou alterado, ou duplicado;
+  - um caminho guardado que não existe mais (o Terraflux movido ou reinstalado) e mais de um Terraflux na máquina;
+  - a versão do QGIS fora da faixa, o plugin instalado mas não ativado (diz onde ativar), o QGIS aberto (pede para
+    reiniciá-lo);
+  - uma execução curta de ponta a ponta, para dizer que está tudo certo.
+  Cada item aparece com o estado, a causa em uma frase e o botão que resolve; nada é mudado fora da pasta do plugin.
 - **Formulários de um catálogo**, gerado de `terraflux ops --json` mais um arquivo revisado à mão (nome, ajuda, padrões,
   parâmetros avançados, estilo da saída). Um teste falha quando o catálogo cita um operador ou uma porta que não existe.
 - **Entradas:** uma camada em arquivo vai pelo caminho; as em memória, com filtro ou só com as feições selecionadas são
   gravadas antes num GeoPackage temporário. **Saídas:** GeoTIFF, GeoPackage e CSV, com as cores que o `qgis.rs` já faz.
+- **Aproveitar o que já existe** (o `terraflux run`, o `ops --json`, as cores e os estilos do `qgis.rs`, os rótulos e as
+  frases do app) e **levar o desempenho do Terraflux ao QGIS**: nada recalculado em Python, os arquivos lidos do lugar
+  sem cópias, o custo de abrir o processo medido, e cada ferramenta com equivalente no QGIS comparada em tempo.
 - Progresso, avisos e erros no painel do Processing; os núcleos no limite do Terraflux, nunca todos.
-- **Versões:** do QGIS 3.34 ao 4.x (`qgisMinimumVersion=3.34`, `qgisMaximumVersion=4.99`, enums por extenso para o PyQt5
-  e o PyQt6). Em 2026-12 a LTR era a 3.44 e a mais nova a 4.4.
+- **Versões (requisito do usuário):** a LTR atual e as últimas versões, sempre; e as anteriores enquanto não custarem
+  caro. Em 2026-12: 3.34 e 3.40 (LTRs anteriores), 3.44 (a LTR) e 4.4 (a mais nova). Um plugin só para as duas gerações:
+  `qgisMinimumVersion=3.34`, `qgisMaximumVersion=4.99`, os imports por `qgis.PyQt`, os enums por extenso (PyQt5 e
+  PyQt6), nada que só exista numa versão sem uma alternativa. Os testes rodam em cada uma no CI (as imagens
+  `qgis/qgis` do Docker, conferir as etiquetas) e no QGIS 3.34 instalado nesta máquina; uma versão nova do QGIS entra na
+  lista quando sai, e a mais velha só sai da lista avisada no CHANGELOG.
 
 ### O que exportar
 
@@ -6302,8 +6327,10 @@ QGIS já tem equivalentes, ou não fazem sentido lá.
 2. O protótipo com 5 ferramentas: uma de mapa, uma de vetor, uma de tabela, uma de várias saídas e "Executar modelo".
 3. No Terraflux: o progresso do `terraflux run` legível por um programa e o gerador do catálogo.
 4. A versão 1: ícones, ajuda com as referências e o link para o site, os estilos das saídas.
-5. Testes: cada ferramenta contra o resultado do `terraflux run`, no QGIS 3.34, 3.44 e 4.x; Windows, Linux e macOS.
-6. A instalação opcional: o comando, o menu do app e os instaladores; atualizar e remover testados.
+5. Testes: cada ferramenta contra o resultado do `terraflux run`, em todas as versões do QGIS da lista acima; Windows,
+   Linux e macOS.
+6. A instalação opcional e o reparo: o comando, o menu do app, o botão no plugin e os instaladores; atualizar, remover e
+   cada defeito da lista de reparo testados.
 7. A página e o tutorial no site.
 8. A versão 2 e as compostas; o plugin em português e espanhol.
-9. Depois, quando o usuário pedir: a casca no repositório oficial.
+9. Depois, quando o usuário pedir: a mesma casca no repositório oficial, com o reparo e o link para o download.

@@ -249,6 +249,14 @@ fn nearest_k_matches_the_library() {
         if let Some(m) = c["max_distance"].as_f64() {
             params["max_distance"] = json!(m);
         }
+        match &c["by"] {
+            serde_json::Value::String(by) => params["by"] = json!(by),
+            serde_json::Value::Array(pair) => {
+                params["by"] = pair[0].clone();
+                params["other_by"] = pair[1].clone();
+            }
+            _ => {}
+        }
         let v = match run("vector.nearest", ins, params) {
             Ok(o) => vector(&o),
             Err(e) => {
@@ -287,7 +295,7 @@ fn nearest_k_matches_the_library() {
     }
     assert!(failures.is_empty(), "{} cases checked, {} failures:\n{}", checked, failures.len(), failures.join("\n"));
     eprintln!("{checked} nearest cases bit for bit the library's");
-    assert!(checked >= 25, "only {checked} cases");
+    assert!(checked >= 31, "only {checked} cases");
 }
 
 #[test]

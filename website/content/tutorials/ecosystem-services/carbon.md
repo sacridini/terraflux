@@ -452,6 +452,44 @@ soil 60: stock 583,480 t C, change -112,020 t C
 soil 95: stock 633,237 t C, change -117,898 t C
 ```
 
+### When the carbon is released
+
+`carbon` gives the change between two dates, not its years. A cleared forest does not lose all its carbon at once: the
+trunks burned or cut are gone in the year, but roots, dead wood and soil go on decaying for a long time. The loss is
+**committed** in the year of the change and **released** by a schedule of each pool. `carbon_release` (in the
+application, [[carbon.release]]) does that count, here with the schedule of Verra's REDD+ module VMD0055: the biomass
+above ground at once, roots and dead wood in 10 equal parts, soil in 20.
+
+```python
+names = {"c_above": "above_ground", "c_below": "below_ground", "c_soil": "soil", "c_dead": "dead_wood"}
+stock = pools.set_index("lucode")[list(names)].rename(columns=names).to_dict("index")   # t C / ha of each class and pool
+
+r = tf.services.carbon_release([lulc, future], stock, "vmd0055", times=[2020, 2040], until=2060, co2=False)
+y = r.years.set_index("year")
+print(y.loc[[2021, 2030, 2040, 2041, 2050, 2060], ["committed", "released", "stored"]].round(0).to_string())
+print(y[["committed", "released", "removals", "net"]].sum().round(0).to_string())
+```
+
+```text
+      committed  released   stored
+year
+2021     7463.0    4551.0   2912.0
+2030     7463.0    6620.0  18772.0
+2040     7463.0    7463.0  22564.0
+2041        0.0    2912.0  19652.0
+2050        0.0     843.0   3792.0
+2060        0.0       0.0      0.0
+committed    149250.0
+released     149250.0
+removals      37230.0
+net          112020.0
+```
+
+The change between the two maps is spread evenly over its 20 years (`timing="even"`). The emissions go on after 2040,
+when nothing more is cleared: that is the carbon committed and not yet released, `stored`. Over all the years the
+net is the 112,020 t C that `carbon` gave: only its timing changes. Give your own schedule when you have one, as a
+number of years or a rate of decay for each pool: `{"dead_wood": {"rate": 0.1}, "soil": {"years": 20}, ...}`.
+
 ## Settings that change the answer
 
 ### The discount rate
@@ -511,7 +549,7 @@ densities at once, run the model many times with values drawn from their ranges
 - **Instant change.** A forest restored in 2040 holds 282 t C / ha in this model, although real regrowth would
   take decades to get there. Make young forest its own class if the timing matters.
 - **Soil carbon changes slowly.** The model moves the whole soil pool at once when a class changes; field data
-  suggest soil carbon takes years to decades to settle.
+  suggest soil carbon takes years to decades to settle. [[carbon.release]] spreads each pool's loss over the years.
 - **Cells without a value.** A cell that is missing in either map has no change and no value, and is not
   counted: compare totals only over the cells both maps have.
 - **Years in the wrong order.** `future_year` before `year` stops the model; equal years too (there is no time

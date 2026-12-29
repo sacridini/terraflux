@@ -35,6 +35,13 @@ by period, by transition and by cell.
 
 ::: terraflux.services.Emissions
 
+What a pool loses does not all reach the air in the year of the change: dead wood and soil go on releasing carbon for
+years. Committed and released emissions, by year and by pool:
+
+::: terraflux.services.carbon_release
+
+::: terraflux.services.CarbonRelease
+
 ## Annual water yield and hydropower
 
 ::: terraflux.services.water_yield

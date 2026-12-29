@@ -266,8 +266,10 @@ def main() -> None:
     shaped("shape_utm", tolerance=25.0, geometry="inscribed")
     nearest_k = []
 
-    def near(file, other=None, k=1, max_distance=None):
+    def near(file, other=None, k=1, max_distance=None, by=None):
         kw = {"k": k}
+        if by is not None:
+            kw["by"] = by
         if max_distance is not None:
             kw["max_distance"] = max_distance
         v = lambda f: str(REF / "vectors" / f"{f}.gpkg")
@@ -278,6 +280,7 @@ def main() -> None:
                 "other": other,
                 "k": k,
                 "max_distance": max_distance,
+                **({} if by is None else {"by": by}),
                 "geometries": [hexed(g) for g in result.geometry.values],
                 "columns": columns(result),
             }
@@ -308,6 +311,13 @@ def main() -> None:
     near("nearest_lattice", k=3)
     near("nearest_lattice", k=3, max_distance=10.0)
     near("nearest_lattice", "nearest_twins", k=2)
+    # within each kind (some records have none), and by attributes of two names
+    near("nearest_records", k=1, by="kind")
+    near("nearest_records", k=3, by="kind")
+    near("nearest_records", k=3, max_distance=40.0, by="kind")
+    near("nearest_records", "nearest_records", k=1, by="kind")
+    near("nearest_records", "nearest_records", k=2, by="kind")
+    near("nearest_records", "nearest_twins", k=1, by=["distance", "id"])
     out = {"library": tf.__version__, "geos": shapely.geos_version_string, "split": split, "shape": shape, "nearest_k": nearest_k}
     path = REF / "vector_shape.json"
     path.write_text(json.dumps(out, indent=1) + "\n", encoding="utf-8")

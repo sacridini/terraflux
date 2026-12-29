@@ -1,8 +1,8 @@
 //! Ecosystem services: InVEST's models (natcap.invest 3.20) as terraflux-py reimplements them (`ls.services`), through
 //! its C++ and with its arithmetic: carbon storage and sequestration, habitat quality (degradation, quality,
-//! rarity), annual water yield (with consumption and hydropower), and the sediment delivery ratio with its index of
-//! connectivity. The maps are InVEST's float32 (or float64) bits; numpy's float32 exp, sin and cos, which numpy
-//! computes with its own approximations, through [`crate::npmath`].
+//! rarity), annual water yield (with consumption and hydropower), coastal vulnerability, and the sediment delivery
+//! ratio with its index of connectivity. The maps are InVEST's float32 (or float64) bits; numpy's float32 exp, sin and
+//! cos, which numpy computes with its own approximations, through [`crate::npmath`].
 
 use std::sync::Arc;
 
@@ -22,8 +22,10 @@ pub fn register(r: &mut Registry) {
     r.add(Arc::new(ndr::Ndr));
     r.add(Arc::new(pollination::Pollination));
     r.add(Arc::new(swy::SeasonalWaterYield));
+    r.add(Arc::new(coastal::CoastalVulnerability));
 }
 
+mod coastal;
 mod ndr;
 mod pollination;
 mod swy;

@@ -99,6 +99,10 @@ cut by barriers (Cote et al. 2009) with the gain of removing each barrier.
 
 ::: terraflux.hydro.DCI
 
+::: terraflux.hydro.remove_barriers
+
+::: terraflux.hydro.BarrierRemoval
+
 ## Height above the nearest drainage
 
 ::: terraflux.hydro.hand

@@ -1,7 +1,11 @@
 //! The connectivity of rivers, as hydrographr's (get_distance, get_buffer_along_the_network, get_centrality) and
 //! riverconn's dendritic connectivity index: distances along the network between points, the stretches up and down
 //! the river from each point, the centrality of the links and the connectivity left by barriers (dams, weirs,
-//! culverts) and gained by removing each. In Rust, over the D8 directions of `hydro`.
+//! culverts) and gained by removing each, or a set of them under a budget (`removal`). In Rust, over the D8 directions of `hydro`.
+
+mod removal;
+
+pub use removal::{Objective, Sets, best_sets};
 
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -18,6 +22,7 @@ pub fn register(r: &mut Registry) {
     r.add(Arc::new(AlongNetwork));
     r.add(Arc::new(Centrality));
     r.add(Arc::new(Dci));
+    removal::register(r);
 }
 
 /// The length of the step from a cell to the one it drains to: a side or the diagonal of the cell (the smaller side
@@ -532,7 +537,25 @@ fn passabilities(v: &Vector, default: f64) -> Result<(Vec<f64>, Vec<f64>)> {
     Ok((up, down))
 }
 
-fn dci(ctx: &mut Ctx, args: &Args) -> Result<Outputs> {
+/// A river network cut at its barriers, from the inputs `dem`, `streams`, `barriers` and `weights`.
+struct Cut {
+    symmetric: bool,
+    /// The stream cells.
+    on: Vec<bool>,
+    /// The barriers, the cell of each on the streams (none too far) and their passabilities.
+    v: Arc<Vector>,
+    at: Vec<Option<usize>>,
+    pass_u: Vec<f64>,
+    pass_d: Vec<f64>,
+    /// The barriers at the centre of their cells.
+    moved: Vector,
+    /// The segment of each cell (1.., 0 out of the network) and the cell of the barrier below each segment.
+    label: Vec<u32>,
+    barrier_cell: Vec<Option<usize>>,
+    net: Segments,
+}
+
+fn cut(ctx: &mut Ctx, args: &Args) -> Result<Cut> {
     let dem = args.map("dem")?;
     let streams = args.map("streams")?;
     on_dem(dem, streams, "streams")?;
@@ -596,6 +619,20 @@ fn dci(ctx: &mut Ctx, args: &Args) -> Result<Outputs> {
     if !lost.is_empty() {
         ctx.warn(format!("barrier(s) {} at the mouth of the network: nothing below them", lost.join(", ")));
     }
+    let mut moved = (*v).clone();
+    let c = crate::rivers::Cells::of(&dem.grid);
+    for (i, k) in at.iter().enumerate() {
+        if let Some(k) = k {
+            moved.geometries[i] = Geometry::Point(c.centre(*k));
+        }
+    }
+    Ok(Cut { symmetric, on, v, at, pass_u, pass_d, moved, label, barrier_cell, net })
+}
+
+fn dci(ctx: &mut Ctx, args: &Args) -> Result<Outputs> {
+    let dem = args.map("dem")?;
+    let Cut { symmetric, on, v, at, pass_u, pass_d, moved, label, mut net, .. } = cut(ctx, args)?;
+    let (n, m) = (dem.data.len(), net.below.len());
     let mouth = net.mouths();
     let base = net.dci(symmetric);
     let reach = net.reach(symmetric, false);
@@ -646,13 +683,6 @@ fn dci(ctx: &mut Ctx, args: &Args) -> Result<Outputs> {
     gains.sort_by(|a, b| b.0.total_cmp(&a.0).then(a.1.cmp(&b.1)));
     for (r, (_, i)) in gains.iter().enumerate() {
         cols[6][*i] = (r + 1) as f64;
-    }
-    let mut moved = (*v).clone();
-    let c = crate::rivers::Cells::of(&dem.grid);
-    for (i, k) in at.iter().enumerate() {
-        if let Some(k) = k {
-            moved.geometries[i] = Geometry::Point(c.centre(*k));
-        }
     }
     let (moved, _) = crate::vector::with_columns(&moved, names.iter().map(|n| n.to_string()).zip(cols).collect());
     let segments: Vec<f64> = (0..n)
