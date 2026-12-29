@@ -1,0 +1,7 @@
+# The pictures of QGIS in the habitat pattern tutorials (website/tools/qgis_shots.py).
+tutorials/habitat-patterns/mspa:
+  - { name: qgis-mspa, window: mspa, show: [map], extent: [0.15, 0.02, 0.65, 0.46], search: morphological pattern }
+tutorials/habitat-patterns/networks-and-change:
+  - { name: qgis-importance, window: importance, show: [map], extent: [0.02, 0.0, 0.62, 0.5], search: importance of links }
+tutorials/habitat-patterns/spa-and-objects:
+  - { name: qgis-sizes, window: sizes, show: [map], search: size class }

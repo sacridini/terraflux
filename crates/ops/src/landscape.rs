@@ -296,6 +296,17 @@ impl Product {
         })
     }
 
+    /// Where a value comes in a legend, when the codes are not in the order of what they mean (Accounting's: size class
+    /// 1 is 103 and 4 is 1); the same for all where they are.
+    pub fn place(self, v: f64) -> usize {
+        match self {
+            Product::Accounting => {
+                ACCOUNTING_CLASSES.iter().position(|(k, _)| f64::from(*k) == v).unwrap_or(ACCOUNTING_CLASSES.len())
+            }
+            _ => 0,
+        }
+    }
+
     /// The name of a value (values of the same name are one line of a legend).
     pub fn name(self, v: f64) -> Option<String> {
         if let Some(classes) = self.signed() {

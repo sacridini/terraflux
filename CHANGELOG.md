@@ -20,6 +20,7 @@ version.
 
 ### Changed
 - **The maps of `bio.spatial` and `bio.randomise` on a ramp** (`crates/app/src/builder.rs`), in the Viewer and in QGIS: a richness of a few species was coloured as classes.
+- **The size classes of `landscape.accounting` in their order** (`crates/ops/src/landscape.rs`), in the Viewer's legend and in QGIS: they were in the order of GuidosToolbox's codes (4, 5, 2, 3, 1).
 - **Hot spots, local clusters and trends in colours that say what they are** (`crates/ops/src/landscape.rs`): the maps of `stats.getis_ord` (spots), `stats.lisa` (clusters, quadrant) and `stats.trend` (trend) open with their classes named, red and blue for high and low, grey where nothing is significant.
 - **Maps are written faster** (`crates/raster/src/tiff.rs`): the strips of a GeoTIFF are compressed by several threads, within Terraflux's limit of cores. The files are the same, byte by byte.
 

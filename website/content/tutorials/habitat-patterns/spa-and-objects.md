@@ -177,6 +177,32 @@ the forest's interior, here 1.4% (SPA5 and SPA6). A forest pierced by clearings 
 The `objects` table of SPA counts the objects of each class as GuidosToolbox does: here 2,850 forest objects, of
 which 2,443 islets.
 
+### SPA in QGIS
+
+In the [QGIS plugin](/app/qgis-plugin/), the variant is **Number of classes**. The tables are skipped by default, so choose
+where to save them (a temporary file will do):
+
+```tfqgisrun
+tool: landscape_spa
+id: spa
+with:
+  map: input.tif
+  variant: 6
+make: [map, stats, objects, porosity]
+expect:
+  stats: |
+    code,cells,percent_of_foreground
+    17,321767,75.1
+    3,58008,13.5
+    1,25529,6.0
+    9,14062,3.3
+    5,9124,2.1
+  objects: |
+    foreground,core,islet,contiguous
+    2850,1196,2443,847
+  porosity: 1.4
+```
+
 ### SPA in Python
 
 [`tf.spa`][terraflux.spa] takes the map and the variant (2, 3, 5 or 6; the default is 5). The map is the part's
@@ -254,6 +280,30 @@ scattered the forest outside the blocks is. Report both columns.
     with cells of 100 m (1 ha) the thresholds are the hectares themselves; with cells of 30 m (0.09 ha), 100 ha is
     1,111 cells.
 
+### Accounting in QGIS
+
+```tfqgisrun
+tool: landscape_accounting
+id: sizes
+with:
+  map: input.tif
+  thresholds: [50, 250, 1000, 5000, 20000]
+  highlight_largest: true
+expect:
+  stats: |
+    size_class,from,to,objects,cells,percent_of_objects,percent_of_area
+    1,1,50,2668,19953,93.6,4.7
+    2,51,250,129,13094,4.5,3.1
+    3,251,1000,30,13867,1.1,3.2
+    4,1001,5000,13,30322,0.5,7.1
+    5,5001,20000,7,76569,0.2,17.9
+    6,20001,,3,274685,0.1,64.1
+```
+
+![The patches by size class in QGIS](/img/tutorials/habitat-patterns/spa-and-objects/qgis-sizes.png "The size classes in QGIS, the three largest patches in magenta.")
+
+*Every patch* (a row for each with its cells) and *Patch numbers* are skipped by default.
+
 ### Accounting in Python
 
 ```python
@@ -308,6 +358,23 @@ How to read it:
 Parcellation is most useful to compare: two dates, two regions, two classes. The effective mesh size and the
 division of the forest are also among the class metrics of the [landscape metrics](/tutorials/landscape-metrics/).
 
+### Parcellation in QGIS
+
+```tfqgisrun
+tool: landscape_parcellation
+id: parcels
+with:
+  map: input.tif
+expect:
+  stats: |
+    class,parcels,aps,awaps,awaps_data,division,parc
+    2,2850,150,114286,48984,0.733,9.6
+    1,1170,488,458001,261699,0.198,1.6
+  summary: |
+    parcels,aps,awaps,division,parc
+    4020,249,310683,0.689,8.5
+```
+
 ### Parcellation in Python
 
 ```python
@@ -340,6 +407,19 @@ GuidosToolbox's values (0 missing, 1 background, 2 forest left out, from 3 the c
 
 Contortion depends on the resolution (a finer map draws a more ragged outline) and on the size of the patch; compare
 patches of similar size, and maps of the same resolution.
+
+### Contortion in QGIS
+
+```tfqgisrun
+tool: landscape_contortion
+id: contortion
+with:
+  map: input.tif
+  min_area: 100
+```
+
+The values are GuidosToolbox's, as the application's `map`: 25,318 cells are 2, forest left out, and the most contorted patch
+is 42. *Contortion on the display scale* has the colours of the figure above; choose where to save it.
 
 ### Contortion in Python
 
@@ -386,6 +466,23 @@ caption: "The core of the forest for every edge width from 0 to 30 cells, read f
 
 This is a good figure for a paper: it shows how the amount of interior habitat depends on the depth of edge
 effects, without committing to one depth.
+
+### The distance in QGIS
+
+```tfqgisrun
+tool: distance_euclidean
+id: distance
+with:
+  map: input.tif
+make: [map, stats]
+expect:
+  stats: |
+    foreground,cells,mean,max
+    1,428490,6.0,37
+    0,571240,5.0,33.5
+```
+
+For the core at an edge width of 6 cells, use Terraflux's **Raster calculator** on this map: `1 if a >= 7 else 0`.
 
 ### The distance in Python
 
@@ -436,6 +533,35 @@ restore a link, before the more detailed tools of the
     Influence zones and proximity are marked experimental in terraflux-py, the library Terraflux uses: GuidosToolbox's
     distance transform is not yet reproduced exactly, so lines may differ from GuidosToolbox's by a cell here and
     there.
+
+### Zones of influence and proximity in QGIS
+
+```tfqgisrun
+tool: distance_influence_zones
+id: zones
+with:
+  map: input.tif
+  min_area: 5000
+make: [zones, objects]
+expect:
+  objects: |
+    object,area
+    1,214811
+    5,33508
+    7,26366
+```
+
+The gaps between neighbours are the lines of the second tool. *Lines between objects* is skipped by default; sorted by
+`clength`, the narrowest gaps come first:
+
+```tfqgisrun
+tool: distance_objects_proximity
+id: proximity
+with:
+  map: input.tif
+  min_area: 5000
+make: [map, lines]
+```
 
 ### Zones of influence and proximity in Python
 

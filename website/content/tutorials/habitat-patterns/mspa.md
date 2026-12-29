@@ -272,6 +272,54 @@ How to read it:
     interest. Wickham et al. (2010) is a good model of a national report; Saura et al. (2011) of a study that goes
     on from MSPA to the importance of each connector.
 
+### Models 1 and 2 in QGIS
+
+The MSPA tool of the [QGIS plugin](/app/qgis-plugin/) makes the forest from the land cover itself: write CORINE's forests in
+**Habitat classes** and there is nothing to reclassify. Model 1:
+
+```tfqgisrun
+tool: landscape_mspa
+id: corine
+with:
+  map: clc.tif
+  foreground: [23, 24, 25]
+  edge_width: 4
+expect:
+  map: |
+    value,cells
+    17,580684
+    3,188536
+    1,38349
+    35,11067
+    33,5168
+    9,583
+```
+
+Model 2, on a map already coded 0, 1 and 2:
+
+```tfqgisrun
+tool: landscape_mspa
+id: mspa
+with:
+  map: input.tif
+expect:
+  map: |
+    value,cells
+    17,321744
+    3,52866
+    1,16602
+    9,13917
+    100,5927
+    220,51189
+```
+
+![MSPA in QGIS](/img/tutorials/habitat-patterns/mspa/qgis-mspa.png "Model 2 in QGIS, the south of the map: the classes come with GuidosToolbox's colours and their names.")
+
+These are the cells of each code: core 17, edge 3, branch 1, islet 9, core-opening 100, border-opening 220. A feature inside
+a core-opening has 100 more: 20 cells of core are 117, which gives the 321,764 of the table. For the cells of every code of
+your map, run QGIS's own **Raster layer unique values report**, or clear **Tell features inside core openings apart** (among
+the **Advanced Parameters**) to have the seven classes alone.
+
 ### Models 1 and 2 in Python
 
 Model 1 is [`tf.reclassify`][terraflux.reclassify] and [`tf.mspa`][terraflux.mspa]; the CORINE map is the part's
@@ -410,6 +458,26 @@ images:
 Internal features do not change the foreground's classes, only their codes (+100 inside core-openings) and the
 naming of the enclosed background. Keep them on for maps, where a clearing inside a forest and a field outside it
 mean different things; turn them off when a later step expects the plain codes.
+
+### The settings in QGIS
+
+**Edge width**, **Neighbours that join a patch** and **Tell features inside core openings apart** are the three settings of
+the slider and the tables above. For the edge width 2:
+
+```tfqgisrun
+tool: landscape_mspa
+id: edge2
+with:
+  map: input.tif
+  edge_width: 2
+expect:
+  map: |
+    value,cells
+    17,264629
+    3,59649
+```
+
+For all the widths at once, press **Run as Batch Process...** and fill a row for each.
 
 ### The settings in Python
 

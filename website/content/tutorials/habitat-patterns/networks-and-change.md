@@ -253,6 +253,65 @@ to every core it touches. Here, 678 nodes (420 cores and 258 bridges) and 625 li
 indices of Conefor (IIC, the fractions of dPC); the [habitat networks](/tutorials/habitat-networks/) tutorials do
 those inside Terraflux, on distances between patches rather than on the bridges.
 
+### The network in QGIS
+
+In the [QGIS plugin](/app/qgis-plugin/), MSPA first:
+
+```tfqgisrun
+tool: landscape_mspa
+id: mspa
+with:
+  map: input.tif
+  edge_width: 2
+```
+
+Its map goes into the three tools of the network. *Components*, the table with a row for each, is skipped by default:
+
+```tfqgisrun
+tool: networks_gtn_components
+id: components
+with:
+  map: "@mspa.map"
+make: [map, stats, summary]
+expect:
+  summary: |
+    components,networks,isolated,nodes,links,eca_cells,coherence
+    112,49,63,420,258,155517,58.8
+```
+
+The ranking of the links and of the stepping stones, also skipped by default. Open each table and sort it by `dpc`:
+
+```tfqgisrun
+tool: networks_gtn_importance
+id: importance
+with:
+  map: "@mspa.map"
+make: [map, links, nodes]
+expect:
+  links: |
+    link,pixels,nodes,dpc,normalized_importance
+    161,1152,9,23.1,100
+    138,601,2,19.8,86
+    123,84,2,18.7,81
+  nodes: |
+    node,pixels,degree,dpc,normalized_importance
+    304,101,10,19.8,100
+    366,20690,32,19.7,99
+    230,1197,2,18.5,93
+```
+
+![The most important links in QGIS](/img/tutorials/habitat-patterns/networks-and-change/qgis-importance.png "The most important links and cores in QGIS, the south of the map: the long dark red bridge is link 161.")
+
+And the network for Conefor, as two tables. To have the text files that Conefor opens, choose where to save *Conefor's nodes
+file* and *Conefor's links file*:
+
+```tfqgisrun
+tool: networks_conefor
+id: conefor
+with:
+  map: "@mspa.map"
+```
+
 ### The network in Python
 
 The network nodes are three functions that take MSPA's map: [`tf.gtn_components`][terraflux.gtn_components],
@@ -405,6 +464,36 @@ after: { src: /img/tutorials/habitat-patterns/networks-and-change/after.png, lab
 
 The forest goes from 428,490 cells to 354,172: a net loss of 74,318 cells, 17.3% of the forest.
 
+### The second date in QGIS
+
+With two maps of your own, skip this step. The field of pressure, then the rule in Terraflux's **Raster calculator**, where
+the forest is `a` and the pressure `b`:
+
+```tfqgisrun
+tool: nlm_gaussian_field
+id: pressure
+with:
+  rows: 1000
+  columns: 1000
+  range: 60
+  seed: 28
+```
+
+```tfqgisrun
+tool: raster_calc
+id: after
+with:
+  a: input.tif
+  b: "@pressure.map"
+  expression: "1 if a == 2 and b > 0.8 else 1 if a == 2 and b > 0.55 and nbsum(a == 1, 3) >= 1 else 2 if a == 1 and b < 0.15 and nbsum(a == 2, 1) >= 4 else a"
+expect:
+  map: |
+    value,cells
+    2,354172
+    1,645558
+    0,270
+```
+
 ### The second date in Python
 
 The second date is rebuilt in numpy, as the part makes it: [`tf.nlm.gaussian_field`][terraflux.nlm.gaussian_field]
@@ -488,6 +577,32 @@ How to read it:
 - **Elasticity 1.23**: the interior of the forest shrank 1.23 times faster than the forest, about 21% against 17%.
   Both kinds of loss are here: the blocks cleared pierced the interior, and the edges that retreated took mostly
   forest that was not interior, which keeps the elasticity near 1.
+
+### Simple and morphological change in QGIS
+
+```tfqgisrun
+tool: change_simple
+id: simple
+with:
+  before: input.tif
+  after: "@after.map"
+expect:
+  stats: |
+    stable_foreground,loss,gain,stable_background,missing
+    354098,74392,74,571166,270
+```
+
+```tfqgisrun
+tool: change_morphological
+id: morphological
+with:
+  before: input.tif
+  after: "@after.map"
+expect:
+  stats: |
+    net_change,loss,gain,spurious,stable_foreground,elasticity
+    -74318,45552,0,36187,351200,1.23
+```
 
 ### Simple and morphological change in Python
 
@@ -578,6 +693,29 @@ change should give a measure of connectivity beside the area: the area alone hid
     (and the share of the morphological change that is spurious, as a check of how comparable the maps are); MSPA's
     shares at both dates with the same edge width; and ECA and the coherence at both dates. A figure of the
     morphological change and a pair of MSPA maps of a zoom show where it happened.
+
+### MSPA and the network at both dates in QGIS
+
+The MSPA and the components of date A are those of the network above. The same two tools on date B:
+
+```tfqgisrun
+tool: landscape_mspa
+id: mspa_b
+with:
+  map: "@after.map"
+  edge_width: 2
+```
+
+```tfqgisrun
+tool: networks_gtn_components
+id: network_b
+with:
+  map: "@mspa_b.map"
+expect:
+  summary: |
+    components,networks,isolated,nodes,links,eca_cells,coherence
+    110,55,55,370,188,62645,30.7
+```
 
 ### MSPA and the network at both dates in Python
 
@@ -706,6 +844,21 @@ at 30 m; with them, maps of a few billion cells run in a few gigabytes of memory
     Rasters on disk flow through Terraflux without being loaded when the operators read them in blocks; MSPA cannot
     (a cell's class depends on the whole object), which is why it has a tiled variant. The
     [large data](/tutorials/large-data/) tutorials cover the other ways: blocks, windows, batches over many files.
+
+### Tiled MSPA in QGIS
+
+This tool reads and writes tile by tile. Save its result to a file of your own when the map is large, not to a temporary
+one:
+
+```tfqgisrun
+tool: landscape_mspa_tiled
+id: tiled
+with:
+  map: input.tif
+  edge_width: 2
+  tile_size: 300
+  overlap: 60
+```
 
 ### Tiled MSPA in Python
 

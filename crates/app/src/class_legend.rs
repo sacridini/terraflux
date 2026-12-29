@@ -16,7 +16,11 @@ struct Line {
 fn lines_of(look: &Look, legend: Option<&[terraflux_ops::legend::Class]>) -> Vec<Line> {
     let Coloring::Classes(classes) = &look.coloring else { return Vec::new() };
     let mut lines: Vec<Line> = Vec::new();
-    for (v, col) in classes {
+    let mut classes = classes.clone();
+    if let Some(p) = look.product {
+        classes.sort_by_key(|(v, _)| p.place(*v));
+    }
+    for (v, col) in &classes {
         let name = crate::legend_view::name(look, legend, *v);
         match lines.last_mut() {
             Some(l) if l.name == name => l.values.push(*v),

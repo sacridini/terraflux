@@ -300,6 +300,58 @@ images:
     (`"forest.map"`: the output `map` of node `forest`) and `params` the settings. The application saves and opens
     the same file; the "Model file (TOML)" toggle under each graph on this site shows it.
 
+### The model in QGIS
+
+The three nodes are three tools of the [QGIS plugin](/app/qgis-plugin/), found by name in the Processing toolbox. The
+first draws the landscape; with a map of yours, start at the second.
+
+```tfqgisrun
+tool: nlm_random_cluster
+id: landscape
+with:
+  rows: 300
+  columns: 300
+  p: 0.55
+  weights: [0.3, 0.15, 0.55]
+  seed: 7
+expect:
+  map: |
+    value,cells
+    1,29769
+    2,11691
+    3,48540
+```
+
+The forest becomes 2 and every other class 1. The rules go one in each line:
+
+```tfqgisrun
+tool: raster_reclassify
+id: forest
+with:
+  map: "@landscape.map"
+  rules: "3 -> 2\n* -> 1"
+```
+
+And MSPA, with an edge of one cell and 8 neighbours, its defaults:
+
+```tfqgisrun
+tool: landscape_mspa
+id: mspa
+with:
+  map: "@forest.map"
+expect:
+  map: |
+    value,cells
+    17,33168
+    3,7822
+    33,98
+    9,710
+```
+
+The map comes in GuidosToolbox's colours with the names of the classes. The codes above are core (17), edge (3), bridge (33)
+and islet (9): 33,168 of the 48,540 forest cells are core, 68%. Keep the three steps as one with QGIS's model
+designer (in the **Processing** menu), where they are under **Algorithms > Terraflux**.
+
 ### The model in Python
 
 The three nodes are three calls: [`tf.nlm.random_cluster`][terraflux.nlm.random_cluster] draws the landscape (the

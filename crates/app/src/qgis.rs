@@ -136,7 +136,11 @@ pub fn renderer(look: &Look, legend: Option<&[Class]>, band: usize) -> String {
                  <cumulativeCutUpper>0.98</cumulativeCutUpper><stdDevFactor>2</stdDevFactor></minMaxOrigin>\
                  <colorPalette>"
             );
-            for (v, c) in classes {
+            let mut classes = classes.clone();
+            if let Some(p) = look.product {
+                classes.sort_by_key(|(v, _)| p.place(*v)); // (stable: what has no place keeps the order of its values)
+            }
+            for (v, c) in &classes {
                 let label = crate::legend_view::name(look, legend, *v);
                 x.push_str(&format!(
                     "<paletteEntry value=\"{}\" color=\"{}\" alpha=\"{}\" label=\"{}\"/>",
@@ -1187,6 +1191,16 @@ mod tests {
             "<paletteEntry value=\"1\" color=\"#0072b2\" alpha=\"255\" label=\"forest &amp; &lt;wood&gt;\"/>"
         ));
         assert!(r.contains("<paletteEntry value=\"2\" color=\"#e69f00\" alpha=\"255\" label=\"2\"/>"));
+    }
+
+    #[test]
+    fn size_classes_in_their_order_and_not_their_codes() {
+        let look = crate::builder::Palette::Product(terraflux_ops::landscape::Product::Accounting)
+            .look(&[0.0, 1.0, 9.0, 33.0, 80.0, 103.0]);
+        let xml = renderer(&look, None, 1);
+        let at = |label: &str| xml.find(&format!("label=\"{label}\"")).unwrap();
+        assert!(at("Background") < at("Size class 1") && at("Size class 1") < at("Size class 2"));
+        assert!(at("Size class 2") < at("Size class 4") && at("Size class 5") < at("Three largest objects"));
     }
 
     #[test]
