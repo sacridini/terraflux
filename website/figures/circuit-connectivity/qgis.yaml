@@ -1,0 +1,9 @@
+# The pictures of QGIS in the circuit tutorials (website/tools/qgis_shots.py).
+tutorials/circuit-connectivity/circuit-theory:
+  - { name: qgis-wall, window: current, show: [cum], max: 0.1, search: circuit connectivity }
+tutorials/circuit-connectivity/circuitscape:
+  - { name: qgis-pairwise, window: pairwise, show: [cum], max: 0.6, search: circuit connectivity }
+tutorials/circuit-connectivity/omniscape:
+  - { name: qgis-normalized, window: omniscape, show: [normalized], search: omniscape }
+tutorials/circuit-connectivity/resistance-surfaces:
+  - { name: qgis-current, window: over_suitability, show: [cum], max: 0.03, search: circuit connectivity }

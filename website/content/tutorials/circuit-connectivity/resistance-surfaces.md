@@ -278,6 +278,143 @@ roads with [[vector.rasterize]] and take the larger resistance of road and land 
 largest value (`resampling = "max"` keeps the barrier), or keep the analysis at a finer resolution where the
 feature is wide enough. The same holds for corridors: a hedgerow lost at 100 m cannot channel any current.
 
+### In QGIS
+
+In the [QGIS plugin](/app/qgis-plugin/), the resistance of each class (a rule in each line):
+
+```tfqgisrun
+tool: raster_reclassify
+id: resistance
+with:
+  map: clc_100m.tif
+  rules: "23 24 25 -> 1\n29 -> 2\n21 26 27 32 35 36 -> 5\n18 20 -> 10\n12 -> 20\n10 11 -> 30\n7 8 9 -> 50\n1 2 3 4 5 6 40 41 -> 100\n* -> 20"
+```
+
+The two forests. The first tool makes a map of the forest, the second numbers its patches, and the third keeps two of them:
+
+```tfqgisrun
+tool: raster_calc
+id: forest
+with:
+  a: "clc_100m.tif"
+  expression: "a >= 23 and a <= 25"
+```
+
+```tfqgisrun
+tool: raster_label
+id: patches
+with:
+  map: "@forest.map"
+  classes: [1]
+  neighbours: 8
+```
+
+```tfqgisrun
+tool: raster_calc
+id: two_forests
+with:
+  a: "@patches.map"
+  expression: "coalesce(1 if a == 125 else 2 if a == 68 else 0, 0)"
+expect:
+  map: |
+    value,cells
+    1,9151
+    2,2860
+```
+
+The numbers are the tool's own: 125 is the southern forest (55 above) and 68 the north-eastern one (96). For other patches,
+click them with **Identify Features**. The current between the two:
+
+```tfqgisrun
+tool: circuit_pairwise
+id: current
+with:
+  habitat: "@resistance.map"
+  points: "@two_forests.map"
+expect:
+  resistances: |
+    id,id_1,id_2
+    1,0,5.36
+```
+
+The other surfaces come from the calculator, the weaker and the stronger contrasts from the first resistance:
+
+```tfqgisrun
+tool: raster_calc
+id: weaker
+with:
+  a: "@resistance.map"
+  expression: "sqrt(a)"
+```
+
+```tfqgisrun
+tool: raster_calc
+id: stronger
+with:
+  a: "@resistance.map"
+  expression: "a ** 2"
+```
+
+and the suitability from the forest:
+
+```tfqgisrun
+tool: raster_calc
+id: suitability
+with:
+  a: "@forest.map"
+  expression: "nbmean(a, 5)"
+```
+
+```tfqgisrun
+tool: raster_calc
+id: from_suitability
+with:
+  a: "@suitability.map"
+  expression: "100 - 99 * (1 - exp(-8 * a)) / (1 - exp(-8))"
+```
+
+```tfqgisrun
+tool: circuit_pairwise
+id: over_suitability
+with:
+  habitat: "@from_suitability.map"
+  points: "@two_forests.map"
+expect:
+  resistances: |
+    id,id_1,id_2
+    1,0,17.1
+```
+
+![The current over the resistance from suitability in QGIS](/img/tutorials/circuit-connectivity/resistance-surfaces/qgis-current.png "The current over the resistance from suitability in QGIS, with **Max** at 0.03 in the layer's symbology: it runs from wood to wood.")
+
+Over the stronger and the weaker contrasts:
+
+```tfqgisrun
+tool: circuit_pairwise
+id: over_stronger
+with:
+  habitat: "@stronger.map"
+  points: "@two_forests.map"
+expect:
+  resistances: |
+    id,id_1,id_2
+    1,0,105
+```
+
+```tfqgisrun
+tool: circuit_pairwise
+id: over_weaker
+with:
+  habitat: "@weaker.map"
+  points: "@two_forests.map"
+expect:
+  resistances: |
+    id,id_1,id_2
+    1,0,1.24
+```
+
+To test many resistances, keep the steps in a model (QGIS's model designer) and run it as a batch.
+
 ### In Python
 
 The reclassification, the neighbourhood mean and Circuitscape's pairwise mode are in the library as

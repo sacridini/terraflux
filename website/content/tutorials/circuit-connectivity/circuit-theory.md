@@ -238,6 +238,83 @@ The three maps answer different questions:
     distances over many simulated landscapes and found them strongly correlated in most. As measures of isolation
     they often agree; as maps of where movement goes, they do not.
 
+### In QGIS
+
+The third circuit as a table is [`circuit.csv`](/data/tutorials/circuit-connectivity/circuit-theory/circuit.csv), a row for
+each resistor. Drag it into QGIS and solve it with this tool of the [QGIS plugin](/app/qgis-plugin/). *Current on the
+edges* is skipped by default:
+
+```tfqgisrun
+tool: circuit_network_pairwise
+id: circuit
+with:
+  graph: circuit.csv
+  focal_nodes: [1, 3]
+make: [resistances, cum_branch_currents]
+expect:
+  resistances: |
+    id,id_1,id_3
+    1,0,1.333
+    3,1.333,0
+  cum_branch_currents: |
+    to,from,current
+    2,1,0.667
+    4,1,0.333
+```
+
+To change a resistance, edit the table (**Toggle Editing**) and run it again. Then the landscape with a wall. Circuitscape's
+current between the two areas:
+
+```tfqgisrun
+tool: circuit_pairwise
+id: current
+with:
+  habitat: wall.tif
+  points: focal.tif
+```
+
+Omniscape's normalised current:
+
+```tfqgisrun
+tool: circuit_omniscape
+id: omniscape
+with:
+  resistance: wall.tif
+  radius: 15
+```
+
+And the least-cost path, between the two areas as two maps of 0 and 1:
+
+```tfqgisrun
+tool: raster_calc
+id: left
+with:
+  a: "focal.tif"
+  expression: "a == 1"
+```
+
+```tfqgisrun
+tool: raster_calc
+id: right
+with:
+  a: "focal.tif"
+  expression: "a == 2"
+```
+
+```tfqgisrun
+tool: restoration_least_cost_path
+id: path
+with:
+  resistance: wall_0.tif
+  a: "@left.map"
+  b: "@right.map"
+```
+
+![The current through the two gaps in QGIS](/img/tutorials/circuit-connectivity/circuit-theory/qgis-wall.png "Circuitscape's current in QGIS: through both gaps, and densest in the narrow one.")
+
+Each area has the 1 A, so the ramp ends there and the land between them is dark. In **Layer Properties > Symbology**, set
+**Max** to 0.1 to see the gaps, as in the picture.
+
 ### In Python
 
 Circuitscape's modes are in `terraflux.circuit`. The circuits of the part are lists of edges, the same table

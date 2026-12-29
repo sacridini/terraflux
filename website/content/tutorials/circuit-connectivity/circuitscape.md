@@ -301,6 +301,153 @@ and none of them appears on the corridor map. The effective resistance between t
     are almost always shown with a logarithmic or quantile stretch), and name the pinch points. McRae et al.
     (2012) and Dickson et al. (2019) give examples and advice.
 
+### In QGIS
+
+The resistance of part 2, with the [QGIS plugin](/app/qgis-plugin/):
+
+```tfqgisrun
+tool: raster_reclassify
+id: resistance
+with:
+  map: clc_100m.tif
+  rules: "23 24 25 -> 1\n29 -> 2\n21 26 27 32 35 36 -> 5\n18 20 -> 10\n12 -> 20\n10 11 -> 30\n7 8 9 -> 50\n1 2 3 4 5 6 40 41 -> 100\n* -> 20"
+```
+
+The focal areas: the forest, its patches numbered, the area of each, and those of 1,500 ha or more. *Map of a metric* is
+skipped by default:
+
+```tfqgisrun
+tool: raster_calc
+id: forest
+with:
+  a: "clc_100m.tif"
+  expression: "a >= 23 and a <= 25"
+```
+
+```tfqgisrun
+tool: raster_label
+id: patches
+with:
+  map: "@forest.map"
+  classes: [1]
+  neighbours: 8
+```
+
+```tfqgisrun
+tool: metrics_patch
+id: areas
+with:
+  map: "@forest.map"
+  metrics: [area]
+  show: area
+make: [table, map]
+```
+
+```tfqgisrun
+tool: raster_calc
+id: cores
+with:
+  a: "@patches.map"
+  b: "@areas.map"
+  expression: "coalesce(a if b >= 1500 else 0, 0)"
+expect:
+  map: |
+    value,cells
+    125,9151
+    7,7071
+    122,4599
+    54,2884
+    68,2860
+    38,2442
+    108,1690
+    143,1638
+```
+
+The numbers are the tool's own, for the same eight forests: 7, 38, 54, 68, 108, 122, 125 and 143 are the forests 110, 47, 30,
+96, 6, 8, 55 and 45 of the text. With reserves of your own, skip these steps: make them a raster with QGIS's **Rasterize
+(vector to raster)**, by a field with a number for each and 0 elsewhere.
+
+The pairwise mode:
+
+```tfqgisrun
+tool: circuit_pairwise
+id: pairwise
+with:
+  habitat: "@resistance.map"
+  points: "@cores.map"
+expect:
+  resistances: |
+    id,id_38,id_54,id_68,id_143
+    54,0.96,0,3.23,6.33
+    7,4.13,4.63,1.85,8.46
+    122,5.39,4.99,5.95,2.02
+```
+
+![The pairwise current in QGIS](/img/tutorials/circuit-connectivity/circuitscape/qgis-pairwise.png "The cumulative current of the 28 pairs in QGIS, with **Max** at 0.6 in the layer's symbology: the band east of the lake, and the channels between the northern forests.")
+
+One to all, and all to one, which is the same tool with a box ticked. The table of resistances is skipped by default:
+
+```tfqgisrun
+tool: circuit_one_to_all
+id: one_to_all
+with:
+  habitat: "@resistance.map"
+  points: "@cores.map"
+make: [resistances, cum]
+expect:
+  resistances: |
+    id,resistance
+    38,0.80
+    54,0.80
+    68,1.21
+    122,1.36
+    108,2.47
+```
+
+```tfqgisrun
+tool: circuit_one_to_all
+id: all_to_one
+with:
+  habitat: "@resistance.map"
+  points: "@cores.map"
+  all_to_one: true
+```
+
+The advanced mode takes three maps, made with the calculator: `1 / 0` is a direct ground.
+
+```tfqgisrun
+tool: raster_calc
+id: conductance
+with:
+  a: "@resistance.map"
+  expression: "1 / a"
+```
+
+```tfqgisrun
+tool: raster_calc
+id: source
+with:
+  a: "@cores.map"
+  expression: "1 if a == 125 else 0"
+```
+
+```tfqgisrun
+tool: raster_calc
+id: ground
+with:
+  a: "@cores.map"
+  expression: "1 / 0 if a > 0 and a != 125 else 0"
+```
+
+```tfqgisrun
+tool: circuit_advanced
+id: advanced
+with:
+  conductance: "@conductance.map"
+  source: "@source.map"
+  ground: "@ground.map"
+```
+
 ### In Python
 
 The four modes are [`circuit.circuitscape_pairwise`][terraflux.circuit.circuitscape_pairwise],

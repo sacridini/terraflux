@@ -235,6 +235,52 @@ between small woods that no pair of large forests uses, and the impeded land aro
 connectivity study often uses both: Omniscape for the map of the region, Circuitscape for the links between the
 areas that matter.
 
+### In QGIS
+
+The resistance of part 2, with the [QGIS plugin](/app/qgis-plugin/):
+
+```tfqgisrun
+tool: raster_reclassify
+id: resistance
+with:
+  map: clc_100m.tif
+  rules: "23 24 25 -> 1\n29 -> 2\n21 26 27 32 35 36 -> 5\n18 20 -> 10\n12 -> 20\n10 11 -> 30\n7 8 9 -> 50\n1 2 3 4 5 6 40 41 -> 100\n* -> 20"
+```
+
+Then Omniscape, at the slider's first radius, 1 km, which is the quickest. For the 3 km of the graph, write 30 cells and a
+target every 5. *Flow potential* is skipped by default:
+
+```tfqgisrun
+tool: circuit_omniscape
+id: omniscape
+with:
+  resistance: "@resistance.map"
+  radius: 10
+  block_size: 3
+```
+
+![The normalised current at 1 km in QGIS](/img/tutorials/circuit-connectivity/omniscape/qgis-normalized.png "The normalised current with windows of 1 km in QGIS.")
+
+And the categories for planners:
+
+```tfqgisrun
+tool: raster_calc
+id: classes
+with:
+  a: "@omniscape.normalized"
+  expression: "1 if a < 0.5 else 2 if a < 1.5 else 3 if a < 2.5 else 4"
+expect:
+  map: |
+    value,cells
+    1,43943
+    2,203328
+    3,2708
+    4,21
+```
+
+Name the four values in **Layer Properties > Symbology**. 43,943 of the 250,000 cells are impeded, the 17.6% of the slider. In
+a run at 5 km the panel's **Cancel** stops the tool at once.
+
 ### In Python
 
 Omniscape is [`circuit.omniscape`][terraflux.circuit.omniscape]: the resistance, the radius in cells and the settings of
