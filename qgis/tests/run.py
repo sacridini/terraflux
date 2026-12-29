@@ -5,6 +5,7 @@
     python3 qgis/tests/run.py                     (Linux, with python3-qgis)
 """
 
+import gc
 import os
 import sys
 import tempfile
@@ -186,6 +187,27 @@ class Tools(unittest.TestCase):
         self.assertEqual(got[9, 20], 33)    # bridge
         self.assertEqual(got[30, 30], 9)    # islet
 
+    def test_the_colours_of_a_map(self):
+        """A map loaded in the project is in the application's colours, its classes named; the Python object that
+        paints it lives until then."""
+        habitat = np.ones((40, 40))
+        habitat[5:15, 5:15] = 3
+        lulc, out = raster(self.dir / "c.tif", habitat, gdal.GDT_Byte), str(self.dir / "painted.tif")
+        context = QgsProcessingContext()
+        context.setProject(QgsProject.instance())
+        context.addLayerToLoadOnCompletion(
+            out, QgsProcessingContext.LayerDetails("MSPA", context.project(), "OUTPUT_MAP"))
+        self.processing.run("terraflux:landscape_mspa", {"INPUT_MAP": lulc, "FOREGROUND": "3", "OUTPUT_MAP": out},
+                            context=context, feedback=Panel())
+        gc.collect()
+        details = context.layersToLoadOnCompletion()[out]
+        layer = QgsRasterLayer(out, "MSPA")
+        self.assertIsNotNone(details.postProcessor())
+        details.postProcessor().postProcessLayer(layer, context, Panel())
+        self.assertEqual(layer.renderer().type(), "paletted")
+        self.assertIn("Core", " ".join(c.label for c in layer.renderer().classes()))
+        self.assertFalse(Path(out).with_suffix(".qml").exists())    # (a style of the user's could be there)
+
     def test_the_cost_of_another_process(self):
         path = raster(self.dir / "tiny.tif", np.ones((5, 5)), gdal.GDT_Byte)
         t = time.time()
@@ -335,6 +357,7 @@ from = "double.map"
         self.assertEqual(r["COUNT"], 1)
         np.testing.assert_array_equal(read(self.dir / "saída" / "doubled.tif"), 2 * np.arange(100).reshape(10, 10))
         self.assertEqual([d.name for d in context.layersToLoadOnCompletion().values()], ["doubled"])
+        self.assertTrue(all(d.postProcessor() for d in context.layersToLoadOnCompletion().values()))
 
     def test_an_error_is_told(self):
         lulc = raster(self.dir / "e.tif", np.ones((10, 10)), gdal.GDT_Byte)

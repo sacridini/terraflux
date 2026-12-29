@@ -63,7 +63,8 @@ class RunModel(TerrafluxAlgorithm):
         scenario = self.parameterAsString(parameters, "SCENARIO", context).strip()
         if scenario:
             args += ["--scenario", scenario]
-        files = self.terraflux(args, model.parent, feedback)
+        with self.workspace() as folder:
+            files = self.terraflux([*args, "--styles", folder], model.parent, feedback)
         if files is None:
             return {}
         for file in files.values():
@@ -74,4 +75,5 @@ class RunModel(TerrafluxAlgorithm):
                 if file.suffix.lower() in LAYERS:
                     context.addLayerToLoadOnCompletion(
                         str(file), QgsProcessingContext.LayerDetails(name, context.project(), name))
+                    self.paint(str(file), self.styles.get(name), name, context)
         return {"OUTPUT": str(out), "COUNT": len(files)}

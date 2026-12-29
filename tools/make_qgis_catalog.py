@@ -74,6 +74,13 @@ def whole(tool: dict, shared: dict, among: set) -> dict:
     return out
 
 
+# what the layers of an input of several are called, told in its help
+ORDERS = {"names": ". Each layer goes by its name.",
+          "dates": ". The year in each layer's name is its date (land_2010); without one, the order of the list counts.",
+          "order": "."}
+DATES = "The maps' dates, separated by commas, in the order of the list. Empty: the year in each layer's name."
+
+
 def entry(tool: dict, sig: dict, labels: dict, subjects: list, shared: dict) -> dict:
     op = tool["op"]
     bad = set(tool) - KEYS
@@ -106,6 +113,8 @@ def entry(tool: dict, sig: dict, labels: dict, subjects: list, shared: dict) -> 
         return tool.get("names", {}).get(n) or words(n)
 
     def doc(p):
+        if p["name"] in ("dates", "times") and "dates" in tool.get("layers", {}).values():
+            return DATES
         return tool.get("docs", {}).get(p["name"]) or p["doc"][:1].upper() + p["doc"][1:]
 
     inputs = []
@@ -128,6 +137,7 @@ def entry(tool: dict, sig: dict, labels: dict, subjects: list, shared: dict) -> 
             e["geometry"] = tool.get("geometry", {}).get(n, "any")
         if kind == "layers":
             e["named"] = tool.get("layers", {}).get(n, "names")
+            e["doc"] = e["doc"].rstrip(".") + ORDERS[e["named"]]
         inputs.append(e)
 
     shown = tool.get("shown", [])

@@ -1154,7 +1154,7 @@
      "kind": "layers",
      "required": true,
      "label": "Land cover maps",
-     "doc": "The maps of classes, a layer per date (or rasters on disk)",
+     "doc": "The maps of classes, a layer per date (or rasters on disk). The year in each layer's name is its date (land_2010); without one, the order of the list counts.",
      "named": "dates"
     },
     {
@@ -1194,7 +1194,7 @@
      "kind": "list",
      "required": false,
      "label": "Dates",
-     "doc": "The layers' dates (default: their keys, or 1, 2...)",
+     "doc": "The maps' dates, separated by commas, in the order of the list. Empty: the year in each layer's name.",
      "advanced": false
     },
     {
@@ -4360,7 +4360,7 @@
      "kind": "layers",
      "required": false,
      "label": "Benefits per km² restored",
-     "doc": "Linear benefits per km² restored (carbon...), a layer each",
+     "doc": "Linear benefits per km² restored (carbon...), a layer each. Each layer goes by its name.",
      "named": "names"
     },
     {
@@ -4691,7 +4691,7 @@
      "kind": "layers",
      "required": true,
      "label": "Land cover maps",
-     "doc": "The maps of classes, a layer per date (two at least)",
+     "doc": "The maps of classes, a layer per date (two at least). The year in each layer's name is its date (land_2010); without one, the order of the list counts.",
      "named": "dates"
     }
    ],
@@ -4701,7 +4701,7 @@
      "kind": "list",
      "required": false,
      "label": "Dates",
-     "doc": "The dates of the maps (default: the layers' names, else 0, 1...)",
+     "doc": "The maps' dates, separated by commas, in the order of the list. Empty: the year in each layer's name.",
      "advanced": false
     },
     {
@@ -4771,7 +4771,7 @@
      "kind": "layers",
      "required": true,
      "label": "Land cover maps",
-     "doc": "The maps of classes, a layer per date (two at least)",
+     "doc": "The maps of classes, a layer per date (two at least). The year in each layer's name is its date (land_2010); without one, the order of the list counts.",
      "named": "dates"
     }
    ],
@@ -4797,7 +4797,7 @@
      "kind": "list",
      "required": false,
      "label": "Dates",
-     "doc": "The dates of the maps (default: the layers' names, else 0, 1...)",
+     "doc": "The maps' dates, separated by commas, in the order of the list. Empty: the year in each layer's name.",
      "advanced": false
     },
     {
@@ -5688,7 +5688,7 @@
      "kind": "layers",
      "required": true,
      "label": "Threat maps",
-     "doc": "A raster per threat, each layer named as its threat in the table.",
+     "doc": "A raster per threat, each layer named as its threat in the table. Each layer goes by its name.",
      "named": "names"
     },
     {
@@ -5703,7 +5703,7 @@
      "kind": "layers",
      "required": false,
      "label": "Future threat maps",
-     "doc": "The future's threat maps",
+     "doc": "The future's threat maps. Each layer goes by its name.",
      "named": "names"
     },
     {
@@ -5718,7 +5718,7 @@
      "kind": "layers",
      "required": false,
      "label": "Threat maps of the base",
-     "doc": "The base's threat maps (optional)",
+     "doc": "The base's threat maps (optional). Each layer goes by its name.",
      "named": "names"
     }
    ],
@@ -7176,7 +7176,7 @@
      "kind": "layers",
      "required": true,
      "label": "Land cover maps",
-     "doc": "The maps of classes, a layer per date",
+     "doc": "The maps of classes, a layer per date. The year in each layer's name is its date (land_2010); without one, the order of the list counts.",
      "named": "dates"
     }
    ],
@@ -7203,7 +7203,7 @@
      "kind": "list",
      "required": false,
      "label": "Dates",
-     "doc": "The dates of the maps (default: the layers' names)",
+     "doc": "The maps' dates, separated by commas, in the order of the list. Empty: the year in each layer's name.",
      "advanced": false
     },
     {

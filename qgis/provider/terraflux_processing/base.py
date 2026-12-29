@@ -8,8 +8,14 @@ from contextlib import contextmanager
 from pathlib import Path
 
 from osgeo import gdal, ogr
-from qgis.core import QgsProcessingAlgorithm, QgsProcessingException, QgsProcessingUtils
+from qgis.core import (
+    QgsProcessingAlgorithm,
+    QgsProcessingException,
+    QgsProcessingLayerPostProcessorInterface,
+    QgsProcessingUtils,
+)
 from qgis.PyQt.QtGui import QIcon
+from qgis.PyQt.QtXml import QDomDocument
 
 from . import process
 
@@ -29,6 +35,36 @@ def tell_types(table):
     kinds = [_CSVT.get(fields.GetFieldDefn(i).GetType(), "String") for i in range(fields.GetFieldCount())]
     d = None
     Path(table).with_suffix(".csvt").write_text(",".join(f'"{k}"' for k in kinds) + "\n", encoding="ascii")
+
+
+# (QGIS does not keep the Python objects: without this they would be gone before the layers are loaded)
+_painters = []
+
+
+class Styled(QgsProcessingLayerPostProcessorInterface):
+    """Gives a map, once QGIS has loaded it, the colours and the classes' names it has in Terraflux. A style chosen
+    by the user for this output (Processing's "Edit rendering styles for outputs") is left alone."""
+
+    def __init__(self, qml, algorithm, output):
+        super().__init__()
+        self.qml, self.algorithm, self.output = qml, algorithm, output
+        _painters.append(self)
+
+    def postProcessLayer(self, layer, context, feedback):
+        if self in _painters:
+            _painters.remove(self)
+        if not self._chosen():
+            document = QDomDocument()
+            document.setContent(self.qml)
+            layer.importNamedStyle(document)
+            layer.triggerRepaint()
+
+    def _chosen(self):
+        try:
+            from processing.core.RenderingStyles import RenderingStyles
+        except ImportError:
+            return False
+        return bool(RenderingStyles.getStyle(self.algorithm, self.output))
 
 
 SITE = "https://sacridini.github.io/terraflux/"
@@ -62,9 +98,11 @@ class TerrafluxAlgorithm(QgsProcessingAlgorithm):
             shutil.rmtree(folder, ignore_errors=True)
 
     def terraflux(self, args, folder, feedback):
-        """Runs terraflux: the files of the model's outputs, by name; None when the user cancelled it."""
+        """Runs terraflux: the files of the model's outputs, by name; None when the user cancelled it. The styles
+        told (`--styles`) are in `self.styles`: their text by the output, or the node, that wrote the map."""
 
         wrote = {}
+        self.styles = {}
 
         def hear(e):
             kind = e["event"]
@@ -75,6 +113,8 @@ class TerrafluxAlgorithm(QgsProcessingAlgorithm):
                 feedback.pushWarning(e["message"])
             elif kind == "wrote":
                 wrote[e["output"]] = Path(folder, e["path"])
+            elif kind == "style":
+                self.styles[e["output"]] = Path(folder, e["path"]).read_text(encoding="utf-8")
             elif kind == "done":
                 feedback.pushInfo(f"Terraflux: {e['seconds']:.1f} s")
             elif kind == "line":
@@ -88,6 +128,11 @@ class TerrafluxAlgorithm(QgsProcessingAlgorithm):
             # (the node's place in the model made here says nothing to whoever filled in a form)
             raise QgsProcessingException(re.sub(r'^(tool: )?node "tool": ', "", str(e))) from None
         return wrote
+
+    def paint(self, path, style, output, context):
+        """The map in the file `path` loaded in the colours of a style, when it is to be loaded."""
+        if style and context.willLoadLayerOnCompletion(path):
+            context.layerToLoadOnCompletionDetails(path).setPostProcessor(Styled(style, self.id(), output))
 
     def step(self, at):
         """How the panel calls a node of the model that runs."""

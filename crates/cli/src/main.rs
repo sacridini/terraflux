@@ -55,6 +55,11 @@ enum Command {
         /// `share`, 0 to 1, of the whole run), `warning`, `wrote` (`output`, `path`), `done` (`seconds`) or `error`.
         #[arg(long, value_enum, default_value_t = Messages::Text)]
         messages: Messages,
+        /// Also write to this folder a QGIS style (`.qml`) for every map written, in the application's colours, with
+        /// its classes' names: `<output>.qml`, or `<node>.qml` for those of raster.write nodes. With
+        /// `--messages json`, each is told by an event `style` (`output`, `path`).
+        #[arg(long, value_name = "FOLDER", conflicts_with = "tiled")]
+        styles: Option<PathBuf>,
         /// Do not record the run in the model's journal (`.terraflux` beside the model, listed by the application's
         /// Runs pane).
         #[arg(long)]
@@ -1528,6 +1533,7 @@ fn run_command(command: Command, engine: Engine) -> Result<()> {
         quiet,
         profile,
         messages,
+        styles,
         no_journal,
         coarsen,
         window,
@@ -1657,6 +1663,16 @@ fn run_command(command: Command, engine: Engine) -> Result<()> {
     }
     let out = out.unwrap_or_else(|| check.as_ref().and_then(|c| c.out.clone()).unwrap_or_else(|| dir.join("output")));
     let files = write_outputs(&m, &results, &out)?;
+    if let Some(folder) = &styles {
+        std::fs::create_dir_all(folder).with_context(|| folder.display().to_string())?;
+        for (name, style) in terraflux_app::qgis::styles_of_run(&m, &results.values) {
+            let f = folder.join(format!("{name}.qml"));
+            std::fs::write(&f, style).with_context(|| f.display().to_string())?;
+            if json {
+                event(serde_json::json!({ "event": "style", "output": name, "path": f }));
+            }
+        }
+    }
     // what the run was, to run it again and tell whether it gives the same
     let written: Vec<(String, PathBuf)> = m.outputs.keys().cloned().zip(files.iter().cloned()).collect();
     let manifest = terraflux_exec::testing::manifest(

@@ -71,7 +71,8 @@ class CatalogAlgorithm(TerrafluxAlgorithm):
             if rows:
                 items = "".join(f"<p><b>{html.escape(r['label'])}</b>: {html.escape(r['doc'])}</p>" for r in rows)
                 parts.append(f"<h3>{title}</h3>{items}")
-        parts.append(f"<p>Terraflux's operator: <code>{t['op']}</code></p>")
+        parts.append(f"<p><a href=\"{t['url']}\">The method and its references</a> (Terraflux's operator "
+                     f"<code>{t['op']}</code>)</p>")
         return "".join(parts)
 
     # -- the form ---------------------------------------------------------------------------------------------------
@@ -102,8 +103,10 @@ class CatalogAlgorithm(TerrafluxAlgorithm):
         for i in bands:
             self._add(QgsProcessingParameterBand(_band(i["name"]), f"{i['label']}: band", 1, _input(i["name"]),
                                                  optional=True), "The band read (the first by default).", True)
+        # (the first result made by default is the tool's; any other can be skipped)
+        main = next(o["name"] for o in self.tool["outputs"] if o["create"] and o["kind"] != "number")
         for o in self.tool["outputs"]:
-            key, optional = _output(o["name"]), not o["create"]
+            key, optional = _output(o["name"]), o["name"] != main
             if o["kind"] == "number":
                 self.addOutput(QgsProcessingOutputNumber(key, o["label"]))
                 continue
@@ -243,7 +246,8 @@ class CatalogAlgorithm(TerrafluxAlgorithm):
             file = folder / "tool.json"
             file.write_text(json.dumps(model.of_tool(t, inputs, params, outputs), ensure_ascii=False, indent=1),
                             encoding="utf-8")
-            wrote = self.terraflux(["run", file, "-o", folder / "output", "--no-journal"], folder, feedback)
+            wrote = self.terraflux(["run", file, "-o", folder / "output", "--styles", folder / "styles", "--no-journal"],
+                                   folder, feedback)
             if wrote is None:
                 return {}
             numbers = {k: json.loads(v.read_text(encoding="utf-8")) for k, v in wrote.items()}
@@ -251,6 +255,8 @@ class CatalogAlgorithm(TerrafluxAlgorithm):
             if o["kind"] == "table" and o["name"] in outputs:
                 tell_types(outputs[o["name"]])
         feedback.setProgress(100)
+        for name, path in outputs.items():
+            self.paint(path, self.styles.get(f"out_{name}"), _output(name), context)
         for o in t["outputs"]:
             if o["name"] in numbers:
                 feedback.pushInfo(f"{o['label']}: {numbers[o['name']]}")

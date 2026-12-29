@@ -190,6 +190,38 @@ pub fn qml(renderer: &str) -> String {
     )
 }
 
+/// The style file (`.qml`) of a map a run gave at `node.port`, as the Viewer shows it at first: by what made it, in
+/// its legend; of a value of several maps, the first. None when it is not a map.
+pub fn style_of(nodes: &[terraflux_graph::Node], node: &str, port: &str, value: &Value) -> Option<String> {
+    if matches!(value, Value::Vector(_)) {
+        return None;
+    }
+    let src = band_source(value, 0)?;
+    let look = crate::builder::look_of(&src, crate::builder::default_palette(nodes, node, port, Some(&src)));
+    let legend = crate::legend_view::legend_in(nodes, node, port, &src);
+    let look = legend.as_ref().map_or_else(|| look.clone(), |c| crate::legend_view::apply(&look, c));
+    Some(qml(&renderer(&look, legend.as_deref(), 1)))
+}
+
+/// The styles of the maps a run wrote, each by the name of the output or of the `raster.write` node that wrote it.
+pub fn styles_of_run(
+    m: &terraflux_graph::Model,
+    values: &BTreeMap<String, terraflux_ops::Outputs>,
+) -> Vec<(String, String)> {
+    let written = m.nodes.iter().filter(|n| n.op == "raster.write").filter_map(|n| match n.inputs.get("value") {
+        Some(terraflux_graph::Source::Ref(r)) => Some((n.id.clone(), r.clone())),
+        _ => None,
+    });
+    let outputs = m.outputs.iter().filter(|(_, o)| o.layer.is_none()).map(|(name, o)| (name.clone(), o.from.clone()));
+    written
+        .chain(outputs)
+        .filter_map(|(name, from)| {
+            let Ok(terraflux_graph::Ref::Port { node, port }) = terraflux_graph::Ref::parse(&from) else { return None };
+            Some((name, style_of(&m.nodes, &node, &port, values.get(&node)?.get(&port)?)?))
+        })
+        .collect()
+}
+
 /// The kind of geometry of a vector layer as QGIS names it: of its first feature with one.
 fn geometry_of(v: &terraflux_raster::vector::Vector) -> &'static str {
     match v.geometries.iter().find(|g| !matches!(g, Geometry::Empty)) {

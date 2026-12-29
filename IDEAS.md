@@ -6341,7 +6341,15 @@ QGIS já tem equivalentes, ou não fazem sentido lá.
 3. No Terraflux: o progresso do `terraflux run` legível por um programa e o gerador do catálogo. **Feito** (2026-12-29):
    `terraflux run --messages json` (eventos `node`, `progress`, `warning`, `wrote`, `done`, `error`), usado pelo plugin;
    `crates/ops/tests/qgis_catalog.rs` confere cada ferramenta, porta, tipo e opção do catálogo com os operadores.
-4. A versão 1: ícones, ajuda com as referências e o link para o site, os estilos das saídas.
+4. A versão 1: ícones, ajuda com as referências e o link para o site, os estilos das saídas. **Feito** (2026-12-29): 79
+   ferramentas em 12 grupos (mais "Run a Terraflux model"), revisadas em `qgis/tools.toml`; várias camadas viram uma
+   série (o ano no nome da camada é a data), valores por classe ("1: 120, 2: 35"), tabelas e resultados numéricos.
+   `terraflux run --styles PASTA` escreve um estilo do QGIS por mapa, com as cores e os nomes das classes do app, e o
+   plugin o aplica à camada ao carregá-la (não ao lado do arquivo: poderia haver ali um estilo do usuário).
+   `qgis/tests/every_tool.py` roda cada ferramenta com todas as saídas no QGIS 3.34 (17 s no total). Um ícone só, o do
+   Terraflux. Ficaram para a versão 2: `carbon.release` (estoque por classe e reservatório) e estilos dos vetores.
+   O catálogo sai de `terraflux ops --json` do programa atual até a próxima release atualizar `website/data/ops.json`
+   (sem isso, `--check` com o padrão acusa os operadores novos).
 5. Testes: cada ferramenta contra o resultado do `terraflux run`, em todas as versões do QGIS da lista acima; Windows,
    Linux e macOS.
 6. A instalação opcional e o reparo: o comando, o menu do app, o botão no plugin e os instaladores; atualizar, remover e
