@@ -32,7 +32,7 @@ signatures, their labels and their subjects (the tool's group), into `provider/t
 | `saved` | a setting of kind `json` that takes a model saved by the Python library: its `"op"`, or `"op:setting"` |
 | `fields` | a setting that is a field, and the input it is of |
 | `geometry` | of an input: `point`, `line` or `polygon` |
-| `kinds_inputs`, `kinds_outputs` | of a port of any type, what it is: inputs `raster`, `layers`, `vector`, `table`; outputs `map`, `vector`, `table`, `number` |
+| `kinds_inputs`, `kinds_outputs` | of a port of any type, what it is: inputs `raster`, `layers`, `vector`, `table`, `layer` (a vector layer or a raster, whichever is given); outputs `map`, `vector`, `table`, `number` |
 | `layers` | an input of several rasters: `names` (told apart by the layers' names), `dates` (the year in each name) or `order` (as listed) |
 | `required` | inputs the form must ask for though the operator can do without |
 | `needs` | an output and the inputs or settings without which there is none |

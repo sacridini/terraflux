@@ -6152,6 +6152,15 @@
      ],
      "whole": false,
      "default": "mean"
+    },
+    {
+     "name": "scale",
+     "kind": "bool",
+     "required": false,
+     "label": "Costs in cells",
+     "doc": "Costs count the steps in cells, not in the map's units (metres): a step to the next cell of resistance 1 costs 1.",
+     "advanced": true,
+     "default": false
     }
    ],
    "outputs": [
@@ -6217,6 +6226,9 @@
      ],
      "function": [
       "steps.function"
+     ],
+     "scale": [
+      "corrected.scale"
      ]
     },
     "results": {
@@ -6229,7 +6241,7 @@
   {
    "op": "cost.passage",
    "name": "random_walk_passages",
-   "title": "Random walks between points (passages)",
+   "title": "Random walks between places (passages)",
    "group": "Distance & restoration",
    "group_id": "distance_restoration",
    "help": "Where an animal that wanders from the origins to the goals passes most, as gdistance: not one best route but all of them, as in circuit theory.",
@@ -6252,18 +6264,18 @@
     },
     {
      "name": "origins",
-     "kind": "vector",
+     "kind": "layer",
      "required": true,
      "label": "Origins",
-     "doc": "Points.",
+     "doc": "Points, or a raster of areas: its cells other than 0.",
      "geometry": "point"
     },
     {
      "name": "goals",
-     "kind": "vector",
+     "kind": "layer",
      "required": true,
      "label": "Goals",
-     "doc": "Points.",
+     "doc": "Points, or a raster of areas: its cells other than 0.",
      "geometry": "point"
     }
    ],
@@ -6273,10 +6285,19 @@
      "kind": "number",
      "required": false,
      "label": "Preference for cheap routes (theta)",
-     "doc": "From 0 to 20: the larger, the closer to the least-cost path. Empty: a pure random walk.",
+     "doc": "From 0 to 20: the larger, the closer to the least-cost path. Empty: a pure random walk. It is per unit of cost: with costs in cells (below) 0.001 to 0.01 is common, with costs in metres it is as many times smaller as a cell has metres.",
      "advanced": false,
      "min": 0,
      "max": 20
+    },
+    {
+     "name": "scale",
+     "kind": "bool",
+     "required": false,
+     "label": "Costs in cells",
+     "doc": "Costs count the steps in cells, not in the map's units (metres): a step to the next cell of resistance 1 costs 1.",
+     "advanced": false,
+     "default": false
     },
     {
      "name": "total_net",
@@ -6342,18 +6363,32 @@
     }
    ],
    "flow": {
+    "when": {
+     "for_walks": [
+      "!theta"
+     ],
+     "for_costs": [
+      "theta"
+     ]
+    },
     "nodes": {
      "steps": "cost.transition",
-     "corrected": "cost.geo_correction",
+     "for_walks": "cost.geo_correction",
+     "for_costs": "cost.geo_correction",
      "walks": "cost.passage"
     },
     "wires": {
-     "corrected.transition": "steps.transition",
-     "walks.transition": "corrected.transition"
+     "for_walks.transition": "steps.transition",
+     "for_costs.transition": "steps.transition",
+     "walks.transition": [
+      "for_walks.transition",
+      "for_costs.transition"
+     ]
     },
     "fixed": {
      "steps.reciprocal": true,
-     "corrected.type": "r"
+     "for_walks.type": "r",
+     "for_costs.type": "c"
     },
     "inputs": {
      "resistance": [
@@ -6378,10 +6413,144 @@
      ],
      "function": [
       "steps.function"
+     ],
+     "scale": [
+      "for_walks.scale",
+      "for_costs.scale"
      ]
     },
     "results": {
      "map": "walks.map"
+    }
+   }
+  },
+  {
+   "op": "cost.acc_cost",
+   "name": "accumulated_cost",
+   "title": "Accumulated cost from places (isochrones)",
+   "group": "Distance & restoration",
+   "group_id": "distance_restoration",
+   "help": "The cost of the cheapest route from the nearest origin to every cell of a resistance map, as gdistance's accCost: contour it for isochrones, or add the maps of two places for the corridor between them.",
+   "tags": [
+    "gdistance",
+    "cost distance",
+    "isochrones",
+    "corridor",
+    "resistance",
+    "least cost"
+   ],
+   "url": "https://sacridini.github.io/terraflux/operators/grid-distances/#op-cost-acc-cost",
+   "inputs": [
+    {
+     "name": "resistance",
+     "kind": "raster",
+     "required": true,
+     "label": "Resistance map",
+     "doc": "The cost of crossing each cell, above 0. No value: impassable."
+    },
+    {
+     "name": "origins",
+     "kind": "layer",
+     "required": true,
+     "label": "Origins",
+     "doc": "Points, or a raster of areas: its cells other than 0.",
+     "geometry": "point"
+    }
+   ],
+   "params": [
+    {
+     "name": "directions",
+     "kind": "choice",
+     "required": false,
+     "label": "Neighbours of a cell",
+     "doc": "4, 8 (default) or 16",
+     "advanced": false,
+     "choices": [
+      "4",
+      "8",
+      "16"
+     ],
+     "whole": true,
+     "default": "8"
+    },
+    {
+     "name": "scale",
+     "kind": "bool",
+     "required": false,
+     "label": "Costs in cells",
+     "doc": "Costs count the steps in cells, not in the map's units (metres): a step to the next cell of resistance 1 costs 1.",
+     "advanced": false,
+     "default": false
+    },
+    {
+     "name": "function",
+     "kind": "choice",
+     "required": false,
+     "label": "Resistance between two cells",
+     "doc": "How the values of two neighbouring cells make the resistance of the step between them.",
+     "advanced": true,
+     "choices": [
+      "mean",
+      "min",
+      "max",
+      "sum",
+      "prod",
+      "from",
+      "to",
+      "diff",
+      "harmonic",
+      "geometric"
+     ],
+     "whole": false,
+     "default": "mean"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "map",
+     "kind": "raster",
+     "label": "Accumulated cost",
+     "doc": "The accumulated cost",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    }
+   ],
+   "flow": {
+    "nodes": {
+     "do": "cost.acc_cost",
+     "steps": "cost.transition",
+     "corrected": "cost.geo_correction"
+    },
+    "wires": {
+     "corrected.transition": "steps.transition",
+     "do.transition": "corrected.transition"
+    },
+    "fixed": {
+     "steps.reciprocal": true,
+     "corrected.type": "c"
+    },
+    "inputs": {
+     "resistance": [
+      "steps.map"
+     ],
+     "origins": [
+      "do.origins"
+     ]
+    },
+    "settings": {
+     "directions": [
+      "steps.directions"
+     ],
+     "function": [
+      "steps.function"
+     ],
+     "scale": [
+      "corrected.scale"
+     ]
+    },
+    "results": {
+     "map": "do.map"
     }
    }
   },
@@ -6440,6 +6609,15 @@
      ],
      "whole": true,
      "default": "8"
+    },
+    {
+     "name": "scale",
+     "kind": "bool",
+     "required": false,
+     "label": "Costs in cells",
+     "doc": "Costs count the steps in cells, not in the map's units (metres): a step to the next cell of resistance 1 costs 1.",
+     "advanced": false,
+     "default": false
     },
     {
      "name": "function",
@@ -6506,6 +6684,9 @@
      ],
      "function": [
       "steps.function"
+     ],
+     "scale": [
+      "corrected.scale"
      ]
     },
     "results": {
@@ -6560,6 +6741,15 @@
      ],
      "whole": true,
      "default": "8"
+    },
+    {
+     "name": "scale",
+     "kind": "bool",
+     "required": false,
+     "label": "Costs in cells",
+     "doc": "Costs count the steps in cells, not in the map's units (metres): a step to the next cell of resistance 1 costs 1.",
+     "advanced": false,
+     "default": false
     },
     {
      "name": "function",
@@ -6623,6 +6813,9 @@
      ],
      "function": [
       "steps.function"
+     ],
+     "scale": [
+      "corrected.scale"
      ]
     },
     "results": {
@@ -6676,11 +6869,20 @@
      "kind": "number",
      "required": true,
      "label": "Preference for cheap routes (theta)",
-     "doc": "From 0 to 20: the larger, the closer to the least-cost path.",
+     "doc": "From 0 to 20: the larger, the closer to the least-cost path. It is per unit of cost: with costs in cells 0.001 to 0.01 is common, with costs in metres it is as many times smaller as a cell has metres.",
      "advanced": false,
      "default": 0.01,
      "min": 0,
      "max": 20
+    },
+    {
+     "name": "scale",
+     "kind": "bool",
+     "required": false,
+     "label": "Costs in cells",
+     "doc": "Costs count the steps in cells, not in the map's units (metres): a step to the next cell of resistance 1 costs 1.",
+     "advanced": false,
+     "default": false
     },
     {
      "name": "total_net",
@@ -6771,7 +6973,7 @@
     },
     "fixed": {
      "steps.reciprocal": true,
-     "corrected.type": "r"
+     "corrected.type": "c"
     },
     "inputs": {
      "resistance": [
@@ -6790,6 +6992,9 @@
      ],
      "function": [
       "steps.function"
+     ],
+     "scale": [
+      "corrected.scale"
      ],
      "theta": [
       "do.theta"
@@ -6860,7 +7065,7 @@
      "kind": "number",
      "required": false,
      "label": "Preference for cheap routes (theta)",
-     "doc": "From 0 to 20: the larger, the closer to the least-cost path.",
+     "doc": "From 0 to 20: the larger, the closer to the least-cost path. It is per unit of cost: with costs in cells 0.001 to 0.01 is common, with costs in metres it is as many times smaller as a cell has metres.",
      "advanced": false,
      "min": 0,
      "max": 20
@@ -6901,6 +7106,15 @@
      ],
      "whole": false,
      "default": "mean"
+    },
+    {
+     "name": "scale",
+     "kind": "bool",
+     "required": false,
+     "label": "Costs in cells",
+     "doc": "Costs count the steps in cells, not in the map's units (metres): a step to the next cell of resistance 1 costs 1.",
+     "advanced": true,
+     "default": false
     },
     {
      "name": "gdistance_compat",
@@ -6969,6 +7183,9 @@
      ],
      "function": [
       "steps.function"
+     ],
+     "scale": [
+      "corrected.scale"
      ],
      "theta": [
       "do.theta"
@@ -7052,7 +7269,7 @@
      "kind": "number",
      "required": false,
      "label": "Preference for cheap routes (theta)",
-     "doc": "From 0 to 20: the larger, the closer to the least-cost path.",
+     "doc": "From 0 to 20: the larger, the closer to the least-cost path. It is per unit of cost: with costs in cells 0.001 to 0.01 is common, with costs in metres it is as many times smaller as a cell has metres.",
      "advanced": false,
      "min": 0,
      "max": 20
@@ -7254,7 +7471,7 @@
      "kind": "number",
      "required": false,
      "label": "Preference for cheap routes (theta)",
-     "doc": "From 0 to 20: the larger, the closer to the least-cost path.",
+     "doc": "From 0 to 20: the larger, the closer to the least-cost path. It is per unit of cost: with costs in cells 0.001 to 0.01 is common, with costs in metres it is as many times smaller as a cell has metres.",
      "advanced": false,
      "min": 0,
      "max": 20

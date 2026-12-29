@@ -270,6 +270,7 @@ def build(t):
         "habitat_network_polygons": {"INPUT_PATCHES": protected, "DISPERSAL": 1000, "AREA_UNIT": "ha"},
         "least_cost_paths": {**walkers, "INPUT_ORIGIN": t.layer("Point", [(t.point(5, 5), [])])},
         "random_walk_passages": {**walkers, "INPUT_ORIGINS": t.layer("Point", [(t.point(5, 5), [])]), "THETA": 0.01},
+        "accumulated_cost": {"INPUT_RESISTANCE": resistance, "INPUT_ORIGINS": t.layer("Point", [(t.point(5, 5), [])])},
         "kriging_fitted": {"INPUT_POINTS": gauges, "INPUT_LIKE": dem, "FIELD": "rain"},
         "species_distribution": {"INPUT_OCCURRENCES": records, "INPUT_ENV": env, "INPUT_FUTURE": later,
                                  "BACKGROUND": 500},

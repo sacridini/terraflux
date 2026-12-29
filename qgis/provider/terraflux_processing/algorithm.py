@@ -20,12 +20,14 @@ from qgis.core import (
     QgsProcessingParameterField,
     QgsProcessingParameterFile,
     QgsProcessingParameterFileDestination,
+    QgsProcessingParameterMapLayer,
     QgsProcessingParameterMultipleLayers,
     QgsProcessingParameterNumber,
     QgsProcessingParameterRasterDestination,
     QgsProcessingParameterRasterLayer,
     QgsProcessingParameterString,
     QgsProcessingParameterVectorDestination,
+    QgsRasterLayer,
 )
 
 from . import compat, model
@@ -122,6 +124,9 @@ class CatalogAlgorithm(TerrafluxAlgorithm):
             elif i["kind"] == "layers":
                 self._add(QgsProcessingParameterMultipleLayers(key, i["label"], compat.RASTER, optional=optional),
                           i["doc"])
+            elif i["kind"] == "layer":
+                self._add(QgsProcessingParameterMapLayer(key, i["label"], optional=optional,
+                                                         types=[compat.GEOMETRY[i["geometry"]], compat.RASTER]), i["doc"])
             elif i["kind"] == "number":
                 self._add(QgsProcessingParameterNumber(key, i["label"], compat.INTEGER if i.get("whole") else compat.DOUBLE,
                                                        i.get("default"), optional and "default" not in i), i["doc"])
@@ -210,6 +215,13 @@ class CatalogAlgorithm(TerrafluxAlgorithm):
             if len(names) > 1:
                 feedback.pushInfo(f"{i['label']}: " + ", ".join(f"{n} = {v.name()}" for n, v in zip(names, layers)))
             return dict(zip(names, nodes))
+        if i["kind"] == "layer":
+            layer = self.parameterAsLayer(parameters, key, context)
+            if layer is None:
+                raise QgsProcessingException(f"{i['label']}: the layer could not be read.")
+            if isinstance(layer, QgsRasterLayer):
+                return self._file(i, layer) | {"kind": "raster"}
+            return self._features(key, False, parameters, context, feedback) | {"kind": "vector"}
         if i["kind"] == "raster":
             layer = self.parameterAsRasterLayer(parameters, key, context)
             if layer is None:

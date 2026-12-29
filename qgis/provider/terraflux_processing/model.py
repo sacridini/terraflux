@@ -16,7 +16,7 @@ YEAR = re.compile(r"(?<!\d)(?:1[89]|2[01])\d\d(?!\d)")
 
 def of_tool(tool, inputs, params, outputs):
     """`inputs`: by name, the settings of the node that reads the file (path, layer, band); of several rasters, by the
-    name of each; a number as it is. `params`: the operator's settings. `outputs`: by name, the file to write."""
+    name of each; a number as it is; of a layer of either kind, also its `kind`. `params`: the operator's settings. `outputs`: by name, the file to write."""
     nodes, wired = [], {}
     flow = tool.get("flow")
     for i in tool["inputs"]:
@@ -40,8 +40,12 @@ def of_tool(tool, inputs, params, outputs):
             wired[n] = f"in_{n}.stack"
         else:
             # (one file of several bands is a series as it is)
-            op, port = READ["raster" if i["kind"] == "layers" else i["kind"]]
-            node = next(iter(given.values())) if i["kind"] == "layers" else given
+            kind, node = i["kind"], given
+            if kind == "layers":
+                kind, node = "raster", next(iter(given.values()))
+            elif kind == "layer":    # (a vector layer or a raster: what was given says which)
+                kind, node = given["kind"], {k: v for k, v in given.items() if k != "kind"}
+            op, port = READ[kind]
             nodes.append({"id": f"in_{n}", "op": op, "params": node})
             wired[n] = f"in_{n}.{port}"
     if flow:

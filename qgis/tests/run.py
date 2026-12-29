@@ -342,6 +342,27 @@ class Tools(unittest.TestCase):
         print(f"[{each:.2f} s for a tool on 25 cells] ", end="", file=sys.stderr)
         self.assertLess(each, 3)
 
+    def test_places_are_points_or_areas(self):
+        """An input that takes a vector layer or a raster: a point and the cell it is in are the same place."""
+        resistance = raster(self.dir / "resistance.tif", 1 + np.add.outer(np.arange(20), np.arange(20)) % 7, gdal.GDT_Float32)
+        cell = np.zeros((20, 20))
+        cell[4, 3] = 1
+        area = raster(self.dir / "area.tif", cell, gdal.GDT_Byte)
+        x0, dx, _, y0, _, dy = gdal.Open(str(resistance)).GetGeoTransform()
+        crs = QgsRasterLayer(str(resistance), "r").crs().authid()
+        self.assertEqual(crs, "EPSG:31983")
+        point = layer("Point", [(QgsGeometry.fromWkt(f"POINT({x0 + 3.5 * dx} {y0 + 4.5 * dy})"), [])])
+        made = {}
+        for name, place in (("area", area), ("point", point)):
+            for cells in (False, True):
+                r = self.run_tool("accumulated_cost", {"INPUT_RESISTANCE": resistance, "INPUT_ORIGINS": place,
+                                                       "SCALE": cells, "OUTPUT_MAP": str(self.dir / f"{name}{cells}.tif")})
+                made[name, cells] = gdal.Open(r["OUTPUT_MAP"]).ReadAsArray()
+        self.assertEqual(made["area", False][4, 3], 0)
+        self.assertGreater(made["area", False].max(), 0)
+        np.testing.assert_array_equal(made["area", False], made["point", False])
+        np.testing.assert_allclose(made["area", False], made["area", True] * dx, rtol=1e-5)
+
     def test_a_matrix_keeps_its_names(self):
         """The columns of a matrix are numbers, which GDAL would read as a row of values."""
         points = np.zeros((20, 20))

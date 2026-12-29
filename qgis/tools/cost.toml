@@ -23,6 +23,7 @@ resistance = "steps.map"
 [flows.steps.settings]
 directions = "steps.directions"
 function = "steps.function"
+scale = "corrected.scale"
 
 # Two resistance maps, each a transition.
 [flows.two]
@@ -46,9 +47,28 @@ function = ["first.function", "second.function"]
 
 [shared.steps]
 names = { directions = "Neighbours of a cell", second = "Second resistance map", origin = "Origin", from = "Points", to = "Other points (else the same)", theta = "Preference for cheap routes (theta)", reduce = "Value of a cell from its connections" }
-docs = { theta = "From 0 to 20: the larger, the closer to the least-cost path.", reduce = "NZ: the mean over the connections; the col forms: the connections into the cell; the row forms: those out of it.", second = "A second cost of crossing each cell, above 0." }
+docs = { theta = "From 0 to 20: the larger, the closer to the least-cost path. It is per unit of cost: with costs in cells 0.001 to 0.01 is common, with costs in metres it is as many times smaller as a cell has metres.", reduce = "NZ: the mean over the connections; the col forms: the connections into the cell; the row forms: those out of it.", second = "A second cost of crossing each cell, above 0." }
 limits = { theta = [0, 20] }
 geometry = { from = "point", to = "point" }
+
+# -- Accumulated cost -------------------------------------------------------------------------------------------------
+[[tool]]
+name = "accumulated_cost"
+op = "cost.acc_cost"
+flow = "steps"
+title = "Accumulated cost from places (isochrones)"
+help = "The cost of the cheapest route from the nearest origin to every cell of a resistance map, as gdistance's accCost: contour it for isochrones, or add the maps of two places for the corridor between them."
+tags = ["gdistance", "cost distance", "isochrones", "corridor", "resistance", "least cost"]
+group = "Distance & restoration"
+shown = ["directions", "scale"]
+kinds_inputs = { origins = "layer" }
+output_names = { map = "Accumulated cost" }
+
+[tool.docs]
+origins = "Points, or a raster of areas: its cells other than 0."
+
+[tool.fixed]
+"corrected.type" = "c"
 
 # -- Distances between points ---------------------------------------------------------------------------------------------
 [[tool]]
@@ -59,7 +79,7 @@ title = "Least-cost distances between points"
 help = "The cost of the cheapest route between every two points over a resistance map, as gdistance's costDistance: a matrix, not the routes."
 tags = ["gdistance", "least cost", "distance matrix", "resistance", "gene flow"]
 group = "Distance & restoration"
-shown = ["directions"]
+shown = ["directions", "scale"]
 output_names = { table = "Cost between points" }
 
 [tool.fixed]
@@ -73,7 +93,7 @@ title = "Commute distances between points (random walk)"
 help = "How long a walker that moves at random, more to cheaper cells, takes to go from each point to the other and back, as gdistance: the effective resistance times the graph's volume."
 tags = ["gdistance", "commute time", "random walk", "isolation by resistance", "gene flow"]
 group = "Distance & restoration"
-shown = ["directions"]
+shown = ["directions", "scale"]
 output_names = { table = "Commute distances" }
 
 [tool.fixed]
@@ -87,13 +107,13 @@ title = "Distances by randomised shortest paths"
 help = "The expected cost of the walk between points, from a random walk (theta near 0) to the least-cost path (large theta), as gdistance's rSPDistance."
 tags = ["gdistance", "randomised shortest paths", "theta", "random walk", "distance matrix"]
 group = "Distance & restoration"
-shown = ["theta", "total_net"]
+shown = ["theta", "scale", "total_net"]
 names = { total_net = "Passages counted", method = "Method" }
 defaults = { theta = 0.01, total_net = "net", method = "1" }
 output_names = { table = "Distances" }
 
 [tool.fixed]
-"corrected.type" = "r"
+"corrected.type" = "c"
 
 # -- Shared routes ----------------------------------------------------------------------------------------------------
 [[tool]]

@@ -23,10 +23,10 @@ limits = { probability = [0, 1] }
 geometry = { patches = "polygon" }
 
 [shared.walk]
-names = { resistance = "Resistance map", origin = "Origin", origins = "Origins", goals = "Goals", directions = "Neighbours of a cell", function = "Resistance between two cells" }
-docs = { resistance = "The cost of crossing each cell, above 0. No value: impassable.", origin = "Points. The paths leave from the first one.", goals = "Points.", origins = "Points.", function = "How the values of two neighbouring cells make the resistance of the step between them." }
+names = { resistance = "Resistance map", origin = "Origin", origins = "Origins", goals = "Goals", directions = "Neighbours of a cell", function = "Resistance between two cells", scale = "Costs in cells" }
+docs = { resistance = "The cost of crossing each cell, above 0. No value: impassable.", origin = "Points. The paths leave from the first one.", goals = "Points.", function = "How the values of two neighbouring cells make the resistance of the step between them.", scale = "Costs count the steps in cells, not in the map's units (metres): a step to the next cell of resistance 1 costs 1." }
 geometry = { origin = "point", origins = "point", goals = "point" }
-kinds_inputs = { origins = "vector", goals = "vector" }
+defaults = { scale = false }
 
 # -- Connectivity -----------------------------------------------------------------------------------------------------
 [[tool]]
@@ -308,6 +308,7 @@ goals = "path.goals"
 [tool.settings]
 directions = "steps.directions"
 function = "steps.function"
+scale = "corrected.scale"
 
 [tool.results]
 lines = "path.lines"
@@ -317,29 +318,38 @@ cost = "reach.map"
 [[tool]]
 name = "random_walk_passages"
 op = "cost.passage"
-title = "Random walks between points (passages)"
+title = "Random walks between places (passages)"
 help = "Where an animal that wanders from the origins to the goals passes most, as gdistance: not one best route but all of them, as in circuit theory."
 tags = ["gdistance", "corridor", "randomised shortest paths", "theta", "circuit", "resistance"]
 group = "Distance & restoration"
 shared = ["walk"]
-shown = ["theta"]
+shown = ["theta", "scale"]
 names = { theta = "Preference for cheap routes (theta)", total_net = "Passages" }
-docs = { theta = "From 0 to 20: the larger, the closer to the least-cost path. Empty: a pure random walk." }
+docs = { theta = "From 0 to 20: the larger, the closer to the least-cost path. Empty: a pure random walk. It is per unit of cost: with costs in cells (below) 0.001 to 0.01 is common, with costs in metres it is as many times smaller as a cell has metres.", origins = "Points, or a raster of areas: its cells other than 0.", goals = "Points, or a raster of areas: its cells other than 0." }
+kinds_inputs = { origins = "layer", goals = "layer" }
 limits = { theta = [0, 20] }
 output_names = { map = "Passages" }
 
 [tool.nodes]
 steps = "cost.transition"
-corrected = "cost.geo_correction"
+for_walks = "cost.geo_correction"
+for_costs = "cost.geo_correction"
 walks = "cost.passage"
 
 [tool.wires]
-"corrected.transition" = "steps.transition"
-"walks.transition" = "corrected.transition"
+"for_walks.transition" = "steps.transition"
+"for_costs.transition" = "steps.transition"
+"walks.transition" = ["for_walks.transition", "for_costs.transition"]
+
+# (with a theta the walker minds the cost of the route, as for least costs)
+[tool.when]
+for_walks = ["!theta"]
+for_costs = ["theta"]
 
 [tool.fixed]
 "steps.reciprocal" = true
-"corrected.type" = "r"
+"for_walks.type" = "r"
+"for_costs.type" = "c"
 
 [tool.inputs]
 resistance = "steps.map"
@@ -351,6 +361,7 @@ theta = "walks.theta"
 total_net = "walks.total_net"
 directions = "steps.directions"
 function = "steps.function"
+scale = ["for_walks.scale", "for_costs.scale"]
 
 [tool.results]
 map = "walks.map"

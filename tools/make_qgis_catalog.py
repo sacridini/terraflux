@@ -279,7 +279,7 @@ def entry(tool: dict, sig: dict, labels: dict, subjects: list, shared: dict) -> 
             continue
         e = {"name": n, "kind": kind, "required": i["required"] or n in tool.get("required", ()),
              "label": tool.get("renamed", {}).get(n) or label(n), "doc": doc(i)}
-        if kind == "vector":
+        if kind in ("vector", "layer"):
             e["geometry"] = tool.get("geometry", {}).get(n, "any")
         if kind == "raster" and (op in EVERY_BAND or n == "like" and "whose cells to fill" not in i["doc"]
                                  and op not in LIKE_READ):    # (`like`: only its grid is read)
