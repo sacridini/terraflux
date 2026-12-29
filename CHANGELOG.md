@@ -24,6 +24,8 @@ version.
 
 ### Fixed
 - **`raster.reproject`, `raster.match` and `raster.resample` leave no 0 outside the map** (`crates/ops/src/prepare.rs`): values whose file declares no no-data value got 0 in the corners a reprojection leaves empty, an elevation or a temperature like any other. They have no value there now.
+- **A Circuitscape or Omniscape project finds its files beside it on Windows** (`crates/ops/src/circuit_ini.rs`): a name with a folder and `/`, as `maps/cells.asc`, was found only when the program ran in the project's folder.
+- **`stack.rename` takes years as names** (`crates/ops/src/dynamic.rs`): a name of digits alone, `2010`, stopped it.
 - **`vector.join` keeps names as text** (`crates/ops/src/vector.rs`), and joins by them: a column of names came out as numbers.
 - **The maps' years are their dates in a demand** (`crates/ops/src/demand.rs`): layers named `2000`, `2010` in a stack were dated 0, 1, and the demand of later years was wrong without a word.
 - **`objects.folds` by blocks takes the samples on the edge** (`crates/ops/src/objects/folds.rs`): a sample on the border of the outer block was in no fold, and the operator stopped.

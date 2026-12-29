@@ -162,3 +162,25 @@ fn written_outputs_match_the_library() {
         }
     }
 }
+
+/// The files an INI names are found beside it, whatever the working directory, also in a folder named with `/`.
+#[test]
+fn a_project_finds_its_files_beside_it() {
+    let dir = root().join("target/tmp/circuit_ini_beside");
+    std::fs::create_dir_all(dir.join("maps")).unwrap();
+    let head = "ncols 3\nnrows 2\nxllcorner 0\nyllcorner 0\ncellsize 1\nNODATA_value -9999\n";
+    std::fs::write(dir.join("maps/cells.asc"), format!("{head}1 1 1\n1 1 1\n")).unwrap();
+    std::fs::write(dir.join("maps/points.asc"), format!("{head}1 -9999 2\n-9999 -9999 -9999\n")).unwrap();
+    let ini = dir.join("project.ini");
+    std::fs::write(
+        &ini,
+        "[Circuitscape mode]\ndata_type = raster\nscenario = pairwise\n[Habitat raster or graph]\n\
+         habitat_file = maps/cells.asc\nhabitat_map_is_resistances = True\n\
+         [Options for pairwise and one-to-all and all-to-one modes]\npoint_file = maps/points.asc\n\
+         [Output options]\noutput_file = out\n",
+    )
+    .unwrap();
+    let path = ini.to_str().unwrap();
+    let out = run("circuit.circuitscape_ini", serde_json::json!({"path": path, "write_outputs": false})).unwrap();
+    assert!(!values(&out["resistances"]).is_empty());
+}

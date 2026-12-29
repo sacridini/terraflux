@@ -859,6 +859,17 @@ fn rasters_are_prepared() {
     assert_eq!((c.grid.width, c.grid.height), (lu.grid.width / 2, lu.grid.height / 2));
 }
 
+/// Names of digits alone, as years come from a list, are names.
+#[test]
+fn layers_are_renamed_by_years() {
+    let layers = vec![Arc::new(vec![1.0]), Arc::new(vec![2.0])];
+    let keys = vec![Key::Name("a".into()), Key::Name("b".into())];
+    let s = Stack { grid: Arc::new(terraflux_raster::Grid::new(1, 1)), keys, layers };
+    let r = run("stack.rename", vec![("stack", Value::Stack(s))], serde_json::json!({"names": [2010, "red"]})).unwrap();
+    let Value::Stack(s) = &r["stack"] else { panic!() };
+    assert_eq!(s.keys, [Key::Name("2010".into()), Key::Name("red".into())]);
+}
+
 /// Values without a declared no-data value: what is outside them after a warp has no value, it is not 0.
 #[test]
 fn outside_a_reprojected_raster_there_is_no_value() {

@@ -294,8 +294,17 @@ impl Operator for Rename {
 
     fn run(&self, _ctx: &mut Ctx, args: &Args) -> Result<Outputs> {
         let s = args.stack("stack")?;
+        // (a name of digits alone, a year, comes as a number)
         let names: Vec<Option<String>> = args
-            .opt_param("names")?
+            .opt_param::<Vec<serde_json::Value>>("names")?
+            .map(|names| {
+                let text = |n: serde_json::Value| match n {
+                    serde_json::Value::Null => None,
+                    serde_json::Value::String(s) => Some(s),
+                    n => Some(n.to_string()),
+                };
+                names.into_iter().map(text).collect()
+            })
             .ok_or_else(|| Error::msg(format!("node {:?}: give the layers' names", args.node)))?;
         if names.len() != s.layers.len() {
             return Err(Error::msg(format!(

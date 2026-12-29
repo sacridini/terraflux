@@ -113,6 +113,12 @@ fn flag(cfg: &[(String, String)], k: &str) -> Result<bool> {
     }
 }
 
+/// The folder of a file. (Not by `canonicalize`: Windows gives a `\\?\` path, which finds nothing when a name with `/`
+/// is joined to it.)
+fn folder_of(path: &Path) -> PathBuf {
+    std::path::absolute(path).ok().and_then(|p| p.parent().map(Path::to_path_buf)).unwrap_or_default()
+}
+
 /// Circuitscape reads paths from the working directory; failing that, next to the INI file.
 fn resolve(name: &str, base: &Path) -> PathBuf {
     let p = Path::new(name);
@@ -504,7 +510,7 @@ pub struct CsResult {
 /// Run a Circuitscape INI file on rasters (the library's circuitscape_ini): `write` writes the outputs as
 /// Circuitscape; `batch` the one-to-all problems solved together.
 pub fn circuitscape_ini(ctx: &mut Ctx, path: &Path, write: bool, batch: usize) -> Result<CsResult> {
-    let base = path.canonicalize().ok().and_then(|p| p.parent().map(Path::to_path_buf)).unwrap_or_default();
+    let base = folder_of(path);
     let mut cfg: Vec<(String, String)> =
         CS_DEFAULTS[..38].iter().map(|(k, v)| (k.to_string(), v.to_string())).collect();
     for (k, v) in parse_ini(&read_text(&path.to_string_lossy())?) {
@@ -930,7 +936,7 @@ impl Operator for OmniscapeIni {
         let fail = |e: Error| Error::msg(format!("node {:?}: {e}", args.node));
         let path: String = args.param("path", String::new())?;
         let path = Path::new(&path);
-        let base = path.canonicalize().ok().and_then(|p| p.parent().map(Path::to_path_buf)).unwrap_or_default();
+        let base = folder_of(path);
         let user = parse_ini(&read_text(&path.to_string_lossy()).map_err(fail)?);
         let missing: Vec<&str> = ["resistance_file", "radius", "project_name"]
             .into_iter()
