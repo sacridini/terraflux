@@ -388,6 +388,35 @@ its own (the `*-in-python.md` pages are being merged into the parts and will go)
 - A topic that only the library has (dask and very large tables, several computers, prioritizr's API) is a part of
   its own in its category, all in Python.
 
+**`### In QGIS` in a tutorial's part.** Every part whose operators are tools of the QGIS plugin has a section
+`### In QGIS`, just before `### In Python` (in a long part, one before each: `### <step> in QGIS`). The same data, the
+same settings, the same numbers. Each tool is a block, read against the plugin's catalogue (`lib/qgisrun.py`), so its
+labels are always the form's; an unknown tool or field fails with a warning of the build:
+
+````markdown
+```tfqgisrun
+tool: fragmentation_fad            # the name in qgis/provider/terraflux_processing/catalog.json
+id: fad                            # for a later block: map: "@fad.map"
+with: { map: input.tif, window: 27 }     # only what the reader changes; files the page links under /data/
+make: [classes, stats]             # optional: other results than those made by default
+expect:                            # what comes out: the first column finds the row, rounded to the digits written
+  stats: |
+    window,intact_percent,average
+    27,7.35,73.54
+```
+````
+
+- Say what to open and why, and where a result is seen; the theory is above and is not repeated. The first section of a
+  page links [the plugin's page](/app/qgis-plugin/). What the reader needs has a download: a map that only the library
+  ships goes to `static/data/`.
+- A graph's step without a tool of its own (a rule on two maps) is Terraflux's *Raster calculator* or a tool of QGIS.
+  Parts on building models (loops, groups, plots) have no section.
+- `python website/tools/check_qgis_blocks.py tutorials/<category>` runs the blocks in a real QGIS and compares every number
+  (`--show` prints the results, to write `expect:`).
+- Pictures: at most two in a part, listed in `figures/<category>/qgis.yaml` and taken by
+  `python website/tools/qgis_shots.py website/figures/<category>/qgis.yaml` (a QGIS without a window, in English, in a
+  profile of its own). Look at each before committing.
+
 **A page that moves or goes.** Add it to `redirects:` in `site.yaml` (old URL path: new URL path, an `#anchor` may
 follow). The build writes `<old path>/index.html`: a page with a meta refresh, a canonical link, `noindex` and a visible
 link, out of the sitemap and the search. An old path that is still a page, or a target that is not one, fails the build.

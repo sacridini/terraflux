@@ -6379,7 +6379,10 @@ QGIS já tem equivalentes, ou não fazem sentido lá.
    feito: dizer que a versão do QGIS está fora da faixa (o próprio QGIS recusa o plugin e diz por quê) e detectar o QGIS
    aberto (a mensagem sempre pede para reabri-lo).
 7. A página e o tutorial no site. **Feita a página** (2026-12-29): `website/content/app/qgis-plugin.md`, com a lista das
-   ferramentas tirada do catálogo (bloco `tfqgis`). Falta um tutorial com figuras do QGIS.
+   ferramentas tirada do catálogo (bloco `tfqgis`). **Começados os tutoriais** (2026-12-29): uma seção `### In QGIS` em
+   cada parte dos tutoriais, antes de `### In Python`, com o piloto nas três partes de "Fragmentation". Cada ferramenta é um
+   bloco `tfqgisrun` lido do catálogo; `website/tools/check_qgis_blocks.py` roda os blocos num QGIS e confere os números, e
+   `website/tools/qgis_shots.py` tira as figuras. Faltam as outras categorias e o tutorial de entrada "Terraflux in QGIS".
 8. A versão 2 e as compostas. **Feito** (2026-12-29): 133 ferramentas, testadas no 3.34, 3.40, 3.44 e 4.4. Entraram
    superfícies e formas de relevo, o resto da hidrologia, estatística espacial, paisagens neutras, a validação de mudança
    simulada, as redes de habitat do MSPA, o ProtConn por região e em grade, movimento animal e priorização (prioritizr,

@@ -209,6 +209,52 @@ fragmented, so it combines amount and fragmentation in one indicator.
     of the forest in each class at each window, and the average density. For one scale, choose it from the ecology of
     the species or process (the distance of edge effects, a home range); when in doubt, report FAD-MS.
 
+### In QGIS
+
+The [QGIS plugin](/app/qgis-plugin/) has both operators in the Processing toolbox. Add
+[`input.tif`](/data/tutorials/habitat-patterns/mspa/input.tif) to a project, type *forest area density* in the toolbox's
+search and open the first tool:
+
+![The tool's window](/img/tutorials/fragmentation/fragmentation-and-habitat-loss/qgis-form.png "Forest area density (FAD) in QGIS, filled for the sample map. Habitat classes stays empty because the map is already coded 0, 1 and 2; on a land cover map, write the codes of the forest there, as 23, 24, 25.")
+
+```tfqgisrun
+tool: fragmentation_fad
+id: fad
+with:
+  map: input.tif
+  window: 27
+expect:
+  stats: |
+    window,intact_percent,interior_percent,dominant_percent,transitional_percent,patchy_percent,rare_percent,average
+    27,7.35,32.72,32.18,13.99,12.21,1.55,73.54
+```
+
+The three results join the project. *Density classes* comes in GuidosToolbox's colours with the names of the classes, and
+*Share of each class* is the table of node 2 (right-click, **Open Attribute Table**):
+
+![The classes in QGIS](/img/tutorials/fragmentation/fragmentation-and-habitat-loss/qgis-fad.png "The south of the map in QGIS: the six classes of the density of forest within 27 cells, as in the comparison above.")
+
+The second tool does the five scales at once. Leave **Windows** empty for GuidosToolbox's five:
+
+```tfqgisrun
+tool: fragmentation_fad_multiscale
+id: multiscale
+with:
+  map: input.tif
+expect:
+  stats: |
+    window,intact_percent,interior_percent,average,avcon
+    7,51.74,13.86,85.20,36.52
+    13,30.49,24.18,80.15,34.35
+    27,7.35,32.72,73.54,31.52
+    81,0.00,17.10,61.59,26.40
+    243,0.00,5.60,51.40,22.03
+    0,0.00,16.91,70.38,30.16
+```
+
+The row of window 0 is the average of the five scales. To look at one of them, choose where to save *Density at each
+window* before you run: it is a raster with a band for each window.
+
 ### In Python
 
 Both operators are in the library, as [`tf.fad`][terraflux.fad] and [`tf.fad_multiscale`][terraflux.fad_multiscale].

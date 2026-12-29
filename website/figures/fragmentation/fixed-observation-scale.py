@@ -98,8 +98,8 @@ cat = np.full(pf.shape, 0, dtype=np.int32)          # 0 not forest
 P, Q = pf / 100, pff / 100
 cat[fg & (P < 0.4)] = 5                              # patch
 cat[fg & (P >= 0.4) & (P < 0.6)] = 4                 # transitional
-cat[fg & (P >= 0.6) & (P - Q > 0)] = 3               # edge
-cat[fg & (P >= 0.6) & (P - Q < 0)] = 2               # perforated
+cat[fg & (P >= 0.6) & (P - Q < 0)] = 3               # edge
+cat[fg & (P >= 0.6) & (P - Q > 0)] = 2               # perforated
 cat[fg & (P >= 0.6) & (P == Q)] = 6                  # undetermined
 cat[fg & (P == 1)] = 1                               # interior
 RIIT = {1: ("Interior", "#006400"), 2: ("Perforated", "#4fb34f"), 3: ("Edge", "#1f3d99"), 4: ("Transitional", "#f2b705"),
@@ -115,8 +115,8 @@ for v in (0.4, 0.6):
     ax.axvline(v, color=figs.INK, lw=1, ls="--")
 ax.annotate("interior (Pf = 1)", xy=(1.0, 1.0), xytext=(0.62, 0.1), fontsize=9.5, color=figs.INK,
             arrowprops=dict(arrowstyle="->", color=figs.INK, lw=0.9))
-for (tx, ty, t) in ((0.2, 0.92, "patch"), (0.5, 0.92, "transitional"), (0.78, 0.95, "perforated"),
-                    (0.86, 0.55, "edge")):
+for (tx, ty, t) in ((0.2, 0.92, "patch"), (0.5, 0.92, "transitional"), (0.78, 0.95, "edge"),
+                    (0.86, 0.55, "perforated")):
     ax.text(tx, ty, t, ha="center", va="center", fontsize=9.5, color=figs.INK,
             bbox=dict(boxstyle="round,pad=0.2", fc="white", ec="none", alpha=0.85))
 ax.set_xlim(0, 1.02)

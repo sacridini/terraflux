@@ -40,6 +40,7 @@ HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parent
 sys.path.insert(0, str(HERE))
 from lib import offline as OFFLINE  # noqa: E402
+from lib import qgisrun  # noqa: E402
 from lib.metrics import Catalog  # noqa: E402
 from lib.pyapi import Api, ApiError  # noqa: E402
 from lib.tfgraph import GraphError, Renderer, esc  # noqa: E402
@@ -697,6 +698,26 @@ def fence_qgis(source, language, class_name, options, md, **kwargs):
     return "".join(out)
 
 
+QGIS_TOOLS: dict = {}
+QGIS_STEPS: dict[str, dict] = {}    # the ```tfqgisrun blocks of each page, by id
+
+
+def fence_qgisrun(source, language, class_name, options, md, **kwargs):
+    """A tool of the QGIS plugin as the reader fills it, and what it gives (lib/qgisrun.py)."""
+    if not QGIS_TOOLS:
+        QGIS_TOOLS.update(qgisrun.tools())
+    page = CURRENT["page"]
+    before = QGIS_STEPS.setdefault(page.src if page else "?", {})
+    try:
+        step = qgisrun.Step(spec_of(source, "tfqgisrun"), QGIS_TOOLS, before)
+    except qgisrun.Wrong as e:
+        warn(f"tfqgisrun: {e}")
+        return ""
+    first = not before
+    before[step.id] = step
+    return qgisrun.render(step, first, highlight)
+
+
 OP_LINK = re.compile(r"\[\[([a-z_]+\.[a-z0-9_]+)(\|[^\]]+)?\]\]")
 
 
@@ -734,6 +755,7 @@ def md_config():
         {"name": "tfgallery", "class": "tfgallery", "format": fence_gallery},
         {"name": "tfcli", "class": "tfcli", "format": fence_cli},
         {"name": "tfqgis", "class": "tfqgis", "format": fence_qgis},
+        {"name": "tfqgisrun", "class": "tfqgisrun", "format": fence_qgisrun},
         {"name": "tftable", "class": "tftable", "format": fence_table},
         {"name": "tfcalc", "class": "tfcalc", "format": fence_calc},
     ]
@@ -1466,6 +1488,8 @@ def build(out: pathlib.Path, only: str | None = None, check=False, offline=False
     t0 = time.time()
     WARNINGS.clear()
     GRAPHS.clear()
+    QGIS_TOOLS.clear()
+    QGIS_STEPS.clear()
     out.mkdir(parents=True, exist_ok=True)
     webp_copy(STATIC, out)
     # the logo and icons from the repository's assets

@@ -842,3 +842,28 @@ html, body { overflow-x: clip; }
 .mc-via { display: block; font-size: 12.5px; color: var(--ink-3); }
 .mc-table { font-size: 14.5px; }
 .mc-table td code { white-space: nowrap; }
+
+/* a tool of the QGIS plugin as the reader fills it (```tfqgisrun) */
+.qg-run { border: 1px solid var(--rule); border-radius: var(--r-l); background: var(--surface); overflow: hidden; }
+.qg-head { display: flex; flex-direction: column; gap: 2px; padding: 12px 16px; background: var(--surface-2); border-bottom: 1px solid var(--rule); }
+.qg-head strong { font-size: 17px; line-height: 1.35; }
+.qg-path { font-size: 13px; color: var(--ink-3); }
+.prose .qg-form { margin: 0; font-size: 15px; }
+.prose .qg-form th, .prose .qg-form td { padding: 8px 16px; border: 0; border-bottom: 1px solid var(--rule); text-align: left; vertical-align: top; background: none; text-transform: none; letter-spacing: 0; }
+.prose .qg-form tr:last-child td { border-bottom: 1px solid var(--rule); }
+.prose .qg-form th { width: 38%; font: 600 15px/1.5 var(--sans); color: var(--ink-2); }
+.qg-form th small { display: block; font-weight: 400; font-size: 12.5px; color: var(--ink-3); }
+.qg-form td code { overflow-wrap: anywhere; }
+.qg-got { padding: 12px 16px; border-bottom: 1px solid var(--rule); }
+.qg-got > span { font-size: 14px; color: var(--ink-3); }
+.qg-got strong { color: var(--ink); }
+.prose .qg-got .table-wrap { margin: 6px 0 4px; }
+.prose .qg-got th, .prose .qg-got td { padding: 7px 12px; }
+.prose .qg-got table { margin: 0; font-size: 14.5px; font-variant-numeric: tabular-nums; }
+.prose .qg-run details.qg-code { margin: 0; border: 0; border-radius: 0; background: none; padding: 10px 16px; }
+.qg-code > summary { font-size: 14.5px; color: var(--ink-2); }
+@media (max-width: 560px) {
+  .prose .qg-form tr, .prose .qg-form th, .prose .qg-form td { display: block; width: auto; }
+  .prose .qg-form th { border-bottom: 0; padding-bottom: 0; }
+  .prose .qg-form td { padding-top: 2px; }
+}

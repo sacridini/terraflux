@@ -250,6 +250,133 @@ and natural land around it, which the areas of the land covers do not show.
 The `heatmap` table has every class of 103 with its share at both dates and the change; `heatmap_csv` is
 GuidosToolbox's delta_heatmap.csv.
 
+### In QGIS
+
+With two maps of your own, you need only the tools of change below. Here the second date has to be made first, as nodes 2
+and 3 do: a random field on the grid of [`input.tif`](/data/tutorials/habitat-patterns/mspa/input.tif), then the rule in
+Terraflux's **Raster calculator** (the field is `a` here, not `p`).
+
+```tfqgisrun
+tool: nlm_gaussian_field
+id: pressure
+with:
+  like: input.tif
+  range: 60
+  seed: 28
+```
+
+```tfqgisrun
+tool: raster_calc
+id: after
+with:
+  f: input.tif
+  a: "@pressure.map"
+  expression: "1 if f == 2 and a > 0.8 else 1 if f == 2 and a > 0.55 and nbsum(f == 1, 3) >= 1 else 2 if f == 1 and a < 0.15 and nbsum(f == 2, 1) >= 4 else f"
+expect:
+  map: |
+    value,cells
+    2,354172
+    1,645558
+    0,270
+```
+
+354,172 forest cells at date B, as in the table above. The change of FAD at the five scales takes the two maps:
+
+```tfqgisrun
+tool: change_fad
+id: fad_change
+with:
+  before: input.tif
+  after: "@after.map"
+make: [stats, matrix]
+expect:
+  stats: |
+    scale,common,other_class,fad_av_a,fad_av_b,delta_fad_av,delta_avcon
+    7,354098,77581,85.2,83.6,-1.6,-6.9
+    13,354098,101383,80.1,78.0,-2.2,-6.7
+    27,354098,103912,73.5,70.1,-3.4,-6.7
+    81,354098,110405,61.6,55.9,-5.7,-6.6
+    243,354098,141763,51.4,43.4,-8.0,-6.6
+    0,354098,86522,70.4,66.2,-4.2,-6.7
+```
+
+Scale 0 is the average of the five. *Cells moved between classes* has a row for each scale and class at date A, and a column
+for each class at date B. For the change cell by cell, run **Fragmentation at a fixed scale (FOS)** on each date and compare
+the two maps:
+
+```tfqgisrun
+tool: fragmentation_fos
+id: fos_a
+with:
+  map: input.tif
+  window: 27
+  method: FAC
+make: [map]
+```
+
+```tfqgisrun
+tool: fragmentation_fos
+id: fos_b
+with:
+  map: "@after.map"
+  window: 27
+  method: FAC
+make: [map]
+```
+
+```tfqgisrun
+tool: change_fos
+id: fos_change
+with:
+  before: "@fos_a.map"
+  after: "@fos_b.map"
+expect:
+  stats: |
+    gain,loss,common,other_class,increased_percent
+    74,74392,354098,116083,99.9
+```
+
+![The change of FOS in QGIS](/img/tutorials/fragmentation/change-and-reports/qgis-fos-change.png "The change of FOS by FAC at 27 cells in QGIS, in the south of the map: 100 is no change and above 100 a loss of connectivity, as the legend says.")
+
+The landscape mosaic goes the same way: the field, the city that grows, and the change of the mosaic.
+
+```tfqgisrun
+tool: nlm_gaussian_field
+id: growth
+with:
+  like: clc.tif
+  range: 80
+  seed: 5
+```
+
+```tfqgisrun
+tool: raster_calc
+id: grown
+with:
+  c: clc.tif
+  a: "@growth.map"
+  expression: "2 if c >= 12 and c <= 22 and a > 0.5 and nbsum(c <= 11, 4) >= 8 else 2 if c >= 23 and c <= 25 and a > 0.75 and nbsum(c <= 11, 4) >= 20 else c"
+```
+
+```tfqgisrun
+tool: change_mosaic
+id: mosaic_change
+with:
+  before: clc.tif
+  after: "@grown.map"
+  agriculture: [12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22]
+  natural: [23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39]
+  developed: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+  window: 27
+expect:
+  heatmap: |
+    class,percent_a,percent_b,change
+    180,28.65,26.82,-1.82
+```
+
+*Change by mosaic class* has a row for each of the 103 classes: 180 is pure agriculture, which falls from 28.7% to 26.8%.
+Its last column, `class_19`, is the class of the 19 that each belongs to.
+
 ### In Python
 
 The library has all three, [`tf.fad_multiscale_change`][terraflux.fad_multiscale_change] for [[change.fad]],

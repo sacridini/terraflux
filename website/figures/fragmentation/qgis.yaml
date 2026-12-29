@@ -1,0 +1,14 @@
+# The pictures of QGIS in the fragmentation tutorials (website/tools/qgis_shots.py).
+tutorials/fragmentation/fragmentation-and-habitat-loss:
+  - { name: qgis-form, form: fad }
+  - { name: qgis-fad, window: fad, show: [classes], extent: [0.15, 0.02, 0.65, 0.46], search: forest area density }
+tutorials/fragmentation/fixed-observation-scale:
+  - name: qgis-riitters
+    window: categories
+    show: [map]
+    extent: [0.15, 0.02, 0.65, 0.46]
+    search: contagion
+    colours: { 0: ["#e6e2d6", Not forest], 1: ["#1f7a3d", Interior], 2: ["#9bd48a", Perforated], 3: ["#3f7fbf", Edge], 4: ["#f2c230", Transitional], 5: ["#e8813a", Patch], 6: ["#8c8c8c", Undetermined] }
+  - { name: qgis-mosaic, window: mosaic, show: [map], search: mosaic }
+tutorials/fragmentation/change-and-reports:
+  - { name: qgis-fos-change, window: fos_change, show: [map], extent: [0.15, 0.02, 0.65, 0.46], search: change fos }

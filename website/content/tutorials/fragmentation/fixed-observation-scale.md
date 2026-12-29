@@ -44,9 +44,11 @@ complement, \(100\% - \text{connectivity}\).
       in which both are forest. If you stand on forest in that window, the chance your neighbour is forest too.
 
     Together they place every cell in one of six categories: **interior** (\(P_f = 1\)), **patch** (\(P_f < 0.4\)),
-    **transitional** (\(0.4 \le P_f < 0.6\)), and for \(P_f \ge 0.6\), **edge** when \(P_f > P_{ff}\) (the forest's
-    non-forest neighbours are on one side, as at the edge of a block), **perforated** when \(P_f < P_{ff}\) (the gaps
-    are holes inside the forest), and undetermined when they are equal. The model was used for the first global
+    **transitional** (\(0.4 \le P_f < 0.6\)), and for \(P_f \ge 0.6\), **edge** when \(P_f < P_{ff}\) (what
+    is not forest lies together on one side, as at the edge of a block, and touches little of the forest), **perforated**
+    when \(P_f > P_{ff}\) (the gaps are holes inside the forest, each with forest all around), and undetermined when they
+    are equal. In a window of 7 × 7 cells, one hole gives \(P_f = 0.98\) and \(P_{ff} = 0.95\); two columns of fields along
+    one side, 0.71 and 0.89. The model was used for the first global
     map of forest fragmentation (Riitters et al., 2000) and for the forests of the United States (Riitters et al.,
     2002).
 
@@ -91,8 +93,8 @@ crop field and a road do not make the same edge.
 
 As in part 1, a map coded 0 missing, 1 background, 2 forest, or classes given in `foreground`:
 [`input.tif`](/data/tutorials/habitat-patterns/mspa/input.tif). For % cover, a map of 0–100 with 255 missing:
-GraySpatCon's sample, a map of tree cover of the conterminous United States at 2.43 km (1,289 × 1,990 cells), shipped
-with terraflux-py. For the mosaic, a land cover: [`clc.tif`](/data/tutorials/habitat-patterns/mspa/clc.tif), CORINE
+GraySpatCon's sample, [`gscinput.tif`](/data/tutorials/fragmentation/fixed-observation-scale/gscinput.tif), a map of
+tree cover of the conterminous United States at 2.43 km (1,289 × 1,990 cells), also shipped with terraflux-py. For the mosaic, a land cover: [`clc.tif`](/data/tutorials/habitat-patterns/mspa/clc.tif), CORINE
 around Hannover. In the application, **Templates > Patterns (GuidosToolbox) > Fragmentation of a forest** has FOS by
 FAC; **Landscape mosaic** has the mosaic, contagion and entropy.
 
@@ -232,6 +234,35 @@ description.
 home range of a forest bird (a few hectares to tens), the area of a mammal's territory (hundreds of hectares). And
 report it in metres and hectares, not only in cells: the report does the conversion with `pixel_resolution`.
 
+### FOS in QGIS
+
+With the [QGIS plugin](/app/qgis-plugin/), the three methods are one tool, and **Measure** chooses between them:
+
+```tfqgisrun
+tool: fragmentation_fos
+id: fos_fac
+with:
+  map: input.tif
+  window: 27
+  method: FAC
+expect:
+  stats: |
+    class,percent
+    6,6.88
+    5,30.13
+    4,31.40
+    3,14.61
+    2,13.83
+    1,3.16
+  summary: |
+    average,avcon,patches,average_patch_size,eca,coherence
+    70.59,30.3,2850,150.3,221293,51.6
+```
+
+*Share of each class* goes from 1 (rare) to 6 (intact), and *Summary* has the numbers of GuidosToolbox's report. For the
+three methods side by side, press **Run as Batch Process...** in the tool's window and add a row for each **Measure**; for the
+sweep of the slider, a row for each window (5, 9, 15, 27, 45, 81 and 135).
+
 ### FOS in Python
 
 [`tf.fos`][terraflux.fos] is the operator: the map, `window_size`, `method` (`"FAD"`, `"FED"` or `"FAC"`), `classes`
@@ -339,11 +370,11 @@ params = { window = 27 }
 Riitters' categories are a rule on two maps of the same window: node 2's density and node 3's contagion. With
 [[raster.calc]] the rule is one expression; here we drew it from the two maps:
 
-![Density against contagion](/img/tutorials/fragmentation/fixed-observation-scale/pf-pff.png "Every forest cell of the map by its density (Pf) and contagion (Pff) in a window of 7 cells (a log scale of counts). The diagonal separates edge (below: the window's non-forest is on one side) from perforated (above: holes inside the forest); the dashed lines separate patch, transitional and the rest.")
+![Density against contagion](/img/tutorials/fragmentation/fixed-observation-scale/pf-pff.png "Every forest cell of the map by its density (Pf) and contagion (Pff) in a window of 7 cells (a log scale of counts). The diagonal separates edge (above: the window's non-forest is on one side) from perforated (below: holes inside the forest); the dashed lines separate patch, transitional and the rest.")
 
 ![Riitters' categories](/img/tutorials/fragmentation/fixed-observation-scale/riitters-zoom.png "The six categories in the south of the map. The large forests are interior, pierced by perforations (light green) around clearings; their outlines are edge (blue); the valley's woods transitional and patch.")
 
-Over the whole map: interior 51.7% of the forest, perforated 18.3%, edge 11.5%, transitional 8.4%, patch 7.1%,
+Over the whole map: interior 51.7% of the forest, perforated 11.5%, edge 18.3%, transitional 8.4%, patch 7.1%,
 undetermined 3.1%. A forest whose loss comes as perforation (clearings inside it) and one whose loss comes from its
 edges inwards have the same FAD and different categories; the
 [change between dates](/tutorials/fragmentation/change-and-reports/) shows which is happening.
@@ -358,6 +389,77 @@ maximally mixed; its `pairs` table counts every kind of pair of neighbours. [[fr
 it in a window around every cell:
 
 ![Entropy in windows of 27 cells](/img/tutorials/fragmentation/fixed-observation-scale/entropy27.png "The spatial entropy within 27 cells of every cell of the map. Dark where the window is all forest or all fields; bright where forest and fields are most intermingled, as in the valley's mosaic in the north.")
+
+### Density, contagion and entropy in QGIS
+
+First the two maps of Riitters' model, with the same window:
+
+```tfqgisrun
+tool: fragmentation_fad
+id: density
+with:
+  map: input.tif
+  window: 7
+make: [map]
+```
+
+```tfqgisrun
+tool: fragmentation_contagion
+id: contagion
+with:
+  map: input.tif
+  window: 7
+```
+
+Then the six categories, the rule of the model above, in Terraflux's **Raster calculator**. Its inputs are called `a` to
+`f` in the expression:
+
+```tfqgisrun
+tool: raster_calc
+id: categories
+with:
+  a: "@density.map"
+  b: "@contagion.map"
+  expression: "0 if a > 100 or b > 100 else 1 if a == 100 else 5 if a < 40 else 4 if a < 60 else 2 if a > b else 3 if a < b else 6"
+expect:
+  map: |
+    value,cells
+    0,571510
+    1,221691
+    2,49064
+    3,78402
+    4,36061
+    5,30218
+    6,13054
+```
+
+The values are 1 interior, 2 perforated, 3 edge, 4 transitional, 5 patch and 6 undetermined, 0 off the forest: 221,691 of
+the 428,490 forest cells are interior, the 51.7% above. Colour them in **Layer Properties > Symbology > Paletted/Unique
+values**.
+
+![Riitters' categories in QGIS](/img/tutorials/fragmentation/fixed-observation-scale/qgis-riitters.png "The six categories in QGIS, in the south of the map, with colours given by hand: interior dark green, perforated light green, edge blue, transitional yellow, patch orange, undetermined grey.")
+
+The entropy of the whole map is a number. It is in the tool's **Log** and among its results, and the pairs of neighbours
+are a table:
+
+```tfqgisrun
+tool: fragmentation_entropy
+id: entropy
+with:
+  map: input.tif
+expect:
+  index: 32.5
+```
+
+Around every cell it is a map, from 0 (all forest or all fields) to 100%:
+
+```tfqgisrun
+tool: fragmentation_entropy_map
+id: entropy_map
+with:
+  map: input.tif
+  window: 27
+```
 
 ### Density, contagion and entropy in Python
 
@@ -385,8 +487,8 @@ on = (pf <= 1) & (pff <= 1)                                    # the forest cell
 cat = np.zeros(pf.shape, dtype=int)                            # 0: not forest
 cat[on & (pf < 0.4)] = 5                                       # patch
 cat[on & (pf >= 0.4) & (pf < 0.6)] = 4                         # transitional
-cat[on & (pf >= 0.6) & (pf > pff)] = 3                         # edge
-cat[on & (pf >= 0.6) & (pf < pff)] = 2                         # perforated
+cat[on & (pf >= 0.6) & (pf < pff)] = 3                         # edge
+cat[on & (pf >= 0.6) & (pf > pff)] = 2                         # perforated
 cat[on & (pf >= 0.6) & (pf == pff)] = 6                        # undetermined
 cat[on & (pf == 1)] = 1                                        # interior
 names = ["interior", "perforated", "edge", "transitional", "patch", "undetermined"]
@@ -398,7 +500,7 @@ print(round(entropy.entropy_index, 1), round(float(np.nanmax(entropy27)), 1))
 ```
 
 ```text
-{'interior': 51.74, 'perforated': 18.3, 'edge': 11.45, 'transitional': 8.42, 'patch': 7.05, 'undetermined': 3.05}
+{'interior': 51.74, 'perforated': 11.45, 'edge': 18.3, 'transitional': 8.42, 'patch': 7.05, 'undetermined': 3.05}
 32.5 84.4
 ```
 
@@ -450,6 +552,43 @@ images:
 Forest (30% cover or more) is 29.0% of the area with data, in 17,785 patches. Its average connectivity (the mean
 cover around forest cells) is 49.7%: dominant 38.3% of the forest, transitional 29.8%, patchy 28.8%, rare 2.9%, and
 interior a mere 0.2% (a window of 17 km with 90% mean cover is rare at this resolution).
+
+### % cover in QGIS
+
+Add [`gscinput.tif`](/data/tutorials/fragmentation/fixed-observation-scale/gscinput.tif). The tool of FOS sees that it is a
+% cover map. The cover from which a cell is forest is among the **Advanced Parameters**:
+
+```tfqgisrun
+tool: fragmentation_fos
+id: fos_cover
+with:
+  map: gscinput.tif
+  window: 7
+  method: FAD
+  gray_threshold: 30
+expect:
+  stats: |
+    class,percent
+    5,0.2
+    4,38.3
+    3,29.8
+    2,28.8
+    1,2.9
+  summary: |
+    average,foreground_percent,patches
+    49.7,29.0,17785
+```
+
+And how much the cover varies within 7 cells:
+
+```tfqgisrun
+tool: fragmentation_gray_convolution
+id: variability
+with:
+  map: gscinput.tif
+  metric: stddev
+  window: 7
+```
 
 ### % cover in Python
 
@@ -527,6 +666,36 @@ the developed corner are under pressures that their density alone does not show.
     A name lists the classes from the most abundant: `Forest-Agriculture` is a natural cover above 60% with
     agriculture as the second class (10% or more), `Forest-Agriculture-Developed` the same with developed land at
     10% or more too, and `Mosaic ...` a mix where no class reaches 60%. Report the class numbers with their names.
+
+### The landscape mosaic in QGIS
+
+Add [`clc.tif`](/data/tutorials/habitat-patterns/mspa/clc.tif) and write CORINE's codes in each of the three groups. Water
+(40 to 44) is in none, so it is missing:
+
+```tfqgisrun
+tool: fragmentation_landscape_mosaic
+id: mosaic
+with:
+  map: clc.tif
+  agriculture: [12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22]
+  natural: [23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39]
+  developed: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+  window: 27
+expect:
+  map: |
+    value,cells
+    18,1128184
+    1,485656
+    4,371252
+    5,347700
+    17,339391
+    8,240021
+```
+
+![The landscape mosaic in QGIS](/img/tutorials/fragmentation/fixed-observation-scale/qgis-mosaic.png "The landscape mosaic around Hannover in QGIS, in GuidosToolbox's colours and with the names of its 19 classes.")
+
+The commonest class, 18, is pure agriculture: 1,128,184 cells, 28.7% of those with data. For the 103 finer classes choose
+103 in **Number of classes**; for the triangle's shares, choose where to save *Heatmap*.
 
 ### The landscape mosaic in Python
 
