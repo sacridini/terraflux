@@ -157,10 +157,12 @@ pub fn panel(ui: &mut Ui, s: &mut Session, r: &Registry, node: &str, salt: &str,
     }
     let err_key = key.with("error");
     ui.horizontal_wrapped(|ui| {
-        ui.label(RichText::new(t!("best {parameter} = {best}", parameter, best)).strong());
+        ui.label(RichText::new(format!("best {parameter} = {best}")).strong());
         if let Some((id, t, v)) = &pick {
-            ui.label(RichText::new(t!("Chosen: {v}", v)).strong().color(crate::palette::seen(crate::theme::accent())));
-            if ui.button(t!("Back to the best")).clicked() {
+            ui.label(
+                RichText::new(format!("Chosen: {v}")).strong().color(crate::palette::seen(crate::theme::accent())),
+            );
+            if ui.button("Back to the best").clicked() {
                 crate::charts::set_score_pick(ui.ctx(), *id, t, None);
             }
         }
@@ -173,7 +175,7 @@ pub fn panel(ui: &mut Ui, s: &mut Session, r: &Registry, node: &str, salt: &str,
                 ui.selectable_value(&mut chosen, t.clone(), t);
             }
             if can_make {
-                ui.selectable_value(&mut chosen, String::new(), t!("a new node"));
+                ui.selectable_value(&mut chosen, String::new(), "a new node");
             }
         });
         let hint = format!(
@@ -185,7 +187,7 @@ pub fn panel(ui: &mut Ui, s: &mut Session, r: &Registry, node: &str, salt: &str,
                 chosen.clone()
             }
         );
-        if ui.button(t!("Apply")).on_hover_text(hint).clicked() {
+        if ui.button("Apply").on_hover_text(hint).clicked() {
             let to = (!chosen.is_empty()).then_some(chosen.as_str());
             match apply_as(s, r, node, value, to, pick.is_none()) {
                 Ok(m) => {

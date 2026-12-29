@@ -375,7 +375,7 @@ pub fn show(ui: &mut Ui, t: &Table, rows: &[usize], chart: &mut Chart, id: egui:
                     .selected_text(format!("{label}: PC{}", *c + 1))
                     .show_ui(ui, |ui| {
                         for r in 0..t.rows.len() {
-                            ui.selectable_value(c, r, t!("PC{value}", value = r + 1));
+                            ui.selectable_value(c, r, format!("PC{}", r + 1));
                         }
                     });
             }
@@ -414,7 +414,7 @@ pub fn show(ui: &mut Ui, t: &Table, rows: &[usize], chart: &mut Chart, id: egui:
             let name = value.and_then(|j| t.columns.get(j)).map_or("none".to_string(), |c| c.clone());
             egui::ComboBox::from_id_salt(id.with(salt)).selected_text(format!("{label}: {name}")).show_ui(ui, |ui| {
                 if none {
-                    ui.selectable_value(value, None, t!("none"));
+                    ui.selectable_value(value, None, "none");
                 }
                 for (j, c) in t.columns.iter().enumerate() {
                     ui.selectable_value(value, Some(j), c);
@@ -1047,15 +1047,8 @@ fn confusion(ui: &mut Ui, t: &Table, id: egui::Id) {
     let key = id.with("confusion pick");
     let mut pick: Option<ConfusionPick> = ctx.data(|d| d.get_temp::<Option<ConfusionPick>>(key)).flatten();
     let q = c.map.len();
-    ui.label(
-        RichText::new(t!(
-            "overall accuracy {overall} ({total} objects)",
-            overall = fixed(c.overall),
-            total = cell(c.total)
-        ))
-        .strong(),
-    );
-    ui.label(RichText::new(t!("rows: the class mapped; columns: the reference class")).weak().size(11.0));
+    ui.label(RichText::new(format!("overall accuracy {} ({} objects)", fixed(c.overall), cell(c.total))).strong());
+    ui.label(RichText::new("rows: the class mapped; columns: the reference class").weak().size(11.0));
     let (label_w, head_h) = (96.0, 26.0);
     let side = ((ui.available_width() - label_w) / (q + 1) as f32).clamp(40.0, 84.0);
     let size = Vec2::new(label_w + side * (q + 1) as f32, head_h + side * (q + 1) as f32);
@@ -1112,12 +1105,13 @@ fn confusion(ui: &mut Ui, t: &Table, id: egui::Id) {
     if let Some((i, j)) = resp.hover_pos().and_then(cell_at) {
         let row: f64 = c.counts[i].iter().sum();
         let share = if row > 0.0 { c.counts[i][j] / row } else { 0.0 };
-        let _ = resp.clone().on_hover_text(t!(
-            "mapped {value}, reference {reference}: {counts} objects, {share} of those mapped {value}",
-            value = c.map[i],
-            reference = c.reference[j],
-            counts = cell(c.counts[i][j]),
-            share = fixed(share)
+        let _ = resp.clone().on_hover_text(format!(
+            "mapped {}, reference {}: {} objects, {} of those mapped {}",
+            c.map[i],
+            c.reference[j],
+            cell(c.counts[i][j]),
+            fixed(share),
+            c.map[i]
         ));
     }
     if resp.clicked()
@@ -1484,7 +1478,7 @@ fn som(ui: &mut Ui, t: &Table, view: SomView, id: egui::Id) {
                             if j == 0 {
                                 screen = centres;
                             }
-                            ui.label(RichText::new(t!("{lo} to {hi}", lo = cell(lo), hi = cell(hi))).weak().size(11.0));
+                            ui.label(RichText::new(format!("{} to {}", cell(lo), cell(hi))).weak().size(11.0));
                         });
                     });
                 }
@@ -1513,9 +1507,7 @@ fn som(ui: &mut Ui, t: &Table, view: SomView, id: egui::Id) {
             if by_group {
                 ui.label(RichText::new(label).weak().size(11.0));
             } else {
-                ui.label(
-                    RichText::new(t!("{label}: {lo} to {hi}", label, lo = cell(lo), hi = cell(hi))).weak().size(11.0),
-                );
+                ui.label(RichText::new(format!("{label}: {} to {}", cell(lo), cell(hi))).weak().size(11.0));
             }
         }
     }

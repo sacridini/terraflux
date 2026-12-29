@@ -80,7 +80,7 @@ pub fn show(ui: &mut Ui, s: &mut Session, node: &str, model: &WoeModel, salt: &s
     let id = egui::Id::new(("woe", salt, node));
     let (mut ti, mut vi): (usize, usize) = ui.data(|d| d.get_temp(id)).unwrap_or((0, 0));
     if model.transitions.is_empty() {
-        ui.label(t!("no transition"));
+        ui.label("no transition");
         return;
     }
     ti = ti.min(model.transitions.len() - 1);
@@ -96,7 +96,7 @@ pub fn show(ui: &mut Ui, s: &mut Session, node: &str, model: &WoeModel, salt: &s
     let mut edit: Option<Edit> = None;
     egui::Frame::new().inner_margin(egui::Margin::same(8)).show(ui, |ui| {
         ui.horizontal(|ui| {
-            ui.label(t!("transition"));
+            ui.label("transition");
             egui::ComboBox::from_id_salt(id.with("t")).selected_text(format!("{} -> {}", label(f), label(t))).show_ui(
                 ui,
                 |ui| {
@@ -105,14 +105,14 @@ pub fn show(ui: &mut Ui, s: &mut Session, node: &str, model: &WoeModel, salt: &s
                     }
                 },
             );
-            ui.label(t!("variable"));
+            ui.label("variable");
             egui::ComboBox::from_id_salt(id.with("v")).selected_text(vars[vi].clone()).show_ui(ui, |ui| {
                 for (k, v) in vars.iter().enumerate() {
                     ui.selectable_value(&mut vi, k, v);
                 }
             });
             if fit.is_none() {
-                ui.label(RichText::new(t!("weights given: read only")).weak());
+                ui.label(RichText::new("weights given: read only").weak());
             }
         });
         let var = &vars[vi];
@@ -164,9 +164,9 @@ pub fn show(ui: &mut Ui, s: &mut Session, node: &str, model: &WoeModel, salt: &s
             })
             .show(ui, |p| p.bar_chart(BarChart::new("W+", bars)));
         ui.label(
-            RichText::new(t!(
-                "in the accent: significant (contrast); the others grey. Merge or split ranges, or set a weight:"
-            ))
+            RichText::new(
+                "in the accent: significant (contrast); the others grey. Merge or split ranges, or set a weight:",
+            )
             .weak()
             .size(11.0),
         );
@@ -190,7 +190,7 @@ pub fn show(ui: &mut Ui, s: &mut Session, node: &str, model: &WoeModel, salt: &s
                     }
                     ui.label(format!("{:.3}{}", r.contrast, if r.significant { "" } else { " (ns)" }));
                     if hand {
-                        if ui.small_button(t!("fitted")).on_hover_text(t!("back to the weight fitted")).clicked() {
+                        if ui.small_button("fitted").on_hover_text("back to the weight fitted").clicked() {
                             edit = Some(Edit::Weight(i, None));
                         }
                     } else {
@@ -200,8 +200,8 @@ pub fn show(ui: &mut Ui, s: &mut Session, node: &str, model: &WoeModel, salt: &s
                     if continuous
                         && i + 1 < rows.len()
                         && ui
-                            .add_enabled(editable, egui::Button::new(t!("merge next")).small())
-                            .on_hover_text(t!("this range and the next as one"))
+                            .add_enabled(editable, egui::Button::new("merge next").small())
+                            .on_hover_text("this range and the next as one")
                             .clicked()
                     {
                         let mut l = limits_of(&rows);
@@ -212,8 +212,8 @@ pub fn show(ui: &mut Ui, s: &mut Session, node: &str, model: &WoeModel, salt: &s
                     }
                     if continuous
                         && ui
-                            .add_enabled(editable, egui::Button::new(t!("split")).small())
-                            .on_hover_text(t!("two ranges, at its middle"))
+                            .add_enabled(editable, egui::Button::new("split").small())
+                            .on_hover_text("two ranges, at its middle")
                             .clicked()
                     {
                         let mut l = limits_of(&rows);
@@ -232,11 +232,7 @@ pub fn show(ui: &mut Ui, s: &mut Session, node: &str, model: &WoeModel, salt: &s
                 .iter()
                 .any(|p| n.params.get(*p).and_then(|v| v.get(&k)).and_then(|o| o.get(var)).is_some())
         });
-        if own
-            && ui
-                .button(t!("Back to the fit"))
-                .on_hover_text(t!("this transition's variable as the fit makes it"))
-                .clicked()
+        if own && ui.button("Back to the fit").on_hover_text("this transition's variable as the fit makes it").clicked()
         {
             edit = Some(Edit::Reset);
         }

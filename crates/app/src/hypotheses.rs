@@ -180,10 +180,10 @@ pub fn panel(ui: &mut Ui, s: &Session, node: &str, port: &str, salt: &str) {
     let Some(f) = find(s, node, port) else { return };
     let st = state(ui.ctx(), salt, node, port);
     let mut h = st.lock().unwrap_or_else(|e| e.into_inner());
-    crate::theme::section(ui, t!("Hypotheses"));
-    ui.checkbox(&mut h.on, t!("hypotheses")).on_hover_text(t!(
-        "each class's membership as a layer over the map, and under the pointer the winner and the doubt"
-    ));
+    crate::theme::section(ui, "Hypotheses");
+    ui.checkbox(&mut h.on, "hypotheses").on_hover_text(
+        "each class's membership as a layer over the map, and under the pointer the winner and the doubt",
+    );
     if h.on {
         for (k, n) in f.names.iter().enumerate() {
             let mut shown = !h.hidden.contains(&k);
@@ -201,11 +201,7 @@ pub fn panel(ui: &mut Ui, s: &Session, node: &str, port: &str, salt: &str) {
     let lines = h.cursor.and_then(|(r, c)| cell_lines(&f, r, c).map(|l| (r, c, l)));
     match lines {
         Some((r, c, lines)) => {
-            ui.label(
-                RichText::new(t!("under the pointer (row {value}, column {value2})", value = r + 1, value2 = c + 1))
-                    .weak()
-                    .size(11.0),
-            );
+            ui.label(RichText::new(format!("under the pointer (row {}, column {})", r + 1, c + 1)).weak().size(11.0));
             let last = lines.len() - 1;
             for (i, l) in lines.iter().enumerate() {
                 let text = RichText::new(l).size(11.0);
@@ -213,7 +209,7 @@ pub fn panel(ui: &mut Ui, s: &Session, node: &str, port: &str, salt: &str) {
             }
         }
         None => {
-            ui.label(RichText::new(t!("point at the map to see the hypotheses of a cell")).weak().size(11.0));
+            ui.label(RichText::new("point at the map to see the hypotheses of a cell").weak().size(11.0));
         }
     }
 }

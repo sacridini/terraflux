@@ -16,13 +16,11 @@ from pathlib import Path
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 HERE = Path(__file__).resolve().parent
-sys.path[:0] = [str(HERE.parent), str(HERE.parents[1] / "tools")]
+sys.path.insert(0, str(HERE.parent))
 os.environ.setdefault("TERRAFLUX_QGIS_TOOLS", str(HERE.parent / "provider"))
-os.environ["TERRAFLUX_QGIS_LANGUAGE"] = "en"
 
 import every_tool
 import numpy as np
-import words as kept
 from osgeo import gdal, osr
 from qgis.core import (
     Qgis,
@@ -187,30 +185,6 @@ class Tools(unittest.TestCase):
             self.assertTrue(a.canExecute()[0])
             self.assertTrue(a.displayName() and a.shortHelpString())
             self.assertTrue(a.create({}).parameterDefinitions())
-
-    def test_the_languages(self):
-        """In Portuguese and Spanish every text of the tools and of the loader is translated, and the tools are the
-        same: their names, settings and choices, which a saved model holds."""
-        from terraflux import words as loader
-        from terraflux_processing import words
-
-        tools = self.plugin.provider.tools
-        texts = kept.of_qgis()
-        self.addCleanup(os.environ.__setitem__, "TERRAFLUX_QGIS_LANGUAGE", "en")
-        for language, inputs in (("pt", "Entradas"), ("es", "Entradas")):
-            os.environ["TERRAFLUX_QGIS_LANGUAGE"] = language
-            self.assertEqual([t for t in texts if not words._words().get(t)], [], language)
-            self.assertEqual(set(loader.WORDS[language]), set(loader.WORDS["pt"]))
-            self.assertEqual(words.tr("Inputs"), inputs)
-            for tool, told in zip(tools, words.of_tools(tools)):
-                self.assertIn(tool["title"], told["tags"])
-                self.assertEqual(tool["group_id"], told["group_id"])
-                for part in ("inputs", "params", "outputs"):
-                    said = {"label", "doc"}
-                    self.assertEqual([{k: v for k, v in e.items() if k not in said} for e in tool[part]],
-                                     [{k: v for k, v in e.items() if k not in said} for e in told[part]])
-        os.environ["TERRAFLUX_QGIS_LANGUAGE"] = "fr"    # (a language without translations: English)
-        self.assertIs(words.of_tools(tools), tools)
 
     def test_the_repair(self):
         """The plugin's own Repair: Terraflux checks and repairs the profiles (some made here), the tools loaded

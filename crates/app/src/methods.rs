@@ -2509,7 +2509,7 @@ pub fn window(ctx: &egui::Context, s: &mut crate::app::Session, r: &Registry) {
     let h = m.headings();
     let said_id = egui::Id::new("methods said");
     let mut open = true;
-    egui::Window::new(t!("Methods and citations"))
+    egui::Window::new("Methods and citations")
         .open(&mut open)
         .default_size([660.0, 560.0])
         .resizable(true)
@@ -2518,34 +2518,34 @@ pub fn window(ctx: &egui::Context, s: &mut crate::app::Session, r: &Registry) {
             let weak = ui.visuals().weak_text_color();
             ui.label(
                 RichText::new(
-                    t!("A draft of the methods section, written from the model: check it, and add why each step was \
-                     chosen. The papers are those of the methods Terraflux reproduces."),
+                    "A draft of the methods section, written from the model: check it, and add why each step was \
+                     chosen. The papers are those of the methods Terraflux reproduces.",
                 )
                 .size(11.5)
                 .color(weak),
             );
             ui.horizontal(|ui| {
-                ui.hyperlink_to(RichText::new(t!("What to cite, on the website")).size(11.5), CITING);
+                ui.hyperlink_to(RichText::new("What to cite, on the website").size(11.5), CITING);
             });
             ui.add_space(4.0);
             ui.horizontal_wrapped(|ui| {
                 let mut said = None;
-                if ui.button(t!("Copy all")).on_hover_text(t!("the paragraph, the steps and the references, as text")).clicked()
+                if ui.button("Copy all").on_hover_text("the paragraph, the steps and the references, as text").clicked()
                 {
                     ui.ctx().copy_text(m.text());
                     said = Some("copied".to_string());
                 }
-                if ui.button(t!("Copy the paragraph")).clicked() {
+                if ui.button("Copy the paragraph").clicked() {
                     ui.ctx().copy_text(m.paragraph.clone());
                     said = Some("copied".to_string());
                 }
-                if ui.button(t!("Copy BibTeX")).on_hover_text(t!("for LaTeX, Zotero, Mendeley...")).clicked() {
+                if ui.button("Copy BibTeX").on_hover_text("for LaTeX, Zotero, Mendeley...").clicked() {
                     ui.ctx().copy_text(m.bibtex(version));
                     said = Some("copied".to_string());
                 }
                 let save = |filter: &str, ext: &str, text: String| -> Option<String> {
                     let path = rfd::FileDialog::new()
-                        .set_title(t!("Save the references"))
+                        .set_title("Save the references")
                         .add_filter(filter, &[ext])
                         .set_file_name(format!("references.{ext}"))
                         .save_file()?;
@@ -2554,10 +2554,10 @@ pub fn window(ctx: &egui::Context, s: &mut crate::app::Session, r: &Registry) {
                         Err(e) => format!("not saved: {e}"),
                     })
                 };
-                if ui.button(t!("Save BibTeX...")).clicked() {
+                if ui.button("Save BibTeX...").clicked() {
                     said = save("BibTeX", "bib", m.bibtex(version));
                 }
-                if ui.button(t!("Save RIS...")).on_hover_text(t!("for EndNote, Zotero, Mendeley...")).clicked() {
+                if ui.button("Save RIS...").on_hover_text("for EndNote, Zotero, Mendeley...").clicked() {
                     said = save("RIS", "ris", m.ris(version));
                 }
                 if let Some(t) = said {
@@ -2598,7 +2598,7 @@ pub fn window(ctx: &egui::Context, s: &mut crate::app::Session, r: &Registry) {
                 }
                 if !m.own.is_empty() {
                     ui.add_space(6.0);
-                    ui.label(RichText::new(t!("{value} (refs)", value = h[3])).size(11.5).color(weak));
+                    ui.label(RichText::new(format!("{} (refs)", h[3])).size(11.5).color(weak));
                     for x in &m.own {
                         ui.add(egui::Label::new(RichText::new(x).size(12.5)).selectable(true).wrap());
                     }

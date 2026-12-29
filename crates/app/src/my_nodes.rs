@@ -607,7 +607,7 @@ pub fn dialog(ctx: &egui::Context, s: &mut Session, r: &Registry) {
     let mut done = false;
     let versions = Library::new(&d.library).versions(d.name.trim());
     let shelves = libraries();
-    egui::Window::new(t!("Save as my node"))
+    egui::Window::new("Save as my node")
         .id(egui::Id::new("save my node"))
         .open(&mut open)
         .collapsible(false)
@@ -615,16 +615,16 @@ pub fn dialog(ctx: &egui::Context, s: &mut Session, r: &Registry) {
         .default_width(560.0)
         .show(ctx, |ui| {
             ui.label(
-                RichText::new(t!(
+                RichText::new(
                     "A node of your library, used as one operator in any model: the model keeps a copy of the \
-                     version it uses, so a new version changes it only when you update it."
-                ))
+                     version it uses, so a new version changes it only when you update it.",
+                )
                 .size(11.5)
                 .color(ui.visuals().weak_text_color()),
             );
             ui.add_space(4.0);
             egui::Grid::new("my node head").num_columns(2).spacing([8.0, 4.0]).show(ui, |ui| {
-                ui.label(t!("Name"));
+                ui.label("Name");
                 ui.horizontal(|ui| {
                     ui.add(egui::TextEdit::singleline(&mut d.name).desired_width(180.0));
                     let note = match versions.last() {
@@ -635,7 +635,7 @@ pub fn dialog(ctx: &egui::Context, s: &mut Session, r: &Registry) {
                 });
                 ui.end_row();
                 if shelves.len() > 1 {
-                    ui.label(t!("Library"));
+                    ui.label("Library");
                     let shown = shelves.iter().find(|l| l.lib.dir == d.library).map_or("?", |l| l.name.as_str());
                     egui::ComboBox::from_id_salt("my node library").selected_text(shown).show_ui(ui, |ui| {
                         for l in &shelves {
@@ -654,14 +654,14 @@ pub fn dialog(ctx: &egui::Context, s: &mut Session, r: &Registry) {
                     });
                     ui.end_row();
                 }
-                ui.label(t!("What it does"));
+                ui.label("What it does");
                 ui.add(egui::TextEdit::multiline(&mut d.description).desired_rows(2).desired_width(f32::INFINITY));
                 ui.end_row();
             });
             ui.separator();
-            ui.label(RichText::new(t!("Inputs")).strong());
+            ui.label(RichText::new("Inputs").strong());
             if d.inputs.is_empty() {
-                ui.label(RichText::new(t!("none")).weak());
+                ui.label(RichText::new("none").weak());
             }
             egui::Grid::new("my node inputs").num_columns(5).spacing([6.0, 4.0]).striped(true).show(ui, |ui| {
                 if !d.inputs.is_empty() {
@@ -676,20 +676,20 @@ pub fn dialog(ctx: &egui::Context, s: &mut Session, r: &Registry) {
                     // (sized: a text field in a grid is otherwise no wider than its column's header)
                     let h = ui.spacing().interact_size.y;
                     ui.add_sized([150.0, h], egui::TextEdit::singleline(&mut p.bands).hint_text("-"))
-                        .on_hover_text(t!("the layers a stack given it must have, by the names a script reads them"));
-                    ui.add_sized([70.0, h], egui::TextEdit::singleline(&mut p.default).hint_text(t!("needed")))
-                        .on_hover_text(t!("its value when none is given (empty: it must be given)"));
+                        .on_hover_text("the layers a stack given it must have, by the names a script reads them");
+                    ui.add_sized([70.0, h], egui::TextEdit::singleline(&mut p.default).hint_text("needed"))
+                        .on_hover_text("its value when none is given (empty: it must be given)");
                     ui.add(egui::TextEdit::singleline(&mut p.doc).desired_width(150.0));
                     ui.end_row();
                 }
             });
             ui.add_space(4.0);
-            ui.label(RichText::new(t!("Outputs")).strong());
+            ui.label(RichText::new("Outputs").strong());
             egui::Grid::new("my node outputs").num_columns(3).spacing([6.0, 4.0]).striped(true).show(ui, |ui| {
                 for (k, p) in d.outputs.iter_mut().enumerate() {
                     ui.label(RichText::new(&p.name).monospace());
                     type_box(ui, ("out", k), &mut p.ty);
-                    ui.add(egui::TextEdit::singleline(&mut p.doc).desired_width(240.0).hint_text(t!("what it is")));
+                    ui.add(egui::TextEdit::singleline(&mut p.doc).desired_width(240.0).hint_text("what it is"));
                     ui.end_row();
                 }
             });
@@ -701,11 +701,11 @@ pub fn dialog(ctx: &egui::Context, s: &mut Session, r: &Registry) {
                 if ui.add(crate::app::accent_button("Save", true)).clicked() {
                     done = true;
                 }
-                if ui.button(t!("Cancel")).clicked() {
+                if ui.button("Cancel").clicked() {
                     cancel = true;
                 }
                 ui.label(
-                    RichText::new(t!("in {library}", library = d.library.display()))
+                    RichText::new(format!("in {}", d.library.display()))
                         .size(10.5)
                         .color(ui.visuals().weak_text_color()),
                 );
@@ -773,13 +773,13 @@ pub fn list(ui: &mut Ui, s: &mut Session, r: &Registry, query: &str) {
             let why = shelf.may_save().err();
             let told = ui.label(RichText::new(shelf.whence()).size(10.5).weak());
             if let Some(why) = why {
-                told.on_hover_text(t!("read only: {why}", why));
+                told.on_hover_text(format!("read only: {why}"));
             }
         } else if !all.iter().any(|(at, _)| *at == 0) {
             ui.label(
-                RichText::new(t!(
-                    "Select a group or a calculator, then Save as my node (in its pane) to use it in any model."
-                ))
+                RichText::new(
+                    "Select a group or a calculator, then Save as my node (in its pane) to use it in any model.",
+                )
                 .size(11.0)
                 .color(ui.visuals().weak_text_color()),
             );
@@ -819,20 +819,17 @@ fn shelf_nodes(
         resp.context_menu(|ui| {
             match shelf.may_save() {
                 Ok(()) => {
-                    if ui
-                        .button(t!("Take {name} out of {shelf} (every version)", name = u.name, shelf = shelf.name))
-                        .clicked()
-                    {
+                    if ui.button(format!("Take {} out of {} (every version)", u.name, shelf.name)).clicked() {
                         *removed = Some((u.name.clone(), shelf.clone()));
                         ui.close();
                     }
                 }
                 Err(why) => {
-                    ui.label(RichText::new(t!("read only: {why}", why)).size(10.5).weak());
+                    ui.label(RichText::new(format!("read only: {why}")).size(10.5).weak());
                 }
             }
             let others = if shelf.mine { "models using it" } else { "models using it, yours and others'," };
-            ui.label(RichText::new(t!("{others} keep their copies", others)).size(10.5).weak());
+            ui.label(RichText::new(format!("{others} keep their copies")).size(10.5).weak());
         });
         let mut hover = u.description.clone().unwrap_or_else(|| format!("a node of {}", shelf.name));
         for (k, i) in &u.inputs {
@@ -856,8 +853,8 @@ pub fn pane(ui: &mut Ui, s: &mut Session, r: &Registry, path: &[String], n: &Nod
     let Some(u) = n.uses.as_ref().filter(|_| n.op == GROUP) else {
         if (n.op == GROUP || n.op == "raster.calc")
             && ui
-                .button(t!("Save as my node..."))
-                .on_hover_text(t!("a node of your library, to use in any model as one operator"))
+                .button("Save as my node...")
+                .on_hover_text("a node of your library, to use in any model as one operator")
                 .clicked()
         {
             begin(s, r, &n.id);
@@ -897,10 +894,10 @@ read only: {why}"
         if let Some(v) = last.filter(|v| *v > u.version)
             && !edited
             && ui
-                .button(t!("Update to {name}@{v}", name = u.name, v))
-                .on_hover_text(t!(
-                    "its body and ports become that version's; what it is given is kept where it still takes it"
-                ))
+                .button(format!("Update to {}@{v}", u.name))
+                .on_hover_text(
+                    "its body and ports become that version's; what it is given is kept where it still takes it",
+                )
                 .clicked()
         {
             change = Some(lib.get(&u.name, Some(v)).map_err(|e| e.to_string()).and_then(|newer| {
@@ -915,19 +912,15 @@ read only: {why}"
         if edited {
             let what = if mine.is_some() { "changed here since" } else { "not in the library:" };
             ui.label(RichText::new(format!("{what} {}", u.label())).size(11.5).color(ui.visuals().warn_fg_color));
-            if ui.button(t!("Save as a new version...")).clicked() {
+            if ui.button("Save as a new version...").clicked() {
                 begin(s, r, &n.id);
             }
-        } else if ui
-            .button(t!("Edit and save a new version..."))
-            .on_hover_text(t!("its ports and what it does"))
-            .clicked()
-        {
+        } else if ui.button("Edit and save a new version...").on_hover_text("its ports and what it does").clicked() {
             begin(s, r, &n.id);
         }
         if ui
-            .button(t!("Make it a plain group"))
-            .on_hover_text(t!("it stays as it is, no longer a node of your library"))
+            .button("Make it a plain group")
+            .on_hover_text("it stays as it is, no longer a node of your library")
             .clicked()
         {
             change = Some(crate::editor::set_uses(&mut s.source, r, path, &n.id, None));

@@ -241,9 +241,8 @@ pub fn with_results(entries: &mut [Entry], nodes: &[Node], outputs: &BTreeMap<St
         if let Some(Value::Table(t)) = outputs.get(&resolve).and_then(|o| o.get("table")) {
             let (c, a) = (t.columns.iter().position(|c| c == "class"), t.columns.iter().position(|c| c == "area"));
             if let (Some(c), Some(a)) = (c, a) {
-                entries[k].area = Some(
-                    t.rows.iter().filter(|r| t.label(t!("class"), r[c]) == Some(name.as_str())).map(|r| r[a]).sum(),
-                );
+                entries[k].area =
+                    Some(t.rows.iter().filter(|r| t.label("class", r[c]) == Some(name.as_str())).map(|r| r[a]).sum());
             }
         }
         let group = groups(nodes).find(|n| n.id == entries[k].node);

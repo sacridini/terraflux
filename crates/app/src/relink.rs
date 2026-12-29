@@ -452,25 +452,25 @@ pub fn strip(ui: &mut Ui, s: &mut Session) {
         );
         if let Some(sr) = &s.relink.search {
             ui.add(egui::Spinner::new().size(12.0));
-            ui.label(RichText::new(t!("looking {what}...", what = sr.what)).weak());
+            ui.label(RichText::new(format!("looking {}...", sr.what)).weak());
             ui.ctx().request_repaint_after(Duration::from_millis(100));
         }
         let around = s.relink.found_around.min(s.relink.dialog.found.len());
         if around > 0 && !s.relink.dialog.open {
             let found = s.relink.dialog.found.len();
-            ui.label(t!("{found} found beside the model.", found));
+            ui.label(format!("{found} found beside the model."));
             if ui
                 .add(crate::app::accent_button(&format!("Apply ({found})"), true))
-                .on_hover_text(t!(
-                    "the model reads them from where they were found (one step of undo); Locate them... shows where"
-                ))
+                .on_hover_text(
+                    "the model reads them from where they were found (one step of undo); Locate them... shows where",
+                )
                 .clicked()
             {
                 apply_found(s);
                 return;
             }
         }
-        if ui.button(t!("Locate them...")).on_hover_text(t!("look for them in a folder, or choose each")).clicked() {
+        if ui.button("Locate them...").on_hover_text("look for them in a folder, or choose each").clicked() {
             s.relink.dialog.open = true;
         }
     });
@@ -486,12 +486,12 @@ pub fn window(ctx: &egui::Context, s: &mut Session) {
     let mut one: Option<String> = None;
     let mut apply = false;
     let missing = s.relink.missing.clone();
-    egui::Window::new(t!("Files not found")).open(&mut open).default_width(640.0).show(ctx, |ui| {
+    egui::Window::new("Files not found").open(&mut open).default_width(640.0).show(ctx, |ui| {
         ui.label(
-            RichText::new(t!(
+            RichText::new(
                 "The model reads these files, but they are not where it says. Look in a folder (the files found by \
-                 the end of their path, or by their name), or choose one by one."
-            ))
+                 the end of their path, or by their name), or choose one by one.",
+            )
             .weak(),
         );
         ui.add_space(4.0);
@@ -501,7 +501,7 @@ pub fn window(ctx: &egui::Context, s: &mut Session) {
                     ui.separator();
                 }
                 ui.horizontal(|ui| {
-                    if ui.small_button(t!("Choose...")).on_hover_text(t!("choose where this one is")).clicked() {
+                    if ui.small_button("Choose...").on_hover_text("choose where this one is").clicked() {
                         one = Some(old.clone());
                     }
                     ui.add(egui::Label::new(RichText::new(old).monospace()).truncate()).on_hover_text(old);
@@ -512,7 +512,7 @@ pub fn window(ctx: &egui::Context, s: &mut Session) {
                     None => ("not found yet".to_string(), ui.visuals().weak_text_color()),
                 };
                 ui.add(egui::Label::new(RichText::new(text).color(colour)).truncate());
-                ui.label(RichText::new(t!("read by {join}", join = used.join(", "))).weak().size(11.0));
+                ui.label(RichText::new(format!("read by {}", used.join(", "))).weak().size(11.0));
             }
         });
         ui.add_space(6.0);
@@ -523,11 +523,9 @@ pub fn window(ctx: &egui::Context, s: &mut Session) {
         if let Some(sr) = &s.relink.search {
             ui.horizontal(|ui| {
                 ui.add(egui::Spinner::new().size(12.0));
-                ui.label(RichText::new(t!("looking {what}...", what = sr.what)).weak());
-                cancel = ui
-                    .small_button(t!("Cancel"))
-                    .on_hover_text(t!("stop looking (those found by then are kept)"))
-                    .clicked();
+                ui.label(RichText::new(format!("looking {}...", sr.what)).weak());
+                cancel =
+                    ui.small_button("Cancel").on_hover_text("stop looking (those found by then are kept)").clicked();
             });
             ui.ctx().request_repaint_after(Duration::from_millis(100));
         }
@@ -535,25 +533,25 @@ pub fn window(ctx: &egui::Context, s: &mut Session) {
             sr.cancel();
         }
         ui.horizontal(|ui| {
-            look = ui.add_enabled(s.relink.search.is_none(), egui::Button::new(t!("Look in a folder..."))).clicked();
+            look = ui.add_enabled(s.relink.search.is_none(), egui::Button::new("Look in a folder...")).clicked();
             let found = s.relink.dialog.found.len();
             apply = ui
                 .add_enabled(found > 0, crate::app::accent_button(&format!("Apply ({found} found)"), found > 0))
-                .on_hover_text(t!("the model reads them from where they were found (one step of undo)"))
+                .on_hover_text("the model reads them from where they were found (one step of undo)")
                 .clicked();
         });
     });
     s.relink.dialog.open = open;
-    if look && let Some(folder) = rfd::FileDialog::new().set_title(t!("The folder the files are in")).pick_folder() {
+    if look && let Some(folder) = rfd::FileDialog::new().set_title("The folder the files are in").pick_folder() {
         s.relink.look_in(folder);
     }
     if let Some(old) = one {
         let name = parts(&old).last().cloned().unwrap_or_default();
         let folder = old.contains(['*', '?']) || Path::new(&old).extension().is_none();
         let picked = if folder {
-            rfd::FileDialog::new().set_title(t!("Where is {name}?", name)).pick_folder()
+            rfd::FileDialog::new().set_title(format!("Where is {name}?")).pick_folder()
         } else {
-            rfd::FileDialog::new().set_title(t!("Where is {name}?", name)).set_file_name(&name).pick_file()
+            rfd::FileDialog::new().set_title(format!("Where is {name}?")).set_file_name(&name).pick_file()
         };
         if let Some(p) = picked {
             // (a pattern keeps its last part: the folder chosen is where it looks)

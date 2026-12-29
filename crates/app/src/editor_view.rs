@@ -1515,10 +1515,10 @@ impl EditorState {
                         ui.label(egui::RichText::new(rest).color(v.text_color()));
                     }
                     (Carried::Stale, _) => {
-                        ui.label(egui::RichText::new(t!("changed since the last run")).color(weak).italics());
+                        ui.label(egui::RichText::new("changed since the last run").color(weak).italics());
                     }
                     _ => {
-                        ui.label(egui::RichText::new(t!("not run yet")).color(weak).italics());
+                        ui.label(egui::RichText::new("not run yet").color(weak).italics());
                     }
                 }
             }
@@ -2603,7 +2603,7 @@ fn legend(ui: &mut Ui, boxes: &[BoxAt], at: Pos2, canvas: Rect) {
                     ui.spacing_mut().item_spacing = Vec2::new(8.0, 6.0);
                     let body = |ui: &mut Ui| {
                         if types.iter().any(|t| *t) {
-                            crate::theme::section(ui, t!("Data"));
+                            crate::theme::section(ui, "Data");
                             ui.add_space(2.0);
                             for (name, t) in LEGEND_TYPES.iter().enumerate().filter(|(k, _)| types[*k]).map(|(_, x)| x)
                             {
@@ -2617,7 +2617,7 @@ fn legend(ui: &mut Ui, boxes: &[BoxAt], at: Pos2, canvas: Rect) {
                         }
                         if !families.is_empty() {
                             ui.add_space(6.0);
-                            crate::theme::section(ui, t!("Operators"));
+                            crate::theme::section(ui, "Operators");
                             ui.add_space(2.0);
                             for f in crate::family::ALL.iter().filter(|f| families.contains(*f)) {
                                 ui.horizontal(|ui| {
@@ -2635,7 +2635,7 @@ fn legend(ui: &mut Ui, boxes: &[BoxAt], at: Pos2, canvas: Rect) {
                             }
                         }
                         if !types.iter().any(|t| *t) && families.is_empty() {
-                            ui.label(egui::RichText::new(t!("Nothing on this canvas yet.")).color(weak));
+                            ui.label(egui::RichText::new("Nothing on this canvas yet.").color(weak));
                         }
                     };
                     // (a scroll when the canvas is too low for the whole card)
@@ -2664,14 +2664,14 @@ fn slowest(ui: &mut Ui, times: &HashMap<String, (f64, usize, bool)>, rect: Rect,
         .show(ui.ctx(), |ui| {
             egui::Frame::popup(ui.style()).show(ui, |ui| {
                 ui.set_width(230.0);
-                ui.label(egui::RichText::new(t!("The slowest")).strong());
+                ui.label(egui::RichText::new("The slowest").strong());
                 for (k, (id, t)) in list.iter().enumerate() {
                     let share = (*t / all) as f32;
                     ui.horizontal(|ui| {
                         let (r, _) = ui.allocate_exact_size(Vec2::new(8.0, 8.0), egui::Sense::hover());
                         ui.painter().circle_filled(r.center(), 4.0, heat(share));
                         let text = format!("{}. {id}", k + 1);
-                        if ui.link(text).on_hover_text(t!("select it and take the view to it")).clicked() {
+                        if ui.link(text).on_hover_text("select it and take the view to it").clicked() {
                             go = Some(id.clone());
                         }
                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
@@ -4157,7 +4157,7 @@ fn selection_menu(
             ui.close();
         }
     };
-    ui.label(egui::RichText::new(t!("{n} nodes selected", n)).strong());
+    ui.label(egui::RichText::new(format!("{n} nodes selected")).strong());
     ui.separator();
     entry(ui, "Delete    Del", DELETE_MANY_HELP, None, Action::DeleteChosen);
     entry(ui, &format!("Duplicate    {c}D"), DUPLICATE_MANY_HELP, None, Action::DuplicateChosen);
@@ -4168,7 +4168,7 @@ fn selection_menu(
     entry(ui, &format!("Group    {c}G"), GROUP_HELP, None, Action::Group);
     entry(ui, "Frame them", crate::notes::FRAME_HELP, None, Action::FrameChosen);
     entry(ui, "Export as a figure...", FIGURE_HELP, None, Action::Figure(None));
-    ui.menu_button(t!("Align"), |ui| {
+    ui.menu_button("Align", |ui| {
         let few = (n < 3).then_some("needs three nodes or more selected");
         for (text, how, off) in [
             ("Left edges", Align::Left, None),
@@ -4398,7 +4398,7 @@ pub fn show(
         let id = ui.id().with("minimap");
         let r = ui.interact(m.rect, id, Sense::click_and_drag());
         r.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Other, true, "Minimap"));
-        let r = r.on_hover_text(t!("click or drag to move the view")).on_hover_cursor(egui::CursorIcon::Crosshair);
+        let r = r.on_hover_text("click or drag to move the view").on_hover_cursor(egui::CursorIcon::Crosshair);
         let centre = ((rect.size() / 2.0 - cam.pan) / cam.zoom).to_pos2();
         if r.drag_started()
             && let Some(o) = ui.input(|i| i.pointer.press_origin())
@@ -4419,7 +4419,7 @@ pub fn show(
         let b = ui.interact(m.close(), ui.id().with("minimap hide"), Sense::click());
         b.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, true, "Hide the minimap"));
         closing = Some(b.hovered());
-        if b.on_hover_text(t!("hide the minimap (a button in the corner brings it back)")).clicked() {
+        if b.on_hover_text("hide the minimap (a button in the corner brings it back)").clicked() {
             crate::settings::update(|s| s.minimap = false);
             ui.ctx().request_repaint();
         }
@@ -4428,7 +4428,7 @@ pub fn show(
         let r = ui.interact(b, ui.id().with("minimap show"), Sense::click());
         r.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, true, "Show the minimap"));
         let hot = r.hovered();
-        if r.on_hover_text(t!("show the minimap: the model does not fit the view")).clicked() {
+        if r.on_hover_text("show the minimap: the model does not fit the view").clicked() {
             crate::settings::update(|s| s.minimap = true);
             ui.ctx().request_repaint();
         }
@@ -5024,9 +5024,9 @@ pub fn show(
     resp.context_menu(|ui| {
         if let Some((node, port, index)) = st.menu_point.clone() {
             if ui
-                .button(t!("Remove point"))
+                .button("Remove point")
                 .on_hover_text(
-                    t!("the wire's reroute point taken away; the wire is drawn plain again (or through the points left)"),
+                    "the wire's reroute point taken away; the wire is drawn plain again (or through the points left)",
                 )
                 .clicked()
             {
@@ -5052,7 +5052,7 @@ pub fn show(
             // the empty canvas: a note there
             match st.menu_at {
                 Some(w) => {
-                    if ui.button(t!("Add a note here")).on_hover_text(crate::notes::ADD_HELP).clicked() {
+                    if ui.button("Add a note here").on_hover_text(crate::notes::ADD_HELP).clicked() {
                         actions.push(Action::AddNote([w.x, w.y]));
                         ui.close();
                     }
@@ -5150,7 +5150,7 @@ pub fn show(
             // the settings its box folds: each can be shown on it
             let folded = this.map(|n| folded_settings(n, r)).unwrap_or_default();
             if !folded.is_empty() {
-                ui.menu_button(t!("Show on the node"), |ui| {
+                ui.menu_button("Show on the node", |ui| {
                     // (a long list: scrolled)
                     egui::ScrollArea::vertical().max_height(300.0).show(ui, |ui| {
                         for name in folded {
@@ -5193,7 +5193,7 @@ pub fn show(
             // (a node of the user's has no page of its own)
             if this.is_some_and(|n| n.uses.is_none()) && r.sig(&op).is_some() {
                 let help = "this operator's page in the operator reference, in the browser";
-                if ui.button(t!("Open its documentation")).on_hover_text(help).clicked() {
+                if ui.button("Open its documentation").on_hover_text(help).clicked() {
                     crate::docs::open(&crate::docs::page(&crate::docs::op_url(&op)));
                     ui.close();
                 }
@@ -5220,11 +5220,11 @@ pub fn show(
                 .find(|n| n.id == key)
                 .is_some_and(|n| n.inputs.values().any(|s| matches!(s, Source::Ref(_))));
             let b =
-                ui.add_enabled(reads, egui::Button::new(t!("Disconnect all inputs"))).on_hover_text(DISCONNECT_ONE_HELP);
+                ui.add_enabled(reads, egui::Button::new("Disconnect all inputs")).on_hover_text(DISCONNECT_ONE_HELP);
             let b = if reads {
                 b
             } else {
-                b.on_disabled_hover_text(t!("it reads nothing from another node: nothing to disconnect"))
+                b.on_disabled_hover_text("it reads nothing from another node: nothing to disconnect")
             };
             if b.clicked() {
                 actions.push(Action::DisconnectAll(key.clone()));
@@ -6210,7 +6210,7 @@ pub fn show(
     } else if near.is_some() {
         ui.ctx().set_cursor_icon(egui::CursorIcon::Grab);
         resp.clone()
-            .on_hover_text_at_pointer(t!("a reroute point: drag to move it; double-click or right-click to take it away"));
+            .on_hover_text_at_pointer("a reroute point: drag to move it; double-click or right-click to take it away");
     }
     // copies dragged: an outline of each where it would be let go
     if let (Some(Drag::Copy(from, corners)), Some(q)) = (&st.drag, pointer) {
@@ -6276,7 +6276,7 @@ pub fn show(
                 let (i, k) = row.unwrap();
                 let (b, kind) = (&scene.boxes[i], scene.boxes[i].settings.rows[k].kind);
                 if kind == Kind::Complex {
-                    resp.clone().on_hover_text_at_pointer(t!("a click opens the node's settings"));
+                    resp.clone().on_hover_text_at_pointer("a click opens the node's settings");
                 } else if st.editing.is_none() {
                     let r = b.setting_row(k);
                     painter.rect_filled(
@@ -6424,7 +6424,7 @@ pub fn show(
                 });
             }
             Some(Hit::Input(i, k)) if scene.boxes[i].inputs[k].name.is_empty() => {
-                resp.clone().on_hover_text_at_pointer(t!("drop a connection here (or on the node) for one more input"));
+                resp.clone().on_hover_text_at_pointer("drop a connection here (or on the node) for one more input");
             }
             Some(Hit::Socket(i, k)) => {
                 let row = &scene.boxes[i].settings.rows[k];
@@ -6498,7 +6498,7 @@ pub fn show(
             .constrain_to(resp.rect)
             .show(ui.ctx(), |ui| {
                 egui::Frame::popup(ui.style()).show(ui, |ui| {
-                    ui.label(egui::RichText::new(t!("{reference} into {node}'s", reference = pick.reference, node = pick.node)).strong());
+                    ui.label(egui::RichText::new(format!("{} into {}'s", pick.reference, pick.node)).strong());
                     for (port, ty) in &pick.ports {
                         let text = egui::RichText::new(format!("{port}  ·  {}", ty.name())).monospace();
                         if ui.add(egui::Button::new(text).frame(false)).clicked() {
@@ -6644,7 +6644,7 @@ pub fn show(
     let button = Rect::from_center_size(label.left_center() + Vec2::new(-14.0, 0.0), Vec2::splat(20.0));
     let b = ui.interact(button, ui.id().with("legend"), Sense::click());
     b.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, true, "Legend"));
-    let b = b.on_hover_text(t!("Legend")).on_hover_cursor(egui::CursorIcon::PointingHand);
+    let b = b.on_hover_text("Legend").on_hover_cursor(egui::CursorIcon::PointingHand);
     if b.clicked() {
         st.legend = !st.legend;
     }

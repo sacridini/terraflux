@@ -436,25 +436,21 @@ impl Measure {
             .constrain_to(response.rect)
             .show(ui.ctx(), |ui| {
                 egui::Frame::popup(ui.style()).show(ui, |ui| {
-                    ui.strong(t!("Measure"));
+                    ui.strong("Measure");
                     if self.points.is_empty() {
-                        ui.weak(t!("click the map to add points"));
+                        ui.weak("click the map to add points");
                     } else {
                         ui.label(report.text());
                         ui.horizontal(|ui| {
-                            if ui.small_button(t!("Copy")).on_hover_text(t!("the numbers, as text")).clicked() {
+                            if ui.small_button("Copy").on_hover_text("the numbers, as text").clicked() {
                                 ui.ctx().copy_text(report.text());
                             }
-                            if ui
-                                .small_button(t!("Clear"))
-                                .on_hover_text(t!("the line away; measuring goes on"))
-                                .clicked()
-                            {
+                            if ui.small_button("Clear").on_hover_text("the line away; measuring goes on").clicked() {
                                 clear = true;
                             }
                         });
                     }
-                    ui.weak(t!("right click, backspace: undo   double click: end   esc: stop"));
+                    ui.weak("right click, backspace: undo   double click: end   esc: stop");
                 });
             });
         if clear {

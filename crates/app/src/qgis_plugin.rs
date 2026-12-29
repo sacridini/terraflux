@@ -11,13 +11,12 @@ use egui::RichText;
 use serde::Serialize;
 
 /// The loader's files.
-const LOADER: [(&str, &[u8]); 6] = [
+const LOADER: [(&str, &[u8]); 5] = [
     ("__init__.py", include_bytes!("../../../qgis/terraflux/__init__.py")),
     ("icon.svg", include_bytes!("../../../qgis/terraflux/icon.svg")),
     ("locate.py", include_bytes!("../../../qgis/terraflux/locate.py")),
     ("metadata.txt", include_bytes!("../../../qgis/terraflux/metadata.txt")),
     ("plugin.py", include_bytes!("../../../qgis/terraflux/plugin.py")),
-    ("words.py", include_bytes!("../../../qgis/terraflux/words.py")),
 ];
 /// The loader's file with the path of the terraflux that put it there.
 const PROGRAM: &str = "program.txt";
@@ -439,24 +438,22 @@ impl Window {
     /// The offer: a small window in the corner, answered once.
     fn offer_ui(&mut self, ctx: &egui::Context) {
         let mut answer = None;
-        egui::Window::new(t!("QGIS is on this computer"))
+        egui::Window::new("QGIS is on this computer")
             .anchor(egui::Align2::RIGHT_BOTTOM, [-16.0, -16.0])
             .default_width(330.0)
             .resizable(false)
             .collapsible(false)
             .show(ctx, |ui| {
-                ui.label(t!(
-                    "Add Terraflux's tools to QGIS's Processing toolbox? They run in QGIS, computed by Terraflux."
-                ));
                 ui.label(
-                    RichText::new(t!("Help > QGIS plugin... adds or removes them at any time.")).size(11.5).weak(),
+                    "Add Terraflux's tools to QGIS's Processing toolbox? They run in QGIS, computed by Terraflux.",
                 );
+                ui.label(RichText::new("Help > QGIS plugin... adds or removes them at any time.").size(11.5).weak());
                 ui.add_space(6.0);
                 ui.horizontal(|ui| {
                     if ui.add(crate::app::accent_button("Add to QGIS", true)).clicked() {
                         answer = Some(true);
                     }
-                    if ui.button(t!("No, thanks")).clicked() {
+                    if ui.button("No, thanks").clicked() {
                         answer = Some(false);
                     }
                 });
@@ -489,23 +486,21 @@ impl Window {
             self.start(ctx, status);
         }
         let mut open = true;
-        egui::Window::new(t!("QGIS plugin"))
-            .open(&mut open)
-            .default_width(520.0)
-            .resizable(true)
-            .collapsible(false)
-            .show(ctx, |ui| {
+        egui::Window::new("QGIS plugin").open(&mut open).default_width(520.0).resizable(true).collapsible(false).show(
+            ctx,
+            |ui| {
                 ui.label(
-                    RichText::new(t!(
+                    RichText::new(
                         "Terraflux's tools in QGIS's Processing toolbox: in its model designer, batch runs and Python \
-                         too, computed by this Terraflux."
-                    ))
+                         too, computed by this Terraflux.",
+                    )
                     .size(11.5)
                     .weak(),
                 );
                 ui.add_space(8.0);
                 self.body(ui);
-            });
+            },
+        );
         self.open = open;
     }
 
@@ -530,13 +525,13 @@ impl Window {
                 self.said = None;
                 self.start(ui.ctx(), repair);
             }
-            if ui.add_enabled(!busy, egui::Button::new(t!("Check again"))).clicked() {
+            if ui.add_enabled(!busy, egui::Button::new("Check again")).clicked() {
                 self.said = None;
                 self.start(ui.ctx(), status);
             }
             if ui
-                .add_enabled(!busy && !checks.is_empty(), egui::Button::new(t!("Remove from QGIS")))
-                .on_hover_text(t!("takes the plugin out of every profile of QGIS; Terraflux stays"))
+                .add_enabled(!busy && !checks.is_empty(), egui::Button::new("Remove from QGIS"))
+                .on_hover_text("takes the plugin out of every profile of QGIS; Terraflux stays")
                 .clicked()
             {
                 self.said = Some("Taken out of QGIS: close it and open it again if it is open.".into());

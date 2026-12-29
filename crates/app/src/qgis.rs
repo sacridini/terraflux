@@ -965,29 +965,29 @@ fn vector_info(s: &Session, node: &str, port: &str) -> Option<(Vec<String>, &'st
 fn options_ui(ui: &mut egui::Ui, id: &str, o: &mut VectorOptions, attrs: &[String], geometry: &str) {
     ui.horizontal_wrapped(|ui| {
         ui.add_space(22.0);
-        ui.label(RichText::new(t!("labels")).size(11.5));
+        ui.label(RichText::new("labels").size(11.5));
         egui::ComboBox::from_id_salt(("qgis label", id))
             .selected_text(o.label.as_deref().unwrap_or("none"))
             .show_ui(ui, |ui| {
-                ui.selectable_value(&mut o.label, None, t!("none"));
+                ui.selectable_value(&mut o.label, None, "none");
                 for a in attrs {
                     ui.selectable_value(&mut o.label, Some(a.clone()), a);
                 }
             })
             .response
-            .on_hover_text(t!("the attribute written by each feature in QGIS"));
+            .on_hover_text("the attribute written by each feature in QGIS");
         if geometry == "Point" {
-            ui.label(RichText::new(t!("marker")).size(11.5));
+            ui.label(RichText::new("marker").size(11.5));
             egui::ComboBox::from_id_salt(("qgis marker", id)).selected_text(marker_of(o)).show_ui(ui, |ui| {
                 for (k, m) in MARKERS.iter().enumerate() {
                     ui.selectable_value(&mut o.marker, k, *m);
                 }
             });
         }
-        ui.checkbox(&mut o.rules, RichText::new(t!("as rules")).size(11.5)).on_hover_text(t!(
+        ui.checkbox(&mut o.rules, RichText::new("as rules").size(11.5)).on_hover_text(
             "the style as QGIS's rules: a rule each class or range, and one for the features of none, to change \
-             there as rules"
-        ));
+             there as rules",
+        );
     });
 }
 
@@ -1028,7 +1028,7 @@ pub fn window(ctx: &egui::Context, s: &mut Session) {
         s.qgis.job = None;
     }
     let mut open = true;
-    egui::Window::new(t!("Export to QGIS"))
+    egui::Window::new("Export to QGIS")
         .open(&mut open)
         .default_size([480.0, 420.0])
         .resizable(true)
@@ -1036,17 +1036,17 @@ pub fn window(ctx: &egui::Context, s: &mut Session) {
         .show(ctx, |ui| {
             let weak = ui.visuals().weak_text_color();
             ui.label(
-                RichText::new(t!(
+                RichText::new(
                     "The maps and vector layers chosen, written to a folder with a QGIS project that opens them in the \
                      colours they have here (the classes with their names). A raster read from a file is referred to \
-                     where it is, not copied (the layers of one GeoPackage are all copied into it)."
-                ))
+                     where it is, not copied (the layers of one GeoPackage are all copied into it).",
+                )
                 .size(11.5)
                 .color(weak),
             );
             ui.add_space(4.0);
             if all.is_empty() {
-                ui.label(t!("Nothing to export yet: run the model (ctrl+enter runs the node shown)."));
+                ui.label("Nothing to export yet: run the model (ctrl+enter runs the node shown).");
                 return;
             }
             let info: BTreeMap<(String, String), (Vec<String>, &'static str)> =
@@ -1054,10 +1054,10 @@ pub fn window(ctx: &egui::Context, s: &mut Session) {
             let Export { chosen, options, .. } = &mut s.qgis;
             let chosen = chosen.as_mut().unwrap();
             ui.horizontal(|ui| {
-                if ui.small_button(t!("all")).clicked() {
+                if ui.small_button("all").clicked() {
                     *chosen = all.iter().map(|(n, p, _)| (n.clone(), p.clone())).collect();
                 }
-                if ui.small_button(t!("none")).clicked() {
+                if ui.small_button("none").clicked() {
                     chosen.clear();
                 }
             });
@@ -1081,24 +1081,24 @@ pub fn window(ctx: &egui::Context, s: &mut Session) {
             });
             ui.add_space(6.0);
             ui.horizontal(|ui| {
-                ui.label(t!("Project"));
-                ui.radio_value(&mut s.qgis.plain, false, t!(".qgz")).on_hover_text(t!("zipped, as QGIS keeps its own"));
-                ui.radio_value(&mut s.qgis.plain, true, t!(".qgs")).on_hover_text(t!("as text (XML)"));
+                ui.label("Project");
+                ui.radio_value(&mut s.qgis.plain, false, ".qgz").on_hover_text("zipped, as QGIS keeps its own");
+                ui.radio_value(&mut s.qgis.plain, true, ".qgs").on_hover_text("as text (XML)");
             });
             let why = gpkg_unavailable();
             if why.is_some() {
                 s.qgis.gpkg = false;
             }
             ui.horizontal(|ui| {
-                ui.label(t!("Layers"));
-                ui.radio_value(&mut s.qgis.gpkg, false, t!("files in the folder"))
-                    .on_hover_text(t!("a GeoTIFF for each map, a GeoPackage for each vector layer"));
+                ui.label("Layers");
+                ui.radio_value(&mut s.qgis.gpkg, false, "files in the folder")
+                    .on_hover_text("a GeoTIFF for each map, a GeoPackage for each vector layer");
                 let r = ui.add_enabled(why.is_none(), egui::RadioButton::new(s.qgis.gpkg, "one GeoPackage"));
                 let r = match &why {
                     Some(w) => r.on_disabled_hover_text(w),
-                    None => r.on_hover_text(t!(
-                        "every map and vector layer a table of one .gpkg file, the project pointing into it"
-                    )),
+                    None => r.on_hover_text(
+                        "every map and vector layer a table of one .gpkg file, the project pointing into it",
+                    ),
                 };
                 if r.clicked() {
                     s.qgis.gpkg = true;
@@ -1111,8 +1111,7 @@ pub fn window(ctx: &egui::Context, s: &mut Session) {
             ui.horizontal(|ui| {
                 let label = format!("Export {n} layer{}...", if n == 1 { "" } else { "s" });
                 if ui.add_enabled(n > 0 && !busy, egui::Button::new(label)).clicked()
-                    && let Some(dir) =
-                        rfd::FileDialog::new().set_title(t!("The folder of the QGIS project")).pick_folder()
+                    && let Some(dir) = rfd::FileDialog::new().set_title("The folder of the QGIS project").pick_folder()
                 {
                     let order: Vec<(String, String)> =
                         all.iter().map(|(n, p, _)| (n.clone(), p.clone())).filter(|k| keys.contains(k)).collect();
@@ -1138,21 +1137,21 @@ pub fn window(ctx: &egui::Context, s: &mut Session) {
                 }
                 if busy {
                     ui.spinner();
-                    ui.label(RichText::new(t!("writing the layers...")).weak());
+                    ui.label(RichText::new("writing the layers...").weak());
                 }
             });
             match &s.qgis.done {
                 Some(Ok(p)) => {
                     ui.horizontal_wrapped(|ui| {
-                        ui.label(RichText::new(t!("written: {value}", value = p.display())).size(11.5));
+                        ui.label(RichText::new(format!("written: {}", p.display())).size(11.5));
                         if ui
-                            .button(t!("Open in QGIS"))
-                            .on_hover_text(t!("the project, in the program that opens .qgz and .qgs files"))
+                            .button("Open in QGIS")
+                            .on_hover_text("the project, in the program that opens .qgz and .qgs files")
                             .clicked()
                         {
                             crate::batch_view::open_folder(p);
                         }
-                        if ui.small_button(t!("folder")).clicked() {
+                        if ui.small_button("folder").clicked() {
                             crate::batch_view::open_folder(p.parent().unwrap_or(p));
                         }
                     });

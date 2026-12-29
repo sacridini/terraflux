@@ -150,38 +150,38 @@ pub fn window(ctx: &egui::Context, s: &mut Session) {
     let Some(mut d) = s.version_dialog.take() else { return };
     let mut open = true;
     let mut done = false;
-    egui::Window::new(t!("Save a version")).open(&mut open).resizable(false).collapsible(false).show(ctx, |ui| {
+    egui::Window::new("Save a version").open(&mut open).resizable(false).collapsible(false).show(ctx, |ui| {
         let weak = theme::weak();
         ui.set_min_width(380.0);
         if s.path.is_none() {
-            ui.label(t!("Save the model first (File, Save): its versions are kept beside its file."));
+            ui.label("Save the model first (File, Save): its versions are kept beside its file.");
             return;
         }
         ui.label(
-            RichText::new(t!("The model as it is now, kept under a name: to review against, or to go back to, later."))
+            RichText::new("The model as it is now, kept under a name: to review against, or to go back to, later.")
                 .small()
                 .color(weak),
         );
         if s.dirty {
             ui.label(
-                RichText::new(t!("The model has edits not saved: the version is of what is on screen."))
+                RichText::new("The model has edits not saved: the version is of what is on screen.")
                     .small()
                     .color(ui.visuals().warn_fg_color),
             );
         }
         ui.add_space(4.0);
-        ui.label(t!("Label"));
+        ui.label("Label");
         let label = ui.add(
-            egui::TextEdit::singleline(&mut d.label).hint_text(t!("before changing the scenario")).desired_width(360.0),
+            egui::TextEdit::singleline(&mut d.label).hint_text("before changing the scenario").desired_width(360.0),
         );
         label.request_focus();
-        ui.label(t!("Note (optional)"));
+        ui.label("Note (optional)");
         ui.add(egui::TextEdit::multiline(&mut d.note).desired_rows(3).desired_width(360.0));
         ui.add_space(4.0);
         ui.horizontal(|ui| {
             let ok = !d.label.trim().is_empty();
             let b = ui.add_enabled(ok, crate::app::accent_button("Save version", true));
-            let b = b.on_disabled_hover_text(t!("a version needs a label"));
+            let b = b.on_disabled_hover_text("a version needs a label");
             if b.clicked() {
                 match save(s, &d.label, &d.note) {
                     Ok(label) => s.notice = Some((format!("Version \"{label}\" saved"), std::time::Instant::now())),
@@ -189,7 +189,7 @@ pub fn window(ctx: &egui::Context, s: &mut Session) {
                 }
                 done = true;
             }
-            if ui.button(t!("Cancel")).clicked() {
+            if ui.button("Cancel").clicked() {
                 done = true;
             }
         });
@@ -202,19 +202,16 @@ pub fn window(ctx: &egui::Context, s: &mut Session) {
 /// The Versions tab.
 pub fn pane(ui: &mut Ui, st: &mut State, s: &mut Session) {
     let weak = theme::weak();
-    if ui
-        .button(t!("Save a version..."))
-        .on_hover_text(t!("the model as it is now, kept under a name (ctrl+alt+S)"))
-        .clicked()
+    if ui.button("Save a version...").on_hover_text("the model as it is now, kept under a name (ctrl+alt+S)").clicked()
     {
         s.version_dialog = Some(Dialog::default());
     }
     if st.list.is_empty() {
         ui.label(
-            RichText::new(t!(
+            RichText::new(
                 "No version yet. A version is the model kept under a name, to go back to it or see what changed \
-                 since, in the .terraflux folder beside the model's file."
-            ))
+                 since, in the .terraflux folder beside the model's file.",
+            )
             .color(weak),
         );
         return;
@@ -238,11 +235,11 @@ pub fn pane(ui: &mut Ui, st: &mut State, s: &mut Session) {
                 if r.clicked() {
                     clicked = Some(v.id);
                 }
-                r.on_hover_text(t!("from the {from}; click to select, ctrl+click to select two", from = v.from));
+                r.on_hover_text(format!("from the {}; click to select, ctrl+click to select two", v.from));
                 ui.label(crate::eta::stamp(v.when).unwrap_or_else(|| v.when.to_string()));
                 match row.changes {
                     Some(c) => ui.label(c.text()),
-                    None if !row.kept => ui.label(RichText::new(t!("snapshot gone")).color(ui.visuals().warn_fg_color)),
+                    None if !row.kept => ui.label(RichText::new("snapshot gone").color(ui.visuals().warn_fg_color)),
                     None => ui.label(RichText::new("-").color(weak)),
                 };
                 match &v.note {
@@ -288,14 +285,14 @@ fn detail(ui: &mut Ui, st: &mut State, s: &mut Session) {
 
 fn one(ui: &mut Ui, st: &mut State, s: &mut Session, journal: &Journal, v: &Version) {
     let weak = theme::weak();
-    ui.label(RichText::new(t!("Version \"{label}\"", label = v.label)).strong());
+    ui.label(RichText::new(format!("Version \"{}\"", v.label)).strong());
     let from = match v.from.as_str() {
         "app" => "application",
         "cli" => "command line",
         "mcp" => "MCP (an assistant)",
         other => other,
     };
-    ui.label(t!("Saved {when_of}, from the {from}.", when_of = when_of(v), from));
+    ui.label(format!("Saved {}, from the {from}.", when_of(v)));
     if let Some(n) = &v.note {
         ui.label(n);
     }
@@ -307,9 +304,9 @@ fn one(ui: &mut Ui, st: &mut State, s: &mut Session, journal: &Journal, v: &Vers
         Some(m) => Ok(m.clone()),
     };
     ui.horizontal_wrapped(|ui| {
-        let b = ui.add_enabled(open.is_ok(), egui::Button::new(t!("Review against the model open"))).on_hover_text(t!(
-            "what changed from this version to the model open, in the Changes pane: accept or reject each"
-        ));
+        let b = ui.add_enabled(open.is_ok(), egui::Button::new("Review against the model open")).on_hover_text(
+            "what changed from this version to the model open, in the Changes pane: accept or reject each",
+        );
         let b = match &open {
             Err(why) => b.on_disabled_hover_text(why.clone()),
             Ok(_) => b,
@@ -320,8 +317,8 @@ fn one(ui: &mut Ui, st: &mut State, s: &mut Session, journal: &Journal, v: &Vers
             review::compare(s, m, &format!("the changes since the version \"{}\"", v.label));
         }
         let b = ui
-            .add_enabled(open.is_ok(), egui::Button::new(t!("Restore this version")))
-            .on_hover_text(t!("this version in place of the model open (ctrl+Z goes back)"));
+            .add_enabled(open.is_ok(), egui::Button::new("Restore this version"))
+            .on_hover_text("this version in place of the model open (ctrl+Z goes back)");
         let b = match &open {
             Err(why) => b.on_disabled_hover_text(why.clone()),
             Ok(_) => b,
@@ -332,8 +329,8 @@ fn one(ui: &mut Ui, st: &mut State, s: &mut Session, journal: &Journal, v: &Vers
             crate::runs_view::restore_named(s, m, &format!("Restore the version {}", v.label));
         }
         if ui
-            .button(t!("Delete..."))
-            .on_hover_text(t!("forget this version (the model open and the runs are not touched)"))
+            .button("Delete...")
+            .on_hover_text("forget this version (the model open and the runs are not touched)")
             .clicked()
         {
             st.confirm = Some(v.id);
@@ -344,8 +341,8 @@ fn one(ui: &mut Ui, st: &mut State, s: &mut Session, journal: &Journal, v: &Vers
     }
     if st.confirm == Some(v.id) {
         ui.horizontal_wrapped(|ui| {
-            ui.label(t!("Delete the version \"{label}\"?", label = v.label));
-            if ui.button(t!("Delete the version")).clicked() {
+            ui.label(format!("Delete the version \"{}\"?", v.label));
+            if ui.button("Delete the version").clicked() {
                 match journal.delete_version(v.id) {
                     Ok(()) => {
                         s.journal_rev += 1;
@@ -355,7 +352,7 @@ fn one(ui: &mut Ui, st: &mut State, s: &mut Session, journal: &Journal, v: &Vers
                 }
                 st.confirm = None;
             }
-            if ui.button(t!("Keep it")).clicked() {
+            if ui.button("Keep it").clicked() {
                 st.confirm = None;
             }
         });
@@ -364,17 +361,15 @@ fn one(ui: &mut Ui, st: &mut State, s: &mut Session, journal: &Journal, v: &Vers
 
 fn two(ui: &mut Ui, s: &mut Session, journal: &Journal, older: &Version, newer: &Version) {
     let weak = theme::weak();
-    ui.label(
-        RichText::new(t!("Compare \"{label}\" and \"{label2}\"", label = older.label, label2 = newer.label)).strong(),
-    );
+    ui.label(RichText::new(format!("Compare \"{}\" and \"{}\"", older.label, newer.label)).strong());
     let both = match (journal.model(&older.model), journal.model(&newer.model)) {
         (Some(a), Some(b)) if a == b => Err("the two versions are the same model".to_string()),
         (Some(a), Some(b)) => Ok((a, b)),
         _ => Err("a model of the two versions was not kept".to_string()),
     };
     let b = ui
-        .add_enabled(both.is_ok(), egui::Button::new(t!("Review the differences")))
-        .on_hover_text(t!("what changed from the older version to the newer, in the Changes pane (to read)"));
+        .add_enabled(both.is_ok(), egui::Button::new("Review the differences"))
+        .on_hover_text("what changed from the older version to the newer, in the Changes pane (to read)");
     let b = match &both {
         Err(why) => b.on_disabled_hover_text(why.clone()),
         Ok(_) => b,

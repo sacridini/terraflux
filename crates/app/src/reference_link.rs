@@ -177,9 +177,9 @@ fn legend(ui: &mut Ui) {
         ui.painter().rect_filled(r, 0.0, crate::palette::seen(Ramp::Diverging.colour(t)));
     }
     ui.horizontal(|ui| {
-        ui.label(RichText::new(t!("under: swallowed")).size(10.5).weak());
+        ui.label(RichText::new("under: swallowed").size(10.5).weak());
         ui.add_space((rect.width() - 150.0).max(8.0));
-        ui.label(RichText::new(t!("over: cut")).size(10.5).weak());
+        ui.label(RichText::new("over: cut").size(10.5).weak());
     });
 }
 
@@ -190,12 +190,12 @@ pub fn section(ui: &mut Ui, s: &mut Session, r: &Registry, key: &(String, String
     if evaluating.is_empty() {
         return;
     }
-    crate::theme::section(ui, t!("Reference objects"));
+    crate::theme::section(ui, "Reference objects");
     for e in &evaluating {
         ui.label(RichText::new(e).strong());
         let n = numbers(s, e);
         if n.is_empty() {
-            ui.label(RichText::new(t!("run the model to measure the segmentation")).weak().size(11.0));
+            ui.label(RichText::new("run the model to measure the segmentation").weak().size(11.0));
         } else {
             ui.horizontal_wrapped(|ui| {
                 for (name, v) in &n {
@@ -206,14 +206,14 @@ pub fn section(ui: &mut Ui, s: &mut Session, r: &Registry, key: &(String, String
                     ));
                 }
             });
-            ui.label(RichText::new(t!("0 is the best of ED2, D, OS and US; 1 of F")).weak().size(10.5));
+            ui.label(RichText::new("0 is the best of ED2, D, OS and US; 1 of F").weak().size(10.5));
         }
         let mut on = errors_shown(ui.ctx(), e);
         if ui
-            .checkbox(&mut on, t!("Show where it errs"))
-            .on_hover_text(t!(
-                "each object coloured by os less us: red where the reference was cut, blue where it was swallowed"
-            ))
+            .checkbox(&mut on, "Show where it errs")
+            .on_hover_text(
+                "each object coloured by os less us: red where the reference was cut, blue where it was swallowed",
+            )
             .changed()
         {
             show_errors(ui.ctx(), e, on);
@@ -226,8 +226,8 @@ pub fn section(ui: &mut Ui, s: &mut Session, r: &Registry, key: &(String, String
             let bare: Vec<String> = bare_optimizers(&s.source).iter().map(|n| n.id.clone()).collect();
             for o in bare {
                 if ui
-                    .button(t!("Use as the reference of {o}", o))
-                    .on_hover_text(t!("its scores gain os, us, d, ed2 and f_overlap; the objective ed2, d or f_overlap chooses by them"))
+                    .button(format!("Use as the reference of {o}"))
+                    .on_hover_text("its scores gain os, us, d, ed2 and f_overlap; the objective ed2, d or f_overlap chooses by them")
                     .clicked()
                 {
                     let before = s.source.clone();

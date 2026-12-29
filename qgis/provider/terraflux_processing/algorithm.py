@@ -22,7 +22,6 @@ from qgis.core import (
 
 from . import compat, model
 from .base import TerrafluxAlgorithm, tell_types
-from .words import tr
 
 
 def _input(name):
@@ -69,12 +68,12 @@ class CatalogAlgorithm(TerrafluxAlgorithm):
     def shortHelpString(self):
         t = self.tool
         parts = [f"<p>{html.escape(t['help'])}</p>"]
-        for title, rows in ((tr("Inputs"), t["inputs"]), (tr("Settings"), t["params"]),
-                            (tr("Outputs"), t["outputs"])):
+        for title, rows in (("Inputs", t["inputs"]), ("Settings", t["params"]), ("Outputs", t["outputs"])):
             if rows:
                 items = "".join(f"<p><b>{html.escape(r['label'])}</b>: {html.escape(r['doc'])}</p>" for r in rows)
                 parts.append(f"<h3>{title}</h3>{items}")
-        parts.append(f"<p><a href=\"{t['url']}\">{tr('The method and its references')}</a> (<code>{t['op']}</code>)</p>")
+        parts.append(f"<p><a href=\"{t['url']}\">The method and its references</a> (Terraflux's operator "
+                     f"<code>{t['op']}</code>)</p>")
         return "".join(parts)
 
     # -- the form ---------------------------------------------------------------------------------------------------
@@ -103,9 +102,8 @@ class CatalogAlgorithm(TerrafluxAlgorithm):
         for p in self.tool["params"]:
             self._add(self._setting(p), p["doc"], p["advanced"])
         for i in bands:
-            self._add(QgsProcessingParameterBand(_band(i["name"]), tr("{input}: band", input=i["label"]), 1,
-                                                 _input(i["name"]), optional=True),
-                      tr("The band read (the first by default)."), True)
+            self._add(QgsProcessingParameterBand(_band(i["name"]), f"{i['label']}: band", 1, _input(i["name"]),
+                                                 optional=True), "The band read (the first by default).", True)
         # (the first result made by default is the tool's; any other can be skipped)
         main = next(o["name"] for o in self.tool["outputs"] if o["create"] and o["kind"] != "number")
         for o in self.tool["outputs"]:
@@ -184,9 +182,8 @@ class CatalogAlgorithm(TerrafluxAlgorithm):
     @staticmethod
     def _file(i, layer):
         if layer.providerType() != "gdal":
-            raise QgsProcessingException(tr(
-                "{input}: {layer} is not a raster file (it comes from {source}). Save it as a file first.",
-                input=i["label"], layer=layer.name(), source=layer.providerType()))
+            raise QgsProcessingException(f"{i['label']}: {layer.name()} is not a raster file (it comes from "
+                                         f"{layer.providerType()}). Save it as a file first.")
         return {"path": layer.source()}
 
     def _features(self, key, table, parameters, context, feedback):
@@ -232,7 +229,7 @@ class CatalogAlgorithm(TerrafluxAlgorithm):
         label = next((e["label"] for e in among if e["name"] == name), None)
         if label is None:
             return self.tool["title"]
-        return tr("Reading {layer}", layer=label) if part == "in" else tr("Writing {layer}", layer=label)
+        return f"Reading {label}" if part == "in" else f"Writing {label}"
 
     def processAlgorithm(self, parameters, context, feedback):
         t = self.tool
@@ -244,14 +241,13 @@ class CatalogAlgorithm(TerrafluxAlgorithm):
         inputs, params, outputs = ({k: v for k, v in d.items() if v not in (None, "")}
                                    for d in (inputs, params, outputs))
         if not outputs:
-            raise QgsProcessingException(tr("No output was asked for."))
+            raise QgsProcessingException("No output was asked for.")
         for o in t["outputs"]:
             if o["name"] in outputs:
                 params.update(o["sets"])
             if o["name"] in outputs and any(n not in inputs and n not in params for n in o["needs"]):
                 labels = {e["name"]: e["label"] for e in [*t["params"], *t["inputs"]]}
-                raise QgsProcessingException(tr("{output} needs: {what}.", output=o["label"],
-                                                what=", ".join(labels[n] for n in o["needs"])))
+                raise QgsProcessingException(f"{o['label']} needs: {', '.join(labels[n] for n in o['needs'])}.")
         with self.workspace() as folder:
             file = folder / "tool.json"
             file.write_text(json.dumps(model.of_tool(t, inputs, params, outputs), ensure_ascii=False, indent=1),

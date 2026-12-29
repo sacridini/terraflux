@@ -425,7 +425,7 @@ pub fn controls(ui: &mut Ui, style: &mut Style, o: &Objects, id: egui::Id) {
     if above > 0 {
         style.level = style.level.min(above);
         ui.horizontal(|ui| {
-            ui.label(egui::RichText::new(t!("Level")).size(11.5));
+            ui.label(egui::RichText::new("Level").size(11.5));
             let count = |k: usize| {
                 let mut at = o;
                 for _ in 0..k {
@@ -448,11 +448,11 @@ pub fn controls(ui: &mut Ui, style: &mut Style, o: &Objects, id: egui::Id) {
                     }
                 })
                 .response
-                .on_hover_text(t!("the objects of this node, or of the level above them (their parents)"));
+                .on_hover_text("the objects of this node, or of the level above them (their parents)");
         });
     }
     ui.horizontal(|ui| {
-        ui.label(egui::RichText::new(t!("Fill")).size(11.5));
+        ui.label(egui::RichText::new("Fill").size(11.5));
         let now = fill_of(style, o);
         egui::ComboBox::from_id_salt(id.with("fill"))
             .selected_text(now.name())
@@ -465,10 +465,10 @@ pub fn controls(ui: &mut Ui, style: &mut Style, o: &Objects, id: egui::Id) {
                 }
             })
             .response
-            .on_hover_text(t!("each object in the colour of its class, in a colour of its own, or not at all"));
+            .on_hover_text("each object in the colour of its class, in a colour of its own, or not at all");
     });
     ui.horizontal(|ui| {
-        ui.label(egui::RichText::new(t!("Outline")).size(11.5));
+        ui.label(egui::RichText::new("Outline").size(11.5));
         let was = outline_colour(style);
         let mut colour = was;
         ui.color_edit_button_srgba(&mut colour);
@@ -482,8 +482,8 @@ pub fn controls(ui: &mut Ui, style: &mut Style, o: &Objects, id: egui::Id) {
         }
     });
     ui.spacing_mut().slider_width = (ui.available_width() - 130.0).clamp(40.0, 160.0);
-    ui.add(egui::Slider::new(&mut style.width, 0.5..=4.0).step_by(0.1).text(t!("width")))
-        .on_hover_text(t!("pixels on the screen, the same at every zoom"));
+    ui.add(egui::Slider::new(&mut style.width, 0.5..=4.0).step_by(0.1).text("width"))
+        .on_hover_text("pixels on the screen, the same at every zoom");
 }
 
 /// The objects' summary and attribute table, in the space given (the table scrolls inside it); the row picked is

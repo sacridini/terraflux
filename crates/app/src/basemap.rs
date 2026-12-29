@@ -187,10 +187,8 @@ pub fn choices(ui: &mut egui::Ui, id: egui::Id, current: &mut Basemap) {
     }
     ui.separator();
     if ui
-        .button(t!("Custom..."))
-        .on_hover_text(t!(
-            "tiles by an address with {z}/{x}/{y} in it (the standard XYZ tiles of OpenStreetMap, QGIS...)"
-        ))
+        .button("Custom...")
+        .on_hover_text("tiles by an address with {z}/{x}/{y} in it (the standard XYZ tiles of OpenStreetMap, QGIS...)")
         .clicked()
     {
         let form = Form { template: String::new(), attribution: String::new(), zoom: 19, error: None };
@@ -206,46 +204,39 @@ pub fn custom_window(ctx: &egui::Context, id: egui::Id, current: &mut Basemap) {
     let Some(mut f) = ctx.data(|d| d.get_temp::<Form>(key)) else { return };
     let mut open = true;
     let mut done = false;
-    egui::Window::new(t!("Custom basemap")).id(key).open(&mut open).resizable(false).collapsible(false).show(
-        ctx,
-        |ui| {
-            ui.label(t!("Tiles by an address, with {z} (zoom), {x} (column) and {y} (row) in it."));
-            ui.add(
-                egui::TextEdit::singleline(&mut f.template)
-                    .hint_text("https://tiles.example.org/{z}/{x}/{y}.png")
-                    .desired_width(380.0),
-            );
-            ui.horizontal(|ui| {
-                ui.label(t!("Attribution"));
-                ui.add(
-                    egui::TextEdit::singleline(&mut f.attribution)
-                        .hint_text(t!("whose map it is"))
-                        .desired_width(260.0),
-                );
-            });
-            ui.horizontal(|ui| {
-                ui.label(t!("Deepest zoom"));
-                ui.add(egui::DragValue::new(&mut f.zoom).range(0..=24));
-            });
-            if let Some(e) = &f.error {
-                ui.label(egui::RichText::new(e.as_str()).color(ui.visuals().error_fg_color));
-            }
-            ui.horizontal(|ui| {
-                if ui.button(t!("Use")).clicked() {
-                    match register(&f.template, &f.attribution, f.zoom) {
-                        Ok(b) => {
-                            *current = b;
-                            done = true;
-                        }
-                        Err(e) => f.error = Some(e),
+    egui::Window::new("Custom basemap").id(key).open(&mut open).resizable(false).collapsible(false).show(ctx, |ui| {
+        ui.label("Tiles by an address, with {z} (zoom), {x} (column) and {y} (row) in it.");
+        ui.add(
+            egui::TextEdit::singleline(&mut f.template)
+                .hint_text("https://tiles.example.org/{z}/{x}/{y}.png")
+                .desired_width(380.0),
+        );
+        ui.horizontal(|ui| {
+            ui.label("Attribution");
+            ui.add(egui::TextEdit::singleline(&mut f.attribution).hint_text("whose map it is").desired_width(260.0));
+        });
+        ui.horizontal(|ui| {
+            ui.label("Deepest zoom");
+            ui.add(egui::DragValue::new(&mut f.zoom).range(0..=24));
+        });
+        if let Some(e) = &f.error {
+            ui.label(egui::RichText::new(e.as_str()).color(ui.visuals().error_fg_color));
+        }
+        ui.horizontal(|ui| {
+            if ui.button("Use").clicked() {
+                match register(&f.template, &f.attribution, f.zoom) {
+                    Ok(b) => {
+                        *current = b;
+                        done = true;
                     }
+                    Err(e) => f.error = Some(e),
                 }
-                if ui.button(t!("Cancel")).clicked() {
-                    done = true;
-                }
-            });
-        },
-    );
+            }
+            if ui.button("Cancel").clicked() {
+                done = true;
+            }
+        });
+    });
     ctx.data_mut(|d| {
         if open && !done {
             d.insert_temp(key, f);

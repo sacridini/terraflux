@@ -292,29 +292,28 @@ pub fn show_ranged(ui: &mut Ui, h: &Histogram, coloring: &Coloring, id: egui::Id
     // the range typed
     let speed = ((hi - lo).abs() / 200.0).max(1e-9);
     ui.horizontal(|ui| {
-        ui.label(egui::RichText::new(t!("colours from")).size(11.0));
+        ui.label(egui::RichText::new("colours from").size(11.0));
         let a = ui
             .add(egui::DragValue::new(&mut lo).speed(speed).max_decimals(4))
-            .on_hover_text(t!("the least of the colours"));
-        ui.label(egui::RichText::new(t!("to")).size(11.0));
-        let b = ui
-            .add(egui::DragValue::new(&mut hi).speed(speed).max_decimals(4))
-            .on_hover_text(t!("the most of the colours"));
+            .on_hover_text("the least of the colours");
+        ui.label(egui::RichText::new("to").size(11.0));
+        let b =
+            ui.add(egui::DragValue::new(&mut hi).speed(speed).max_decimals(4)).on_hover_text("the most of the colours");
         if (a.changed() || b.changed()) && hi > lo {
             asked = Some(Asked::Range(lo, hi));
         }
     });
     ui.horizontal(|ui| {
         if ui
-            .small_button(t!("2% to 98%"))
-            .on_hover_text(t!("the colours over the 2nd to the 98th percentiles of the values, as at first"))
+            .small_button("2% to 98%")
+            .on_hover_text("the colours over the 2nd to the 98th percentiles of the values, as at first")
             .clicked()
         {
             asked = Some(Asked::Again);
         }
         if h.valid > 0
             && h.max > h.min
-            && ui.small_button(t!("least to most")).on_hover_text(t!("the colours over all the values")).clicked()
+            && ui.small_button("least to most").on_hover_text("the colours over all the values").clicked()
         {
             // (on a scale of logarithms, from the least above 0)
             let least = if log && h.min <= 0.0 { h.max * 1e-6 } else { h.min };
@@ -353,7 +352,7 @@ fn bars(ui: &mut Ui, h: &Histogram, coloring: &Coloring) -> Rect {
     if let Some(i) = at {
         let (a, b) = h.range(i);
         let (a, b) = (cell_text(a), cell_text(b));
-        resp.on_hover_text(t!("{a} to {b}: {bins} cells", a, b, bins = h.bins[i]));
+        resp.on_hover_text(format!("{a} to {b}: {} cells", h.bins[i]));
     }
     r
 }
@@ -367,28 +366,20 @@ fn numbers_of(ui: &mut Ui, h: &Histogram) {
         });
     });
     if h.log {
-        ui.label(egui::RichText::new(t!("log scale, its middle {at}", at = cell_text(h.at(0.5)))).weak().size(11.0));
+        ui.label(egui::RichText::new(format!("log scale, its middle {}", cell_text(h.at(0.5)))).weak().size(11.0));
     }
 }
 
 /// The values' extremes and mean, and the cells.
 fn numbers(ui: &mut Ui, h: &Histogram) {
     if h.valid == 0 {
-        ui.label(egui::RichText::new(t!("no cell has a value")).weak());
+        ui.label(egui::RichText::new("no cell has a value").weak());
         return;
     }
-    ui.label(t!(
-        "min {cell_text}, max {cell_text2}, mean {mean}",
-        cell_text = cell_text(h.min),
-        cell_text2 = cell_text(h.max),
-        mean = cell_text(h.mean)
-    ));
-    ui.label(
-        egui::RichText::new(t!("{valid} cells with a value, {empty} with none", valid = h.valid, empty = h.empty))
-            .weak(),
-    );
+    ui.label(format!("min {}, max {}, mean {}", cell_text(h.min), cell_text(h.max), cell_text(h.mean)));
+    ui.label(egui::RichText::new(format!("{} cells with a value, {} with none", h.valid, h.empty)).weak());
     if h.sampled {
-        ui.label(egui::RichText::new(t!("from a sample of {empty} cells", empty = h.valid + h.empty)).weak());
+        ui.label(egui::RichText::new(format!("from a sample of {} cells", h.valid + h.empty)).weak());
     }
 }
 

@@ -139,10 +139,10 @@ pub fn window(ctx: &egui::Context, state: &mut Option<State>) -> Option<PathBuf>
 fn packing(ui: &mut egui::Ui, p: &mut Packing) -> bool {
     let (weak, warn) = (theme::weak(), ui.visuals().warn_fg_color);
     ui.label(
-        RichText::new(t!(
+        RichText::new(
             "The model with the files its nodes read, their paths made relative, in one file to send: whoever \
-             opens it runs the model without changing anything."
-        ))
+             opens it runs the model without changing anything.",
+        )
         .small()
         .color(weak),
     );
@@ -172,17 +172,17 @@ fn packing(ui: &mut egui::Ui, p: &mut Packing) -> bool {
     let before = p.outputs;
     ui.add_enabled(n > 0, egui::Checkbox::new(&mut p.outputs, format!("Include the last outputs ({n} files)")))
         .on_hover_text(hover)
-        .on_disabled_hover_text(t!("the model has not run (no outputs found)"));
+        .on_disabled_hover_text("the model has not run (no outputs found)");
     if p.outputs != before {
         p.refresh();
     }
     ui.add_space(4.0);
     ui.horizontal(|ui| {
-        ui.label(t!("Write to"));
+        ui.label("Write to");
         ui.add(egui::TextEdit::singleline(&mut p.dest).desired_width(300.0));
-        if ui.button(t!("Browse...")).clicked() {
+        if ui.button("Browse...").clicked() {
             let start = Path::new(&p.dest);
-            let mut d = rfd::FileDialog::new().add_filter(t!("Terraflux package"), &[pack::EXTENSION]);
+            let mut d = rfd::FileDialog::new().add_filter("Terraflux package", &[pack::EXTENSION]);
             if let Some(dir) = start.parent().filter(|d| d.is_dir()) {
                 d = d.set_directory(dir);
             }
@@ -216,9 +216,9 @@ fn packing(ui: &mut egui::Ui, p: &mut Packing) -> bool {
         }
         if busy {
             ui.spinner();
-            ui.label(RichText::new(t!("packing...")).color(weak));
+            ui.label(RichText::new("packing...").color(weak));
         }
-        if ui.button(t!("Close")).clicked() {
+        if ui.button("Close").clicked() {
             keep = false;
         }
     });
@@ -233,7 +233,7 @@ enum Step {
 
 fn opening(ui: &mut egui::Ui, o: &mut Opening) -> Step {
     let (weak, warn) = (theme::weak(), ui.visuals().warn_fg_color);
-    ui.label(t!("Package: {package}", package = o.package.display()));
+    ui.label(format!("Package: {}", o.package.display()));
     let mut step = Step::Stay;
     if let Some(rx) = &o.job {
         match rx.try_recv() {
@@ -256,9 +256,9 @@ fn opening(ui: &mut egui::Ui, o: &mut Opening) -> Step {
     let busy = o.job.is_some();
     ui.add_enabled_ui(!busy, |ui| {
         ui.horizontal(|ui| {
-            ui.label(t!("Unpack into"));
+            ui.label("Unpack into");
             ui.add(egui::TextEdit::singleline(&mut o.folder).desired_width(300.0));
-            if ui.button(t!("Browse...")).clicked() {
+            if ui.button("Browse...").clicked() {
                 let mut d = rfd::FileDialog::new();
                 if let Some(dir) = o.package.parent().filter(|d| d.is_dir()) {
                     d = d.set_directory(dir);
@@ -272,19 +272,19 @@ fn opening(ui: &mut egui::Ui, o: &mut Opening) -> Step {
     if busy {
         ui.horizontal(|ui| {
             ui.spinner();
-            ui.label(RichText::new(t!("unpacking and checking the files...")).color(weak));
+            ui.label(RichText::new("unpacking and checking the files...").color(weak));
         });
     }
     if !o.problems.is_empty() {
         ui.add_space(4.0);
-        ui.label(RichText::new(t!("The package is not as it was made, so it is not opened:")).color(warn));
+        ui.label(RichText::new("The package is not as it was made, so it is not opened:").color(warn));
         for p in &o.problems {
             ui.label(RichText::new(p.as_str()).small().color(warn));
         }
     }
     if !o.told.is_empty() {
         ui.add_space(4.0);
-        ui.label(RichText::new(t!("Not found when the package was made:")).small().color(weak));
+        ui.label(RichText::new("Not found when the package was made:").small().color(weak));
         for t in &o.told {
             ui.label(RichText::new(t.as_str()).small().color(weak));
         }
@@ -295,7 +295,7 @@ fn opening(ui: &mut egui::Ui, o: &mut Opening) -> Step {
         if ui.add_enabled(ok, crate::app::accent_button("Unpack and open", true)).clicked() {
             o.start();
         }
-        if ui.button(t!("Close")).clicked() {
+        if ui.button("Close").clicked() {
             step = Step::Close;
         }
     });

@@ -447,8 +447,8 @@ pub fn compare_menu(ui: &mut Ui, s: &mut Session) -> bool {
     let mut begun = false;
     let file = s.path.clone();
     if ui
-        .add_enabled(file.is_some(), egui::Button::new(t!("Compare with the saved file")))
-        .on_hover_text(t!("the changes not saved, to keep or undo one by one"))
+        .add_enabled(file.is_some(), egui::Button::new("Compare with the saved file"))
+        .on_hover_text("the changes not saved, to keep or undo one by one")
         .clicked()
         && let Some(p) = &file
     {
@@ -461,7 +461,7 @@ pub fn compare_menu(ui: &mut Ui, s: &mut Session) -> bool {
             Err(e) => s.notice = Some((format!("{}: {e}", p.display()), std::time::Instant::now())),
         }
     }
-    if ui.add_enabled(file.is_some(), egui::Button::new(t!("Compare with the last commit (git)"))).clicked()
+    if ui.add_enabled(file.is_some(), egui::Button::new("Compare with the last commit (git)")).clicked()
         && let Some(p) = &file
     {
         ui.close();
@@ -475,9 +475,9 @@ pub fn compare_menu(ui: &mut Ui, s: &mut Session) -> bool {
     }
     // any commit of the model's file
     if let Some(p) = &file {
-        ui.menu_button(t!("Compare with a commit (git)"), |ui| match commits(p) {
+        ui.menu_button("Compare with a commit (git)", |ui| match commits(p) {
             Ok(list) if list.is_empty() => {
-                ui.label(RichText::new(t!("no commit has the model's file")).weak());
+                ui.label(RichText::new("no commit has the model's file").weak());
             }
             Ok(list) => {
                 egui::ScrollArea::vertical().max_height(360.0).show(ui, |ui| {
@@ -501,9 +501,9 @@ pub fn compare_menu(ui: &mut Ui, s: &mut Session) -> bool {
             }
         });
     }
-    if ui.button(t!("Compare with a file...")).clicked() {
+    if ui.button("Compare with a file...").clicked() {
         ui.close();
-        if let Some(p) = rfd::FileDialog::new().add_filter(t!("model"), &["toml", "json"]).pick_file() {
+        if let Some(p) = rfd::FileDialog::new().add_filter("model", &["toml", "json"]).pick_file() {
             match Model::load(&p) {
                 Ok(m) => {
                     let name = p.file_name().map_or(String::new(), |n| n.to_string_lossy().into_owned());
@@ -593,36 +593,32 @@ fn committed(path: &Path, rev: &str) -> Result<Model, String> {
 pub fn pane(ui: &mut Ui, s: &mut Session, r: &Registry) {
     egui::ScrollArea::vertical().id_salt("changes pane").show(ui, |ui| {
         egui::Frame::new().inner_margin(Margin::same(8)).show(ui, |ui| {
-            theme::section(ui, t!("Changes"));
+            theme::section(ui, "Changes");
             let Some(by) = s.review.as_ref().map(|r| r.by.clone()) else {
                 ui.label(
-                    RichText::new(t!(
+                    RichText::new(
                         "No changes to review. What an assistant changes (here, or through terraflux mcp) is listed \
-                         here to accept or reject, and File, Compare lists the differences with another version."
-                    ))
+                         here to accept or reject, and File, Compare lists the differences with another version.",
+                    )
                     .weak(),
                 );
                 return;
             };
             let list = changes(s).to_vec();
             let past = s.review.as_ref().is_some_and(|r| r.after.is_some());
-            ui.label(t!("{n} change(s): {by}", n = list.len(), by));
+            ui.label(format!("{} change(s): {by}", list.len()));
             ui.horizontal(|ui| {
                 if past {
-                    ui.label(RichText::new(t!("two past versions: to read, nothing to accept or reject")).weak());
-                    if ui.button(t!("Close")).clicked() {
+                    ui.label(RichText::new("two past versions: to read, nothing to accept or reject").weak());
+                    if ui.button("Close").clicked() {
                         accept_all(s);
                     }
                     return;
                 }
-                if ui
-                    .add(crate::app::accent_button("Accept all", true))
-                    .on_hover_text(t!("keep every change"))
-                    .clicked()
-                {
+                if ui.add(crate::app::accent_button("Accept all", true)).on_hover_text("keep every change").clicked() {
                     accept_all(s);
                 }
-                if ui.button(t!("Reject all")).on_hover_text(t!("the model as it was (ctrl+Z goes back)")).clicked() {
+                if ui.button("Reject all").on_hover_text("the model as it was (ctrl+Z goes back)").clicked() {
                     reject_all(s);
                 }
             });
@@ -654,15 +650,15 @@ fn change_ui(ui: &mut Ui, s: &mut Session, r: &Registry, k: usize, c: &Change, p
                     if past {
                         return;
                     }
-                    if ui.small_button("✖").on_hover_text(t!("reject: as it was")).clicked() {
+                    if ui.small_button("✖").on_hover_text("reject: as it was").clicked() {
                         reject(s, &c.target);
                     }
-                    if ui.small_button("✔").on_hover_text(t!("accept: keep it")).clicked() {
+                    if ui.small_button("✔").on_hover_text("accept: keep it").clicked() {
                         accept(s, &c.target);
                     }
                     if let Target::Node(id) = &c.target
                         && c.kind != Kind::Removed
-                        && ui.small_button(t!("Show")).on_hover_text(t!("select it on the canvas")).clicked()
+                        && ui.small_button("Show").on_hover_text("select it on the canvas").clicked()
                     {
                         s.editor.path.clear();
                         crate::builder::select(s, r, id);
@@ -692,7 +688,7 @@ fn before_after(ui: &mut Ui, s: &mut Session, r: &Registry, k: usize, id: &str) 
     if before.is_none() && after.is_none() {
         return;
     }
-    egui::CollapsingHeader::new(RichText::new(t!("{id}.{port}, before and after", id, port)).small())
+    egui::CollapsingHeader::new(RichText::new(format!("{id}.{port}, before and after")).small())
         .id_salt(("change values", k, id))
         .default_open(true)
         .show(ui, |ui| {
@@ -717,7 +713,7 @@ fn before_after(ui: &mut Ui, s: &mut Session, r: &Registry, k: usize, id: &str) 
                                         ui.image((tex, size * (w / size.x.max(1.0))));
                                     }
                                     _ => {
-                                        ui.label(RichText::new(t!("not run")).small().weak());
+                                        ui.label(RichText::new("not run").small().weak());
                                     }
                                 }
                             });
@@ -733,8 +729,8 @@ fn before_after(ui: &mut Ui, s: &mut Session, r: &Registry, k: usize, id: &str) 
                 }
                 _ => {
                     let say = |v: &Option<V>| v.as_ref().map_or("not run".into(), crate::tools::summarise);
-                    ui.label(RichText::new(t!("before: {before}", before = say(&before))).small());
-                    ui.label(RichText::new(t!("now: {after}", after = say(&after))).small());
+                    ui.label(RichText::new(format!("before: {}", say(&before))).small());
+                    ui.label(RichText::new(format!("now: {}", say(&after))).small());
                 }
             }
         });
@@ -826,14 +822,14 @@ pub fn tables_side_by_side(
 ) {
     let key = before.zip(now).and_then(|(b, n)| key_column(b, n));
     if let Some(key) = &key {
-        ui.label(RichText::new(t!("rows matched by {key}", key)).small().weak());
+        ui.label(RichText::new(format!("rows matched by {key}")).small().weak());
     }
     ui.horizontal_top(|ui| {
         for (k, (label, t, other)) in [("before", before, now), ("now", now, before)].into_iter().enumerate() {
             ui.vertical(|ui| {
                 ui.label(RichText::new(label).small().weak());
                 let Some(t) = t else {
-                    ui.label(RichText::new(t!("not run")).small().weak());
+                    ui.label(RichText::new("not run").small().weak());
                     return;
                 };
                 let matched = other.map(|o| matched_rows(t, o, key.as_deref()));

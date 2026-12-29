@@ -385,7 +385,7 @@ fn add_fed(s: &mut Session, r: &Registry, op: &str, feed: &Feed) -> Result<Strin
 
 /// Process a folder...: choose the folder of the rasters, then the operator (the quick search, [`Quick::folder`]).
 pub fn process_folder_dialog(s: &mut Session) {
-    if let Some(folder) = rfd::FileDialog::new().set_title(t!("The folder of the rasters to process")).pick_folder() {
+    if let Some(folder) = rfd::FileDialog::new().set_title("The folder of the rasters to process").pick_folder() {
         s.editor.quick = Some(Quick { folder: Some(folder.to_string_lossy().into_owned()), ..Default::default() });
     }
 }
@@ -563,28 +563,28 @@ pub fn quick_add(ctx: &egui::Context, s: &mut Session, r: &Registry, lib: &Libra
                 ui.set_width(width);
                 match (&q.folder, &q.wire) {
                     (None, Some(w)) => {
-                        ui.label(RichText::new(t!("Add {title}", title = w.title())).strong());
+                        ui.label(RichText::new(format!("Add {}", w.title())).strong());
                     }
                     (None, None) if q.feed.is_some() => {
-                        ui.label(RichText::new(t!("Add {title}", title = q.feed.as_ref().unwrap().title())).strong());
+                        ui.label(RichText::new(format!("Add {}", q.feed.as_ref().unwrap().title())).strong());
                     }
                     (Some(f), _) => {
                         let name =
                             std::path::Path::new(f).file_name().map_or(f.clone(), |n| n.to_string_lossy().into());
                         ui.label(
-                            RichText::new(t!("Process the folder {name} · the operator for every raster", name))
+                            RichText::new(format!("Process the folder {name} · the operator for every raster"))
                                 .strong(),
                         )
                         .on_hover_text(f);
                     }
                     (None, None) => {
                         let to = s.selected.as_ref().map_or("a new node".to_string(), |id| format!("after {id}"));
-                        ui.label(RichText::new(t!("Add an operator · {to}", to)).strong());
+                        ui.label(RichText::new(format!("Add an operator · {to}")).strong());
                     }
                 }
                 let edit = ui.add(
                     egui::TextEdit::singleline(&mut q.query)
-                        .hint_text(t!("its name or what it does (mspa, reclassify, distance...)"))
+                        .hint_text("its name or what it does (mspa, reclassify, distance...)")
                         .desired_width(f32::INFINITY),
                 );
                 if !q.focused {
@@ -596,7 +596,7 @@ pub fn quick_add(ctx: &egui::Context, s: &mut Session, r: &Registry, lib: &Libra
                 }
                 ui.add_space(4.0);
                 if found.is_empty() {
-                    ui.label(RichText::new(t!("no operator has it")).weak());
+                    ui.label(RichText::new("no operator has it").weak());
                 }
                 let at = q.at.min(found.len().saturating_sub(1));
                 egui::ScrollArea::vertical().max_height(360.0).auto_shrink([false, true]).show(ui, |ui| {
@@ -621,7 +621,7 @@ pub fn quick_add(ctx: &egui::Context, s: &mut Session, r: &Registry, lib: &Libra
                 }
                 ui.add_space(2.0);
                 ui.label(
-                    RichText::new(t!("up, down: choose · enter: add · esc: close"))
+                    RichText::new("up, down: choose · enter: add · esc: close")
                         .size(10.5)
                         .color(ui.visuals().weak_text_color()),
                 );
@@ -1207,7 +1207,7 @@ fn text_view(ui: &mut Ui, s: &mut Session) {
         if s.loading() {
             ui.horizontal(|ui| {
                 ui.spinner();
-                ui.label(t!("Reading and checking the data..."));
+                ui.label("Reading and checking the data...");
             });
         }
         if let Some(e) = &s.load_error {
@@ -1287,8 +1287,8 @@ fn rename_box(ctx: &egui::Context, s: &mut Session, r: &Registry) {
                     state.store(ui.ctx(), out.response.id);
                 }
                 if let Some(save) = &mut mine {
-                    ui.checkbox(save, t!("Also save it as my node"))
-                        .on_hover_text(t!("a node of your library, to use in any model as one operator"));
+                    ui.checkbox(save, "Also save it as my node")
+                        .on_hover_text("a node of your library, to use in any model as one operator");
                 }
                 let hint = if mine.is_some() {
                     format!("enter: name it · esc: keep \"{id}\"")
@@ -2003,7 +2003,7 @@ fn step_chooser(ui: &mut Ui, s: &mut Session, node: &str, op: &str, times: Optio
         _ => ui.label(word),
     };
     let chosen = s.loop_step.get(node).copied();
-    if ui.selectable_label(chosen.is_none(), t!("last")).on_hover_text(t!("what the loop gives")).clicked() {
+    if ui.selectable_label(chosen.is_none(), "last").on_hover_text("what the loop gives").clicked() {
         s.choose_step(node, None);
     }
     let mut k = chosen.unwrap_or(1);
@@ -2013,8 +2013,8 @@ fn step_chooser(ui: &mut Ui, s: &mut Session, node: &str, op: &str, times: Optio
         s.choose_step(node, Some(k));
     }
     if !s.step_kept(node) {
-        let r = ui.add_enabled(!s.running(), egui::Button::new(t!("Run to see it")).small());
-        if r.on_hover_text(t!("the run keeps what the body gives at that step")).clicked() {
+        let r = ui.add_enabled(!s.running(), egui::Button::new("Run to see it").small());
+        if r.on_hover_text("the run keeps what the body gives at that step").clicked() {
             // (the top-level node that holds the loop run again, not taken from the cache: its body sends that step;
             // a frozen one stays)
             let top = node.split('/').next().unwrap_or(node);
@@ -2215,7 +2215,7 @@ pub fn op_name(ui: &Ui, name: &str, family: crate::family::Family, selected: boo
 /// it was clicked.
 fn docs_item(ui: &mut Ui, op: &str) -> bool {
     let help = "this operator's page in the operator reference, in the browser";
-    let clicked = ui.button(t!("Open its documentation")).on_hover_text(help).clicked();
+    let clicked = ui.button("Open its documentation").on_hover_text(help).clicked();
     if clicked {
         crate::docs::open(&crate::docs::page(&crate::docs::op_url(op)));
     }
@@ -2246,12 +2246,12 @@ pub fn operators_menu(ui: &mut Ui, s: &mut Session, r: &Registry, lib: &Library)
         }
     };
     ui.set_min_width(200.0);
-    if ui.button(t!("Open a raster or vectors...    ctrl+O")).clicked() {
+    if ui.button("Open a raster or vectors...    ctrl+O").clicked() {
         ui.close();
         open_data(s, r);
     }
     ui.separator();
-    ui.menu_button(t!("Favourites"), |ui| {
+    ui.menu_button("Favourites", |ui| {
         let mut any = false;
         for (k, (_, colour)) in crate::settings::COLLECTIONS.iter().enumerate() {
             let ops = crate::settings::in_collection(k as u8);
@@ -2267,7 +2267,7 @@ pub fn operators_menu(ui: &mut Ui, s: &mut Session, r: &Registry, lib: &Library)
             });
         }
         if !any {
-            ui.label(RichText::new(t!("none yet: right-click an operator to put it in one")).weak().size(11.0));
+            ui.label(RichText::new("none yet: right-click an operator to put it in one").weak().size(11.0));
         }
     });
     ui.separator();
@@ -2310,11 +2310,11 @@ pub fn open_data(s: &mut Session, r: &Registry) {
     let mut both: Vec<&str> = terraflux_ops::files::RASTER_EXTENSIONS.to_vec();
     both.extend(VECTOR_EXTENSIONS);
     let Some(p) = rfd::FileDialog::new()
-        .set_title(t!("A raster or vector features"))
-        .add_filter(t!("Rasters and vectors"), &both)
-        .add_filter(t!("Rasters"), &terraflux_ops::files::RASTER_EXTENSIONS)
-        .add_filter(t!("Vectors"), &VECTOR_EXTENSIONS)
-        .add_filter(t!("Every file"), &["*"])
+        .set_title("A raster or vector features")
+        .add_filter("Rasters and vectors", &both)
+        .add_filter("Rasters", &terraflux_ops::files::RASTER_EXTENSIONS)
+        .add_filter("Vectors", &VECTOR_EXTENSIONS)
+        .add_filter("Every file", &["*"])
         .pick_file()
     else {
         return;
@@ -2384,13 +2384,13 @@ pub fn fits_read(op: &str, p: &Path) -> bool {
 
 /// The dialog that picks the file of a read operator, with the filters of its kind.
 fn file_dialog_for(op: &str) -> rfd::FileDialog {
-    let d = rfd::FileDialog::new().set_title(t!("The file to read"));
+    let d = rfd::FileDialog::new().set_title("The file to read");
     match op {
-        "vector.read" => d.add_filter(t!("Vectors"), &VECTOR_EXTENSIONS),
-        "table.read" => d.add_filter(t!("Tables"), &["csv", "tsv", "txt", "json"]),
-        _ => d.add_filter(t!("Rasters"), &terraflux_ops::files::RASTER_EXTENSIONS),
+        "vector.read" => d.add_filter("Vectors", &VECTOR_EXTENSIONS),
+        "table.read" => d.add_filter("Tables", &["csv", "tsv", "txt", "json"]),
+        _ => d.add_filter("Rasters", &terraflux_ops::files::RASTER_EXTENSIONS),
     }
-    .add_filter(t!("Every file"), &["*"])
+    .add_filter("Every file", &["*"])
 }
 
 /// A read node made to read another file, as a setting changed (one step of undo): its id, links and other
@@ -2450,9 +2450,9 @@ fn batch_rename(ctx: &egui::Context, s: &mut Session, r: &Registry) {
     let names = crate::editor::batch_names(&nodes, &ids, &pattern);
     let ok = !names.is_empty() && names.iter().all(|(_, n)| n.is_ok());
     let (mut go, mut stay) = (false, true);
-    egui::Window::new(t!("Rename the nodes selected")).collapsible(false).resizable(true).show(ctx, |ui| {
-        ui.label(t!("{n} their number on the canvas, {id} the id now, {op} the operator, {file} the name of its file"));
-        let out = ui.add(egui::TextEdit::singleline(&mut pattern).desired_width(280.0).hint_text(t!("land_{n}")));
+    egui::Window::new("Rename the nodes selected").collapsible(false).resizable(true).show(ctx, |ui| {
+        ui.label("{n} their number on the canvas, {id} the id now, {op} the operator, {file} the name of its file");
+        let out = ui.add(egui::TextEdit::singleline(&mut pattern).desired_width(280.0).hint_text("land_{n}"));
         let enter = out.lost_focus() && ctx.input(|i| i.key_pressed(egui::Key::Enter));
         egui::ScrollArea::vertical().max_height(220.0).show(ui, |ui| {
             for (old, new) in &names {
@@ -2463,8 +2463,8 @@ fn batch_rename(ctx: &egui::Context, s: &mut Session, r: &Registry) {
             }
         });
         ui.horizontal(|ui| {
-            go = ui.add_enabled(ok, egui::Button::new(t!("OK"))).clicked() || enter && ok;
-            if ui.button(t!("Cancel")).clicked() || ctx.input(|i| i.key_pressed(egui::Key::Escape)) {
+            go = ui.add_enabled(ok, egui::Button::new("OK")).clicked() || enter && ok;
+            if ui.button("Cancel").clicked() || ctx.input(|i| i.key_pressed(egui::Key::Escape)) {
                 stay = false;
             }
         });
@@ -2660,7 +2660,7 @@ pub struct DraggedFile(pub Vec<PathBuf>);
 fn library(ui: &mut Ui, s: &mut Session, r: &Registry, lib: &Library) {
     // the collections of favourites that have operators, by name and count: one chosen shows its operators; a
     // right click names it
-    theme::section(ui, t!("Favourites"));
+    theme::section(ui, "Favourites");
     let shown_id = egui::Id::new("collection shown");
     let mut shown: Option<u8> = ui.data(|d| d.get_temp(shown_id)).flatten();
     let filled: Vec<(u8, usize)> = (0..crate::settings::COLLECTIONS.len() as u8)
@@ -2670,7 +2670,7 @@ fn library(ui: &mut Ui, s: &mut Session, r: &Registry, lib: &Library) {
     if filled.is_empty() {
         ui.label(
             RichText::new(
-                t!("Right-click an operator to put it in a collection of favourites, and a collection to name it."),
+                "Right-click an operator to put it in a collection of favourites, and a collection to name it.",
             )
             .size(11.0)
             .color(ui.visuals().weak_text_color()),
@@ -2686,22 +2686,24 @@ fn library(ui: &mut Ui, s: &mut Session, r: &Registry, lib: &Library) {
             job.append("■ ", 0.0, egui::TextFormat::simple(font.clone(), colour));
             let text = if on { ui.visuals().selection.stroke.color } else { ui.visuals().text_color() };
             job.append(&format!("{name} {count}"), 0.0, egui::TextFormat::simple(font, text));
-            let resp = ui.add(egui::Button::selectable(on, job)).on_hover_text(t!("{name}: {count} operators (right-click an operator to put it here; right-click here to name it)", name, count));
+            let resp = ui.add(egui::Button::selectable(on, job)).on_hover_text(format!(
+                "{name}: {count} operators (right-click an operator to put it here; right-click here to name it)"
+            ));
             if resp.clicked() {
                 shown = if on { None } else { Some(k) };
             }
             resp.context_menu(|ui| {
-                ui.label(RichText::new(t!("The collection's name")).weak().size(11.0));
+                ui.label(RichText::new("The collection's name").weak().size(11.0));
                 let key = format!("collection name {k}");
                 let mut text = s.fields.entry(key.clone()).or_insert_with(|| name.clone()).clone();
                 let edit = ui.add(egui::TextEdit::singleline(&mut text).desired_width(160.0));
                 s.fields.insert(key.clone(), text.clone());
-                if edit.lost_focus() || ui.button(t!("Rename")).clicked() {
+                if edit.lost_focus() || ui.button("Rename").clicked() {
                     crate::settings::rename_collection(k, &text);
                     s.fields.remove(&key);
                     ui.close();
                 }
-                if ui.button(t!("Its colour's name")).clicked() {
+                if ui.button("Its colour's name").clicked() {
                     crate::settings::rename_collection(k, "");
                     s.fields.remove(&key);
                     ui.close();
@@ -2713,10 +2715,10 @@ fn library(ui: &mut Ui, s: &mut Session, r: &Registry, lib: &Library) {
     ui.add_space(4.0);
     let query = s.editor.search.clone();
     crate::my_nodes::list(ui, s, r, &query);
-    theme::section(ui, t!("Operators"));
+    theme::section(ui, "Operators");
     ui.add(
         egui::TextEdit::singleline(&mut s.editor.search)
-            .hint_text(t!("search (or \"/\" anywhere)"))
+            .hint_text("search (or \"/\" anywhere)")
             .desired_width(f32::INFINITY),
     );
     ui.add_space(2.0);
@@ -2748,7 +2750,7 @@ fn library(ui: &mut Ui, s: &mut Session, r: &Registry, lib: &Library) {
                     return;
                 }
                 ui.separator();
-                ui.label(RichText::new(t!("Favourites")).weak().size(11.0));
+                ui.label(RichText::new("Favourites").weak().size(11.0));
                 for (k, (_, colour)) in crate::settings::COLLECTIONS.iter().enumerate() {
                     let mut on = colls.contains(&(k as u8));
                     ui.horizontal(|ui| {
@@ -2768,7 +2770,7 @@ fn library(ui: &mut Ui, s: &mut Session, r: &Registry, lib: &Library) {
             let ops = crate::settings::in_collection(k);
             if ops.is_empty() {
                 ui.label(
-                    RichText::new(t!("none yet: right-click an operator to put it in this collection")).weak().size(11.0),
+                    RichText::new("none yet: right-click an operator to put it in this collection").weak().size(11.0),
                 );
             }
             for e in lib.entries.iter().filter(|e| ops.contains(&e.name)) {
@@ -2970,14 +2972,14 @@ fn selection_bar(ui: &mut Ui, s: &Session) -> bool {
         .show(ui.ctx(), |ui| {
             egui::Frame::popup(ui.style()).inner_margin(Margin::symmetric(10, 6)).show(ui, |ui| {
                 ui.horizontal(|ui| {
-                    ui.label(t!("{n} nodes selected", n));
+                    ui.label(format!("{n} nodes selected"));
                     let c = crate::commands::cmd();
                     group = ui
                         .add(crate::app::accent_button(&format!("Group them  {c}G"), true))
                         .on_hover_text(crate::editor_view::GROUP_HELP)
                         .clicked();
                     ui.label(
-                        RichText::new(t!("drag an output: all connected  ·  right-click a node: more"))
+                        RichText::new("drag an output: all connected  ·  right-click a node: more")
                             .size(10.5)
                             .color(ui.visuals().weak_text_color()),
                     );
@@ -3062,14 +3064,14 @@ fn bar(ui: &mut Ui, s: &mut Session, r: &Registry) {
     if s.on_disk.is_some() {
         ui.horizontal(|ui| {
             ui.colored_label(ui.visuals().warn_fg_color, "The model's file was changed by another program.");
-            if ui.button(t!("Read it")).on_hover_text(t!("the model as the file has it now (ctrl+Z goes back)")).clicked()
+            if ui.button("Read it").on_hover_text("the model as the file has it now (ctrl+Z goes back)").clicked()
                 && let Some(m) = s.on_disk.take()
             {
                 crate::watch::take(s, m);
             }
             if ui
-                .button(t!("Keep mine"))
-                .on_hover_text(t!("keep the model as it is here (saving it replaces the file)"))
+                .button("Keep mine")
+                .on_hover_text("keep the model as it is here (saving it replaces the file)")
                 .clicked()
             {
                 s.on_disk = None;
@@ -3084,8 +3086,8 @@ fn bar(ui: &mut Ui, s: &mut Session, r: &Registry) {
         let depth = s.editor.path.len();
         if depth > 0 {
             let up =
-                egui::Button::new(RichText::new(t!("‹ Back")).color(theme::on_accent()).strong()).fill(theme::accent());
-            if ui.add(up).on_hover_text(t!("back to the level above (Esc on the canvas)")).clicked() {
+                egui::Button::new(RichText::new("‹ Back").color(theme::on_accent()).strong()).fill(theme::accent());
+            if ui.add(up).on_hover_text("back to the level above (Esc on the canvas)").clicked() {
                 go_up(s, depth - 1);
             }
         }
@@ -3094,7 +3096,7 @@ fn bar(ui: &mut Ui, s: &mut Session, r: &Registry) {
                 ui.label(RichText::new(text).strong());
                 false
             } else {
-                ui.button(text).on_hover_text(t!("back up to this level")).clicked()
+                ui.button(text).on_hover_text("back up to this level").clicked()
             }
         };
         if crumb(ui, "Whole model", depth == 0) {
@@ -3121,45 +3123,45 @@ fn bar(ui: &mut Ui, s: &mut Session, r: &Registry) {
         let target = runnable(s);
         let can = target.is_some() && s.can_run_to();
         if ui
-            .add_enabled(can, egui::Button::new(t!("Run to here")))
+            .add_enabled(can, egui::Button::new("Run to here"))
             .on_hover_text(
-                t!("run the node selected and what it needs; what did not change comes from the cache (ctrl+enter)"),
+                "run the node selected and what it needs; what did not change comes from the cache (ctrl+enter)",
             )
             .clicked()
         {
             run_to(ui, s, target);
         }
-        if ui.button(t!("Arrange")).on_hover_text(t!("put the nodes in tidy columns, by what they read (ctrl+L)")).clicked() {
+        if ui.button("Arrange").on_hover_text("put the nodes in tidy columns, by what they read (ctrl+L)").clicked() {
             arrange(s, r);
         }
         if ui
-            .add_enabled(s.history.can_undo(), egui::Button::new(t!("Undo")))
-            .on_hover_text(t!("undo the last edit (ctrl+Z)"))
+            .add_enabled(s.history.can_undo(), egui::Button::new("Undo"))
+            .on_hover_text("undo the last edit (ctrl+Z)")
             .clicked()
         {
             undo_redo(s, false);
         }
         if ui
-            .add_enabled(s.history.can_redo(), egui::Button::new(t!("Redo")))
-            .on_hover_text(t!("do the edit undone again (ctrl+shift+Z, ctrl+Y)"))
+            .add_enabled(s.history.can_redo(), egui::Button::new("Redo"))
+            .on_hover_text("do the edit undone again (ctrl+shift+Z, ctrl+Y)")
             .clicked()
         {
             undo_redo(s, true);
         }
         if ui
-            .add_enabled(s.history.can_undo() || s.history.can_redo(), egui::Button::new(t!("History")))
-            .on_hover_text(t!("the edits by name: go back or forward to any of them"))
+            .add_enabled(s.history.can_undo() || s.history.can_redo(), egui::Button::new("History"))
+            .on_hover_text("the edits by name: go back or forward to any of them")
             .clicked()
         {
             s.history_open = !s.history_open;
         }
-        ui.checkbox(&mut s.auto, t!("update after every edit"))
-            .on_hover_text(t!("run up to the node shown after every change of the model"));
+        ui.checkbox(&mut s.auto, "update after every edit")
+            .on_hover_text("run up to the node shown after every change of the model");
         let ran = !s.timings.is_empty();
         if ui
-            .add_enabled(ran, egui::Button::new(t!("Times")).selected(s.editor.times_shown))
-            .on_hover_text(t!("the boxes coloured by their share of the last run's time, the slowest listed"))
-            .on_disabled_hover_text(t!("how long each node took, once the model has run"))
+            .add_enabled(ran, egui::Button::new("Times").selected(s.editor.times_shown))
+            .on_hover_text("the boxes coloured by their share of the last run's time, the slowest listed")
+            .on_disabled_hover_text("how long each node took, once the model has run")
             .clicked()
         {
             s.editor.times_shown = !s.editor.times_shown;
@@ -3167,14 +3169,14 @@ fn bar(ui: &mut Ui, s: &mut Session, r: &Registry) {
         let label = if s.editor.text { "Diagram" } else { "Text" };
         if ui
             .add(egui::Button::new(label).selected(s.editor.text))
-            .on_hover_text(t!("the model as text (TOML), with the problems found in it; again: the diagram"))
+            .on_hover_text("the model as text (TOML), with the problems found in it; again: the diagram")
             .clicked()
         {
             s.editor.text = !s.editor.text;
         }
         if ui
-            .add(egui::Button::new(t!("Classes")).selected(s.editor.classes))
-            .on_hover_text(t!("the model as the tree of its classes: a branch for each, inside its mother's region"))
+            .add(egui::Button::new("Classes").selected(s.editor.classes))
+            .on_hover_text("the model as the tree of its classes: a branch for each, inside its mother's region")
             .clicked()
         {
             s.editor.classes = !s.editor.classes;
@@ -3400,7 +3402,7 @@ fn canvas(ui: &mut Ui, s: &mut Session, r: &Registry) {
             ui.visuals().weak_text_color(),
         );
         let b = egui::Rect::from_center_size(c + Vec2::new(0.0, 36.0), Vec2::new(260.0, 26.0));
-        if ui.put(b, egui::Button::new(t!("Process a folder of rasters..."))).on_hover_text(PROCESS_HELP).clicked() {
+        if ui.put(b, egui::Button::new("Process a folder of rasters...")).on_hover_text(PROCESS_HELP).clicked() {
             process_folder_dialog(s);
         }
     }
@@ -3520,7 +3522,7 @@ fn canvas(ui: &mut Ui, s: &mut Session, r: &Registry) {
                 crate::editor::show_setting(&mut s.source, &path, &node, &name, show).map(|_| true)
             }
             Action::RunOnFolder(node) => match rfd::FileDialog::new()
-                .set_title(t!("The folder of the rasters"))
+                .set_title("The folder of the rasters")
                 .pick_folder()
             {
                 Some(folder) => crate::editor::run_on_folder(&mut s.source, r, &path, &node, &folder.to_string_lossy())
@@ -3810,7 +3812,7 @@ fn preview(ui: &mut Ui, s: &mut Session, r: &Registry) -> Option<Hover> {
     }
     let Some((node, port)) = s.preview.clone() else {
         ui.centered_and_justified(|ui| {
-            ui.label(RichText::new(t!("Select a node to see what it gives")).color(ui.visuals().weak_text_color()));
+            ui.label(RichText::new("Select a node to see what it gives").color(ui.visuals().weak_text_color()));
         });
         return None;
     };
@@ -4280,7 +4282,7 @@ fn plots_menu(ui: &mut Ui, s: &mut Session, sh: &Shown, top: bool, salt: &str) {
             // its title, edited in place
             let mut title = s.source.plot(id).and_then(|p| p.title.clone()).unwrap_or_default();
             ui.horizontal(|ui| {
-                ui.label(RichText::new(t!("title")).weak());
+                ui.label(RichText::new("title").weak());
                 let edit = ui.add(egui::TextEdit::singleline(&mut title).hint_text(id.as_str()).desired_width(160.0));
                 if edit.changed()
                     && let Some(p) = s.source.plots.iter_mut().find(|p| &p.id == id)
@@ -4290,8 +4292,8 @@ fn plots_menu(ui: &mut Ui, s: &mut Session, sh: &Shown, top: bool, salt: &str) {
                 }
             });
             if ui
-                .button(t!("Update the plot"))
-                .on_hover_text(t!("keep in it what the Viewer shows now: the layers, the map shown, the comparison"))
+                .button("Update the plot")
+                .on_hover_text("keep in it what the Viewer shows now: the layers, the map shown, the comparison")
                 .clicked()
             {
                 if let Some(k) = s.source.plots.iter().position(|p| &p.id == id) {
@@ -4311,7 +4313,7 @@ fn plots_menu(ui: &mut Ui, s: &mut Session, sh: &Shown, top: bool, salt: &str) {
             if ui
                 .add_enabled(now.is_some(), egui::Button::new(keep))
                 .on_hover_text(
-                    t!("keep the frame of the map now in view (its centre and zoom, as a box of the map's coordinates) in the plot: the plot opens on it, and its figure, export and Document picture show only that part"),
+                    "keep the frame of the map now in view (its centre and zoom, as a box of the map's coordinates) in the plot: the plot opens on it, and its figure, export and Document picture show only that part",
                 )
                 .clicked()
             {
@@ -4322,13 +4324,13 @@ fn plots_menu(ui: &mut Ui, s: &mut Session, sh: &Shown, top: bool, salt: &str) {
                 ui.close();
             }
             if let Some(v) = &saved {
-                if ui.button(t!("Go to the saved view")).on_hover_text(t!("bring the map back to the plot's frame")).clicked() {
+                if ui.button("Go to the saved view").on_hover_text("bring the map back to the plot's frame").clicked() {
                     s.plot_frame = Some(v.extent);
                     ui.close();
                 }
                 if ui
-                    .button(t!("Forget the saved view"))
-                    .on_hover_text(t!("the plot shows the whole map again"))
+                    .button("Forget the saved view")
+                    .on_hover_text("the plot shows the whole map again")
                     .clicked()
                 {
                     if let Some(p) = s.source.plots.iter_mut().find(|p| &p.id == id) {
@@ -4338,7 +4340,7 @@ fn plots_menu(ui: &mut Ui, s: &mut Session, sh: &Shown, top: bool, salt: &str) {
                     ui.close();
                 }
             }
-            if ui.button(t!("Remove the plot")).on_hover_text(t!("the plot goes; the layers stay in the Viewer")).clicked() {
+            if ui.button("Remove the plot").on_hover_text("the plot goes; the layers stay in the Viewer").clicked() {
                 s.source.plots.retain(|p| &p.id != id);
                 s.plot_open = None;
                 s.edited();
@@ -4346,10 +4348,10 @@ fn plots_menu(ui: &mut Ui, s: &mut Session, sh: &Shown, top: bool, salt: &str) {
             }
         }
         if ui
-            .add_enabled(top, egui::Button::new(t!("Save as a new plot")))
+            .add_enabled(top, egui::Button::new("Save as a new plot"))
             .on_hover_text(
-                t!("what the Viewer shows (its layers, the map shown, the comparison) kept with the model: the Document, \
-                 the report and the QGIS project show it"),
+                "what the Viewer shows (its layers, the map shown, the comparison) kept with the model: the Document, \
+                 the report and the QGIS project show it",
             )
             .clicked()
         {
@@ -5272,16 +5274,16 @@ pub fn vector_values(
 /// Where to save an output: a GeoTIFF for maps, a GeoPackage for vectors, else what the value is written as (CSV,
 /// JSON).
 fn save_dialog(node: &str, maps: bool, vector: bool) -> Option<PathBuf> {
-    let d = rfd::FileDialog::new().set_title(t!("Save"));
+    let d = rfd::FileDialog::new().set_title("Save");
     let d = if vector {
-        d.add_filter(t!("GeoPackage"), &["gpkg"])
-            .add_filter(t!("GeoJSON"), &["geojson"])
-            .add_filter(t!("Shapefile"), &["shp"])
+        d.add_filter("GeoPackage", &["gpkg"])
+            .add_filter("GeoJSON", &["geojson"])
+            .add_filter("Shapefile", &["shp"])
             .set_file_name(format!("{node}.gpkg"))
     } else if maps {
-        d.add_filter(t!("GeoTIFF"), &["tif"]).set_file_name(format!("{node}.tif"))
+        d.add_filter("GeoTIFF", &["tif"]).set_file_name(format!("{node}.tif"))
     } else {
-        d.add_filter(t!("Table or value"), &["csv", "json"]).set_file_name(node)
+        d.add_filter("Table or value", &["csv", "json"]).set_file_name(node)
     };
     d.save_file()
 }
@@ -5312,18 +5314,18 @@ fn attributes(ui: &mut Ui, d: &mut crate::draw::Sketch, salt: &str) {
         row.resize(d.columns.len(), String::new());
     }
     let mut drop = None;
-    egui::CollapsingHeader::new(t!("Attributes ({n})", n = d.columns.len()))
+    egui::CollapsingHeader::new(format!("Attributes ({})", d.columns.len()))
         .id_salt(("drawn attributes", salt))
         .default_open(true)
         .show(ui, |ui| {
             if !d.columns.is_empty() {
                 egui::ScrollArea::both().max_height(180.0).id_salt(("drawn table", salt)).show(ui, |ui| {
                     egui::Grid::new(("drawn grid", salt)).spacing([4.0, 2.0]).striped(true).show(ui, |ui| {
-                        ui.label(RichText::new(t!("id")).weak());
+                        ui.label(RichText::new("id").weak());
                         for (k, c) in d.columns.iter_mut().enumerate() {
                             ui.horizontal(|ui| {
-                                ui.add(egui::TextEdit::singleline(c).hint_text(t!("name")).desired_width(70.0));
-                                if ui.small_button("×").on_hover_text(t!("this attribute taken away")).clicked() {
+                                ui.add(egui::TextEdit::singleline(c).hint_text("name").desired_width(70.0));
+                                if ui.small_button("×").on_hover_text("this attribute taken away").clicked() {
                                     drop = Some(k);
                                 }
                             });
@@ -5340,8 +5342,8 @@ fn attributes(ui: &mut Ui, d: &mut crate::draw::Sketch, salt: &str) {
                 });
             }
             if ui
-                .small_button(t!("+ an attribute"))
-                .on_hover_text(t!("a column typed for each feature: numbers when every value is one, else texts"))
+                .small_button("+ an attribute")
+                .on_hover_text("a column typed for each feature: numbers when every value is one, else texts")
                 .clicked()
             {
                 let names = ["name", "class", "value"];
@@ -5370,7 +5372,7 @@ fn draw_section(
     salt: &str,
 ) {
     use crate::draw::{Kind, Sketch};
-    theme::section(ui, t!("Draw on the map"));
+    theme::section(ui, "Draw on the map");
     ui.horizontal_wrapped(|ui| {
         for kind in Kind::ALL {
             let on = sh.view.drawing.as_ref().is_some_and(|d| d.kind == kind);
@@ -5383,23 +5385,23 @@ fn draw_section(
     });
     let Some(d) = &mut sh.view.drawing else {
         ui.label(
-            RichText::new(t!("a study area, plots, a transect: drawn on the map, kept in the model")).weak().size(11.0),
+            RichText::new("a study area, plots, a transect: drawn on the map, kept in the model").weak().size(11.0),
         );
         return;
     };
     ui.label(RichText::new(d.kind.how()).weak().size(11.0));
-    ui.label(RichText::new(t!("Backspace takes back a vertex, Escape the feature being drawn")).weak().size(11.0));
+    ui.label(RichText::new("Backspace takes back a vertex, Escape the feature being drawn").weak().size(11.0));
     let n = d.features.len();
     let mut stop = false;
     ui.horizontal(|ui| {
-        ui.label(t!("{n} drawn", n));
-        if ui.small_button(t!("Undo")).clicked() {
+        ui.label(format!("{n} drawn"));
+        if ui.small_button("Undo").clicked() {
             d.undo();
         }
-        if ui.small_button(t!("Clear")).clicked() {
+        if ui.small_button("Clear").clicked() {
             *d = Sketch::new(d.kind);
         }
-        if ui.small_button(t!("Stop")).on_hover_text(t!("stop drawing; what is drawn is lost")).clicked() {
+        if ui.small_button("Stop").on_hover_text("stop drawing; what is drawn is lost").clicked() {
             stop = true;
         }
     });
@@ -5409,7 +5411,7 @@ fn draw_section(
     let Some(d) = &mut sh.view.drawing else { return };
     if n > 0 {
         ui.label(
-            RichText::new(t!("drag a vertex to move it, the dot amid an edge to add one; a right click takes one away"))
+            RichText::new("drag a vertex to move it, the dot amid an edge to add one; a right click takes one away")
                 .weak()
                 .size(11.0),
         );
@@ -5419,7 +5421,7 @@ fn draw_section(
     let id = egui::Id::new(("drawn name", salt));
     let mut name = ui.data(|m| m.get_temp::<String>(id)).unwrap_or_else(|| "study_area".into());
     ui.horizontal(|ui| {
-        ui.label(t!("Name"));
+        ui.label("Name");
         ui.add(egui::TextEdit::singleline(&mut name).desired_width(140.0));
     });
     let name: String = name.chars().map(|c| if c.is_alphanumeric() || c == '-' { c } else { '_' }).collect();
@@ -5428,23 +5430,23 @@ fn draw_section(
     let (add, fetch, reference) = ui
         .horizontal(|ui| {
             let add = ui
-                .add_enabled(n > 0 && !name.is_empty(), egui::Button::new(t!("Add to the model")))
-                .on_hover_text(t!("written as a GeoPackage beside the model (drawn/), read by a vector.read node"));
+                .add_enabled(n > 0 && !name.is_empty(), egui::Button::new("Add to the model"))
+                .on_hover_text("written as a GeoPackage beside the model (drawn/), read by a vector.read node");
             // (the objects shown measured against what is drawn: a polygon is a reference object)
             let reference = area
                 && objects.is_some()
                 && ui
-                    .add_enabled(n > 0 && !name.is_empty(), egui::Button::new(t!("Add as reference objects")))
+                    .add_enabled(n > 0 && !name.is_empty(), egui::Button::new("Add as reference objects"))
                     .on_hover_text(
-                        t!("the polygons are the reference of the objects shown: a segment.evaluate measures them against it \
-                         (one step of undo)"),
+                        "the polygons are the reference of the objects shown: a segment.evaluate measures them against it \
+                         (one step of undo)",
                     )
                     .clicked();
             let fetch = area
                 && ui
-                    .add_enabled(n > 0 && !name.is_empty(), egui::Button::new(t!("Add, and data for it...")))
+                    .add_enabled(n > 0 && !name.is_empty(), egui::Button::new("Add, and data for it..."))
                     .on_hover_text(
-                        t!("added, then the data catalog opened to download data cut to it (no data outside the area)"),
+                        "added, then the data catalog opened to download data cut to it (no data outside the area)",
                     )
                     .clicked();
             (add.clicked(), fetch, reference)
@@ -5465,8 +5467,8 @@ fn draw_section(
             Some(p)
         }
         None => rfd::FileDialog::new()
-            .set_title(t!("Save the features drawn"))
-            .add_filter(t!("GeoPackage"), &["gpkg"])
+            .set_title("Save the features drawn")
+            .add_filter("GeoPackage", &["gpkg"])
             .set_file_name(format!("{name}.gpkg"))
             .save_file(),
     };
@@ -5613,8 +5615,8 @@ pub fn output(ui: &mut Ui, s: &mut Session, r: &Registry, sh: &mut Shown, salt: 
                 let id = egui::Id::new(("metadata open", salt, &node, &port));
                 let mut open: bool = ui.data(|d| d.get_temp(id)).unwrap_or(false);
                 if ui
-                    .add_enabled(has, egui::Button::new(t!("Metadata")).selected(open))
-                    .on_hover_text(t!("the coordinate system, the cells, the extent, the bands..."))
+                    .add_enabled(has, egui::Button::new("Metadata").selected(open))
+                    .on_hover_text("the coordinate system, the cells, the extent, the bands...")
                     .clicked()
                 {
                     open = !open;
@@ -5633,8 +5635,8 @@ pub fn output(ui: &mut Ui, s: &mut Session, r: &Registry, sh: &mut Shown, salt: 
                         || matches!(&value, Some(Value::Series(v)) if v.iter().all(|x| matches!(x, Value::Map(_))));
                 if drawn
                     && ui
-                        .add(egui::Button::new(t!("Layers")).selected(layers))
-                        .on_hover_text(t!("the layers drawn with this map, at its left: hidden or shown"))
+                        .add(egui::Button::new("Layers").selected(layers))
+                        .on_hover_text("the layers drawn with this map, at its left: hidden or shown")
                         .clicked()
                 {
                     layers = !layers;
@@ -5644,9 +5646,9 @@ pub fn output(ui: &mut Ui, s: &mut Session, r: &Registry, sh: &mut Shown, salt: 
                     && ui
                         .add_enabled(
                             sh.view.drawing.is_none(),
-                            egui::Button::new(t!("Measure")).selected(sh.view.measuring.is_some()),
+                            egui::Button::new("Measure").selected(sh.view.measuring.is_some()),
                         )
-                        .on_hover_text(t!("lengths, area and perimeter of a line clicked on the map (M)"))
+                        .on_hover_text("lengths, area and perimeter of a line clicked on the map (M)")
                         .clicked()
                 {
                     sh.view.set_measuring(sh.view.measuring.is_none());
@@ -5656,7 +5658,7 @@ pub fn output(ui: &mut Ui, s: &mut Session, r: &Registry, sh: &mut Shown, salt: 
                 // a layer from the web: the dialog of the layers panel's *A URL...* (shown in the Viewer's own window too)
                 if drawn
                     && ui
-                        .add_enabled(s.url_layer.is_none(), egui::Button::new(t!("A URL...")))
+                        .add_enabled(s.url_layer.is_none(), egui::Button::new("A URL..."))
                         .on_hover_text(crate::remote::URL_HELP)
                         .clicked()
                 {
@@ -5667,22 +5669,24 @@ pub fn output(ui: &mut Ui, s: &mut Session, r: &Registry, sh: &mut Shown, salt: 
                 if drawn {
                     let c = crate::commands::cmd();
                     if ui
-                        .add(egui::Button::new(t!("Go to...")).selected(sh.view.goto.is_some()))
-                        .on_hover_text(t!("a coordinate (degrees, or the map's units) found on the map and marked ({c}G over the map)", c))
+                        .add(egui::Button::new("Go to...").selected(sh.view.goto.is_some()))
+                        .on_hover_text(format!(
+                            "a coordinate (degrees, or the map's units) found on the map and marked ({c}G over the map)"
+                        ))
                         .clicked()
                     {
                         sh.view.toggle_goto();
                     }
                     if ui
                         .add_enabled(sh.view.can_forward(), egui::Button::new("›").small())
-                        .on_hover_text(t!("the view after (alt+right, the mouse's forward button)"))
+                        .on_hover_text("the view after (alt+right, the mouse's forward button)")
                         .clicked()
                     {
                         sh.view.forward();
                     }
                     if ui
                         .add_enabled(sh.view.can_back(), egui::Button::new("‹").small())
-                        .on_hover_text(t!("the view before (alt+left, the mouse's back button)"))
+                        .on_hover_text("the view before (alt+left, the mouse's back button)")
                         .clicked()
                     {
                         sh.view.back();
@@ -5691,7 +5695,9 @@ pub fn output(ui: &mut Ui, s: &mut Session, r: &Registry, sh: &mut Shown, salt: 
                     let mut asks = Vec::new();
                     let can_save = sh.view.view_extent().is_some();
                     let at = crate::places::menu_button(ui, &s.source, true, can_save, &mut asks);
-                    at.on_hover_text(t!("views of the map kept by name in the model; {c}1 to {c}9 over the map keep the view in a slot, 1 to 9 go to it", c));
+                    at.on_hover_text(format!(
+                        "views of the map kept by name in the model; {c}1 to {c}9 over the map keep the view in a slot, 1 to 9 go to it"
+                    ));
                     for a in asks {
                         crate::places::map_ask(s, &mut sh.view, &mut sh.layers, a);
                     }
@@ -5702,8 +5708,8 @@ pub fn output(ui: &mut Ui, s: &mut Session, r: &Registry, sh: &mut Shown, salt: 
                     || matches!(&value, Some(Value::Series(v)) if v.iter().all(|x| matches!(x, Value::Map(_))));
                 let can = value.as_ref().is_some_and(|v| !matches!(v, Value::Rng(_) | Value::NumpyRng(_)));
                 ui.add_enabled_ui(can, |ui| {
-                    ui.menu_button(t!("Save output"), |ui| {
-                        if ui.button(t!("As a file...")).clicked() {
+                    ui.menu_button("Save output", |ui| {
+                        if ui.button("As a file...").clicked() {
                             if let Some(p) = save_dialog(&node, maps, matches!(&value, Some(Value::Vector(_)))) {
                                 s.save_output(&node, &port, &p);
                             }
@@ -5713,8 +5719,8 @@ pub fn output(ui: &mut Ui, s: &mut Session, r: &Registry, sh: &mut Shown, salt: 
                         if maps
                             && inner.is_none()
                             && ui
-                                .button(t!("As a file, and a write node in the model..."))
-                                .on_hover_text(t!("the model writes it again at every run"))
+                                .button("As a file, and a write node in the model...")
+                                .on_hover_text("the model writes it again at every run")
                                 .clicked()
                         {
                             if let Some(p) = save_dialog(&node, maps, matches!(&value, Some(Value::Vector(_)))) {
@@ -5729,8 +5735,8 @@ pub fn output(ui: &mut Ui, s: &mut Session, r: &Registry, sh: &mut Shown, salt: 
                         if inner.is_none()
                             && value.as_ref().is_some_and(crate::qgis::exportable)
                             && ui
-                                .button(t!("In a QGIS project..."))
-                                .on_hover_text(t!("in its colours, with the run's other maps if you like"))
+                                .button("In a QGIS project...")
+                                .on_hover_text("in its colours, with the run's other maps if you like")
                                 .clicked()
                         {
                             s.qgis.open = true;
@@ -5747,8 +5753,10 @@ pub fn output(ui: &mut Ui, s: &mut Session, r: &Registry, sh: &mut Shown, salt: 
                 // the cell clicked: why it has its value
                 if let (Some((row, col)), Some(grid)) = (sh.view.picked, value.as_ref().and_then(crate::trace::grid_of))
                     && ui
-                        .button(t!("Trace this cell"))
-                        .on_hover_text(t!("why the cell at row {row}, column {col} has its value: the chain of values that made it", row, col))
+                        .button("Trace this cell")
+                        .on_hover_text(format!(
+                            "why the cell at row {row}, column {col} has its value: the chain of values that made it"
+                        ))
                         .clicked()
                 {
                     s.trace_asked =
@@ -5784,28 +5792,28 @@ pub fn output(ui: &mut Ui, s: &mut Session, r: &Registry, sh: &mut Shown, salt: 
                 let weak = ui.visuals().weak_text_color();
                 match s.status.get(&node) {
                     Some(NodeStatus::Running) => {
-                        ui.label(RichText::new(t!("running")).color(theme::accent()));
+                        ui.label(RichText::new("running").color(theme::accent()));
                         ui.spinner();
                     }
                     Some(NodeStatus::Done { cached: true }) => {
-                        ui.label(RichText::new(t!("nothing changed: from the cache")).color(weak));
+                        ui.label(RichText::new("nothing changed: from the cache").color(weak));
                     }
                     Some(NodeStatus::Done { cached: false }) => {
-                        ui.label(RichText::new(t!("run")).color(weak));
+                        ui.label(RichText::new("run").color(weak));
                     }
                     Some(NodeStatus::Failed) => {
-                        ui.label(RichText::new(t!("failed")).color(ui.visuals().error_fg_color));
+                        ui.label(RichText::new("failed").color(ui.visuals().error_fg_color));
                     }
                     // (never in the session's statuses: told by the canvas)
                     Some(NodeStatus::Outdated) => {}
                     None if value.is_some() && s.is_outdated(&[], &node) => {
-                        ui.label(RichText::new(t!("out of date")).color(ui.visuals().warn_fg_color)).on_hover_text(
-                            t!("An edit upstream changed what this node computes: run to update it (this output is the \
-                             one it gave before)."),
+                        ui.label(RichText::new("out of date").color(ui.visuals().warn_fg_color)).on_hover_text(
+                            "An edit upstream changed what this node computes: run to update it (this output is the \
+                             one it gave before).",
                         );
                     }
                     None if value.is_some() => {
-                        ui.label(RichText::new(t!("from an earlier run")).color(weak));
+                        ui.label(RichText::new("from an earlier run").color(weak));
                     }
                     None => {}
                 }
@@ -5831,8 +5839,8 @@ pub fn output(ui: &mut Ui, s: &mut Session, r: &Registry, sh: &mut Shown, salt: 
         ui.centered_and_justified(|ui| {
             let text = match (&s.error, s.status.get(&node)) {
                 (Some(e), Some(NodeStatus::Failed)) => RichText::new(e).color(ui.visuals().error_fg_color),
-                _ if s.running() => RichText::new(t!("running...")).color(ui.visuals().weak_text_color()),
-                _ => RichText::new(t!("Not run yet: ctrl+enter runs it, and what it needs"))
+                _ if s.running() => RichText::new("running...").color(ui.visuals().weak_text_color()),
+                _ => RichText::new("Not run yet: ctrl+enter runs it, and what it needs")
                     .color(ui.visuals().weak_text_color()),
             };
             ui.label(text);
@@ -6191,9 +6199,9 @@ pub fn output(ui: &mut Ui, s: &mut Session, r: &Registry, sh: &mut Shown, salt: 
         .show(ui, |ui| {
             egui::ScrollArea::vertical().show(ui, |ui| {
                 let (gw, gh) = maps[k].size();
-                ui.label(RichText::new(t!("{gw} x {gh} cells", gw, gh)).weak());
+                ui.label(RichText::new(format!("{gw} x {gh} cells")).weak());
                 if gw * gh > 100_000_000 {
-                    ui.label(RichText::new(t!("on disk: read where it is shown")).weak().size(11.0));
+                    ui.label(RichText::new("on disk: read where it is shown").weak().size(11.0));
                 }
                 // objects: what they are, and (while the output is no layer, whose row has them) how they are drawn
                 if let (Some((o, _)), Some(base)) = (&shown_objects, &shown_base) {
@@ -6232,16 +6240,16 @@ pub fn output(ui: &mut Ui, s: &mut Session, r: &Registry, sh: &mut Shown, salt: 
                     .horizontal(|ui| {
                         let f = look.is_some()
                             && ui
-                                .button(t!("Figure..."))
+                                .button("Figure...")
                                 .on_hover_text(
-                                    t!("this map as a figure for a paper: legend, scale bar, north arrow, coordinates; PNG or SVG"),
+                                    "this map as a figure for a paper: legend, scale bar, north arrow, coordinates; PNG or SVG",
                                 )
                                 .clicked();
                         let e = look.is_some()
                             && ui
-                                .button(t!("Export the view..."))
+                                .button("Export the view...")
                                 .on_hover_text(
-                                    t!("the map as the Viewer shows it, with its layers, vectors and labels, as a PNG or a GeoTIFF placed on the map"),
+                                    "the map as the Viewer shows it, with its layers, vectors and labels, as a PNG or a GeoTIFF placed on the map",
                                 )
                                 .clicked();
                         (f, e)
@@ -6390,7 +6398,7 @@ pub fn output(ui: &mut Ui, s: &mut Session, r: &Registry, sh: &mut Shown, salt: 
                         let play = if sh.playing.is_some() { "Pause" } else { "Play" };
                         if ui
                             .add(egui::Button::selectable(sh.playing.is_some(), play))
-                            .on_hover_text(t!("go through the layers, again and again, at the speed below"))
+                            .on_hover_text("go through the layers, again and again, at the speed below")
                             .clicked()
                         {
                             sh.playing = if sh.playing.is_some() { None } else { Some(std::time::Instant::now()) };
@@ -6481,7 +6489,7 @@ pub fn output(ui: &mut Ui, s: &mut Session, r: &Registry, sh: &mut Shown, salt: 
                     }
                     Some(l) => {
                         // of values: their histogram, the range of the colours set on it
-                        theme::section(ui, t!("Histogram"));
+                        theme::section(ui, "Histogram");
                         let key = (node.clone(), port.clone());
                         let id = egui::Id::new(("histogram", salt, &node, &port));
                         layers_panel::range_histogram(ui, s, &key, &maps[k], &l.coloring, first_range, id);
@@ -6489,7 +6497,7 @@ pub fn output(ui: &mut Ui, s: &mut Session, r: &Registry, sh: &mut Shown, salt: 
                     None => {
                         ui.horizontal(|ui| {
                             ui.spinner();
-                            ui.label(RichText::new(t!("its colours...")).weak());
+                            ui.label(RichText::new("its colours...").weak());
                         });
                     }
                 }
@@ -6506,7 +6514,7 @@ pub fn output(ui: &mut Ui, s: &mut Session, r: &Registry, sh: &mut Shown, salt: 
                 // clicked shows that map
                 if let Some((row, col)) = sh.view.picked {
                     ui.add_space(8.0);
-                    theme::section(ui, t!("This cell in every map"));
+                    theme::section(ui, "This cell in every map");
                     let mut all = vec![(node.clone(), port.clone())];
                     all.extend(map_values(s, r, (&node, &port)));
                     let rows = cell_everywhere(s, &all, &maps[k], row, col, salt, ui);
@@ -6523,7 +6531,7 @@ pub fn output(ui: &mut Ui, s: &mut Session, r: &Registry, sh: &mut Shown, salt: 
                                         ui.add(egui::Label::new(text).truncate());
                                     } else if ui
                                         .add(egui::Button::new(text).frame(false).truncate())
-                                        .on_hover_text(t!("show this map"))
+                                        .on_hover_text("show this map")
                                         .clicked()
                                     {
                                         show = Some(all[i].clone());
@@ -6533,11 +6541,11 @@ pub fn output(ui: &mut Ui, s: &mut Session, r: &Registry, sh: &mut Shown, salt: 
                         });
                     }
                     ui.horizontal(|ui| {
-                        if ui.small_button(t!("Copy")).on_hover_text(t!("the names and values, a line each")).clicked() {
+                        if ui.small_button("Copy").on_hover_text("the names and values, a line each").clicked() {
                             let text: Vec<String> = rows.iter().map(|(n, v)| format!("{n}\t{v}")).collect();
                             ui.ctx().copy_text(format!("map\tvalue at row {row}, column {col}\n{}", text.join("\n")));
                         }
-                        ui.label(RichText::new(t!("click a name to show its map")).weak().size(10.5));
+                        ui.label(RichText::new("click a name to show its map").weak().size(10.5));
                     });
                     if let Some((n, p)) = show {
                         sh.node = n;
@@ -6549,7 +6557,7 @@ pub fn output(ui: &mut Ui, s: &mut Session, r: &Registry, sh: &mut Shown, salt: 
                 // the world under the data (web maps, by GDAL), the data over it
                 ui.add_space(8.0);
                 ui.add_space(8.0);
-                theme::section(ui, t!("Basemap"));
+                theme::section(ui, "Basemap");
                 let v = &mut sh.view;
                 egui::ComboBox::from_id_salt(("basemap", salt)).selected_text(v.basemap.name()).width(150.0).show_ui(
                     ui,
@@ -6559,34 +6567,34 @@ pub fn output(ui: &mut Ui, s: &mut Session, r: &Registry, sh: &mut Shown, salt: 
                 // (the map hidden by space: here too, to show it again)
                 if v.basemap == crate::map_view::Basemap::None && v.hide_data {
                     let mut show = false;
-                    ui.checkbox(&mut show, t!("show the data")).on_hover_text(t!("space over the map: hide it, or show it"));
+                    ui.checkbox(&mut show, "show the data").on_hover_text("space over the map: hide it, or show it");
                     v.hide_data = !show;
                 }
                 if v.basemap != crate::map_view::Basemap::None {
                     let mut show = !v.hide_data;
-                    ui.checkbox(&mut show, t!("show the data")).on_hover_text(t!("space over the map: hide it, or show it"));
+                    ui.checkbox(&mut show, "show the data").on_hover_text("space over the map: hide it, or show it");
                     v.hide_data = !show;
                     let mut opacity = 1.0 - v.transparency;
                     // (a slider no wider than the panel, its value and name beside it)
                     ui.spacing_mut().slider_width = (ui.available_width() - 110.0).clamp(40.0, 160.0);
-                    ui.add_enabled(show, egui::Slider::new(&mut opacity, 0.0..=1.0).text(t!("opacity")));
+                    ui.add_enabled(show, egui::Slider::new(&mut opacity, 0.0..=1.0).text("opacity"));
                     v.transparency = 1.0 - opacity;
                 }
                 // what is drawn over the map to find one's way (kept in the settings)
                 ui.add_space(8.0);
-                theme::section(ui, t!("On the map"));
+                theme::section(ui, "On the map");
                 let aids = v.aids;
-                ui.checkbox(&mut v.aids.scale_bar, t!("Scale bar"))
-                    .on_hover_text(t!("a round length in metres or kilometres (cells, with no coordinate system)"));
-                ui.checkbox(&mut v.aids.grid, t!("Coordinate grid"))
-                    .on_hover_text(t!("lines at round values of the map's own coordinates, their values at the edges"));
+                ui.checkbox(&mut v.aids.scale_bar, "Scale bar")
+                    .on_hover_text("a round length in metres or kilometres (cells, with no coordinate system)");
+                ui.checkbox(&mut v.aids.grid, "Coordinate grid")
+                    .on_hover_text("lines at round values of the map's own coordinates, their values at the edges");
                 if v.aids != aids {
                     let now = v.aids;
                     crate::settings::update(|st| (st.scale_bar, st.map_grid) = (now.scale_bar, now.grid));
                 }
                 // another map compared with this one: another output of the run, or another layer of this one
                 ui.add_space(8.0);
-                theme::section(ui, t!("Compare"));
+                theme::section(ui, "Compare");
                 // (the layers kept first, from the top: the map shown compared with another of its layers)
                 let mut others = map_values(s, r, (&node, &port));
                 // (objects too: two levels, two classifications, two dates compared as they are drawn)
@@ -6609,11 +6617,11 @@ pub fn output(ui: &mut Ui, s: &mut Session, r: &Registry, sh: &mut Shown, salt: 
                     .selected_text(shown)
                     .width((ui.available_width() - 8.0).clamp(80.0, 200.0))
                     .show_ui(ui, |ui| {
-                        ui.selectable_value(&mut cmp.with, None, t!("nothing"));
+                        ui.selectable_value(&mut cmp.with, None, "nothing");
                         if maps.len() > 1 {
                             let first = if k == 0 { maps.len() - 1 } else { 0 };
                             let layer = matches!(cmp.with, Some(CompareWith::Layer(_)));
-                            if ui.selectable_label(layer, t!("another layer of this one")).clicked() && !layer {
+                            if ui.selectable_label(layer, "another layer of this one").clicked() && !layer {
                                 cmp.with = Some(CompareWith::Layer(first));
                             }
                         }
@@ -6623,7 +6631,7 @@ pub fn output(ui: &mut Ui, s: &mut Session, r: &Registry, sh: &mut Shown, salt: 
                         }
                     })
                     .response
-                    .on_hover_text(t!("another map beside this one: a scenario, another date, the observed..."));
+                    .on_hover_text("another map beside this one: a scenario, another date, the observed...");
                 // (an output gone from the run, or a layer of a map that has fewer now: nothing compared)
                 match &cmp.with {
                     Some(CompareWith::Layer(j)) if *j >= maps.len() || maps.len() < 2 => cmp.with = None,
@@ -6637,7 +6645,7 @@ pub fn output(ui: &mut Ui, s: &mut Session, r: &Registry, sh: &mut Shown, salt: 
                 band_choice(ui, egui::Id::new(("compare band", salt)), &compared_names(s, &cmp.with), &mut cmp.band);
                 if let Some(CompareWith::Layer(j)) = &mut cmp.with {
                     ui.horizontal(|ui| {
-                        ui.label(RichText::new(t!("with")).weak());
+                        ui.label(RichText::new("with").weak());
                         ui.spacing_mut().slider_width = (ui.available_width() - 70.0).clamp(40.0, 160.0);
                         ui.add(egui::Slider::new(j, 0..=maps.len() - 1).show_value(false));
                         ui.label(&names[*j]);
@@ -6645,12 +6653,12 @@ pub fn output(ui: &mut Ui, s: &mut Session, r: &Registry, sh: &mut Shown, salt: 
                 }
                 if cmp.with.is_some() {
                     ui.horizontal_wrapped(|ui| {
-                        ui.selectable_value(&mut cmp.how, How::Curtain, t!("Curtain"))
-                            .on_hover_text(t!("the other map right of a line dragged across the map"));
-                        ui.selectable_value(&mut cmp.how, How::SideBySide, t!("Side by side"))
-                            .on_hover_text(t!("two maps that move together, the pointer marked in both"));
-                        ui.selectable_value(&mut cmp.how, How::Difference, t!("Difference")).on_hover_text(
-                            t!("values: the other map minus this one; classes: what each cell changed from and to"),
+                        ui.selectable_value(&mut cmp.how, How::Curtain, "Curtain")
+                            .on_hover_text("the other map right of a line dragged across the map");
+                        ui.selectable_value(&mut cmp.how, How::SideBySide, "Side by side")
+                            .on_hover_text("two maps that move together, the pointer marked in both");
+                        ui.selectable_value(&mut cmp.how, How::Difference, "Difference").on_hover_text(
+                            "values: the other map minus this one; classes: what each cell changed from and to",
                         );
                     });
                     if cmp.how == How::SideBySide {
@@ -6661,7 +6669,7 @@ pub fn output(ui: &mut Ui, s: &mut Session, r: &Registry, sh: &mut Shown, salt: 
                             None => {
                                 ui.horizontal(|ui| {
                                     ui.spinner();
-                                    ui.label(RichText::new(t!("the difference...")).weak());
+                                    ui.label(RichText::new("the difference...").weak());
                                 });
                             }
                             Some(Err(e)) => {
@@ -6707,7 +6715,7 @@ pub fn output(ui: &mut Ui, s: &mut Session, r: &Registry, sh: &mut Shown, salt: 
                             "the same layer is no difference: choose another"
                         };
                         if ui
-                            .add_enabled(of.is_some(), egui::Button::new(t!("📌 Keep as a layer")))
+                            .add_enabled(of.is_some(), egui::Button::new("📌 Keep as a layer"))
                             .on_hover_text(hint)
                             .clicked()
                         {
@@ -6715,7 +6723,7 @@ pub fn output(ui: &mut Ui, s: &mut Session, r: &Registry, sh: &mut Shown, salt: 
                         }
                     } else if shared.is_some() {
                         ui.label(
-                            RichText::new(t!("both in the same colours: the classes of both, or one range"))
+                            RichText::new("both in the same colours: the classes of both, or one range")
                                 .weak()
                                 .size(11.0),
                         );
@@ -7135,7 +7143,7 @@ fn steps_section(
         return None;
     }
     ui.add_space(6.0);
-    theme::section(ui, t!("Area of the classes along the steps"));
+    theme::section(ui, "Area of the classes along the steps");
     let key = maps_key(maps);
     let all = maps.to_vec();
     let Some(steps) = s.steps_areas.get(ui.ctx(), &maps[0], key, move |_| {
@@ -7143,7 +7151,7 @@ fn steps_section(
     }) else {
         ui.horizontal(|ui| {
             ui.spinner();
-            ui.label(RichText::new(t!("counting the classes of every step...")).weak());
+            ui.label(RichText::new("counting the classes of every step...").weak());
         });
         return None;
     };
@@ -7191,9 +7199,9 @@ fn steps_section(
                     .map(|(i, _)| i);
             }
         });
-    resp.response.on_hover_text(t!("the area of each class at every step; click to show a step"));
+    resp.response.on_hover_text("the area of each class at every step; click to show a step");
     ui.horizontal(|ui| {
-        if ui.small_button(t!("Copy")).on_hover_text(t!("the area of each class at every step, tab-separated")).clicked() {
+        if ui.small_button("Copy").on_hover_text("the area of each class at every step, tab-separated").clicked() {
             let unit = if area { "ha" } else { "cells" };
             let mut t = format!(
                 "step\t{}\n",
@@ -7211,9 +7219,9 @@ fn steps_section(
         }
         let last = maps.len() - 1;
         if ui
-            .add(egui::Button::new(t!("{names} to {last}...", names = names[0], last = names[last])).selected(s.steps_window.open))
+            .add(egui::Button::new(format!("{} to {}...", names[0], names[last])).selected(s.steps_window.open))
             .on_hover_text(
-                t!("the transitions from the first step to the last: the flows, the matrix, the gains and losses"),
+                "the transitions from the first step to the last: the flows, the matrix, the gains and losses",
             )
             .clicked()
         {
@@ -7281,7 +7289,7 @@ fn steps_section(
             _ => {
                 ui.horizontal(|ui| {
                     ui.spinner();
-                    ui.label(RichText::new(t!("the transitions...")).weak());
+                    ui.label(RichText::new("the transitions...").weak());
                 });
             }
         }
@@ -7380,17 +7388,17 @@ fn region_section(
     let drawn = sh.view.measuring.as_ref().filter(|m| m.points.len() >= 3).map(|m| vec![m.points.clone()]);
     let selected = selected_rings(s, sh, ui.ctx(), src.grid());
     ui.horizontal_wrapped(|ui| {
-        ui.selectable_value(&mut scope, Scope::Map, t!("map")).on_hover_text(t!("the whole map"));
-        ui.selectable_value(&mut scope, Scope::View, t!("view")).on_hover_text(t!("the part of the map in view"));
+        ui.selectable_value(&mut scope, Scope::Map, "map").on_hover_text("the whole map");
+        ui.selectable_value(&mut scope, Scope::View, "view").on_hover_text("the part of the map in view");
         ui.add_enabled_ui(drawn.is_some(), |ui| {
-            ui.selectable_value(&mut scope, Scope::Drawn, t!("polygon"))
-                .on_hover_text(t!("the polygon of the line measured (Measure, three points or more)"))
-                .on_disabled_hover_text(t!("draw a polygon with Measure (M): three points or more"));
+            ui.selectable_value(&mut scope, Scope::Drawn, "polygon")
+                .on_hover_text("the polygon of the line measured (Measure, three points or more)")
+                .on_disabled_hover_text("draw a polygon with Measure (M): three points or more");
         });
         ui.add_enabled_ui(selected.is_some(), |ui| {
-            ui.selectable_value(&mut scope, Scope::Selected, t!("selected"))
-                .on_hover_text(t!("the polygons selected in the table of attributes"))
-                .on_disabled_hover_text(t!("select polygons in the table of attributes of a vector layer"));
+            ui.selectable_value(&mut scope, Scope::Selected, "selected")
+                .on_hover_text("the polygons selected in the table of attributes")
+                .on_disabled_hover_text("select polygons in the table of attributes of a vector layer");
         });
     });
     ui.data_mut(|d| d.insert_temp(id, scope));
@@ -7412,7 +7420,7 @@ fn region_section(
     let Some(st) = s.regions.get(ui.ctx(), src, &part, classes) else {
         ui.horizontal(|ui| {
             ui.spinner();
-            ui.label(RichText::new(t!("counting...")).weak());
+            ui.label(RichText::new("counting...").weak());
         });
         return;
     };
@@ -7423,14 +7431,14 @@ fn region_section(
     }
     let mut text = String::new();
     if st.cells == 0.0 {
-        ui.label(RichText::new(t!("no cell with a value here")).weak());
+        ui.label(RichText::new("no cell with a value here").weak());
     } else if classes {
         ui.horizontal(|ui| {
             if st.area.is_some() {
-                ui.selectable_value(&mut unit, AreaUnit::Hectares, t!("ha"));
-                ui.selectable_value(&mut unit, AreaUnit::SquareKm, t!("km²"));
+                ui.selectable_value(&mut unit, AreaUnit::Hectares, "ha");
+                ui.selectable_value(&mut unit, AreaUnit::SquareKm, "km²");
             }
-            ui.selectable_value(&mut unit, AreaUnit::Cells, t!("cells"));
+            ui.selectable_value(&mut unit, AreaUnit::Cells, "cells");
             ui.data_mut(|d| d.insert_temp(uid, unit));
         });
         text.push_str("class\tcells\tm2\tha\tkm2\tpercent\n");
@@ -7454,7 +7462,7 @@ fn region_section(
             };
             text.push_str(&format!("{name}\t{}\t{m2}\t{ha}\t{km2}\t{share:.3}\n", c.cells.round()));
         }
-        ui.label(RichText::new(t!("all: {unit} with a value", unit = area_in(st.area, st.cells, unit))).weak().size(11.0));
+        ui.label(RichText::new(format!("all: {} with a value", area_in(st.area, st.cells, unit))).weak().size(11.0));
     } else {
         let c = crate::map_view::cell_text;
         let rows = [
@@ -7479,16 +7487,16 @@ fn region_section(
         text = rows.iter().map(|(k, v)| format!("{k}\t{v}\n")).collect();
     }
     ui.horizontal(|ui| {
-        if st.cells > 0.0 && ui.small_button(t!("Copy")).on_hover_text(t!("the numbers, tab-separated")).clicked() {
+        if st.cells > 0.0 && ui.small_button("Copy").on_hover_text("the numbers, tab-separated").clicked() {
             ui.ctx().copy_text(text);
         }
         if st.empty > 0.0 {
-            ui.label(RichText::new(t!("{empty} cells without a value", empty = st.empty.round())).weak().size(10.5));
+            ui.label(RichText::new(format!("{} cells without a value", st.empty.round())).weak().size(10.5));
         }
     });
     if st.step > 1 {
         ui.label(
-            RichText::new(t!("from a sample: a cell in every {step} rows and columns", step = st.step)).weak().size(10.5),
+            RichText::new(format!("from a sample: a cell in every {} rows and columns", st.step)).weak().size(10.5),
         );
     }
 }
@@ -7509,7 +7517,7 @@ fn profile_section(
     let mut mark = None;
     if let Some(line) = line {
         ui.add_space(8.0);
-        theme::section(ui, t!("Profile along the line"));
+        theme::section(ui, "Profile along the line");
         let key = crate::profile::key(&line);
         match s.profiles.get(ui.ctx(), src, key, move |src| crate::profile::of(src, &line)) {
             Some(p) => {
@@ -7519,7 +7527,7 @@ fn profile_section(
             None => {
                 ui.horizontal(|ui| {
                     ui.spinner();
-                    ui.label(RichText::new(t!("the profile...")).weak());
+                    ui.label(RichText::new("the profile...").weak());
                 });
             }
         }
@@ -7581,9 +7589,9 @@ fn beside_controls(
     for (i, b) in cmp.more.iter_mut().enumerate() {
         let was = b.with.clone();
         ui.horizontal(|ui| {
-            ui.label(RichText::new(t!("view {value}", value = i + 3)).weak());
+            ui.label(RichText::new(format!("view {}", i + 3)).weak());
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                if ui.small_button("x").on_hover_text(t!("this view no longer")).clicked() {
+                if ui.small_button("x").on_hover_text("this view no longer").clicked() {
                     gone = Some(i);
                 }
                 egui::ComboBox::from_id_salt(("beside", salt, i))
@@ -7629,8 +7637,8 @@ fn beside_controls(
             .chain((0..names.len()).filter(|_| names.len() > 1).map(CompareWith::Layer))
             .find(|w| !taken(w));
         if ui
-            .add_enabled(next.is_some(), egui::Button::new(t!("Another view")))
-            .on_hover_text(t!("one more map side by side, up to four views that move together"))
+            .add_enabled(next.is_some(), egui::Button::new("Another view"))
+            .on_hover_text("one more map side by side, up to four views that move together")
             .clicked()
             && let Some(w) = next
         {
@@ -7656,12 +7664,12 @@ fn view_layers(
     };
     egui::CollapsingHeader::new(RichText::new(text).size(11.5)).id_salt(("view layers", salt, view)).show(ui, |ui| {
         ui.horizontal(|ui| {
-            if ui.selectable_label(own.is_none(), t!("same as the map shown")).clicked() {
+            if ui.selectable_label(own.is_none(), "same as the map shown").clicked() {
                 *own = None;
             }
             if ui
-                .selectable_label(own.is_some(), t!("its own"))
-                .on_hover_text(t!("this view draws a list of layers of its own, started as a copy of the map shown's"))
+                .selectable_label(own.is_some(), "its own")
+                .on_hover_text("this view draws a list of layers of its own, started as a copy of the map shown's")
                 .clicked()
                 && own.is_none()
             {
@@ -7676,11 +7684,11 @@ fn view_layers(
             let name = list[i].name_by(made_of(s, &list[i]).as_deref(), |n, p, b| band_name(s, n, p, b));
             ui.horizontal(|ui| {
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    if ui.small_button("x").on_hover_text(t!("no longer a layer of this view")).clicked() {
+                    if ui.small_button("x").on_hover_text("no longer a layer of this view").clicked() {
                         gone = Some(i);
                     }
                     ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
-                        ui.checkbox(&mut list[i].visible, "").on_hover_text(t!("shown in this view, or hidden"));
+                        ui.checkbox(&mut list[i].visible, "").on_hover_text("shown in this view, or hidden");
                         ui.add(egui::Label::new(name).truncate());
                     });
                 });
@@ -7688,7 +7696,7 @@ fn view_layers(
             if list[i].visible && !vector {
                 ui.indent(("view layer", salt, view, i), |ui| {
                     ui.spacing_mut().slider_width = (ui.available_width() - 110.0).clamp(40.0, 160.0);
-                    ui.add(egui::Slider::new(&mut list[i].opacity, 0.0..=1.0).text(t!("opacity")));
+                    ui.add(egui::Slider::new(&mut list[i].opacity, 0.0..=1.0).text("opacity"));
                 });
             }
         }
@@ -7702,7 +7710,7 @@ fn view_layers(
             .filter(|(n, p)| !list.iter().any(|l| l.is(n, p)))
             .collect();
         ui.add_enabled_ui(!more.is_empty(), |ui| {
-            ui.menu_button(t!("Add a layer"), |ui| {
+            ui.menu_button("Add a layer", |ui| {
                 for (n, p) in &more {
                     if ui.button(output_name(n, p)).clicked() {
                         list.push(Layer::new(n, p));
@@ -7733,7 +7741,7 @@ fn band_choice(ui: &mut Ui, id: egui::Id, names: &[String], band: &mut Option<us
     }
     let at = band.unwrap_or(0).min(names.len() - 1);
     ui.horizontal(|ui| {
-        ui.label(RichText::new(t!("band")).weak());
+        ui.label(RichText::new("band").weak());
         egui::ComboBox::from_id_salt(id)
             .selected_text(names[at].as_str())
             .width((ui.available_width() - 8.0).clamp(60.0, 180.0))
@@ -7746,7 +7754,7 @@ fn band_choice(ui: &mut Ui, id: egui::Id, names: &[String], band: &mut Option<us
                 }
             })
             .response
-            .on_hover_text(t!("the band of the stack (or the step of the series) compared"));
+            .on_hover_text("the band of the stack (or the step of the series) compared");
     });
 }
 
@@ -7873,10 +7881,10 @@ fn show_difference(
 /// out on the map (with a button to show them all again).
 fn transition_controls(ui: &mut Ui, d: &mut Difference, m: &crate::difference::Matrix) {
     if ui
-        .add(egui::Button::new(t!("Transition matrix...")).selected(d.matrix.open))
+        .add(egui::Button::new("Transition matrix...").selected(d.matrix.open))
         .on_hover_text(
-            t!("every class before to every class after, in hectares or %, with the gains, losses, net change and swap \
-             of each; a cell clicked shows only that transition on the map"),
+            "every class before to every class after, in hectares or %, with the gains, losses, net change and swap \
+             of each; a cell clicked shows only that transition on the map",
         )
         .clicked()
     {
@@ -7890,8 +7898,8 @@ fn transition_controls(ui: &mut Ui, d: &mut Difference, m: &crate::difference::M
             if !matches!(&d.focused, Some((g, _)) if *g == (p, q)) {
                 ui.spinner();
             }
-            ui.label(RichText::new(t!("only {from} -> {to}", from = name(&m.from, p), to = name(&m.to, q))).size(11.0));
-            if ui.small_button(t!("Show all")).clicked() {
+            ui.label(RichText::new(format!("only {} -> {}", name(&m.from, p), name(&m.to, q))).size(11.0));
+            if ui.small_button("Show all").clicked() {
                 d.focus = None;
             }
         });
@@ -8240,7 +8248,7 @@ fn series_chart(
                     .map(|(i, _)| i);
             }
         });
-    resp.response.on_hover_text(t!("the cell's value in every layer; click to show a layer"));
+    resp.response.on_hover_text("the cell's value in every layer; click to show a layer");
     clicked
 }
 
@@ -8358,11 +8366,11 @@ pub(crate) fn reclassify_rules(ui: &mut Ui, s: &mut Session, n: &Node, path: &[S
     let mut rows = rule_rows(&text);
     let mut commit = false;
     let weak = ui.visuals().weak_text_color();
-    ui.label(RichText::new(t!("Rules")).strong());
+    ui.label(RichText::new("Rules").strong());
     ui.label(
         RichText::new(
-            t!("Each rule gives a new value to the values it takes; the first rule that takes a value gives it, and \
-             values no rule takes stay as they are."),
+            "Each rule gives a new value to the values it takes; the first rule that takes a value gives it, and \
+             values no rule takes stay as they are.",
         )
         .size(11.5)
         .color(weak),
@@ -8390,7 +8398,7 @@ pub(crate) fn reclassify_rules(ui: &mut Ui, s: &mut Session, n: &Node, path: &[S
             match (&source, &look) {
                 (None, _) => {
                     ui.label(
-                        RichText::new(t!("Connect a map and run it (ctrl+enter) to see its values here."))
+                        RichText::new("Connect a map and run it (ctrl+enter) to see its values here.")
                             .size(11.5)
                             .color(weak),
                     );
@@ -8398,13 +8406,13 @@ pub(crate) fn reclassify_rules(ui: &mut Ui, s: &mut Session, n: &Node, path: &[S
                 (Some(_), None) => {
                     ui.horizontal(|ui| {
                         ui.spinner();
-                        ui.label(RichText::new(t!("the values of the map...")).size(11.5).color(weak));
+                        ui.label(RichText::new("the values of the map...").size(11.5).color(weak));
                     });
                 }
                 (Some(_), Some(l)) => match &l.coloring {
                     Coloring::Classes(classes) => {
                         let total: usize = l.counts.iter().map(|(_, c)| c).sum::<usize>().max(1);
-                        ui.label(RichText::new(t!("The map has {n} classes:", n = classes.len())).size(11.5));
+                        ui.label(RichText::new(format!("The map has {} classes:", classes.len())).size(11.5));
                         ui.horizontal_wrapped(|ui| {
                             for (v, col) in classes {
                                 let cells = l.counts.iter().find(|(k, _)| k == v).map_or(0, |(_, c)| *c);
@@ -8423,10 +8431,10 @@ pub(crate) fn reclassify_rules(ui: &mut Ui, s: &mut Session, n: &Node, path: &[S
                             }
                         });
                         if ui
-                        .small_button(t!("A rule per class"))
+                        .small_button("A rule per class")
                         .on_hover_text(
-                            t!("a row for every class of the map no rule takes yet, giving it its own value: then change \
-                             the new values you want changed"),
+                            "a row for every class of the map no rule takes yet, giving it its own value: then change \
+                             the new values you want changed",
                         )
                         .clicked()
                     {
@@ -8443,12 +8451,16 @@ pub(crate) fn reclassify_rules(ui: &mut Ui, s: &mut Session, n: &Node, path: &[S
                     }
                     Coloring::Continuous { min, max, .. } => {
                         ui.label(
-                            RichText::new(t!("The map's values go from {number} to {number2}: take them by ranges (from, to).", number = number(*min), number2 = number(*max)))
+                            RichText::new(format!(
+                                "The map's values go from {} to {}: take them by ranges (from, to).",
+                                number(*min),
+                                number(*max)
+                            ))
                             .size(11.5),
                         );
                         if ui
-                            .small_button(t!("4 equal ranges"))
-                            .on_hover_text(t!("four rules of ranges of the same width, giving 1 to 4"))
+                            .small_button("4 equal ranges")
+                            .on_hover_text("four rules of ranges of the same width, giving 1 to 4")
                             .clicked()
                         {
                             let w = (max - min) / 4.0;
@@ -8470,20 +8482,20 @@ pub(crate) fn reclassify_rules(ui: &mut Ui, s: &mut Session, n: &Node, path: &[S
     // the three fields share the pane's width ("->", the button and the gaps aside)
     let w = ((ui.available_width() - 70.0) / 3.4).clamp(40.0, 110.0);
     egui::Grid::new(("rules", &n.id)).num_columns(5).spacing([6.0, 4.0]).show(ui, |ui| {
-        ui.label(RichText::new(t!("from")).size(11.0).color(weak)).on_hover_text(
-            t!("the value the rule takes (1 2 3: several; *: every other value), or where its range starts"),
+        ui.label(RichText::new("from").size(11.0).color(weak)).on_hover_text(
+            "the value the rule takes (1 2 3: several; *: every other value), or where its range starts",
         );
-        ui.label(RichText::new(t!("to")).size(11.0).color(weak))
-            .on_hover_text(t!("where the range ends (both ends in); empty: only the values in from"));
+        ui.label(RichText::new("to").size(11.0).color(weak))
+            .on_hover_text("where the range ends (both ends in); empty: only the values in from");
         ui.label("");
-        ui.label(RichText::new(t!("becomes")).size(11.0).color(weak)).on_hover_text(t!("the new value (nan: no data)"));
+        ui.label(RichText::new("becomes").size(11.0).color(weak)).on_hover_text("the new value (nan: no data)");
         ui.end_row();
         for (k, r) in rows.iter_mut().enumerate() {
-            let a = ui.add(egui::TextEdit::singleline(&mut r.from).desired_width(w * 1.4).hint_text(t!("1 2 3 or *")));
-            let b = ui.add(egui::TextEdit::singleline(&mut r.to).desired_width(w).hint_text(t!("end")));
+            let a = ui.add(egui::TextEdit::singleline(&mut r.from).desired_width(w * 1.4).hint_text("1 2 3 or *"));
+            let b = ui.add(egui::TextEdit::singleline(&mut r.to).desired_width(w).hint_text("end"));
             ui.label("->");
-            let c = ui.add(egui::TextEdit::singleline(&mut r.becomes).desired_width(w).hint_text(t!("value")));
-            if ui.small_button("x").on_hover_text(t!("take this rule away")).clicked() {
+            let c = ui.add(egui::TextEdit::singleline(&mut r.becomes).desired_width(w).hint_text("value"));
+            if ui.small_button("x").on_hover_text("take this rule away").clicked() {
                 gone = Some(k);
             }
             commit |= a.lost_focus() || b.lost_focus() || c.lost_focus();
@@ -8495,19 +8507,19 @@ pub(crate) fn reclassify_rules(ui: &mut Ui, s: &mut Session, n: &Node, path: &[S
         commit = true;
     }
     ui.horizontal(|ui| {
-        if ui.button(t!("+ a rule")).clicked() {
+        if ui.button("+ a rule").clicked() {
             rows.push(RuleRow::default());
         }
-        if ui.button(t!("+ every other value")).on_hover_text(t!("a rule `* -> 0`: what no rule above takes")).clicked() {
+        if ui.button("+ every other value").on_hover_text("a rule `* -> 0`: what no rule above takes").clicked() {
             rows.push(RuleRow::new("*", "", "0"));
             commit = true;
         }
     });
-    egui::CollapsingHeader::new(RichText::new(t!("How to write the values")).size(11.5))
+    egui::CollapsingHeader::new(RichText::new("How to write the values").size(11.5))
         .id_salt(("rules help", &n.id))
         .show(ui, |ui| {
             egui::Grid::new(("rules examples", &n.id)).num_columns(2).spacing([12.0, 2.0]).show(ui, |ui| {
-                ui.label(RichText::new(t!("from | to | becomes")).size(11.0).color(weak));
+                ui.label(RichText::new("from | to | becomes").size(11.0).color(weak));
                 ui.label("");
                 ui.end_row();
                 for (rule, says) in [
@@ -8525,8 +8537,8 @@ pub(crate) fn reclassify_rules(ui: &mut Ui, s: &mut Session, n: &Node, path: &[S
             });
             ui.label(
                 RichText::new(
-                    t!("For MSPA, say: the forest's classes become 2 and * becomes 1 (the background); cells without a \
-                     value stay missing. In the model's file a range is written 0..10 -> 2."),
+                    "For MSPA, say: the forest's classes become 2 and * becomes 1 (the background); cells without a \
+                     value stay missing. In the model's file a range is written 0..10 -> 2.",
                 )
                 .size(11.0)
                 .color(weak),
@@ -8557,7 +8569,7 @@ pub fn choice_param(
         .width(ui.available_width() - 8.0)
         .show_ui(ui, |ui| {
             if !spec.required
-                && ui.selectable_label(current.is_empty(), t!("default")).on_hover_text(&spec.doc).clicked()
+                && ui.selectable_label(current.is_empty(), "default").on_hover_text(&spec.doc).clicked()
                 && !current.is_empty()
             {
                 out = Some(crate::editor::set_param(&mut s.source, path, &n.id, &spec.name, ""));

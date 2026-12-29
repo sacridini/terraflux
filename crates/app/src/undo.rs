@@ -236,15 +236,19 @@ pub fn window(ctx: &egui::Context, s: &mut Session) {
     let mut go = None;
     let mut compare = None;
     let at = ctx.content_rect().right_top() + egui::vec2(-400.0, 90.0);
-    egui::Window::new(t!("History")).open(&mut open).default_pos(at).default_width(360.0).default_height(420.0).show(
+    egui::Window::new("History").open(&mut open).default_pos(at).default_width(360.0).default_height(420.0).show(
         ctx,
         |ui| {
-            let text = if done == 1 {
-                t!("1 step done, {n} undone", n = names.len() - done)
-            } else {
-                t!("{done} steps done, {n} undone", done, n = names.len() - done)
-            };
-            ui.label(RichText::new(text).weak().size(11.0));
+            ui.label(
+                RichText::new(format!(
+                    "{} step{} done, {} undone",
+                    done,
+                    if done == 1 { "" } else { "s" },
+                    names.len() - done
+                ))
+                .weak()
+                .size(11.0),
+            );
             egui::ScrollArea::vertical().auto_shrink([false, true]).show(ui, |ui| {
                 let mut row = |ui: &mut Ui, k: usize, text: &str| {
                     let here = k == done;
@@ -259,8 +263,8 @@ pub fn window(ctx: &egui::Context, s: &mut Session) {
                         }
                         if !here
                             && ui
-                                .small_button(t!("compare"))
-                                .on_hover_text(t!("the changes from then to now, in Changes"))
+                                .small_button("compare")
+                                .on_hover_text("the changes from then to now, in Changes")
                                 .clicked()
                         {
                             compare = Some(k);

@@ -317,9 +317,8 @@ fn value(o: &Objects, id: u32, col: usize) -> Option<f64> {
 impl ObjectsUi {
     /// The button that opens the feature space.
     pub fn space_button(&mut self, ui: &mut Ui) {
-        ui.toggle_value(&mut self.space.open, "Feature space...").on_hover_text(t!(
-            "where the samples of each class lie among the attributes, which attributes separate them"
-        ));
+        ui.toggle_value(&mut self.space.open, "Feature space...")
+            .on_hover_text("where the samples of each class lie among the attributes, which attributes separate them");
     }
 
     /// The classes with samples: those given in the Viewer, else those the model's `objects.samples` marked.
@@ -365,7 +364,7 @@ impl ObjectsUi {
         }
         let cols = numeric(o);
         let mut open = true;
-        egui::Window::new(t!("Feature space"))
+        egui::Window::new("Feature space")
             .id(Id::new("feature space window"))
             .open(&mut open)
             .default_size([560.0, 680.0])
@@ -382,7 +381,7 @@ impl ObjectsUi {
         let groups = self.groups(s, o);
         let ids: Vec<Vec<u32>> = groups.iter().map(|g| g.ids.clone()).collect();
         if cols.is_empty() {
-            ui.label(t!("these objects have no numeric attributes (objects.features gives them)"));
+            ui.label("these objects have no numeric attributes (objects.features gives them)");
         } else {
             let sp = &mut self.space;
             if !cols.contains(&sp.x) {
@@ -409,13 +408,13 @@ impl ObjectsUi {
 
     /// The table of the distances by pair and attribute, and the attributes that separate most.
     fn separability_ui(&mut self, ui: &mut Ui, o: &Objects, cols: &[usize], groups: &[Group], ids: &[Vec<u32>]) {
-        ui.label(RichText::new(t!("Separability")).strong()).on_hover_text(t!(
+        ui.label(RichText::new("Separability").strong()).on_hover_text(
             "Jeffries-Matusita distance of two classes in an attribute: 0 the same, 2 apart; the samples of each class \
-             give a Gaussian"
-        ));
+             give a Gaussian",
+        );
         if groups.len() < 2 {
             ui.label(
-                RichText::new(t!("give samples to two classes at least (Samples, in the panel beside the map)"))
+                RichText::new("give samples to two classes at least (Samples, in the panel beside the map)")
                     .weak()
                     .size(11.0),
             );
@@ -444,7 +443,7 @@ impl ObjectsUi {
                                 });
                             }
                             None => {
-                                ui.label(RichText::new("-").weak().size(11.0)).on_hover_text(t!("under two samples"));
+                                ui.label(RichText::new("-").weak().size(11.0)).on_hover_text("under two samples");
                             }
                         }
                     }
@@ -457,20 +456,14 @@ impl ObjectsUi {
             return;
         }
         ui.add_space(4.0);
-        ui.label(RichText::new(t!("The attributes that separate most")).size(11.5))
-            .on_hover_text(t!("by the smallest distance over the pairs of classes"));
+        ui.label(RichText::new("The attributes that separate most").size(11.5))
+            .on_hover_text("by the smallest distance over the pairs of classes");
         for &(a, m) in &best {
             ui.horizontal(|ui| {
                 ui.label(
-                    RichText::new(t!(
-                        "{columns}: least distance {m}",
-                        columns = o.table.columns[sep.columns[a]],
-                        m = format!("{m:.2}")
-                    ))
-                    .size(11.0),
+                    RichText::new(format!("{}: least distance {m:.2}", o.table.columns[sep.columns[a]])).size(11.0),
                 );
-                if ui.small_button(t!("use")).on_hover_text(t!("the axes of the scatter, and the histogram")).clicked()
-                {
+                if ui.small_button("use").on_hover_text("the axes of the scatter, and the histogram").clicked() {
                     let other = best.iter().map(|b| b.0).find(|&b| b != a).unwrap_or(a);
                     self.space.x = sep.columns[a];
                     self.space.y = sep.columns[other];
@@ -482,7 +475,7 @@ impl ObjectsUi {
 
     /// The scatter of two attributes.
     fn scatter_ui(&mut self, ui: &mut Ui, o: &Objects, groups: &[Group]) {
-        ui.label(RichText::new(t!("Scatter")).strong());
+        ui.label(RichText::new("Scatter").strong());
         let cols = numeric(o);
         let t = &o.table;
         ui.horizontal(|ui| {
@@ -541,7 +534,7 @@ impl ObjectsUi {
             .filter(|d| d.1 <= NEAR)
             .min_by(|a, b| a.1.total_cmp(&b.1));
         if let Some((id, _)) = near {
-            resp.response.clone().on_hover_text(t!("object {id}", id));
+            resp.response.clone().on_hover_text(format!("object {id}"));
             if resp.response.clicked() {
                 if ui.input(|i| i.modifiers.command) {
                     if !self.selected.remove(&id) {
@@ -556,17 +549,17 @@ impl ObjectsUi {
 
     /// The histogram of one attribute per class, the range dragged on it, and *Make a rule*.
     fn histogram_ui(&mut self, ui: &mut Ui, s: &Session, o: &Objects, groups: &[Group], act: &mut SpaceAction) {
-        ui.label(RichText::new(t!("Histogram and rule")).strong());
+        ui.label(RichText::new("Histogram and rule").strong());
         let cols = numeric(o);
         let t = &o.table;
         ui.horizontal(|ui| {
-            ui.label(t!("attribute"));
+            ui.label("attribute");
             column_combo(ui, "histogram attribute", t, &cols, &mut self.space.hist);
         });
         let col = self.space.hist;
         let all: Vec<f64> = (1..=o.count as u32).filter_map(|i| value(o, i, col)).collect();
         if all.is_empty() {
-            ui.label(t!("no values"));
+            ui.label("no values");
             return;
         }
         let mn = all.iter().copied().fold(f64::INFINITY, f64::min);
@@ -654,7 +647,7 @@ impl ObjectsUi {
                     ui.add(egui::DragValue::new(v).speed(span / 200.0).max_decimals(4));
                 }
             }
-            if ui.button(t!("Clear")).clicked() {
+            if ui.button("Clear").clicked() {
                 self.space.lo = None;
                 self.space.hi = None;
             }
@@ -675,9 +668,9 @@ impl ObjectsUi {
         let name = t.columns[col].clone();
         let rule = range_rule(&name, self.space.lo, self.space.hi, span);
         if let Some(r) = &rule {
-            ui.label(RichText::new(t!("{n} objects inside: {r}", n = self.selected.len(), r)).weak().size(11.0));
+            ui.label(RichText::new(format!("{} objects inside: {r}", self.selected.len())).weak().size(11.0));
         } else {
-            ui.label(RichText::new(t!("drag a range on the plot to light the objects inside it")).weak().size(11.0));
+            ui.label(RichText::new("drag a range on the plot to light the objects inside it").weak().size(11.0));
         }
         // the class the rule is for: typed, or one of the classes the model and the palette have
         let mut known: Vec<String> = Vec::new();
@@ -691,8 +684,8 @@ impl ObjectsUi {
         let mut seen = HashSet::new();
         known.retain(|c| seen.insert(c.clone()));
         ui.horizontal(|ui| {
-            ui.label(t!("class"));
-            ui.add(egui::TextEdit::singleline(&mut self.space.class).desired_width(110.0).hint_text(t!("class")));
+            ui.label("class");
+            ui.add(egui::TextEdit::singleline(&mut self.space.class).desired_width(110.0).hint_text("class"));
             if !known.is_empty() {
                 ui.menu_button("v", |ui| {
                     for k in &known {
@@ -705,11 +698,11 @@ impl ObjectsUi {
             }
             let ready = rule.is_some() && !self.space.class.trim().is_empty();
             if ui
-                .add_enabled(ready, egui::Button::new(t!("Make a rule")))
-                .on_hover_text(t!(
+                .add_enabled(ready, egui::Button::new("Make a rule"))
+                .on_hover_text(
                     "the range as a fuzzy rule of the class in the model's objects.rules (joined by `and` to the \
-                     class's own rule)"
-                ))
+                     class's own rule)",
+                )
                 .clicked()
                 && let Some(r) = rule
             {
@@ -724,15 +717,15 @@ impl ObjectsUi {
     /// Where to give a sample next: the objects of the least certain class, and the errors of the validation.
     fn uncertain_ui(&mut self, ui: &mut Ui, s: &Session, o: &Objects, act: &mut SpaceAction) {
         if !o.membership.is_empty() {
-            ui.label(RichText::new(t!("Most uncertain")).strong())
-                .on_hover_text(t!("the objects with the smallest margin: the largest membership minus the next one"));
+            ui.label(RichText::new("Most uncertain").strong())
+                .on_hover_text("the objects with the smallest margin: the largest membership minus the next one");
             let marks: HashSet<u32> = self.groups(s, o).iter().flat_map(|g| g.ids.iter().copied()).collect();
             let m = margins(s, &self.key, o);
             let list = uncertain(o, m.as_deref(), &marks, UNCERTAIN);
             ui.label(
-                RichText::new(t!(
-                    "click one to see it on the map; give it its class with Samples (the palette beside the map)"
-                ))
+                RichText::new(
+                    "click one to see it on the map; give it its class with Samples (the palette beside the map)",
+                )
                 .weak()
                 .size(11.0),
             );
@@ -756,12 +749,10 @@ impl ObjectsUi {
         });
         if let Some(Value::Table(t)) = acc.and_then(|n| s.value_of(&n.id, "errors")) {
             ui.add_space(6.0);
-            ui.label(RichText::new(t!("Errors of the validation")).strong())
-                .on_hover_text(t!("the reference objects the map got wrong (objects.accuracy)"));
+            ui.label(RichText::new("Errors of the validation").strong())
+                .on_hover_text("the reference objects the map got wrong (objects.accuracy)");
             if t.rows.is_empty() {
-                ui.label(
-                    RichText::new(t!("none: every reference object is mapped as its reference")).weak().size(11.0),
-                );
+                ui.label(RichText::new("none: every reference object is mapped as its reference").weak().size(11.0));
             }
             egui::ScrollArea::vertical().id_salt("validation errors").max_height(160.0).show(ui, |ui| {
                 for r in t.rows.iter().take(500) {

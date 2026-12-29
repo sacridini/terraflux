@@ -54,7 +54,7 @@ fn ramp_picker(ui: &mut Ui, ramp: &mut Ramp, id: egui::Id, width: f32) {
         egui::Stroke::new(1.0, ui.visuals().widgets.noninteractive.fg_stroke.color.gamma_multiply(0.4))
     };
     ui.painter().rect_stroke(r, 2.0, stroke, egui::StrokeKind::Outside);
-    let bar = bar.on_hover_cursor(egui::CursorIcon::PointingHand).on_hover_text(t!("a click: another ramp"));
+    let bar = bar.on_hover_cursor(egui::CursorIcon::PointingHand).on_hover_text("a click: another ramp");
     egui::Popup::menu(&bar).id(id).close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside).show(|ui| {
         ui.set_min_width(250.0);
         for (name, this) in crate::builder::RAMPS {
@@ -87,11 +87,11 @@ fn ramp_picker(ui: &mut Ui, ramp: &mut Ramp, id: egui::Id, width: f32) {
 /// lines' width (the points' size).
 pub fn style_controls(ui: &mut Ui, v: &Vector, style: &mut Style, id: egui::Id) {
     ui.horizontal(|ui| {
-        ui.label(t!("colour"));
+        ui.label("colour");
         ui.color_edit_button_srgba(&mut style.colour);
         let name = style.by.clone().unwrap_or_else(|| "one".into());
         egui::ComboBox::from_id_salt(id.with("by")).selected_text(format!("by: {name}")).show_ui(ui, |ui| {
-            ui.selectable_value(&mut style.by, None, t!("one colour"));
+            ui.selectable_value(&mut style.by, None, "one colour");
             for (n, _) in &v.attributes {
                 ui.selectable_value(&mut style.by, Some(n.clone()), n);
             }
@@ -100,12 +100,12 @@ pub fn style_controls(ui: &mut Ui, v: &Vector, style: &mut Style, id: egui::Id) 
     // the numbers of the attribute: the ramp they run along, how they are split into colours
     if let Some(Column::Numbers(_)) = style.by.as_ref().and_then(|b| v.column(b)) {
         ui.horizontal(|ui| {
-            ui.label(t!("ramp"));
+            ui.label("ramp");
             let width = (ui.available_width() - 4.0).clamp(60.0, 200.0);
             ramp_picker(ui, &mut style.ramp, id.with("ramp"), width);
         });
         ui.horizontal(|ui| {
-            ui.label(t!("breaks"));
+            ui.label("breaks");
             egui::ComboBox::from_id_salt(id.with("breaks"))
                 .width(110.0)
                 .selected_text(style.breaks.name())
@@ -115,27 +115,27 @@ pub fn style_controls(ui: &mut Ui, v: &Vector, style: &mut Style, id: egui::Id) 
                     }
                 })
                 .response
-                .on_hover_text(t!(
+                .on_hover_text(
                     "how the numbers become colours: along the ramp (a few whole numbers: a colour each), or in \
-                     classes of equal width, of as many features each, or where the values gather (Jenks)"
-                ));
+                     classes of equal width, of as many features each, or where the values gather (Jenks)",
+                );
             if style.breaks != Breaks::Continuous {
                 ui.add(egui::DragValue::new(&mut style.classes).range(2..=MAX_CLASSES).suffix(" classes"));
             }
         });
-        ui.checkbox(&mut style.categories, t!("each value a category"))
-            .on_hover_text(t!("the numbers as categories, a colour for each distinct value (texts always are)"));
+        ui.checkbox(&mut style.categories, "each value a category")
+            .on_hover_text("the numbers as categories, a colour for each distinct value (texts always are)");
     }
     ui.spacing_mut().slider_width = (ui.available_width() - 130.0).clamp(40.0, 160.0);
     if v.geometries.iter().any(Geometry::is_polygonal) {
-        ui.add(egui::Slider::new(&mut style.fill, 0.0..=1.0).text(t!("fill")));
+        ui.add(egui::Slider::new(&mut style.fill, 0.0..=1.0).text("fill"));
     }
     let what = if v.geometries.iter().all(Geometry::is_point) { "size" } else { "line width" };
     ui.add(egui::Slider::new(&mut style.width, 0.0..=12.0).step_by(0.1).text(what))
-        .on_hover_text(t!("pixels: the lines' and outlines' width (0: polygons without outline), the points' size"));
+        .on_hover_text("pixels: the lines' and outlines' width (0: polygons without outline), the points' size");
     if v.geometries.iter().any(Geometry::is_point) {
         ui.horizontal(|ui| {
-            ui.label(t!("symbol"));
+            ui.label("symbol");
             egui::ComboBox::from_id_salt(id.with("symbol")).selected_text(style.symbol.key()).show_ui(ui, |ui| {
                 for s in Symbol::ALL {
                     ui.selectable_value(&mut style.symbol, s, s.key());
@@ -143,10 +143,10 @@ pub fn style_controls(ui: &mut Ui, v: &Vector, style: &mut Style, id: egui::Id) 
             });
         });
         ui.horizontal(|ui| {
-            ui.label(t!("size by"));
+            ui.label("size by");
             let name = style.size_by.clone().unwrap_or_else(|| "none".into());
             egui::ComboBox::from_id_salt(id.with("size by")).width(90.0).selected_text(name).show_ui(ui, |ui| {
-                ui.selectable_value(&mut style.size_by, None, t!("none"));
+                ui.selectable_value(&mut style.size_by, None, "none");
                 for (n, c) in &v.attributes {
                     if matches!(c, Column::Numbers(_)) {
                         ui.selectable_value(&mut style.size_by, Some(n.clone()), n);
@@ -156,26 +156,26 @@ pub fn style_controls(ui: &mut Ui, v: &Vector, style: &mut Style, id: egui::Id) 
             if style.size_by.is_some() {
                 let max = style.size_max;
                 ui.add(egui::DragValue::new(&mut style.size_min).range(1.0..=max).speed(0.2).suffix(" px"))
-                    .on_hover_text(t!("the size of the least value, pixels across"));
-                ui.label(t!("to"));
+                    .on_hover_text("the size of the least value, pixels across");
+                ui.label("to");
                 let min = style.size_min;
                 ui.add(egui::DragValue::new(&mut style.size_max).range(min..=60.0).speed(0.2).suffix(" px"))
-                    .on_hover_text(t!("the size of the greatest value (the area goes as the value)"));
+                    .on_hover_text("the size of the greatest value (the area goes as the value)");
             }
         });
     }
     ui.horizontal(|ui| {
-        ui.label(t!("labels"));
+        ui.label("labels");
         let name = style.labels.clone().unwrap_or_else(|| "none".into());
         egui::ComboBox::from_id_salt(id.with("labels")).selected_text(name).show_ui(ui, |ui| {
-            ui.selectable_value(&mut style.labels, None, t!("none"));
+            ui.selectable_value(&mut style.labels, None, "none");
             for (n, _) in &v.attributes {
                 ui.selectable_value(&mut style.labels, Some(n.clone()), n);
             }
         });
         if style.labels.is_some() {
             ui.add(egui::DragValue::new(&mut style.label_size).range(9.0..=20.0).suffix(" pt"))
-                .on_hover_text(t!("the labels' size, points"));
+                .on_hover_text("the labels' size, points");
         }
     });
 }
@@ -230,14 +230,14 @@ pub fn show(ui: &mut Ui, v: &Arc<Vector>, view: &mut MapView, id: egui::Id) {
         .show(ui, |ui| {
             ui.label(&sum.counts);
             if !sum.texts.is_empty() {
-                ui.label(egui::RichText::new(t!("texts: {join}", join = sum.texts.join(", "))).weak());
+                ui.label(egui::RichText::new(format!("texts: {}", sum.texts.join(", "))).weak());
             }
             ui.add_space(4.0);
             style_controls(ui, v, &mut style, id);
             let shown = open.is_some();
             if ui
                 .add(egui::Button::selectable(shown, "Table"))
-                .on_hover_text(t!("the attributes of the features in a table under the map: a row selects its feature"))
+                .on_hover_text("the attributes of the features in a table under the map: a row selects its feature")
                 .clicked()
             {
                 open = (!shown).then(crate::attribute_table::Open::default);
@@ -251,7 +251,7 @@ pub fn show(ui: &mut Ui, v: &Arc<Vector>, view: &mut MapView, id: egui::Id) {
         });
     ui.data_mut(|d| d.insert_temp(id.with("style"), style.clone()));
     let Some(grid) = sum.grid.clone() else {
-        ui.centered_and_justified(|ui| ui.label(t!("no geometry")));
+        ui.centered_and_justified(|ui| ui.label("no geometry"));
         return;
     };
     let overlays = [Overlay { vector: v.clone(), style, name: String::new() }];

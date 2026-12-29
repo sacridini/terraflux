@@ -223,7 +223,7 @@ pub fn about_window(ctx: &egui::Context, open: &mut bool) {
         return;
     }
     let screen = ctx.content_rect();
-    egui::Window::new(t!("About Terraflux"))
+    egui::Window::new("About Terraflux")
         .open(open)
         .resizable(false)
         .collapsible(false)
@@ -231,18 +231,18 @@ pub fn about_window(ctx: &egui::Context, open: &mut bool) {
         .pivot(egui::Align2::CENTER_CENTER)
         .default_pos(screen.center())
         .show(ctx, |ui| {
-            ui.label(RichText::new(t!("Terraflux")).strong().size(18.0));
-            ui.label(t!("Version {env}", env = env!("CARGO_PKG_VERSION")));
-            ui.label(RichText::new(t!("GPL-3.0-or-later")).weak());
+            ui.label(RichText::new("Terraflux").strong().size(18.0));
+            ui.label(format!("Version {}", env!("CARGO_PKG_VERSION")));
+            ui.label(RichText::new("GPL-3.0-or-later").weak());
             ui.add_space(6.0);
-            crate::theme::section(ui, t!("How to cite"));
+            crate::theme::section(ui, "How to cite");
             let cite = how_to_cite();
             ui.label(&cite);
-            if ui.button(t!("Copy")).on_hover_text(t!("the citation, to paste into a paper")).clicked() {
+            if ui.button("Copy").on_hover_text("the citation, to paste into a paper").clicked() {
                 ui.ctx().copy_text(cite);
             }
             ui.add_space(6.0);
-            crate::theme::section(ui, t!("Links"));
+            crate::theme::section(ui, "Links");
             for (name, url) in links() {
                 if ui.link(name).on_hover_text(&url).clicked() {
                     open_url(&url);

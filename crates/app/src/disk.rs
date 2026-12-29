@@ -353,15 +353,15 @@ pub fn window(ctx: &egui::Context, ask: &mut Option<Ask>) -> Option<Answer> {
     let a = ask.as_ref()?;
     let mut answer = None;
     let mut open = true;
-    egui::Window::new(t!("Not much room on the disk")).open(&mut open).resizable(false).collapsible(false).show(
+    egui::Window::new("Not much room on the disk").open(&mut open).resizable(false).collapsible(false).show(
         ctx,
         |ui| {
             ui.set_min_width(380.0);
             ui.label(&a.text);
             ui.label(
-                RichText::new(t!(
-                    "An estimate from the run before, or from the model's maps. A run that fills the disk fails."
-                ))
+                RichText::new(
+                    "An estimate from the run before, or from the model's maps. A run that fills the disk fails.",
+                )
                 .small()
                 .color(crate::theme::weak()),
             );
@@ -370,14 +370,10 @@ pub fn window(ctx: &egui::Context, ask: &mut Option<Ask>) -> Option<Answer> {
                 if ui.add(crate::app::accent_button("Run anyway", false)).clicked() {
                     answer = Some(Answer::Anyway);
                 }
-                if ui
-                    .button(t!("Clean outputs..."))
-                    .on_hover_text(t!("delete the outputs of the runs before"))
-                    .clicked()
-                {
+                if ui.button("Clean outputs...").on_hover_text("delete the outputs of the runs before").clicked() {
                     answer = Some(Answer::Clean);
                 }
-                if ui.button(t!("Cancel")).clicked() {
+                if ui.button("Cancel").clicked() {
                     answer = Some(Answer::Cancel);
                 }
             });

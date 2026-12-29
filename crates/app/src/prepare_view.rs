@@ -52,7 +52,7 @@ fn panel(ui: &mut Ui, s: &mut Session, r: &Registry) -> Result<(), String> {
         .and_then(|n| crate::builder::first_output(&n, r).map(|p| (n.id.clone(), p)));
     let data = selected.as_ref().and_then(|(n, p)| data_of(s, n, p));
     // the reference grid
-    theme::section(ui, t!("Reference grid"));
+    theme::section(ui, "Reference grid");
     let reference = s.reference.clone();
     let ref_grid: Option<Grid> = reference.as_ref().and_then(|(n, p)| data_of(s, n, p)).and_then(|d| d.grid().cloned());
     match (&reference, &ref_grid) {
@@ -62,16 +62,16 @@ fn panel(ui: &mut Ui, s: &mut Session, r: &Registry) -> Result<(), String> {
         }
         (Some((n, p)), None) => {
             ui.label(RichText::new(format!("{n}.{p}")).monospace().strong());
-            ui.label(RichText::new(t!("not run yet: run it to see its grid")).weak());
-            if s.can_run_to() && ui.button(t!("Run it")).clicked() {
+            ui.label(RichText::new("not run yet: run it to see its grid").weak());
+            if s.can_run_to() && ui.button("Run it").clicked() {
                 crate::builder::run_to(ui, s, Some(n.clone()));
             }
         }
         (None, _) => {
-            ui.label(t!(
+            ui.label(
                 "None yet: the grid every map of the model is put on (its coordinate system, cells and extent), \
-                 usually the land use map's."
-            ));
+                 usually the land use map's.",
+            );
             // a raster of classes read, suggested
             let suggested = s.source.nodes.iter().filter(|n| n.op == "raster.read").find_map(|n| {
                 let port = crate::builder::first_output(n, r)?;
@@ -80,7 +80,7 @@ fn panel(ui: &mut Ui, s: &mut Session, r: &Registry) -> Result<(), String> {
             if let Some((n, p)) = suggested
                 && ui
                     .add(accent_button(&format!("Use {n} (classes)"), true))
-                    .on_hover_text(t!("a map of classes read: likely the land use, whose grid the others go on"))
+                    .on_hover_text("a map of classes read: likely the land use, whose grid the others go on")
                     .clicked()
             {
                 s.reference = Some((n, p));
@@ -90,9 +90,9 @@ fn panel(ui: &mut Ui, s: &mut Session, r: &Registry) -> Result<(), String> {
     let raster_selected = matches!(data, Some(Data::Raster { .. }));
     let is_reference = selected.is_some() && selected == reference;
     if ui
-        .add_enabled(raster_selected && !is_reference, egui::Button::new(t!("Use the node selected")))
-        .on_hover_text(t!("the grid of the node selected becomes the reference grid"))
-        .on_disabled_hover_text(t!("select a node that gives rasters (run it first)"))
+        .add_enabled(raster_selected && !is_reference, egui::Button::new("Use the node selected"))
+        .on_hover_text("the grid of the node selected becomes the reference grid")
+        .on_disabled_hover_text("select a node that gives rasters (run it first)")
         .clicked()
     {
         s.reference = selected.clone();
@@ -100,15 +100,15 @@ fn panel(ui: &mut Ui, s: &mut Session, r: &Registry) -> Result<(), String> {
     ui.add_space(8.0);
     // the node selected
     let Some((id, port)) = selected else {
-        theme::section(ui, t!("Data"));
-        ui.label(t!(
-            "Select a node that reads or makes data (a raster, vectors) to put it on the grid or make drivers of it."
-        ));
+        theme::section(ui, "Data");
+        ui.label(
+            "Select a node that reads or makes data (a raster, vectors) to put it on the grid or make drivers of it.",
+        );
         return Ok(());
     };
     theme::section(ui, &format!("{id}.{port}"));
     let Some(data) = data else {
-        ui.label(RichText::new(t!("not run yet")).weak());
+        ui.label(RichText::new("not run yet").weak());
         if s.can_run_to() && ui.add(accent_button("Run to here", true)).clicked() {
             crate::builder::run_to(ui, s, Some(id.clone()));
         }
@@ -120,12 +120,12 @@ fn panel(ui: &mut Ui, s: &mut Session, r: &Registry) -> Result<(), String> {
         Data::Raster { grid, layers, classes, .. } => {
             ui.label(RichText::new(grid_line(grid)).size(11.5));
             if *layers > 1 {
-                ui.label(RichText::new(t!("{layers} layers", layers)).size(11.5));
+                ui.label(RichText::new(format!("{layers} layers")).size(11.5));
             }
             let diff = ref_grid.as_ref().map(|g| compare(grid, g));
             match (&diff, is_reference) {
                 (_, true) => {
-                    ui.label(RichText::new(t!("the reference grid")).color(theme::accent()));
+                    ui.label(RichText::new("the reference grid").color(theme::accent()));
                 }
                 (Some(d), _) if d.any() => {
                     ui.colored_label(
@@ -134,7 +134,7 @@ fn panel(ui: &mut Ui, s: &mut Session, r: &Registry) -> Result<(), String> {
                     );
                 }
                 (Some(_), _) => {
-                    ui.label(RichText::new(t!("on the reference grid")).color(theme::accent()));
+                    ui.label(RichText::new("on the reference grid").color(theme::accent()));
                 }
                 (None, _) => {}
             }
@@ -142,7 +142,7 @@ fn panel(ui: &mut Ui, s: &mut Session, r: &Registry) -> Result<(), String> {
             let guessed = data.kind();
             let mut kind = s.kinds.get(&id).copied().unwrap_or(guessed);
             ui.horizontal_wrapped(|ui| {
-                ui.label(t!("Its values are"));
+                ui.label("Its values are");
                 for k in Kind::ALL {
                     ui.radio_value(&mut kind, k, k.label()).on_hover_text(k.why(false));
                 }
@@ -169,9 +169,9 @@ fn panel(ui: &mut Ui, s: &mut Session, r: &Registry) -> Result<(), String> {
                 let init = classes.first().map(|c| c.to_string()).unwrap_or_default();
                 let mut text = s.fields.entry("prepare.classes".into()).or_insert(init).clone();
                 ui.horizontal(|ui| {
-                    let b = ui.button(t!("Distance to class")).on_hover_text(t!(
-                        "the distance from every cell to the nearest cell of these classes: a driver"
-                    ));
+                    let b = ui
+                        .button("Distance to class")
+                        .on_hover_text("the distance from every cell to the nearest cell of these classes: a driver");
                     ui.add(egui::TextEdit::singleline(&mut text).desired_width(70.0).hint_text("1, 3"));
                     let parsed: Vec<f64> = text.split([',', ' ']).filter_map(|c| c.trim().parse().ok()).collect();
                     if b.clicked() {
@@ -184,9 +184,9 @@ fn panel(ui: &mut Ui, s: &mut Session, r: &Registry) -> Result<(), String> {
                 });
                 if !classes.is_empty() {
                     ui.label(
-                        RichText::new(t!(
-                            "classes: {join}",
-                            join = classes.iter().map(|c| c.to_string()).collect::<Vec<_>>().join(", ")
+                        RichText::new(format!(
+                            "classes: {}",
+                            classes.iter().map(|c| c.to_string()).collect::<Vec<_>>().join(", ")
                         ))
                         .size(11.0)
                         .weak(),
@@ -197,9 +197,9 @@ fn panel(ui: &mut Ui, s: &mut Session, r: &Registry) -> Result<(), String> {
             // to another coordinate system
             let mut crs = s.fields.entry("prepare.crs".into()).or_insert_with(|| "EPSG:4326".into()).clone();
             ui.horizontal(|ui| {
-                let b = ui.button(t!("Reproject to")).on_hover_text(t!(
-                    "another coordinate system (EPSG code, WKT or PROJ string), its cells resampled by the data"
-                ));
+                let b = ui.button("Reproject to").on_hover_text(
+                    "another coordinate system (EPSG code, WKT or PROJ string), its cells resampled by the data",
+                );
                 ui.add(egui::TextEdit::singleline(&mut crs).desired_width(110.0));
                 if b.clicked() && !crs.trim().is_empty() {
                     chosen = Some((Step::Reproject { crs: crs.trim().to_string(), kind }, differences.clone()));
@@ -209,7 +209,7 @@ fn panel(ui: &mut Ui, s: &mut Session, r: &Registry) -> Result<(), String> {
             // a series of maps of classes: the analysis of its changes
             if *layers > 1 && kind == Kind::Classes {
                 ui.add_space(8.0);
-                theme::section(ui, t!("Changes along the dates"));
+                theme::section(ui, "Changes along the dates");
                 let value = s.value_of(&id, &port);
                 let key = egui::Id::new(("suggested changes", &id, &port, s.revision));
                 let suggested: Option<Result<terraflux_ops::Table, String>> = match ui.data(|d| d.get_temp(key)) {
@@ -227,15 +227,16 @@ fn panel(ui: &mut Ui, s: &mut Session, r: &Registry) -> Result<(), String> {
                         if let Some(top) = t.rows.first() {
                             (loss0, gain0) = (top[0], top[1]);
                         }
-                        ui.label(RichText::new(t!("the transitions worth modelling:")).size(11.5));
+                        ui.label(RichText::new("the transitions worth modelling:").size(11.5));
                         for r in t.rows.iter().filter(|r| r[6] == 1.0).take(8) {
                             ui.label(
-                                RichText::new(t!(
-                                    "{label} -> {label2}: {value} % of the change ({value2} % of {label})",
-                                    label = label(r[0]),
-                                    label2 = label(r[1]),
-                                    value = format!("{:.1}", r[4]),
-                                    value2 = format!("{:.1}", r[5])
+                                RichText::new(format!(
+                                    "{} -> {}: {:.1} % of the change ({:.1} % of {})",
+                                    label(r[0]),
+                                    label(r[1]),
+                                    r[4],
+                                    r[5],
+                                    label(r[0])
                                 ))
                                 .size(11.5),
                             );
@@ -244,7 +245,7 @@ fn panel(ui: &mut Ui, s: &mut Session, r: &Registry) -> Result<(), String> {
                         if small > 0 {
                             let others = if small == 1 { "1 other".to_string() } else { format!("{small} others") };
                             ui.label(
-                                RichText::new(t!("{others} under 1 % of the change: too small to model", others))
+                                RichText::new(format!("{others} under 1 % of the change: too small to model"))
                                     .weak()
                                     .size(11.0),
                             );
@@ -254,16 +255,16 @@ fn panel(ui: &mut Ui, s: &mut Session, r: &Registry) -> Result<(), String> {
                         ui.colored_label(ui.visuals().warn_fg_color, e);
                     }
                     None => {
-                        ui.label(RichText::new(t!("large: the nodes work it out when run")).weak().size(11.0));
+                        ui.label(RichText::new("large: the nodes work it out when run").weak().size(11.0));
                     }
                 }
                 let init = |v: f64| if v.is_nan() { String::new() } else { crate::prepare::number_text(v) };
                 let mut gain = s.fields.entry("prepare.gain".into()).or_insert_with(|| init(gain0)).clone();
                 let mut loss = s.fields.entry("prepare.loss".into()).or_insert_with(|| init(loss0)).clone();
                 ui.horizontal(|ui| {
-                    ui.label(t!("gains of"));
+                    ui.label("gains of");
                     ui.add(egui::TextEdit::singleline(&mut gain).desired_width(40.0));
-                    ui.label(t!("losses of"));
+                    ui.label("losses of");
                     ui.add(egui::TextEdit::singleline(&mut loss).desired_width(40.0));
                 });
                 let (g, l) = (gain.trim().parse::<f64>(), loss.trim().parse::<f64>());
@@ -272,10 +273,10 @@ fn panel(ui: &mut Ui, s: &mut Session, r: &Registry) -> Result<(), String> {
                 let ok = g.is_ok() && l.is_ok();
                 if ui
                     .add_enabled(ok, accent_button("Analyse the changes", ok))
-                    .on_hover_text(t!(
+                    .on_hover_text(
                         "the transitions, those worth modelling, the intensity analysis (the gains and losses of the \
-                         classes above), the components of the difference, the changes of each cell: a node each"
-                    ))
+                         classes above), the components of the difference, the changes of each cell: a node each",
+                    )
                     .clicked()
                 {
                     let pos = crate::builder::beside(&s.source.nodes, Some(&id));
@@ -293,25 +294,18 @@ fn panel(ui: &mut Ui, s: &mut Session, r: &Registry) -> Result<(), String> {
                 .filter_map(|(on, k)| on.then_some(k))
                 .collect();
             ui.label(
-                RichText::new(t!(
-                    "{features} features ({join}) · {as_deref}",
-                    features,
-                    join = kinds.join(", "),
-                    as_deref = crs_name(crs.as_deref())
-                ))
-                .size(11.5),
+                RichText::new(format!("{features} features ({}) · {}", kinds.join(", "), crs_name(crs.as_deref())))
+                    .size(11.5),
             );
             if let (Some(c), Some(g)) = (crs, &ref_grid)
                 && crs_of(g).is_some_and(|r| &r != c && !terraflux_gdal::same_crs(c, &r).unwrap_or(false))
             {
                 ui.label(
-                    RichText::new(t!("another coordinate system: reprojected to the grid by each step"))
-                        .size(11.0)
-                        .weak(),
+                    RichText::new("another coordinate system: reprojected to the grid by each step").size(11.0).weak(),
                 );
             }
             if ref_grid.is_none() {
-                ui.label(RichText::new(t!("choose the reference grid to make maps of them")).weak());
+                ui.label(RichText::new("choose the reference grid to make maps of them").weak());
             }
             let mut field = s.fields.get("prepare.field").cloned().unwrap_or_default();
             for step in crate::prepare::suggestions(&data, Kind::Values, ref_grid.as_ref()) {
@@ -329,7 +323,7 @@ fn panel(ui: &mut Ui, s: &mut Session, r: &Registry) -> Result<(), String> {
                     egui::ComboBox::from_id_salt("prepare.field")
                         .selected_text(if field.is_empty() { "1 where they are" } else { field.as_str() })
                         .show_ui(ui, |ui| {
-                            ui.selectable_value(&mut field, String::new(), t!("1 where they are"));
+                            ui.selectable_value(&mut field, String::new(), "1 where they are");
                             for n in numbers {
                                 ui.selectable_value(&mut field, n.clone(), n);
                             }
@@ -354,7 +348,7 @@ fn panel(ui: &mut Ui, s: &mut Session, r: &Registry) -> Result<(), String> {
             .collect();
         if !off.is_empty() {
             ui.add_space(8.0);
-            theme::section(ui, t!("Every raster"));
+            theme::section(ui, "Every raster");
             if ui
                 .button(match off.len() {
                     1 => format!("Put {} on the grid as well", off[0].0),

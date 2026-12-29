@@ -15,7 +15,6 @@ from qgis.core import (
 )
 
 from .base import TerrafluxAlgorithm, tell_types
-from .words import tr
 
 LAYERS = (".tif", ".tiff", ".gpkg", ".shp", ".geojson", ".fgb", ".csv")
 
@@ -28,34 +27,32 @@ class RunModel(TerrafluxAlgorithm):
         return "run_model"
 
     def displayName(self):
-        return tr("Run a Terraflux model")
+        return "Run a Terraflux model"
 
     def tags(self):
-        return ["model", "toml", "workflow", "scenario", "Run a Terraflux model"]
+        return ["model", "toml", "workflow", "scenario"]
 
     def shortHelpString(self):
-        return tr("<p>Runs a model made in Terraflux (.toml or .json) and adds its outputs to the project.</p>"
-                  "<p><b>Values to replace</b>: an input of the model and the file or value to give it, or a node's "
-                  "setting (<code>node.setting</code>) and its value. A layer's file can be given by its path.</p>"
-                  "<p><b>Scenario</b>: the name of one of the model's scenarios.</p>"
-                  "<p><b>Output folder</b>: where the model's outputs and its manifest are written.</p>")
+        return ("<p>Runs a model made in Terraflux (.toml or .json) and adds its outputs to the project.</p>"
+                "<p><b>Values to replace</b>: an input of the model and the file or value to give it, or a node's "
+                "setting (<code>node.setting</code>) and its value. A layer's file can be given by its path.</p>"
+                "<p><b>Scenario</b>: the name of one of the model's scenarios.</p>"
+                "<p><b>Output folder</b>: where the model's outputs and its manifest are written.</p>")
 
     def initAlgorithm(self, configuration=None):
-        self.addParameter(QgsProcessingParameterFile("MODEL", tr("Model"),
-                                                     fileFilter=tr("Terraflux models") + " (*.toml *.json)"))
-        self.addParameter(QgsProcessingParameterMatrix("VALUES", tr("Values to replace"), numberRows=0,
-                                                       headers=[tr("Input or node.setting"), tr("File or value")],
+        self.addParameter(QgsProcessingParameterFile("MODEL", "Model", fileFilter="Terraflux models (*.toml *.json)"))
+        self.addParameter(QgsProcessingParameterMatrix("VALUES", "Values to replace", numberRows=0,
+                                                       headers=["Input or node.setting", "File or value"],
                                                        defaultValue=[], optional=True))
-        self.addParameter(QgsProcessingParameterString("SCENARIO", tr("Scenario"), optional=True))
-        self.addParameter(QgsProcessingParameterBoolean("LOAD", tr("Add the outputs to the project"),
-                                                        defaultValue=True))
-        self.addParameter(QgsProcessingParameterFolderDestination("OUTPUT", tr("Output folder")))
-        self.addOutput(QgsProcessingOutputNumber("COUNT", tr("Files written")))
+        self.addParameter(QgsProcessingParameterString("SCENARIO", "Scenario", optional=True))
+        self.addParameter(QgsProcessingParameterBoolean("LOAD", "Add the outputs to the project", defaultValue=True))
+        self.addParameter(QgsProcessingParameterFolderDestination("OUTPUT", "Output folder"))
+        self.addOutput(QgsProcessingOutputNumber("COUNT", "Files written"))
 
     def processAlgorithm(self, parameters, context, feedback):
         model = Path(self.parameterAsFile(parameters, "MODEL", context))
         if not model.is_file():
-            raise QgsProcessingException(tr("No model at {path}.", path=model))
+            raise QgsProcessingException(f"No model at {model}.")
         out = Path(self.parameterAsString(parameters, "OUTPUT", context))
         out.mkdir(parents=True, exist_ok=True)
         args = ["run", model, "-o", out]

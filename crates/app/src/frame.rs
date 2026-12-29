@@ -242,10 +242,10 @@ pub fn window(ctx: &egui::Context, s: &mut crate::app::Session) {
         }
         Err(std::sync::mpsc::TryRecvError::Disconnected) => s.cutting = None,
         Err(std::sync::mpsc::TryRecvError::Empty) => {
-            egui::Window::new(t!("Reading the map")).collapsible(false).resizable(false).show(ctx, |ui| {
+            egui::Window::new("Reading the map").collapsible(false).resizable(false).show(ctx, |ui| {
                 ui.horizontal(|ui| {
                     ui.spinner();
-                    ui.label(t!("reading the map..."));
+                    ui.label("reading the map...");
                 });
             });
         }

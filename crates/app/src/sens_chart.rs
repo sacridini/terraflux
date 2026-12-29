@@ -262,7 +262,7 @@ fn extents(dots: &[(String, f64, f64)]) -> (f64, f64) {
 
 fn dots_ui(ui: &mut Ui, dots: &[(String, f64, f64)]) {
     let (xmax, ymax) = extents(dots);
-    ui.label(egui::RichText::new(t!("Morris: mean absolute effect (μ*) against its spread (σ)")).weak());
+    ui.label(egui::RichText::new("Morris: mean absolute effect (μ*) against its spread (σ)").weak());
     let ink = ui.visuals().text_color();
     let r = theme::plot(Plot::new("sensitivity morris"))
         .height(280.0)

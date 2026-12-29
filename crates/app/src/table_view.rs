@@ -258,12 +258,12 @@ pub fn show_picking(ui: &mut Ui, t: &Table, id: egui::Id, mut pick: Option<&mut 
     ui.horizontal(|ui| {
         ui.add(
             egui::TextEdit::singleline(&mut st.filter)
-                .hint_text(t!("filter: words, or a condition (area > 1)"))
+                .hint_text("filter: words, or a condition (area > 1)")
                 .desired_width(220.0),
         );
         match &shown {
-            Ok(r) if r.len() == t.rows.len() => ui.label(RichText::new(t!("{n} rows", n = t.rows.len())).weak()),
-            Ok(r) => ui.label(RichText::new(t!("{n} of {n2} rows", n = r.len(), n2 = t.rows.len())).weak()),
+            Ok(r) if r.len() == t.rows.len() => ui.label(RichText::new(format!("{} rows", t.rows.len())).weak()),
+            Ok(r) => ui.label(RichText::new(format!("{} of {} rows", r.len(), t.rows.len())).weak()),
             Err(e) => ui.label(RichText::new(e).color(ui.visuals().error_fg_color)),
         };
     });
@@ -305,7 +305,7 @@ pub fn show_picking(ui: &mut Ui, t: &Table, id: egui::Id, mut pick: Option<&mut 
                     egui::TextStyle::Body.resolve(ui.style()),
                     colour,
                 );
-                if b.on_hover_text(t!("sort by it (again: the other way, then not)")).clicked() {
+                if b.on_hover_text("sort by it (again: the other way, then not)").clicked() {
                     st.sort = match st.sort {
                         Some((k, true)) if k == j => Some((j, false)),
                         Some((k, false)) if k == j => None,

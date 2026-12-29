@@ -2026,7 +2026,7 @@ fn place_row(ui: &mut egui::Ui, id: &str, label: &str, p: &mut Place) {
             for v in [Place::Auto, Place::TopLeft, Place::TopRight, Place::BottomLeft, Place::BottomRight] {
                 ui.selectable_value(p, v, name(&v));
             }
-            if ui.selectable_label(matches!(p, Place::At(..)), t!("Custom")).clicked() && !matches!(p, Place::At(..)) {
+            if ui.selectable_label(matches!(p, Place::At(..)), "Custom").clicked() && !matches!(p, Place::At(..)) {
                 let (x, y) = p.fractions();
                 *p = Place::At(x, y);
             }
@@ -2115,25 +2115,22 @@ pub fn window(ctx: &egui::Context, s: &mut crate::app::Session) {
         c.job = None;
     }
     let mut open = true;
-    egui::Window::new(t!("Figure"))
-        .open(&mut open)
-        .default_size([760.0, 560.0])
-        .resizable(true)
-        .collapsible(false)
-        .show(ctx, |ui| {
+    egui::Window::new("Figure").open(&mut open).default_size([760.0, 560.0]).resizable(true).collapsible(false).show(
+        ctx,
+        |ui| {
             egui::Panel::left("figure settings").resizable(false).default_size(230.0).show(ui, |ui| {
                 let l = &mut c.layout;
-                ui.label(t!("Title"));
-                ui.add(egui::TextEdit::singleline(&mut l.title).hint_text(t!("none")).desired_width(210.0));
+                ui.label("Title");
+                ui.add(egui::TextEdit::singleline(&mut l.title).hint_text("none").desired_width(210.0));
                 if c.choices.len() > 1 {
-                    ui.label(t!("Maps"));
+                    ui.label("Maps");
                     for (i, (name, _)) in c.choices.iter().enumerate() {
                         ui.radio_value(&mut c.chosen, i, name);
                     }
                 }
                 ui.add_space(4.0);
                 ui.horizontal(|ui| {
-                    ui.label(t!("Width"));
+                    ui.label("Width");
                     ui.add(egui::DragValue::new(&mut l.width_mm).range(40.0..=400.0).speed(1.0).suffix(" mm"));
                 });
                 ui.horizontal(|ui| {
@@ -2146,12 +2143,12 @@ pub fn window(ctx: &egui::Context, s: &mut crate::app::Session) {
                     }
                 });
                 ui.horizontal(|ui| {
-                    ui.label(t!("Resolution"));
+                    ui.label("Resolution");
                     egui::ComboBox::from_id_salt("figure dpi").selected_text(format!("{} DPI", l.dpi)).show_ui(
                         ui,
                         |ui| {
                             for d in [150, 300, 600, 1200] {
-                                ui.selectable_value(&mut l.dpi, d, t!("{d} DPI", d));
+                                ui.selectable_value(&mut l.dpi, d, format!("{d} DPI"));
                             }
                         },
                     );
@@ -2159,22 +2156,22 @@ pub fn window(ctx: &egui::Context, s: &mut crate::app::Session) {
                 let n = c.choices.get(c.chosen).map_or(1, |p| p.1.len());
                 if n > 1 {
                     ui.horizontal(|ui| {
-                        ui.label(t!("Columns"));
+                        ui.label("Columns");
                         ui.add(egui::DragValue::new(&mut l.columns).range(1..=n.min(6)));
                     });
                 }
                 ui.add_space(4.0);
-                ui.checkbox(&mut l.legend, t!("Legend"));
-                ui.checkbox(&mut l.scale_bar, t!("Scale bar"));
-                ui.checkbox(&mut l.north, t!("North arrow"));
-                ui.checkbox(&mut l.grid, t!("Coordinates"));
-                ui.checkbox(&mut l.inset, t!("Location inset")).on_hover_text(t!(
+                ui.checkbox(&mut l.legend, "Legend");
+                ui.checkbox(&mut l.scale_bar, "Scale bar");
+                ui.checkbox(&mut l.north, "North arrow");
+                ui.checkbox(&mut l.grid, "Coordinates");
+                ui.checkbox(&mut l.inset, "Location inset").on_hover_text(
                     "a small map of where in the world the map is, in its bottom right corner (its extent in \
-                         WGS 84 longitude and latitude, as the land is, whatever the map's datum)"
-                ));
+                         WGS 84 longitude and latitude, as the land is, whatever the map's datum)",
+                );
                 ui.add_space(4.0);
                 ui.horizontal(|ui| {
-                    ui.label(t!("Font"));
+                    ui.label("Font");
                     egui::ComboBox::from_id_salt("figure font").selected_text(l.look.face.name()).show_ui(ui, |ui| {
                         for f in Face::ALL {
                             ui.selectable_value(&mut l.look.face, f, f.name());
@@ -2182,20 +2179,17 @@ pub fn window(ctx: &egui::Context, s: &mut crate::app::Session) {
                     });
                 });
                 ui.horizontal(|ui| {
-                    ui.label(t!("Text size"));
+                    ui.label("Text size");
                     ui.add(egui::DragValue::new(&mut l.look.size).range(4.0..=16.0).speed(0.1).suffix(" pt"))
-                        .on_hover_text(t!("the legend's text; the title, captions and coordinates follow it"));
-                    if ui.small_button(t!("reset")).on_hover_text(t!("the usual look: Source Sans 3, 7.5 pt")).clicked()
-                    {
+                        .on_hover_text("the legend's text; the title, captions and coordinates follow it");
+                    if ui.small_button("reset").on_hover_text("the usual look: Source Sans 3, 7.5 pt").clicked() {
                         (l.look.face, l.look.size) = (Face::default(), BASE_SIZE);
                     }
                 });
                 place_row(ui, "figure legend place", "Legend", &mut l.look.legend_at);
                 place_row(ui, "figure scale place", "Scale bar", &mut l.look.scale_at);
                 ui.label(
-                    RichText::new(t!("Drag the legend or the scale bar in the preview to place them."))
-                        .size(10.5)
-                        .weak(),
+                    RichText::new("Drag the legend or the scale bar in the preview to place them.").size(10.5).weak(),
                 );
                 ui.add_space(8.0);
                 let busy = c.job.is_some();
@@ -2207,7 +2201,7 @@ pub fn window(ctx: &egui::Context, s: &mut crate::app::Session) {
                     ] {
                         if ui.add_enabled(!busy, egui::Button::new(label)).clicked()
                             && let Some(path) = rfd::FileDialog::new()
-                                .set_title(t!("Save the figure"))
+                                .set_title("Save the figure")
                                 .add_filter(filter, &[ext])
                                 .set_file_name(format!("figure.{ext}"))
                                 .save_file()
@@ -2228,16 +2222,16 @@ pub fn window(ctx: &egui::Context, s: &mut crate::app::Session) {
                 if busy {
                     ui.horizontal(|ui| {
                         ui.spinner();
-                        ui.label(RichText::new(t!("writing the figure...")).weak());
+                        ui.label(RichText::new("writing the figure...").weak());
                     });
                 } else if let Some(t) = &c.said {
                     ui.label(RichText::new(t).size(11.0).weak());
                 }
                 ui.label(
-                    RichText::new(t!(
+                    RichText::new(
                         "SVG and PDF keep the text as text and the lines as lines (SVG to change in Inkscape or \
-                         Illustrator); PNG records its resolution."
-                    ))
+                         Illustrator); PNG records its resolution.",
+                    )
                     .size(10.5)
                     .weak(),
                 );
@@ -2290,7 +2284,8 @@ pub fn window(ctx: &egui::Context, s: &mut crate::app::Session) {
                 let look = c.kept;
                 crate::settings::update(|st| st.figure_look = look);
             }
-        });
+        },
+    );
     if !open {
         s.figure = None;
     }

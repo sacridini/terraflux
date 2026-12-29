@@ -295,24 +295,21 @@ pub fn window(ctx: &egui::Context, s: &mut Session) {
     let mut open = true;
     let mut closed = false;
     let mut deleted = None;
-    egui::Window::new(t!("Clean outputs"))
-        .open(&mut open)
-        .resizable(true)
-        .collapsible(false)
-        .default_width(640.0)
-        .show(ctx, |ui| {
+    egui::Window::new("Clean outputs").open(&mut open).resizable(true).collapsible(false).default_width(640.0).show(
+        ctx,
+        |ui| {
             let (weak, warn) = (theme::weak(), ui.visuals().warn_fg_color);
             ui.label(
-                RichText::new(t!(
+                RichText::new(
                     "The files and folders the runs of this model wrote, from its journal. The batch folders and \
-                     the outputs of the runs before the newest are chosen."
-                ))
+                     the outputs of the runs before the newest are chosen.",
+                )
                 .small()
                 .color(weak),
             );
             if st.items.is_empty() {
                 ui.add_space(4.0);
-                ui.label(t!("No run has written files yet."));
+                ui.label("No run has written files yet.");
             } else {
                 let room = (ui.available_height() - 90.0).clamp(120.0, 420.0);
                 egui::ScrollArea::both().id_salt("clean grid").max_height(room).auto_shrink([true, true]).show(
@@ -337,19 +334,19 @@ pub fn window(ctx: &egui::Context, s: &mut Session) {
                                     r.on_hover_text(i.path.display().to_string());
                                     let when = crate::eta::stamp(i.when).unwrap_or_default();
                                     if i.latest {
-                                        ui.label(t!("{when}, the latest run's", when));
+                                        ui.label(format!("{when}, the latest run's"));
                                     } else {
                                         ui.label(when);
                                     }
                                     match i.size {
                                         Some(n) if i.exists => ui.label(crate::disk::size_text(n)),
-                                        None => ui.label(RichText::new(t!("counting...")).color(weak)),
+                                        None => ui.label(RichText::new("counting...").color(weak)),
                                         _ => ui.label(RichText::new("-").color(weak)),
                                     };
                                     match (i.exists, i.kept) {
-                                        (false, _) => ui.label(RichText::new(t!("missing")).color(weak)),
-                                        (_, Some(why)) => ui.label(RichText::new(t!("kept: {why}", why)).color(warn)),
-                                        _ => ui.label(t!("exists")),
+                                        (false, _) => ui.label(RichText::new("missing").color(weak)),
+                                        (_, Some(why)) => ui.label(RichText::new(format!("kept: {why}")).color(warn)),
+                                        _ => ui.label("exists"),
                                     };
                                     ui.end_row();
                                 }
@@ -364,10 +361,10 @@ pub fn window(ctx: &egui::Context, s: &mut Session) {
                     &mut st.clear_kept,
                     format!("the copies kept with the runs (in .terraflux), {}", crate::disk::size_text(st.kept_bytes)),
                 )
-                .on_hover_text(t!(
+                .on_hover_text(
                     "the small outputs of each run, copied so the Runs pane can still show and compare them after \
-                     a later run writes over the files; deleting them leaves the runs in the journal"
-                ));
+                     a later run writes over the files; deleting them leaves the runs in the journal",
+                );
             }
             ui.add_space(4.0);
             if let Some(said) = &st.said {
@@ -376,33 +373,35 @@ pub fn window(ctx: &egui::Context, s: &mut Session) {
             let n = st.count();
             if st.confirm {
                 let (bytes, _) = st.total();
-                let bytes = crate::disk::size_text(bytes);
-                let text = if n == 1 {
-                    t!("Delete 1 item ({bytes}) for good? It is not moved to the recycle bin.", bytes)
-                } else {
-                    t!("Delete {n} items ({bytes}) for good? They are not moved to the recycle bin.", n, bytes)
-                };
-                ui.label(RichText::new(text).color(warn));
+                ui.label(
+                    RichText::new(format!(
+                        "Delete {n} {} ({}) for good? They are not moved to the recycle bin.",
+                        if n == 1 { "item" } else { "items" },
+                        crate::disk::size_text(bytes)
+                    ))
+                    .color(warn),
+                );
                 ui.horizontal(|ui| {
                     if ui.add(crate::app::accent_button("Delete", true)).clicked() {
                         deleted = Some(st.delete_chosen());
                     }
-                    if ui.button(t!("Back")).clicked() {
+                    if ui.button("Back").clicked() {
                         st.confirm = false;
                     }
                 });
             } else {
                 ui.horizontal(|ui| {
                     let b = ui.add_enabled(n > 0, egui::Button::new(st.button()));
-                    if b.on_hover_text(t!("asks first; the files are deleted for good")).clicked() {
+                    if b.on_hover_text("asks first; the files are deleted for good").clicked() {
                         st.confirm = true;
                     }
-                    if ui.button(t!("Close")).clicked() {
+                    if ui.button("Close").clicked() {
                         closed = true;
                     }
                 });
             }
-        });
+        },
+    );
     if let Some(said) = deleted {
         s.notice = Some((said, std::time::Instant::now()));
         s.journal_rev += 1;
@@ -414,7 +413,7 @@ pub fn window(ctx: &egui::Context, s: &mut Session) {
 
 /// The button at the top of the Runs pane.
 pub fn button(ui: &mut Ui, s: &mut Session) {
-    if ui.button(t!("Clean outputs...")).on_hover_text(t!("delete the files and folders the runs wrote")).clicked() {
+    if ui.button("Clean outputs...").on_hover_text("delete the files and folders the runs wrote").clicked() {
         s.open_clean();
     }
 }

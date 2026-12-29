@@ -734,20 +734,20 @@ pub enum Ask {
 /// written, and its buttons.
 pub fn panel(ui: &mut Ui, e: &mut Edit, name: &str, salt: &str) -> Option<Ask> {
     let mut ask = None;
-    ui.label(egui::RichText::new(t!("Editing {name}", name)).strong());
+    ui.label(egui::RichText::new(format!("Editing {name}")).strong());
     ui.label(
-        egui::RichText::new(t!(
-            "drag a vertex to move it, the dot amid an edge to add one; a right click takes one away (Ctrl+Z undoes)"
-        ))
+        egui::RichText::new(
+            "drag a vertex to move it, the dot amid an edge to add one; a right click takes one away (Ctrl+Z undoes)",
+        )
         .weak()
         .size(11.0),
     );
     ui.horizontal_wrapped(|ui| {
-        ui.label(t!("{n} features", n = e.data.len()));
-        if ui.add_enabled(e.can_undo(), egui::Button::new(t!("Undo"))).clicked() {
+        ui.label(format!("{} features", e.data.len()));
+        if ui.add_enabled(e.can_undo(), egui::Button::new("Undo")).clicked() {
             e.undo();
         }
-        if ui.add_enabled(e.can_redo(), egui::Button::new(t!("Redo"))).clicked() {
+        if ui.add_enabled(e.can_redo(), egui::Button::new("Redo")).clicked() {
             e.redo();
         }
         if ui.add(egui::Button::selectable(e.adding, "Add a feature")).on_hover_text(e.how()).clicked() {
@@ -759,7 +759,7 @@ pub fn panel(ui: &mut Ui, e: &mut Edit, name: &str, salt: &str) -> Option<Ask> {
     let row = ui.spacing().interact_size.y + 2.0;
     let cols = e.data.attributes.len();
     if cols > 0 {
-        egui::CollapsingHeader::new(t!("Attributes ({cols})", cols))
+        egui::CollapsingHeader::new(format!("Attributes ({cols})"))
             .id_salt(("edit attributes", salt))
             .default_open(true)
             .show(ui, |ui| {
@@ -774,7 +774,7 @@ pub fn panel(ui: &mut Ui, e: &mut Edit, name: &str, salt: &str) -> Option<Ask> {
                                 if f == 0 {
                                     ui.add_sized(
                                         [46.0, row - 2.0],
-                                        egui::Label::new(egui::RichText::new(t!("feature")).weak()),
+                                        egui::Label::new(egui::RichText::new("feature").weak()),
                                     );
                                     for (name, _) in &e.data.attributes {
                                         ui.add_sized(
@@ -792,7 +792,7 @@ pub fn panel(ui: &mut Ui, e: &mut Edit, name: &str, salt: &str) -> Option<Ask> {
                                 {
                                     e.picked = (!on).then_some(f);
                                 }
-                                if ui.small_button("×").on_hover_text(t!("this feature deleted")).clicked() {
+                                if ui.small_button("×").on_hover_text("this feature deleted").clicked() {
                                     e.remove_feature(f);
                                     return;
                                 }
@@ -818,13 +818,12 @@ pub fn panel(ui: &mut Ui, e: &mut Edit, name: &str, salt: &str) -> Option<Ask> {
             });
     }
     ui.horizontal(|ui| {
-        ui.label(t!("Save as"));
+        ui.label("Save as");
         ui.add(egui::TextEdit::singleline(&mut e.target).desired_width(150.0));
-        if ui.button(t!("Browse...")).clicked() {
+        if ui.button("Browse...").clicked() {
             let p = PathBuf::from(&e.target);
-            let mut d = rfd::FileDialog::new()
-                .set_title(t!("Save the edited features"))
-                .add_filter(t!("GeoPackage"), &["gpkg"]);
+            let mut d =
+                rfd::FileDialog::new().set_title("Save the edited features").add_filter("GeoPackage", &["gpkg"]);
             if let Some(dir) = p.parent().filter(|d| d.is_dir()) {
                 d = d.set_directory(dir);
             }
@@ -838,13 +837,13 @@ pub fn panel(ui: &mut Ui, e: &mut Edit, name: &str, salt: &str) -> Option<Ask> {
     });
     ui.horizontal(|ui| {
         if ui
-            .add_enabled(!e.target.trim().is_empty(), egui::Button::new(t!("Save the edited features")))
-            .on_hover_text(t!("written as a new GeoPackage, read by a vector.read node; the file read is not touched"))
+            .add_enabled(!e.target.trim().is_empty(), egui::Button::new("Save the edited features"))
+            .on_hover_text("written as a new GeoPackage, read by a vector.read node; the file read is not touched")
             .clicked()
         {
             ask = Some(Ask::Save);
         }
-        if ui.button(t!("Stop")).on_hover_text(t!("stop editing; what is not saved is lost")).clicked() {
+        if ui.button("Stop").on_hover_text("stop editing; what is not saved is lost").clicked() {
             if e.changed() {
                 e.confirm_stop = true;
             } else {
@@ -854,11 +853,11 @@ pub fn panel(ui: &mut Ui, e: &mut Edit, name: &str, salt: &str) -> Option<Ask> {
     });
     if e.confirm_stop {
         ui.horizontal(|ui| {
-            ui.label(t!("The edits are lost."));
-            if ui.button(t!("Discard them")).clicked() {
+            ui.label("The edits are lost.");
+            if ui.button("Discard them").clicked() {
                 ask = Some(Ask::Stop);
             }
-            if ui.button(t!("Keep editing")).clicked() {
+            if ui.button("Keep editing").clicked() {
                 e.confirm_stop = false;
             }
         });

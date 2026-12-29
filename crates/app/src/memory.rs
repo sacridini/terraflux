@@ -644,11 +644,11 @@ pub fn window(ctx: &egui::Context, ask: &mut Option<Ask>) -> Option<bool> {
     let a = ask.as_ref()?;
     let mut answer = None;
     let mut open = true;
-    egui::Window::new(t!("Not much memory")).open(&mut open).resizable(false).collapsible(false).show(ctx, |ui| {
+    egui::Window::new("Not much memory").open(&mut open).resizable(false).collapsible(false).show(ctx, |ui| {
         ui.set_min_width(420.0);
         ui.label(&a.text);
         ui.label(
-            RichText::new(t!("An estimate: a run that needs more than the computer has is stopped by the system."))
+            RichText::new("An estimate: a run that needs more than the computer has is stopped by the system.")
                 .small()
                 .color(crate::theme::weak()),
         );
@@ -660,7 +660,7 @@ pub fn window(ctx: &egui::Context, ask: &mut Option<Ask>) -> Option<bool> {
             if ui.add(crate::app::accent_button("Run anyway", false)).clicked() {
                 answer = Some(true);
             }
-            if ui.button(t!("Cancel")).clicked() {
+            if ui.button("Cancel").clicked() {
                 answer = Some(false);
             }
         });

@@ -11937,7 +11937,7 @@ fn use_my_data_puts_a_file_in_place_of_the_drawn_data_in_one_step() {
     shot(&mut h, "36-use-my-data-classes");
     h.get_by_label("Next").click();
     h.run_steps(3);
-    assert!(h.query_by_label_contains("Data replaced").is_some(), "the summary");
+    assert!(h.query_by_label_contains("data replaced").is_some(), "the summary");
     assert!(h.query_by_label_contains("raster.reclassify").is_some(), "the notes");
     shot(&mut h, "37-use-my-data-review");
     // apply: one step, the drawn node gone, the table in

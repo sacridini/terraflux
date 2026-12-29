@@ -118,13 +118,13 @@ pub fn show(ui: &mut Ui, canvas: Rect) -> Option<Act> {
                 .auto_shrink([false, true])
                 .show(ui, |ui| {
                     ui.horizontal(|ui| {
-                        ui.label(RichText::new(t!("Start a model")).heading());
+                        ui.label(RichText::new("Start a model").heading());
                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                             if ui
-                                .button(t!("Close"))
-                                .on_hover_text(t!(
-                                    "the bare canvas until Terraflux starts again (Esc); Help > Start page shows it"
-                                ))
+                                .button("Close")
+                                .on_hover_text(
+                                    "the bare canvas until Terraflux starts again (Esc); Help > Start page shows it",
+                                )
                                 .clicked()
                             {
                                 set_closed(ui.ctx(), true);
@@ -132,47 +132,46 @@ pub fn show(ui: &mut Ui, canvas: Rect) -> Option<Act> {
                         });
                     });
                     ui.label(
-                        RichText::new(t!(
+                        RichText::new(
                             "Start from your data or from a task; every template runs as it opens, its data drawn \
-                         by neutral landscape models."
-                        ))
+                         by neutral landscape models.",
+                        )
                         .weak(),
                     );
                     heading(ui, "Start from your data");
                     ui.horizontal_wrapped(|ui| {
                         if ui
-                            .button(t!("Open a raster or vectors..."))
-                            .on_hover_text(t!("a node that reads the file you choose, in the model"))
+                            .button("Open a raster or vectors...")
+                            .on_hover_text("a node that reads the file you choose, in the model")
                             .clicked()
                         {
                             act = Some(Act::Do(Do::OpenData));
                         }
                         if ui
-                            .button(t!("Use my data: a land change model from your maps"))
-                            .on_hover_text(t!(
+                            .button("Use my data: a land change model from your maps")
+                            .on_hover_text(
                                 "choose the model (Dinamica EGO's, CLUE-S, ordered allocation, PLUS), then the maps of \
-                                 your dates and the drivers"
-                            ))
+                                 your dates and the drivers",
+                            )
                             .clicked()
                         {
                             act = Some(Act::Do(Do::LandChange));
                         }
                         if ui
-                            .button(t!("Use my data in a template"))
-                            .on_hover_text(t!(
+                            .button("Use my data in a template")
+                            .on_hover_text(
                                 "choose a template, then your files in place of the data it draws: the grids put \
-                                 right, your classes into the model's"
-                            ))
+                                 right, your classes into the model's",
+                            )
                             .clicked()
                         {
                             act = Some(Act::Do(Do::MyData));
                         }
-                        if ui.button(t!("Open a model...")).on_hover_text(t!("a model file (.toml or .json)")).clicked()
-                        {
+                        if ui.button("Open a model...").on_hover_text("a model file (.toml or .json)").clicked() {
                             act = Some(Act::Do(Do::Open));
                         }
                     });
-                    ui.label(RichText::new(t!("or drop rasters and vectors on the window")).weak().size(11.0));
+                    ui.label(RichText::new("or drop rasters and vectors on the window").weak().size(11.0));
                     if !cache.recent.is_empty() {
                         heading(ui, "Recent models");
                         for p in &cache.recent {
@@ -200,7 +199,7 @@ pub fn show(ui: &mut Ui, canvas: Rect) -> Option<Act> {
                         }
                         if ui
                             .link("Tutorials with a model")
-                            .on_hover_text(t!("the tutorials that come with a model, to open here"))
+                            .on_hover_text("the tutorials that come with a model, to open here")
                             .clicked()
                         {
                             act = Some(Act::Do(Do::TutorialModels));
@@ -227,14 +226,14 @@ pub fn show(ui: &mut Ui, canvas: Rect) -> Option<Act> {
                                             }
                                             if let Some(tut) = crate::tutorials::for_template(t.name) {
                                                 let link = egui::Label::new(
-                                                    RichText::new(t!("tutorial"))
+                                                    RichText::new("tutorial")
                                                         .small()
                                                         .color(ui.visuals().hyperlink_color),
                                                 );
                                                 if ui
                                                     .add(link)
                                                     .on_hover_cursor(egui::CursorIcon::PointingHand)
-                                                    .on_hover_text(t!("read the tutorial of this template"))
+                                                    .on_hover_text("read the tutorial of this template")
                                                     .interact(egui::Sense::click())
                                                     .clicked()
                                                 {
@@ -267,7 +266,7 @@ pub fn show(ui: &mut Ui, canvas: Rect) -> Option<Act> {
             ui.separator();
             if ui
                 .add(crate::theme::toggle(&mut on, "Show this page when the model is empty"))
-                .on_hover_text(t!("also in Settings > Model"))
+                .on_hover_text("also in Settings > Model")
                 .changed()
             {
                 crate::settings::update(|s| s.start_page = on);

@@ -1136,7 +1136,7 @@ fn cost_ui(ui: &mut Ui, st: &BatchState, s: &Session, r: &Registry, knobs: &[Kno
             ui.label(RichText::new(hint).color(warn));
         }
         if tight {
-            ui.label(RichText::new(t!("That may not fit the disk: Run asks first.")).color(warn));
+            ui.label(RichText::new("That may not fit the disk: Run asks first.").color(warn));
         }
         if let Some(hint) = thin {
             ui.label(RichText::new(hint).color(warn));
@@ -1714,15 +1714,21 @@ fn interrupted_ui(ui: &mut Ui, st: &mut BatchState, computers: &mut Computers) {
     }
     egui::Frame::new().fill(ui.visuals().faint_bg_color).inner_margin(egui::Margin::same(8)).show(ui, |ui| {
         if r.elsewhere() {
-            ui.label(t!("{kind} of {model} runs in another window of Terraflux.", kind = r.kind.name(), model = r.model));
+            ui.label(format!("{} of {} runs in another window of Terraflux.", r.kind.name(), r.model));
             return;
         }
         ui.label(
-            RichText::new(t!("The {kind} of {model} stopped before its end ({total} runs, results in {out}).", kind = r.kind.name(), model = r.model, total = r.total, out = r.out.display()))
+            RichText::new(format!(
+                "The {} of {} stopped before its end ({} runs, results in {}).",
+                r.kind.name(),
+                r.model,
+                r.total,
+                r.out.display()
+            ))
             .strong(),
         );
         ui.horizontal(|ui| {
-            if ui.add(accent_button("Go on", true)).on_hover_text(t!("the runs done are not run again")).clicked()
+            if ui.add(accent_button("Go on", true)).on_hover_text("the runs done are not run again").clicked()
                 && let Some(job) = r.job.clone()
             {
                 let place = match &r.on {
@@ -1734,7 +1740,7 @@ fn interrupted_ui(ui: &mut Ui, st: &mut BatchState, computers: &mut Computers) {
                     Err(e) => st.error = Some(e),
                 }
             }
-            if ui.button(t!("Let it go")).clicked() {
+            if ui.button("Let it go").clicked() {
                 if r.on.is_none()
                     && let (Some(job), Ok(p)) = (&r.job, computers.pool(0))
                 {
@@ -1759,7 +1765,7 @@ pub(crate) fn knob_picker(
     let mut changed = false;
     let text = if current.is_empty() { hint.to_string() } else { current.clone() };
     egui::ComboBox::from_id_salt(id).selected_text(text).width(220.0).height(360.0).show_ui(ui, |ui| {
-        ui.add(egui::TextEdit::singleline(filter).hint_text(t!("filter")).desired_width(200.0));
+        ui.add(egui::TextEdit::singleline(filter).hint_text("filter").desired_width(200.0));
         let f = filter.to_lowercase();
         for k in knobs.iter().filter(|k| f.is_empty() || k.key.to_lowercase().contains(&f)) {
             let label = match &k.value {
@@ -1792,9 +1798,9 @@ fn seeds_ui(ui: &mut Ui, st: &mut BatchState, knobs: &[Knob]) {
     let all: Vec<&Knob> = knobs.iter().filter(|k| is_seed(&k.key)).collect();
     let mut chosen = st.seeds.clone().unwrap_or_else(|| default_seeds(knobs));
     ui.horizontal_wrapped(|ui| {
-        ui.label(t!("Seeds changed:"));
+        ui.label("Seeds changed:");
         if all.is_empty() {
-            ui.label(RichText::new(t!("the model has no seed")).color(ui.visuals().warn_fg_color));
+            ui.label(RichText::new("the model has no seed").color(ui.visuals().warn_fg_color));
         }
         for k in all {
             let mut on = chosen.contains(&k.key);
@@ -1813,15 +1819,15 @@ fn seeds_ui(ui: &mut Ui, st: &mut BatchState, knobs: &[Knob]) {
 fn replicates_ui(ui: &mut Ui, st: &mut BatchState, knobs: &[Knob]) {
     ui.label(
         RichText::new(
-            t!("The model run again with other seeds: what changes from run to run is chance, what stays is the model's."),
+            "The model run again with other seeds: what changes from run to run is chance, what stays is the model's.",
         )
         .weak(),
     );
     egui::Grid::new("replicates").num_columns(2).spacing([12.0, 6.0]).show(ui, |ui| {
-        ui.label(t!("Runs"));
+        ui.label("Runs");
         ui.add(egui::DragValue::new(&mut st.runs).range(1..=100_000));
         ui.end_row();
-        ui.label(t!("First seed"));
+        ui.label("First seed");
         ui.add(egui::DragValue::new(&mut st.first_seed));
         ui.end_row();
     });
@@ -1829,17 +1835,17 @@ fn replicates_ui(ui: &mut Ui, st: &mut BatchState, knobs: &[Knob]) {
 }
 
 fn scenarios_ui(ui: &mut Ui, st: &mut BatchState, knobs: &[Knob]) {
-    ui.label(RichText::new(t!("Variants of the model, each run once: a row per scenario, a column per setting it changes (empty: as in the model).")).weak());
+    ui.label(RichText::new("Variants of the model, each run once: a row per scenario, a column per setting it changes (empty: as in the model).").weak());
     let value_of = |key: &str| knobs.iter().find(|k| k.key == key).map(|k| shown(&k.value)).unwrap_or_default();
     let mut drop_col = None;
     let mut drop_row = None;
     egui::ScrollArea::horizontal().id_salt("scenarios table").show(ui, |ui| {
         egui::Grid::new("scenarios").striped(true).spacing([8.0, 4.0]).show(ui, |ui| {
-            ui.label(RichText::new(t!("scenario")).strong());
+            ui.label(RichText::new("scenario").strong());
             for (c, key) in st.columns.iter().enumerate() {
                 ui.horizontal(|ui| {
                     ui.label(RichText::new(key).strong().monospace());
-                    if ui.small_button("x").on_hover_text(t!("stop changing this setting")).clicked() {
+                    if ui.small_button("x").on_hover_text("stop changing this setting").clicked() {
                         drop_col = Some(c);
                     }
                 });
@@ -1852,7 +1858,7 @@ fn scenarios_ui(ui: &mut Ui, st: &mut BatchState, knobs: &[Knob]) {
                     let hint = value_of(&st.columns[c]);
                     ui.add(egui::TextEdit::singleline(v).desired_width(110.0).hint_text(hint));
                 }
-                if ui.small_button("x").on_hover_text(t!("remove this scenario")).clicked() {
+                if ui.small_button("x").on_hover_text("remove this scenario").clicked() {
                     drop_row = Some(i);
                 }
                 ui.end_row();
@@ -1871,7 +1877,7 @@ fn scenarios_ui(ui: &mut Ui, st: &mut BatchState, knobs: &[Knob]) {
         st.scenarios.remove(i);
     }
     ui.horizontal(|ui| {
-        if ui.button(t!("+ Scenario")).clicked() {
+        if ui.button("+ Scenario").clicked() {
             let n = st.scenarios.len() + 1;
             let values = st.columns.iter().map(|c| value_of(c)).collect();
             st.scenarios.push((format!("scenario {n}"), values));
@@ -1890,7 +1896,7 @@ fn scenarios_ui(ui: &mut Ui, st: &mut BatchState, knobs: &[Knob]) {
 }
 
 fn calibration_ui(ui: &mut Ui, st: &mut BatchState, s: &Session, r: &Registry, knobs: &[Knob]) {
-    ui.label(RichText::new(t!("Settings tried in ranges; every try run with each seed and scored against an observed map from the same start. The best settings can then go to the model.")).weak());
+    ui.label(RichText::new("Settings tried in ranges; every try run with each seed and scored against an observed map from the same start. The best settings can then go to the model.").weak());
     let mut drop = None;
     egui::Grid::new("ranges").num_columns(5).spacing([8.0, 4.0]).show(ui, |ui| {
         for h in ["setting", "from", "to", "values", ""] {
@@ -1923,29 +1929,29 @@ fn calibration_ui(ui: &mut Ui, st: &mut BatchState, s: &Session, r: &Registry, k
         st.ranges.push(Range { key, from, to, points: "5".into() });
     }
     ui.horizontal(|ui| {
-        ui.radio_value(&mut st.random, false, t!("every combination"))
-            .on_hover_text(t!("a grid: the values of each range, every combination of them"));
-        ui.radio_value(&mut st.random, true, t!("random draws"))
-            .on_hover_text(t!("a Latin hypercube: each range cut in as many strata as draws, each stratum drawn once"));
+        ui.radio_value(&mut st.random, false, "every combination")
+            .on_hover_text("a grid: the values of each range, every combination of them");
+        ui.radio_value(&mut st.random, true, "random draws")
+            .on_hover_text("a Latin hypercube: each range cut in as many strata as draws, each stratum drawn once");
         if st.random {
             ui.add(egui::DragValue::new(&mut st.draws).range(1..=100_000).suffix(" draws"));
         }
     });
     ui.horizontal(|ui| {
-        ui.label(t!("Seeds of each try"));
+        ui.label("Seeds of each try");
         ui.add(egui::TextEdit::singleline(&mut st.seed_list).desired_width(120.0).hint_text("1, 2, 3"));
     });
     seeds_ui(ui, st, knobs);
     ui.separator();
     egui::Grid::new("scored").num_columns(2).spacing([12.0, 6.0]).show(ui, |ui| {
-        ui.label(t!("Simulated maps"));
+        ui.label("Simulated maps");
         let outs = outputs(&s.model, r);
         let current = st.output.clone().or_else(|| default_output(&s.model, r)).unwrap_or_default();
         egui::ComboBox::from_id_salt("calibration output").selected_text(&current).width(220.0).show_ui(ui, |ui| {
             for (k, t) in outs.iter().filter(|(_, t)| matches!(t, Type::Series | Type::Map | Type::Stack | Type::Any)) {
                 if ui
                     .selectable_label(*k == current, k)
-                    .on_hover_text(t!("{name}: its last map is scored", name = t.name()))
+                    .on_hover_text(format!("{}: its last map is scored", t.name()))
                     .clicked()
                 {
                     st.output = Some(k.clone());
@@ -1953,7 +1959,7 @@ fn calibration_ui(ui: &mut Ui, st: &mut BatchState, s: &Session, r: &Registry, k
             }
         });
         ui.end_row();
-        ui.label(t!("Starting from"));
+        ui.label("Starting from");
         let current = st.start.clone().or_else(|| default_start(&s.model)).unwrap_or_default();
         egui::ComboBox::from_id_salt("calibration start").selected_text(&current).width(220.0).show_ui(ui, |ui| {
             for k in starts(&s.model) {
@@ -1963,11 +1969,11 @@ fn calibration_ui(ui: &mut Ui, st: &mut BatchState, s: &Session, r: &Registry, k
             }
         });
         ui.end_row();
-        ui.label(t!("Observed map"));
+        ui.label("Observed map");
         ui.horizontal(|ui| {
-            if ui.button(t!("Choose...")).clicked()
+            if ui.button("Choose...").clicked()
                 && let Some(p) =
-                    rfd::FileDialog::new().add_filter(t!("Rasters"), &terraflux_ops::files::RASTER_EXTENSIONS).pick_file()
+                    rfd::FileDialog::new().add_filter("Rasters", &terraflux_ops::files::RASTER_EXTENSIONS).pick_file()
             {
                 match terraflux_ops::files::File::open(&p) {
                     Ok(f) => {
@@ -1982,7 +1988,7 @@ fn calibration_ui(ui: &mut Ui, st: &mut BatchState, s: &Session, r: &Registry, k
         });
         ui.end_row();
         if st.bands.len() > 1 {
-            ui.label(t!("Its band"));
+            ui.label("Its band");
             let bands = st.bands.clone();
             egui::ComboBox::from_id_salt("observed band").selected_text(&bands[st.band]).show_ui(ui, |ui| {
                 for (i, b) in bands.iter().enumerate() {
@@ -1991,10 +1997,10 @@ fn calibration_ui(ui: &mut Ui, st: &mut BatchState, s: &Session, r: &Registry, k
             });
             ui.end_row();
         }
-        ui.label(t!("Score"));
+        ui.label("Score");
         ui.horizontal(|ui| {
-            ui.radio_value(&mut st.score, Score::Similarity, t!("fuzzy similarity"))
-                .on_hover_text(t!("Dinamica EGO's similarity of the changes in a window: near misses count"));
+            ui.radio_value(&mut st.score, Score::Similarity, "fuzzy similarity")
+                .on_hover_text("Dinamica EGO's similarity of the changes in a window: near misses count");
             if st.score == Score::Similarity {
                 egui::ComboBox::from_id_salt("window")
                     .selected_text(format!("{0} x {0}", st.window))
@@ -2005,10 +2011,10 @@ fn calibration_ui(ui: &mut Ui, st: &mut BatchState, s: &Session, r: &Registry, k
                         }
                     });
             }
-            ui.radio_value(&mut st.score, Score::FigureOfMerit, t!("figure of merit"))
-                .on_hover_text(t!("hits / (hits + misses + false alarms + wrong hits), cell by cell"));
-            ui.radio_value(&mut st.score, Score::Overall, t!("same class"))
-                .on_hover_text(t!("the share of cells of the same class"));
+            ui.radio_value(&mut st.score, Score::FigureOfMerit, "figure of merit")
+                .on_hover_text("hits / (hits + misses + false alarms + wrong hits), cell by cell");
+            ui.radio_value(&mut st.score, Score::Overall, "same class")
+                .on_hover_text("the share of cells of the same class");
         });
         ui.end_row();
     });
@@ -2023,10 +2029,10 @@ fn suggested_ui(ui: &mut Ui, st: &mut BatchState, s: &Session, knobs: &[Knob]) {
     }
     let mut take: Vec<Suggested> = Vec::new();
     ui.horizontal(|ui| {
-        ui.label(RichText::new(t!("Suggested")).strong()).on_hover_text(
-            t!("the parameters of the model with a range, and the settings its nodes' assumptions speak of"),
+        ui.label(RichText::new("Suggested").strong()).on_hover_text(
+            "the parameters of the model with a range, and the settings its nodes' assumptions speak of",
         );
-        if ui.small_button(t!("Add all")).on_hover_text(t!("take every one suggested, in the range shown")).clicked() {
+        if ui.small_button("Add all").on_hover_text("take every one suggested, in the range shown").clicked() {
             take.extend(list.iter().cloned());
         }
     });
@@ -2040,7 +2046,7 @@ fn suggested_ui(ui: &mut Ui, st: &mut BatchState, s: &Session, knobs: &[Knob]) {
             ui.label(RichText::new(format!("{}{range}", sg.key)).monospace()).on_hover_text(&sg.why);
         });
     }
-    if list.len() > shown_n && ui.small_button(t!("and {n} more", n = list.len() - shown_n)).clicked() {
+    if list.len() > shown_n && ui.small_button(format!("and {} more", list.len() - shown_n)).clicked() {
         st.sens.more = true;
     }
     for sg in take {
@@ -2053,14 +2059,14 @@ fn suggested_ui(ui: &mut Ui, st: &mut BatchState, s: &Session, knobs: &[Knob]) {
 fn sensitivity_ui(ui: &mut Ui, st: &mut BatchState, s: &Session, r: &Registry, knobs: &[Knob]) {
     ui.label(
         RichText::new(
-            t!("How much each setting matters to an output. One at a time (OAT) is the quick look: each factor at its \
+            "How much each setting matters to an output. One at a time (OAT) is the quick look: each factor at its \
              ends, the others in the middle of their ranges. Morris finds the factors that matter; Sobol splits the \
-             output's variance among them. Morris first, then Sobol on the factors that mattered."),
+             output's variance among them. Morris first, then Sobol on the factors that mattered.",
         )
         .weak(),
     );
     ui.horizontal(|ui| {
-        ui.label(t!("Method"));
+        ui.label("Method");
         let before = st.sens.method;
         for (m, name, hover) in [
             (Method::Oat, "One at a time", "2 runs a factor and the base: the swing of the output over each range"),
@@ -2112,16 +2118,16 @@ fn sensitivity_ui(ui: &mut Ui, st: &mut BatchState, s: &Session, r: &Registry, k
         match st.sens.method {
             Method::Oat => {}
             Method::Morris => {
-                ui.label(t!("Trajectories"));
+                ui.label("Trajectories");
                 ui.add(egui::DragValue::new(&mut st.sens.design.n).range(2..=10_000))
-                    .on_hover_text(t!("each of factors + 1 runs; 10 to 20 is usual"));
+                    .on_hover_text("each of factors + 1 runs; 10 to 20 is usual");
                 ui.end_row();
-                ui.label(t!("Levels of the grid"));
+                ui.label("Levels of the grid");
                 ui.add(egui::DragValue::new(&mut st.sens.design.levels).range(2..=20));
                 ui.end_row();
             }
             Method::Sobol => {
-                ui.label(t!("Base points"));
+                ui.label("Base points");
                 egui::ComboBox::from_id_salt("sobol base points")
                     .selected_text(st.sens.design.n.to_string())
                     .width(80.0)
@@ -2131,33 +2137,33 @@ fn sensitivity_ui(ui: &mut Ui, st: &mut BatchState, s: &Session, r: &Registry, k
                         }
                     })
                     .response
-                    .on_hover_text(t!("a power of 2; each takes factors + 2 runs (2 x factors + 2 with the second order)"));
+                    .on_hover_text("a power of 2; each takes factors + 2 runs (2 x factors + 2 with the second order)");
                 ui.end_row();
-                ui.label(t!("Second order"));
-                ui.checkbox(&mut st.sens.design.second_order, t!("the pairs of factors too"))
-                    .on_hover_text(t!("S2 in s2.csv; nearly doubles the runs"));
+                ui.label("Second order");
+                ui.checkbox(&mut st.sens.design.second_order, "the pairs of factors too")
+                    .on_hover_text("S2 in s2.csv; nearly doubles the runs");
                 ui.end_row();
             }
         }
         if st.sens.method != Method::Oat {
-            ui.label(t!("Bootstraps"));
+            ui.label("Bootstraps");
             ui.add(egui::DragValue::new(&mut st.sens.resamples).range(10..=10_000))
-                .on_hover_text(t!("the resamples of the indices' intervals"));
+                .on_hover_text("the resamples of the indices' intervals");
             ui.end_row();
-            ui.label(t!("Design seed"));
+            ui.label("Design seed");
             ui.add(egui::DragValue::new(&mut st.sens.design.seed));
             ui.end_row();
         }
-        ui.label(t!("Model seed"));
+        ui.label("Model seed");
         ui.add(egui::DragValue::new(&mut st.first_seed))
-            .on_hover_text(t!("every run takes this seed (with replicates: this one and the next ones)"));
+            .on_hover_text("every run takes this seed (with replicates: this one and the next ones)");
         ui.end_row();
         let has_seed = !st.seeds.clone().unwrap_or_else(|| default_seeds(knobs)).is_empty();
-        ui.label(t!("Replicates at each point"));
+        ui.label("Replicates at each point");
         ui.add_enabled(has_seed, egui::DragValue::new(&mut st.sens.replicates).range(1..=50))
-            .on_hover_text(t!("runs of each point with seeds from the model seed up; the output is their mean"));
+            .on_hover_text("runs of each point with seeds from the model seed up; the output is their mean");
         ui.end_row();
-        ui.label(t!("Output measured"));
+        ui.label("Output measured");
         let outs = measurable(&s.model, r);
         if st.sens.output.is_none() {
             st.sens.output = default_measure(&s.model, r);
@@ -2174,9 +2180,9 @@ fn sensitivity_ui(ui: &mut Ui, st: &mut BatchState, s: &Session, r: &Registry, k
         match outs.iter().find(|(k, _)| *k == current).map(|(_, t)| *t) {
             Some(Type::Number | Type::Integer) => {}
             Some(Type::Table) => {
-                ui.label(t!("Column"));
-                ui.add(egui::TextEdit::singleline(&mut st.sens.statistic).desired_width(120.0).hint_text(t!("the last")))
-                    .on_hover_text(t!("the column of the table's first row (empty: the last)"));
+                ui.label("Column");
+                ui.add(egui::TextEdit::singleline(&mut st.sens.statistic).desired_width(120.0).hint_text("the last"))
+                    .on_hover_text("the column of the table's first row (empty: the last)");
                 ui.end_row();
             }
             ty => {
@@ -2197,7 +2203,7 @@ fn sensitivity_ui(ui: &mut Ui, st: &mut BatchState, s: &Session, r: &Registry, k
                 if !KINDS.iter().any(|(k, _)| *k == st.sens.statistic) {
                     st.sens.statistic = "mean".into();
                 }
-                ui.label(t!("Of the map"));
+                ui.label("Of the map");
                 fn label(k: &str) -> &str {
                     match k {
                         "cells" => "cells of a class",
@@ -2219,7 +2225,7 @@ fn sensitivity_ui(ui: &mut Ui, st: &mut BatchState, s: &Session, r: &Registry, k
                 ui.end_row();
                 let kind = st.sens.statistic.clone();
                 if kind == "metric" {
-                    ui.label(t!("Metric"));
+                    ui.label("Metric");
                     egui::ComboBox::from_id_salt("sensitivity metric").selected_text(&st.sens.metric).show_ui(
                         ui,
                         |ui| {
@@ -2237,7 +2243,7 @@ fn sensitivity_ui(ui: &mut Ui, st: &mut BatchState, s: &Session, r: &Registry, k
                     ui.end_row();
                 }
                 if matches!(kind.as_str(), "cells" | "share" | "area" | "metric") {
-                    ui.label(t!("Class"));
+                    ui.label("Class");
                     let names = class_choices(s, &current);
                     let typed = st.sens.class.trim().to_string();
                     let known = typed.parse::<f64>().is_ok_and(|v| names.iter().any(|(k, _)| *k == v));
@@ -2255,7 +2261,7 @@ fn sensitivity_ui(ui: &mut Ui, st: &mut BatchState, s: &Session, r: &Registry, k
                                             st.sens.class = v_text;
                                         }
                                     }
-                                    if ui.selectable_label(false, t!("Other value...")).clicked() {
+                                    if ui.selectable_label(false, "Other value...").clicked() {
                                         st.sens.class_other = true;
                                     }
                                 },
@@ -2267,17 +2273,17 @@ fn sensitivity_ui(ui: &mut Ui, st: &mut BatchState, s: &Session, r: &Registry, k
                                 .add(
                                     egui::TextEdit::singleline(&mut st.sens.class)
                                         .desired_width(80.0)
-                                        .hint_text(t!("a number")),
+                                        .hint_text("a number"),
                                 )
-                                .on_hover_text(t!("the value of the class in the map's cells"));
+                                .on_hover_text("the value of the class in the map's cells");
                             // (what is typed stays a field, even when it becomes a named class on the way)
                             if field.changed() {
                                 st.sens.class_other = true;
                             }
                             if !names.is_empty()
                                 && ui
-                                    .small_button(t!("Names"))
-                                    .on_hover_text(t!("choose the class by the map's legend"))
+                                    .small_button("Names")
+                                    .on_hover_text("choose the class by the map's legend")
                                     .clicked()
                             {
                                 st.sens.class_other = false;
@@ -2290,7 +2296,7 @@ fn sensitivity_ui(ui: &mut Ui, st: &mut BatchState, s: &Session, r: &Registry, k
                     ui.end_row();
                 }
                 if kind == "changed" && ty == Some(Type::Map) {
-                    ui.label(t!("Against"));
+                    ui.label("Against");
                     let starts = starts(&s.model);
                     let cur = st.sens.start.clone().or_else(|| default_start(&s.model)).unwrap_or_default();
                     egui::ComboBox::from_id_salt("sensitivity start").selected_text(&cur).width(220.0).show_ui(
@@ -2321,9 +2327,9 @@ fn sensitivity_ui(ui: &mut Ui, st: &mut BatchState, s: &Session, r: &Registry, k
 /// The choice of maps of sensitivity, cell by cell, under the output measured (when it is a map, series or stack).
 fn maps_ui(ui: &mut Ui, st: &mut BatchState, s: &Session, r: &Registry, knobs: &[Knob]) {
     let Some(out) = st.sens.output.clone().filter(|o| is_map_output(&s.model, r, o)) else { return };
-    ui.checkbox(&mut st.sens.maps, t!("Maps of sensitivity, cell by cell")).on_hover_text(
-        t!("the standard deviation of the output across the design and the index of each factor, in every cell, as \
-         the bands of one GeoTIFF (sensitivity_maps.tif) for the Viewer"),
+    ui.checkbox(&mut st.sens.maps, "Maps of sensitivity, cell by cell").on_hover_text(
+        "the standard deviation of the output across the design and the index of each factor, in every cell, as \
+         the bands of one GeoTIFF (sensitivity_maps.tif) for the Viewer",
     );
     if !st.sens.maps {
         return;
@@ -2332,9 +2338,9 @@ fn maps_ui(ui: &mut Ui, st: &mut BatchState, s: &Session, r: &Registry, knobs: &
     let bytes = crate::disk::map_bytes(&s.model, &s.base()) * runs as u64;
     let size = if bytes > 0 { format!(", about {} on disk", crate::disk::size_text(bytes)) } else { String::new() };
     let after = if st.sens.keep_run_maps { "and stay after" } else { "until the maps are made, then are deleted" };
-    ui.label(RichText::new(t!("Each run keeps the last map of {out} ({runs} maps{size}) {after}.", out, runs, size, after)).weak());
-    ui.checkbox(&mut st.sens.keep_run_maps, t!("Keep each run's map"))
-        .on_hover_text(t!("leave the runs' maps in their folders once the maps of sensitivity are made"));
+    ui.label(RichText::new(format!("Each run keeps the last map of {out} ({runs} maps{size}) {after}.")).weak());
+    ui.checkbox(&mut st.sens.keep_run_maps, "Keep each run's map")
+        .on_hover_text("leave the runs' maps in their folders once the maps of sensitivity are made");
 }
 
 fn keep_ui(ui: &mut Ui, st: &mut BatchState, s: &Session, r: &Registry) {
@@ -2348,12 +2354,12 @@ fn keep_ui(ui: &mut Ui, st: &mut BatchState, s: &Session, r: &Registry) {
         .map(|n| n.id.clone())
         .collect();
     ui.horizontal_wrapped(|ui| {
-        ui.label(t!("Each run keeps:"));
+        ui.label("Each run keeps:");
         for (name, o) in &s.model.outputs {
-            ui.label(RichText::new(name).monospace()).on_hover_text(t!("an output of the model ({from})", from = o.from));
+            ui.label(RichText::new(name).monospace()).on_hover_text(format!("an output of the model ({})", o.from));
         }
         for w in &writes {
-            ui.label(RichText::new(w).monospace()).on_hover_text(t!("the file this node writes, in each run's folder"));
+            ui.label(RichText::new(w).monospace()).on_hover_text("the file this node writes, in each run's folder");
         }
         for k in &keep {
             ui.label(RichText::new(k).monospace().color(theme::accent()));
@@ -2372,10 +2378,10 @@ fn keep_ui(ui: &mut Ui, st: &mut BatchState, s: &Session, r: &Registry) {
             }
         })
         .response
-        .on_hover_text(t!("the outputs of the nodes each run keeps"));
+        .on_hover_text("the outputs of the nodes each run keeps");
     });
     if keep.is_empty() && writes.is_empty() && s.model.outputs.is_empty() {
-        ui.label(RichText::new(t!("nothing to keep: choose an output with +")).color(ui.visuals().warn_fg_color));
+        ui.label(RichText::new("nothing to keep: choose an output with +").color(ui.visuals().warn_fg_color));
     }
 }
 
@@ -2397,7 +2403,11 @@ fn running_ui(ui: &mut Ui, r: &Running) {
         (ui.available_width() - 120.0).max(80.0),
     );
     ui.label(
-        RichText::new(t!("{stage}: {running} running, {failed} failed, {as_secs_f64} so far{left}", stage = r.stage, running, failed, as_secs_f64 = duration(elapsed.as_secs_f64()), left))
+        RichText::new(format!(
+            "{}: {running} running, {failed} failed, {} so far{left}",
+            r.stage,
+            duration(elapsed.as_secs_f64())
+        ))
         .weak(),
     );
 }
@@ -2416,14 +2426,19 @@ fn duration(secs: f64) -> String {
 fn finished_ui(ui: &mut Ui, st: &mut BatchState, s: &mut Session, r: &Registry) {
     let Some(f) = &st.finished else { return };
     theme::section(ui, &format!("{} done", f.kind.name()));
-    ui.label(t!("{n} runs in {as_secs_f64}{new}", n = f.rows.len(), as_secs_f64 = duration(f.elapsed.as_secs_f64()), new = if f.failed > 0 { format!(", {} failed", f.failed) } else { String::new() }));
+    ui.label(format!(
+        "{} runs in {}{}",
+        f.rows.len(),
+        duration(f.elapsed.as_secs_f64()),
+        if f.failed > 0 { format!(", {} failed", f.failed) } else { String::new() }
+    ));
     for e in f.errors.iter().take(5) {
         ui.colored_label(ui.visuals().error_fg_color, e);
     }
     let out = f.out.clone();
     ui.horizontal(|ui| {
         ui.label(RichText::new(out.display().to_string()).monospace().weak());
-        if ui.button(t!("Open the folder")).clicked() {
+        if ui.button("Open the folder").clicked() {
             open_folder(&out);
         }
     });
@@ -2433,7 +2448,7 @@ fn finished_ui(ui: &mut Ui, st: &mut BatchState, s: &mut Session, r: &Registry) 
     let mut show_maps = None;
     if let Some((ranked, keys, metric)) = &f.ranked {
         if let Some(best) = ranked.first() {
-            ui.label(RichText::new(t!("Best: {metric} = {score}", metric, score = format!("{:.4}", best.score))).strong());
+            ui.label(RichText::new(format!("Best: {} = {:.4}", metric, best.score)).strong());
             for (k, v) in &best.settings {
                 ui.label(RichText::new(format!("{k} = {v}")).monospace());
             }
@@ -2456,7 +2471,7 @@ fn finished_ui(ui: &mut Ui, st: &mut BatchState, s: &mut Session, r: &Registry) 
         }
         egui::ScrollArea::vertical().id_salt("ranking").max_height(220.0).show(ui, |ui| {
             egui::Grid::new("ranking").striped(true).show(ui, |ui| {
-                ui.label(RichText::new(t!("rank")).strong());
+                ui.label(RichText::new("rank").strong());
                 for k in keys {
                     ui.label(RichText::new(k).strong());
                 }
@@ -2474,7 +2489,7 @@ fn finished_ui(ui: &mut Ui, st: &mut BatchState, s: &mut Session, r: &Registry) 
         });
     } else if let Some(ind) = &f.sensitivity {
         if let Some(base) = ind.base {
-            ui.label(t!("Output at the base (every factor in the middle of its range): {base}", base = format!("{base:.6}")));
+            ui.label(format!("Output at the base (every factor in the middle of its range): {base:.6}"));
         }
         if let Some(c) = ind.chance {
             let text = format!(
@@ -2485,22 +2500,22 @@ fn finished_ui(ui: &mut Ui, st: &mut BatchState, s: &mut Session, r: &Registry) 
             if c > 0.5 {
                 let warn = ui.visuals().warn_fg_color;
                 ui.label(RichText::new(text).color(warn));
-                ui.label(RichText::new(t!("The factors explain little: more replicates or a larger range.")).color(warn));
+                ui.label(RichText::new("The factors explain little: more replicates or a larger range.").color(warn));
             } else {
                 ui.label(text);
             }
         }
         if f.failed > 0 && ind.replicates > 1 {
-            ui.label(t!("{failed} runs failed; their points are the mean of the replicates that ran.", failed = f.failed));
+            ui.label(format!("{} runs failed; their points are the mean of the replicates that ran.", f.failed));
         }
         crate::sens_chart::show(ui, ind);
         if ui
-            .button(t!("Save the chart..."))
-            .on_hover_text(t!("as SVG or PNG; sensitivity.svg and sensitivity.png are in the folder already"))
+            .button("Save the chart...")
+            .on_hover_text("as SVG or PNG; sensitivity.svg and sensitivity.png are in the folder already")
             .clicked()
             && let Some(p) = rfd::FileDialog::new()
-                .set_title(t!("Save the chart"))
-                .add_filter(t!("SVG or PNG"), &["svg", "png"])
+                .set_title("Save the chart")
+                .add_filter("SVG or PNG", &["svg", "png"])
                 .set_file_name("sensitivity.svg")
                 .save_file()
             && let Err(e) = crate::sens_chart::save(&p, ind)
@@ -2509,16 +2524,16 @@ fn finished_ui(ui: &mut Ui, st: &mut BatchState, s: &mut Session, r: &Registry) 
         }
         if let Some(m) = &f.methods
             && ui
-                .button(t!("Copy the methods text"))
-                .on_hover_text(t!("a paragraph for a methods section, with the references (methods.md is in the folder)"))
+                .button("Copy the methods text")
+                .on_hover_text("a paragraph for a methods section, with the references (methods.md is in the folder)")
                 .clicked()
         {
             ui.ctx().copy_text(m.clone());
         }
-        ui.label(RichText::new(t!("The factors that matter most first (by {ranked_by}).", ranked_by = ind.ranked_by())).weak());
+        ui.label(RichText::new(format!("The factors that matter most first (by {}).", ind.ranked_by())).weak());
         egui::ScrollArea::horizontal().id_salt("indices").show(ui, |ui| {
             egui::Grid::new("indices").striped(true).spacing([12.0, 4.0]).show(ui, |ui| {
-                ui.label(RichText::new(t!("factor")).strong());
+                ui.label(RichText::new("factor").strong());
                 for c in &ind.columns {
                     ui.label(RichText::new(c).strong());
                 }
@@ -2534,8 +2549,8 @@ fn finished_ui(ui: &mut Ui, st: &mut BatchState, s: &mut Session, r: &Registry) 
         });
         ui.label(
             RichText::new(
-                t!("design.csv, indices.csv, convergence.csv, methods.md and the chart (sensitivity.svg and .png) are in \
-                 the folder."),
+                "design.csv, indices.csv, convergence.csv, methods.md and the chart (sensitivity.svg and .png) are in \
+                 the folder.",
             )
             .weak(),
         );
@@ -2551,27 +2566,30 @@ fn finished_ui(ui: &mut Ui, st: &mut BatchState, s: &mut Session, r: &Registry) 
         if let Some(m) = &f.maps {
             let name = m.path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
             ui.horizontal_wrapped(|ui| {
-                ui.label(t!("Maps of sensitivity: {name}", name));
+                ui.label(format!("Maps of sensitivity: {name}"));
                 if ui
-                    .button(t!("Show in the Viewer"))
+                    .button("Show in the Viewer")
                     .on_hover_text(
-                        t!("the bands as layers of the Viewer: the mean, the spread and the index of each factor"),
+                        "the bands as layers of the Viewer: the mean, the spread and the index of each factor",
                     )
                     .clicked()
                 {
                     show_maps = Some(m.path.clone());
                 }
             });
-            ui.label(RichText::new(t!("Bands: {join}", join = m.bands.join(", "))).weak());
+            ui.label(RichText::new(format!("Bands: {}", m.bands.join(", "))).weak());
             if m.missing > 0 {
-                ui.label(t!("{missing} runs kept no map; their points are the mean of the replicates that did.", missing = m.missing));
+                ui.label(format!(
+                    "{} runs kept no map; their points are the mean of the replicates that did.",
+                    m.missing
+                ));
             }
         }
     } else {
         for name in f.files.iter().filter(|n| n.ends_with(".tif")) {
             if ui
-                .button(t!("Show the runs of {name} in the model", name))
-                .on_hover_text(t!("a node that reads this file of every run, as one series (a run per step)"))
+                .button(format!("Show the runs of {name} in the model"))
+                .on_hover_text("a node that reads this file of every run, as one series (a run per step)")
                 .clicked()
             {
                 add_series = Some(out.join("*").join(name));
@@ -2683,7 +2701,7 @@ pub fn pane(ui: &mut Ui, st: &mut BatchState, s: &mut Session, r: &Registry, com
             });
             ui.separator();
             if let Some(run) = &st.running {
-                if ui.button(t!("Stop")).clicked() {
+                if ui.button("Stop").clicked() {
                     run.handle.stop();
                 }
             } else {
@@ -2724,12 +2742,13 @@ pub fn pane(ui: &mut Ui, st: &mut BatchState, s: &mut Session, r: &Registry, com
             running_ui(ui, run);
             let helpers = computers.helpers().len();
             if helpers > 0 {
-                let text = if helpers == 1 {
-                    t!("1 other computer is helping").to_string()
-                } else {
-                    t!("{helpers} other computers are helping", helpers)
-                };
-                ui.label(RichText::new(text).color(theme::accent()));
+                ui.label(
+                    RichText::new(format!(
+                        "{helpers} other {} helping",
+                        if helpers == 1 { "computer is" } else { "computers are" }
+                    ))
+                    .color(theme::accent()),
+                );
             }
         }
         if let Some(e) = &st.error {
@@ -2751,17 +2770,17 @@ pub fn pane(ui: &mut Ui, st: &mut BatchState, s: &mut Session, r: &Registry, com
                     keep_ui(ui, st, s, r);
                 }
                 ui.horizontal(|ui| {
-                    ui.label(t!("Results in"));
+                    ui.label("Results in");
                     let shown = st.out.clone().unwrap_or_else(|| next_out(s, st.kind)).display().to_string();
                     // its buttons at the right, the folder in the room left (cut short, whole under the pointer)
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                         if st.out.is_some()
-                            && ui.small_button("x").on_hover_text(t!("a new folder for every batch")).clicked()
+                            && ui.small_button("x").on_hover_text("a new folder for every batch").clicked()
                         {
                             st.out = None;
                         }
-                        if ui.small_button(t!("Change...")).clicked()
-                            && let Some(p) = rfd::FileDialog::new().set_title(t!("The folder of the results")).pick_folder()
+                        if ui.small_button("Change...").clicked()
+                            && let Some(p) = rfd::FileDialog::new().set_title("The folder of the results").pick_folder()
                         {
                             st.out = Some(p);
                         }
@@ -2774,11 +2793,11 @@ pub fn pane(ui: &mut Ui, st: &mut BatchState, s: &mut Session, r: &Registry, com
                 let clusters = terraflux_dist::remote::load(&crate::settings::data_dir());
                 if !clusters.is_empty() {
                     ui.horizontal(|ui| {
-                        ui.label(t!("Run on"));
+                        ui.label("Run on");
                         let shown = st.on.clone().unwrap_or_else(|| "this computer".into());
                         egui::ComboBox::from_id_salt("run on").selected_text(shown).show_ui(ui, |ui| {
-                            ui.selectable_value(&mut st.on, None, t!("this computer"))
-                                .on_hover_text(t!("and the computers helping it (Computers)"));
+                            ui.selectable_value(&mut st.on, None, "this computer")
+                                .on_hover_text("and the computers helping it (Computers)");
                             for c in &clusters {
                                 ui.selectable_value(&mut st.on, Some(c.name.clone()), &c.name).on_hover_text(&c.host);
                             }
@@ -2788,9 +2807,9 @@ pub fn pane(ui: &mut Ui, st: &mut BatchState, s: &mut Session, r: &Registry, com
                 if st.on.is_none() {
                     ui.horizontal(|ui| {
                         let most = terraflux_ops::threads::most();
-                        ui.label(t!("Runs at once on this computer"));
+                        ui.label("Runs at once on this computer");
                         ui.add(egui::Slider::new(&mut st.workers, 1..=most.max(1)))
-                            .on_hover_text(t!("each run gets an equal share of the computer's threads"));
+                            .on_hover_text("each run gets an equal share of the computer's threads");
                     });
                 }
             });

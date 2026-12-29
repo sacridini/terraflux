@@ -58,10 +58,10 @@ impl Animations {
     pub fn speed(&mut self, ui: &mut Ui, default: u16) {
         let mut fps = 1000.0 / f32::from(self.delay(default).max(1));
         ui.horizontal(|ui| {
-            ui.label(RichText::new(t!("speed")).weak());
+            ui.label(RichText::new("speed").weak());
             ui.spacing_mut().slider_width = (ui.available_width() - 110.0).clamp(40.0, 160.0);
             let s = egui::Slider::new(&mut fps, SPEEDS).logarithmic(true).max_decimals(1).suffix(" /s");
-            if ui.add(s).on_hover_text(t!("frames a second, when playing and in the GIF or video saved")).changed() {
+            if ui.add(s).on_hover_text("frames a second, when playing and in the GIF or video saved").changed() {
                 self.fps = Some(fps);
             }
         });
@@ -115,11 +115,11 @@ impl Animations {
         let delay = self.delay(default);
         ui.horizontal_wrapped(|ui| {
             let gif = ui
-                .add_enabled(!busy, egui::Button::new(t!("Save as GIF...")))
-                .on_hover_text(t!("an animation of the maps, each with its caption, for a talk or a class"));
+                .add_enabled(!busy, egui::Button::new("Save as GIF..."))
+                .on_hover_text("an animation of the maps, each with its caption, for a talk or a class");
             let video = ui
-                .add_enabled(!busy, egui::Button::new(t!("Save as MP4...")))
-                .on_hover_text(t!("a video of the maps (H.264), for slides and players"));
+                .add_enabled(!busy, egui::Button::new("Save as MP4..."))
+                .on_hover_text("a video of the maps (H.264), for slides and players");
             let (ext, filter) = match (gif.clicked(), video.clicked()) {
                 (true, _) => ("gif", "Animated GIF"),
                 (_, true) => ("mp4", "Video (MP4)"),
@@ -127,7 +127,7 @@ impl Animations {
             };
             if !ext.is_empty()
                 && let Some(path) = rfd::FileDialog::new()
-                    .set_title(t!("Save the animation"))
+                    .set_title("Save the animation")
                     .add_filter(filter, &[ext])
                     .set_file_name(format!("{name}.{ext}"))
                     .save_file()
@@ -136,7 +136,7 @@ impl Animations {
             }
             if busy {
                 ui.spinner();
-                ui.label(RichText::new(t!("making the animation...")).weak().size(11.0));
+                ui.label(RichText::new("making the animation...").weak().size(11.0));
                 ui.ctx().request_repaint_after(std::time::Duration::from_millis(200));
             } else if let Some(t) = &self.said {
                 ui.label(RichText::new(t).weak().size(11.0));

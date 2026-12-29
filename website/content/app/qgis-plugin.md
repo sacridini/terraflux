@@ -37,8 +37,6 @@ Double-click a tool to open its form. For example, for a map of forest patterns 
 
 Some things work the same way in every tool:
 
-- **The forms are in QGIS's language** when it is Portuguese or Spanish, and in English in any other. The search box
-  finds a tool by its English name too.
 - **Any layer of the project** can be an input: a file, a layer in memory, a filtered layer, or only the features selected
   (tick *Selected features only*). A raster must be a file: save a web layer first.
 - **Advanced parameters** hold the settings you seldom need. Their defaults are those of the reference tools.

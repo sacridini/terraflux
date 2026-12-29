@@ -11,7 +11,6 @@ from qgis.PyQt.QtGui import QCursor, QDesktopServices
 from qgis.PyQt.QtWidgets import QAction, QMessageBox, QPushButton
 
 from . import locate
-from .words import tr
 
 DOWNLOAD = "https://github.com/sacridini/terraflux/releases/latest"
 PROGRAM = "terraflux/program"    # the setting that names another terraflux
@@ -26,7 +25,7 @@ class TerrafluxPlugin:
         self._folder = None
 
     def initGui(self):
-        self.action = QAction(tr("Check and repair..."), self.iface.mainWindow())
+        self.action = QAction("Check and repair...", self.iface.mainWindow())
         self.action.triggered.connect(self.repair)
         self.iface.addPluginToMenu(MENU, self.action)
         self.initProcessing()
@@ -35,12 +34,10 @@ class TerrafluxPlugin:
         """Also what qgis_process calls, without a window."""
         found = self._found()
         if found is None:
-            self._say(tr("Terraflux is not installed on this computer: its tools need it."), tr("Download"),
-                      self._download)
+            self._say("Terraflux is not installed on this computer: its tools need it.", "Download", self._download)
             return
         if found.tools is None:
-            self._say(tr("{program} has no QGIS tools: update Terraflux.", program=found.program), tr("Download"),
-                      self._download)
+            self._say(f"{found.program} has no QGIS tools: update Terraflux.", "Download", self._download)
             return
         # (nothing written beside the tools: the folder is the program's, on macOS a signed application)
         kept, sys.dont_write_bytecode = sys.dont_write_bytecode, True
@@ -51,8 +48,7 @@ class TerrafluxPlugin:
             self.provider = package.provider(str(found.program))
         except Exception as e:  # noqa: BLE001 (a broken installation must not stop QGIS)
             self._forget()
-            self._say(tr("The tools of {program} were not loaded: {why}", program=found.program, why=e), tr("Repair"),
-                      self.repair)
+            self._say(f"The tools of {found.program} were not loaded: {e}", "Repair", self.repair)
             return
         finally:
             sys.dont_write_bytecode = kept
@@ -92,13 +88,12 @@ class TerrafluxPlugin:
         try:
             rows = [(c["what"], c["state"], c["why"]) for c in locate.repair(found.program)]
         except (OSError, ValueError) as e:
-            rows = [("Terraflux", "wrong", tr("{program} did not check itself: {why} Update Terraflux.", program=found.program,
-                                          why=e))]
+            rows = [("Terraflux", "wrong", f"{found.program} did not check itself: {e} Update Terraflux.")]
         self._remove()
         self.initProcessing()
         n = len(self.provider.algorithms()) if self.provider else 0
-        rows.append((tr("Processing toolbox"), "good", tr("{n} Terraflux tools are loaded.", n=n)) if n else
-                    (tr("Processing toolbox"), "wrong", tr("Terraflux's tools were not loaded.")))
+        rows.append(("Processing toolbox", "good", f"{n} Terraflux tools are loaded.") if n else
+                    ("Processing toolbox", "wrong", "Terraflux's tools were not loaded."))
         return rows
 
     def repair(self):
@@ -111,13 +106,13 @@ class TerrafluxPlugin:
         box.setWindowTitle("Terraflux")
         if rows is None:
             box.setIcon(QMessageBox.Icon.Warning)
-            box.setText(tr("Terraflux is not installed on this computer: its tools need it."))
-            get = box.addButton(tr("Download"), QMessageBox.ButtonRole.AcceptRole)
+            box.setText("Terraflux is not installed on this computer: its tools need it.")
+            get = box.addButton("Download", QMessageBox.ButtonRole.AcceptRole)
             get.clicked.connect(self._download)
         else:
             wrong = any(state == "wrong" for _, state, _ in rows)
             box.setIcon(QMessageBox.Icon.Warning if wrong else QMessageBox.Icon.Information)
-            box.setText(tr("Something is left to put right.") if wrong else tr("All is well with Terraflux in QGIS."))
+            box.setText("Something is left to put right." if wrong else "All is well with Terraflux in QGIS.")
             mark = {"good": "\u2713", "note": "\u2022", "wrong": "\u2717"}
             box.setInformativeText("".join(f"<p>{mark.get(state, '')} <b>{html.escape(what)}</b><br>{html.escape(why)}</p>"
                                            for what, state, why in rows))

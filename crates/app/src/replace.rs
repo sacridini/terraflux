@@ -610,105 +610,94 @@ pub fn window(ctx: &egui::Context, s: &mut Session, r: &Registry) {
     }
     let mut go: Option<Vec<String>> = None;
     let mut apply = false;
-    egui::Window::new(t!("Find and replace")).open(&mut open).default_width(640.0).default_height(520.0).show(
-        ctx,
-        |ui| {
-            ui.horizontal(|ui| {
-                ui.label(t!("Find"));
-                let e = ui.add(egui::TextEdit::singleline(&mut d.query.text).desired_width(f32::INFINITY));
-                if !d.focus {
-                    e.request_focus();
-                    d.focus = true;
-                }
-            });
-            ui.horizontal(|ui| {
-                ui.label(t!("Replace with"));
-                ui.add(egui::TextEdit::singleline(&mut d.query.with).desired_width(f32::INFINITY));
-            });
-            ui.horizontal_wrapped(|ui| {
-                ui.checkbox(&mut d.query.case, t!("Match case"));
-                ui.checkbox(&mut d.query.word, t!("Whole word"));
-                ui.checkbox(&mut d.query.regex, t!("Regular expression"))
-                    .on_hover_text(t!("`$1` in the replacement is the first group"));
-                ui.separator();
-                ui.label(RichText::new(t!("Look in")).weak());
-                ui.checkbox(&mut d.query.settings, t!("Settings"));
-                ui.checkbox(&mut d.query.paths, t!("Paths"));
-                ui.checkbox(&mut d.query.scripts, t!("Scripts and rules"));
-                ui.checkbox(&mut d.query.notes, t!("Notes"));
-                ui.checkbox(&mut d.query.names, t!("Names"));
-            });
-            ui.horizontal(|ui| {
-                ui.label(t!("Operator"));
-                ui.add(
-                    egui::TextEdit::singleline(&mut d.query.op)
-                        .hint_text(t!("only the nodes of an operator (raster.calc)"))
-                        .desired_width(260.0),
-                );
-            });
-            if let Some(e) = bad_pattern(&d.query) {
-                ui.colored_label(ui.visuals().error_fg_color, e);
+    egui::Window::new("Find and replace").open(&mut open).default_width(640.0).default_height(520.0).show(ctx, |ui| {
+        ui.horizontal(|ui| {
+            ui.label("Find");
+            let e = ui.add(egui::TextEdit::singleline(&mut d.query.text).desired_width(f32::INFINITY));
+            if !d.focus {
+                e.request_focus();
+                d.focus = true;
             }
+        });
+        ui.horizontal(|ui| {
+            ui.label("Replace with");
+            ui.add(egui::TextEdit::singleline(&mut d.query.with).desired_width(f32::INFINITY));
+        });
+        ui.horizontal_wrapped(|ui| {
+            ui.checkbox(&mut d.query.case, "Match case");
+            ui.checkbox(&mut d.query.word, "Whole word");
+            ui.checkbox(&mut d.query.regex, "Regular expression")
+                .on_hover_text("`$1` in the replacement is the first group");
             ui.separator();
-            let chosen = d.hits.iter().filter(|h| !d.off.contains(&h.key())).count();
-            ui.horizontal(|ui| {
-                let n = d.hits.len();
-                let text = if n == 1 {
-                    t!("1 occurrence, {chosen} chosen", chosen)
-                } else {
-                    t!("{n} occurrences, {chosen} chosen", n, chosen)
-                };
-                ui.label(RichText::new(text).weak());
-                if ui.small_button(t!("All")).clicked() {
-                    d.off.clear();
-                }
-                if ui.small_button(t!("None")).clicked() {
-                    d.off = d.hits.iter().map(Hit::key).collect();
-                }
-            });
-            let height = 22.0;
-            let hits = d.hits.clone();
-            egui::ScrollArea::vertical().max_height(300.0).auto_shrink([false, true]).show_rows(
-                ui,
-                height,
-                hits.len(),
-                |ui, rows| {
-                    for k in rows {
-                        let h = &hits[k];
-                        ui.horizontal(|ui| {
-                            let mut on = !d.off.contains(&h.key());
-                            if ui.checkbox(&mut on, "").changed() {
-                                if on {
-                                    d.off.remove(&h.key());
-                                } else {
-                                    d.off.insert(h.key());
-                                }
-                            }
-                            let job = row(ui, h);
-                            let resp = ui.add(egui::Button::selectable(false, job).frame(false));
-                            if resp.clicked() && !h.at.is_empty() {
-                                go = Some(h.at.clone());
-                            }
-                        });
-                    }
-                },
+            ui.label(RichText::new("Look in").weak());
+            ui.checkbox(&mut d.query.settings, "Settings");
+            ui.checkbox(&mut d.query.paths, "Paths");
+            ui.checkbox(&mut d.query.scripts, "Scripts and rules");
+            ui.checkbox(&mut d.query.notes, "Notes");
+            ui.checkbox(&mut d.query.names, "Names");
+        });
+        ui.horizontal(|ui| {
+            ui.label("Operator");
+            ui.add(
+                egui::TextEdit::singleline(&mut d.query.op)
+                    .hint_text("only the nodes of an operator (raster.calc)")
+                    .desired_width(260.0),
             );
-            ui.add_space(4.0);
-            if let Some((ok, t)) = &d.note {
-                let colour = if *ok { ui.visuals().text_color() } else { ui.visuals().error_fg_color };
-                ui.add(egui::Label::new(RichText::new(t).color(colour)).wrap());
+        });
+        if let Some(e) = bad_pattern(&d.query) {
+            ui.colored_label(ui.visuals().error_fg_color, e);
+        }
+        ui.separator();
+        let chosen = d.hits.iter().filter(|h| !d.off.contains(&h.key())).count();
+        ui.horizontal(|ui| {
+            let n = d.hits.len();
+            ui.label(RichText::new(format!("{n} occurrence{}, {chosen} chosen", if n == 1 { "" } else { "s" })).weak());
+            if ui.small_button("All").clicked() {
+                d.off.clear();
             }
-            ui.horizontal(|ui| {
-                apply = ui
-                    .add_enabled(
-                        chosen > 0,
-                        crate::app::accent_button(&format!("Replace selected ({chosen})"), chosen > 0),
-                    )
-                    .on_hover_text(t!("all of them in one step of undo, or none when the model would not be valid"))
-                    .clicked();
-            });
-        },
-    );
+            if ui.small_button("None").clicked() {
+                d.off = d.hits.iter().map(Hit::key).collect();
+            }
+        });
+        let height = 22.0;
+        let hits = d.hits.clone();
+        egui::ScrollArea::vertical().max_height(300.0).auto_shrink([false, true]).show_rows(
+            ui,
+            height,
+            hits.len(),
+            |ui, rows| {
+                for k in rows {
+                    let h = &hits[k];
+                    ui.horizontal(|ui| {
+                        let mut on = !d.off.contains(&h.key());
+                        if ui.checkbox(&mut on, "").changed() {
+                            if on {
+                                d.off.remove(&h.key());
+                            } else {
+                                d.off.insert(h.key());
+                            }
+                        }
+                        let job = row(ui, h);
+                        let resp = ui.add(egui::Button::selectable(false, job).frame(false));
+                        if resp.clicked() && !h.at.is_empty() {
+                            go = Some(h.at.clone());
+                        }
+                    });
+                }
+            },
+        );
+        ui.add_space(4.0);
+        if let Some((ok, t)) = &d.note {
+            let colour = if *ok { ui.visuals().text_color() } else { ui.visuals().error_fg_color };
+            ui.add(egui::Label::new(RichText::new(t).color(colour)).wrap());
+        }
+        ui.horizontal(|ui| {
+            apply = ui
+                .add_enabled(chosen > 0, crate::app::accent_button(&format!("Replace selected ({chosen})"), chosen > 0))
+                .on_hover_text("all of them in one step of undo, or none when the model would not be valid")
+                .clicked();
+        });
+    });
     if apply {
         let chosen: Vec<Hit> = d.hits.iter().filter(|h| !d.off.contains(&h.key())).cloned().collect();
         match replace(&s.source, r, &chosen) {
