@@ -213,7 +213,7 @@ endemism on one scale for all frames; the numbers are richness and endemism.
 label: Neighbourhood
 caption: "Weighted endemism of every cell, for its own records and for the cells within 100, 200 and 300 km of it, on the same scale. Larger neighbourhoods smooth the map and raise the values; the two concentrations, at the bottom of the arc and on its right arm, stand out from 200 km."
 frames:
-  - { value: "Cell alone", src: /img/tutorials/biodiversity/richness-and-endemism/we_self.png, stats: { "Condition": "sp_self_only()", "Richness (max, mean)": "11, 2.9", "WE (max)": "2.34", "CWE (max)": "0.34" } }
+  - { value: "Cell alone", src: /img/tutorials/biodiversity/richness-and-endemism/we_self.png, stats: { "Condition": "sp_self_only()", "Richness (max, mean)": "11, 2.9", "WE (max)": "2.34", "CWE (max)": "0.33" } }
   - { value: "100 km", src: /img/tutorials/biodiversity/richness-and-endemism/we_100.png, stats: { "Condition": "sp_circle 100 km", "Richness (max, mean)": "15, 6.0", "WE (max)": "3.04", "CWE (max)": "0.48" } }
   - { value: "200 km", src: /img/tutorials/biodiversity/richness-and-endemism/we_200.png, stats: { "Condition": "sp_circle 200 km", "Richness (max, mean)": "17, 8.6", "WE (max)": "5.37", "CWE (max)": "0.49" } }
   - { value: "300 km", src: /img/tutorials/biodiversity/richness-and-endemism/we_300.png, stats: { "Condition": "sp_circle 300 km", "Richness (max, mean)": "18, 10.8", "WE (max)": "8.29", "CWE (max)": "0.57" } }
@@ -253,6 +253,56 @@ images:
     index names as Biodiverse gives them (ENDW_WE, ENDW_CWE). Crisp et al. (2001) and Laffan and Crisp (2003) are
     the classic examples of mapping weighted endemism; González-Orozco et al. (2011) of richness and endemism of a
     genus across a continent.
+
+### In QGIS
+
+In the [QGIS plugin](/app/qgis-plugin/), one tool imports the records and computes the indices. It reads the text file
+itself: write the names of the columns, the two of the coordinates and the two that name a species. First each cell alone:
+
+```tfqgisrun
+tool: biodiversity_indices_table
+id: cells
+with:
+  path: sites.csv
+  group_columns: [x, y]
+  label_columns: [genus, species]
+  cell_sizes: [100000, 100000]
+expect:
+  maps: |
+    band,cells,mean,max
+    RICHNESS_ALL,127,2.9,11
+    ENDW_WE,127,0.24,2.34
+    ENDW_CWE,127,0.08,0.33
+```
+
+Then within 200 km. The condition is among the **Advanced Parameters**, in Biodiverse's words, as in the table of
+neighbourhoods above:
+
+```tfqgisrun
+tool: biodiversity_indices_table
+id: neighbourhood
+with:
+  path: sites.csv
+  group_columns: [x, y]
+  label_columns: [genus, species]
+  cell_sizes: [100000, 100000]
+  conditions: "sp_circle (radius => 200000)"
+expect:
+  maps: |
+    band,cells,mean,max
+    RICHNESS_ALL,127,8.6,17
+    ENDW_WE,127,2.30,5.37
+    ENDW_CWE,127,0.26,0.49
+```
+
+![Richness within 200 km in QGIS](/img/tutorials/biodiversity/richness-and-endemism/qgis-richness.png "Richness within 200 km in QGIS, the first band of Maps of the indices.")
+
+*Maps of the indices* is one raster with a band for each index. To see another, open **Layer Properties > Symbology** and
+choose its band, such as `ENDW_WE`. *Indices of each cell* is the same as a table, a row for each cell. The records have no
+coordinate system, so set the project to none too (**Project > Properties > CRS > No CRS**).
+
+If your records are already a layer of points, use **Biodiversity indices**; for a GBIF download, **Biodiversity indices from
+a GBIF download**.
 
 ### In Python
 

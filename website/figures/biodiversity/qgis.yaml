@@ -1,0 +1,12 @@
+# The pictures of QGIS in the biodiversity tutorials (website/tools/qgis_shots.py).
+tutorials/biodiversity/richness-and-endemism:
+  - { name: qgis-richness, window: neighbourhood, show: [maps], search: biodiversity }
+tutorials/biodiversity/phylogenetic-endemism:
+  - name: qgis-canape
+    window: random
+    show: [maps]
+    search: against chance
+    band: CANAPE_CODE
+    colours: { 0: ["#e7e7e7", Not significant], 2: ["#2b83ba", Palaeo-endemism], 3: ["#9e5ac8", Mixed endemism], 4: ["#5e3c99", Super-endemism] }
+tutorials/biodiversity/regions:
+  - { name: qgis-regions, window: regions, show: [map], search: regions }

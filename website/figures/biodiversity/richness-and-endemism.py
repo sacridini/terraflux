@@ -63,6 +63,12 @@ def band(tif, name):
 
 
 x, y, species = _bio.read_records(work)
+
+# The records as points, named as the tree's tips (Genus:sp1): a layer for QGIS
+import geopandas  # noqa: E402
+
+geopandas.GeoDataFrame({"name": [f"Genus:{s.split(':')[-1]}" for s in species]},
+                       geometry=geopandas.points_from_xy(x, y)).to_file(data / "sites.gpkg", layer="sites")
 print("records", len(x), "species", len(set(species)))
 
 # ---------------------------------------------------------------- the records and the cells

@@ -57,7 +57,8 @@ index and the cut. Compare several choices, and check the regions against indepe
 ## What you need
 
 - **The basedata** of part 1, from [`sites.csv`](/data/tutorials/biodiversity/richness-and-endemism/sites.csv),
-  in cells of 100 km: 127 cells and 31 species.
+  in cells of 100 km: 127 cells and 31 species (for QGIS, the same records as points,
+  [`sites.gpkg`](/data/tutorials/biodiversity/richness-and-endemism/sites.gpkg)).
 - **A dissimilarity index** (`SORENSON`, `JACCARD`, `S2`, `BRAY_CURTIS` for abundances, `PHYLO_SORENSON` with a
   tree), a **linkage**, and a **number of regions** or a way to choose it.
 
@@ -158,6 +159,36 @@ check of how robust the regions are.
     Report the cell size, the index, the linkage, the number of regions and how it was chosen, and show the
     dendrogram beside the map. Laffan et al. (2016) show how range-weighted indices of turnover sharpen the
     boundaries between regions; Kreft and Jetz (2010) give the general framework.
+
+### In QGIS
+
+Add [`sites.gpkg`](/data/tutorials/biodiversity/richness-and-endemism/sites.gpkg) and open the tool of the regions in the
+[QGIS plugin](/app/qgis-plugin/). The average linkage is its default, among the **Advanced Parameters**:
+
+```tfqgisrun
+tool: biodiversity_clusters
+id: regions
+with:
+  features: sites.gpkg
+  label: name
+  cell_sizes: [100000, 100000]
+  index: SORENSON
+  k: 5
+expect:
+  map: |
+    value,cells
+    1,49
+    2,24
+    3,17
+    4,13
+    5,24
+```
+
+![The five regions in QGIS](/img/tutorials/biodiversity/regions/qgis-regions.png "The five regions in QGIS. The numbers of the regions, and so their colours, are not those of the slider above; the cells are.")
+
+For the other cuts of the slider, run it again with another number of **Clusters**, or fill a row for each in **Run as Batch
+Process...**. To compare the indices, write `JACCARD` or `S2` in **Index**. The dendrogram is the table *Joins of the dendrogram*,
+skipped by default: a row for each join, with its parent and its length.
 
 ### In Python
 

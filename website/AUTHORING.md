@@ -411,6 +411,8 @@ expect:                            # what comes out: the first column finds the 
   ships goes to `static/data/`.
 - A graph's step without a tool of its own (a rule on two maps) is Terraflux's *Raster calculator* or a tool of QGIS.
   Parts on building models (loops, groups, plots) have no section.
+- `python website/tools/draft_qgis_blocks.py tutorials/<category>/<part>.md` drafts the blocks from the part's graphs, with
+  their settings: start there. What a tool cannot do of the graph is said over its block.
 - `python website/tools/check_qgis_blocks.py tutorials/<category>` runs the blocks in a real QGIS and compares every number
   (`--show` prints the results, to write `expect:`).
 - Pictures: at most two in a part, listed in `figures/<category>/qgis.yaml` and taken by

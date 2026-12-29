@@ -78,7 +78,8 @@ the world (for example the native flora of California; Thornhill et al., 2017).
 
 ## What you need
 
-- **The records** of part 1: [`sites.csv`](/data/tutorials/biodiversity/richness-and-endemism/sites.csv).
+- **The records** of part 1: [`sites.csv`](/data/tutorials/biodiversity/richness-and-endemism/sites.csv) (for QGIS, the
+  same as points, [`sites.gpkg`](/data/tutorials/biodiversity/richness-and-endemism/sites.gpkg)).
 - **A phylogeny** of the labels, in Newick or Nexus, with branch lengths, its tips named as the labels
   ("Genus:sp1"). Here Biodiverse's example tree,
   [`tree.nex`](/data/tutorials/biodiversity/richness-and-endemism/tree.nex). **It is not a real phylogeny**: its
@@ -190,7 +191,7 @@ p ≤ 0.01): its species are widespread ones, and so are their branches.
 
 ### CANAPE
 
-![CANAPE classes of the cells](/img/tutorials/biodiversity/phylogenetic-endemism/canape.png "CANAPE: 35 of the 127 cells are centres of endemism. 28 mixed and 2 super-endemism on the upper right arm (and one mixed cell at the bottom), 5 palaeo-endemism at the left tip and on the left arm. No neo-endemism.")
+![CANAPE classes of the cells](/img/tutorials/biodiversity/phylogenetic-endemism/canape.png "CANAPE: 35 of the 127 cells are centres of endemism. 28 mixed and 2 super-endemism, on the upper right arm but for two mixed cells at the bottom, 5 palaeo-endemism at the left tip and on the left arm. No neo-endemism.")
 
 | CANAPE class | Cells |
 |---|---|
@@ -212,6 +213,60 @@ documentation reports for the same data and seed, which Biodiverse also gives.
     randomisation (its function, iterations and seed) and the significance thresholds, the PD and PE maps, the
     CANAPE map with its counts, and how many tips of the tree had no record. Mishler et al. (2014) and Thornhill
     et al. (2017) are good models.
+
+### In QGIS
+
+The tree goes with the records as a layer of points: add
+[`sites.gpkg`](/data/tutorials/biodiversity/richness-and-endemism/sites.gpkg), whose field `name` has the species as the tree
+names them (`Genus:sp1`). In the [QGIS plugin](/app/qgis-plugin/), the indices within 200 km:
+
+```tfqgisrun
+tool: biodiversity_indices
+id: indices
+with:
+  features: sites.gpkg
+  label: name
+  cell_sizes: [100000, 100000]
+  calculations: [richness, endemism_whole, pd, pe, phylo_rpe2]
+  conditions: "sp_circle (radius => 200000)"
+  tree: tree.nex
+expect:
+  maps: |
+    band,cells,mean,max
+    RICHNESS_ALL,127,8.57,17
+    PD,127,6.20,11.91
+    PE_WE,127,1.55,3.77
+    PHYLO_RPE2,127,1.00,2.28
+```
+
+And the same against 999 shuffles. *CANAPE* is skipped by default: choose where to save it.
+
+```tfqgisrun
+tool: biodiversity_randomisation
+id: random
+with:
+  features: sites.gpkg
+  label: name
+  cell_sizes: [100000, 100000]
+  calculations: [richness, pd, pe, phylo_rpe2]
+  iterations: 999
+  tree: tree.nex
+  conditions: "sp_circle (radius => 200000)"
+  rand_seed: 2024
+make: [p_rank, canape, maps]
+expect:
+  maps: |
+    band,cells,min,mean,max
+    P_RANK_PE_WE,127,0,0.516,0.997
+    P_RANK_PHYLO_RPE2,127,0,0.479,1
+    CANAPE_CODE,127,0,0.803,4
+```
+
+*CANAPE* is a table with the class of each cell. The class is also the last band of *Maps of the ranks*: in **Layer
+Properties > Symbology**, choose **Paletted/Unique values**, the band `CANAPE_CODE` and **Classify**, then name the values:
+0 not significant, 1 neo, 2 palaeo, 3 mixed, 4 super.
+
+![CANAPE in QGIS](/img/tutorials/biodiversity/phylogenetic-endemism/qgis-canape.png "The band CANAPE_CODE in QGIS, with colours and names given by hand: the same 35 centres of endemism as above.")
 
 ### In Python
 

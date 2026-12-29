@@ -52,6 +52,13 @@ def rows(path):
         names = [f.name() for f in v.fields()]
         return names, [["" if x is None or str(x) == "NULL" else x for x in f.attributes()] for f in v.getFeatures()]
     d = gdal.Open(path)
+    if d.RasterCount > 1:    # a stack: a row for each band
+        table = []
+        for b in (d.GetRasterBand(i + 1) for i in range(d.RasterCount)):
+            a, nodata = b.ReadAsArray().astype(float), b.GetNoDataValue()
+            a = a[~np.isnan(a) & (a != nodata if nodata is not None else True)]
+            table.append([b.GetDescription() or str(b.GetBand()), int(a.size), *((a.min(), a.mean(), a.max()) if a.size else ("", "", ""))])
+        return ["band", "cells", "min", "mean", "max"], table
     a = d.GetRasterBand(1).ReadAsArray().astype(float).ravel()
     nodata = d.GetRasterBand(1).GetNoDataValue()
     a = a[~np.isnan(a) & (a != nodata if nodata is not None else True)]

@@ -10,8 +10,8 @@
       stats: |                       # a table: CSV, the first column finds the row; numbers to the digits written
         window,intact,average
         27,7.35,73.54
-      classes: |                     # a map: how many cells have each value
-        value,cells
+      classes: |                     # a map: how many cells have each value (more than 300 values: measure,value with
+        value,cells                  #  cells, min, mean and max; a map of several bands: band,cells,min,mean,max)
         6,31000
       index: 32.5                    # a number
 

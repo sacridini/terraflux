@@ -741,16 +741,24 @@ pub fn palette_named(text: &str) -> Option<Palette> {
 }
 
 impl Palette {
-    /// The palette of what an operator gives (`made`, when it is a product of GuidosToolbox), `names` those of the
-    /// nodes, files and bands it comes from.
-    pub fn of(made: Option<Product>, names: &str) -> Palette {
+    /// The palette of what an operator gives, when it is one that tells: a product of GuidosToolbox, or numbers of
+    /// things (species, visits), which are values and no classes, however few they are.
+    fn made(op: &str, port: &str, params: &serde_json::Map<String, serde_json::Value>) -> Option<Palette> {
+        Product::of(op, port, params).map(Palette::Product).or_else(|| {
+            matches!((op, port), ("bio.spatial" | "bio.randomise", "maps")).then_some(Palette::Chosen(Ramp::Viridis, false))
+        })
+    }
+
+    /// The palette of what an operator gives (`made`, when it is one that tells), `names` those of the nodes, files and
+    /// bands it comes from.
+    pub fn of(made: Option<Palette>, names: &str) -> Palette {
         let names = names.to_lowercase();
         // whole words of the names (so that "demand" is no "dem")
         let words: Vec<&str> = names.split(|c: char| !c.is_ascii_alphanumeric()).filter(|w| !w.is_empty()).collect();
         let has = |w: &str| words.contains(&w);
         let starts = |w: &str| words.iter().any(|x| x.starts_with(w));
         if let Some(p) = made {
-            Palette::Product(p)
+            p
         } else if starts("mspa") {
             Palette::Product(Product::Mspa)
         // GTB's names of its files: x_fad_27.tif, x_fos_fad_6class.tif, x_spa5.tif, x_acc.tif
@@ -900,7 +908,7 @@ pub fn output_look(s: &Session, node: &str, port: &str, map: &terraflux_ops::Map
     }
 }
 
-fn producer(s: &Session, node: &str, port: &str) -> (Option<Product>, String) {
+fn producer(s: &Session, node: &str, port: &str) -> (Option<Palette>, String) {
     producer_in(&s.model.nodes, node, port)
 }
 
@@ -913,7 +921,7 @@ pub fn default_palette(nodes: &[terraflux_graph::Node], node: &str, port: &str, 
     if made.is_none()
         && let Some(Source::Rasters(r, l)) = shown
     {
-        made = r.grid_of(*l).geo.product().and_then(Product::from_tag);
+        made = r.grid_of(*l).geo.product().and_then(Product::from_tag).map(Palette::Product);
     }
     hint.push_str(port);
     if let Some(Source::Rasters(r, l)) = shown {
@@ -925,7 +933,7 @@ pub fn default_palette(nodes: &[terraflux_graph::Node], node: &str, port: &str, 
     Palette::of(made, &hint)
 }
 
-fn producer_in(nodes: &[terraflux_graph::Node], node: &str, port: &str) -> (Option<Product>, String) {
+fn producer_in(nodes: &[terraflux_graph::Node], node: &str, port: &str) -> (Option<Palette>, String) {
     let (mut id, mut port) = (node.to_string(), port.to_string());
     let mut names = String::new();
     for _ in 0..32 {
@@ -938,7 +946,7 @@ fn producer_in(nodes: &[terraflux_graph::Node], node: &str, port: &str) -> (Opti
         };
         match from {
             Some(terraflux_graph::Ref::Port { node, port: p }) => (id, port) = (node, p),
-            _ => return (Product::of(&n.op, &port, &n.params), names),
+            _ => return (Palette::made(&n.op, &port, &n.params), names),
         }
     }
     (None, names)
@@ -8686,6 +8694,15 @@ pub fn metrics_param(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn numbers_of_species_are_values_and_no_classes() {
+        let none = serde_json::Map::new();
+        let richness = [1.0, 2.0, 3.0, 5.0, 8.0, 11.0];
+        let look = |op: &str| Palette::of(Palette::made(op, "maps", &none), "maps").look(&richness);
+        assert!(matches!(look("bio.spatial").coloring, Coloring::Continuous { .. }));
+        assert!(matches!(look("raster.reclassify").coloring, Coloring::Classes(_)));
+    }
 
     #[test]
     fn the_maps_of_a_stack_named_by_their_years() {

@@ -10,8 +10,9 @@ The file lists the pages and, for each, its pictures (written to static/img/<pag
       - name: qgis-fad                                    # QGIS's window after the blocks up to this one
         window: fad
         show: [classes]                                   # the results left on (the others are taken off)
-        extent: [x0, y0, x1, y1]                          # as shares of the layer, from its bottom left (default: all)
+        extent: [x0, y0, x1, y1]                          # as shares of the layer, from its bottom left (default: all, with a margin)
         search: density                                   # what is typed in the toolbox
+        band: CANAPE_CODE                                 # the band these colours are for (default: the first)
         colours: { 1: ["#1f7a3d", Interior] }             # a value's colour and name, when the text has the reader give them
 
 QGIS has no window on the screen (Qt's offscreen platform) and a profile of its own in website/.cache, in English: the
@@ -116,14 +117,17 @@ def main():
                     line.setText(shot.get("search", ""))
                 first = by_id[f"{step['id']}.{shot['show'][0]}"]
                 if "colours" in shot:    # (what the reader gives by hand in the layer's properties)
-                    first.setRenderer(QgsPalettedRasterRenderer(first.dataProvider(), 1, [
+                    names = [first.bandName(b + 1).partition(": ")[2] for b in range(first.bandCount())]
+                    band = names.index(shot["band"]) + 1 if "band" in shot else 1
+                    first.setRenderer(QgsPalettedRasterRenderer(first.dataProvider(), band, [
                         QgsPalettedRasterRenderer.Class(float(v), QColor(c), t) for v, (c, t) in shot["colours"].items()]))
                     first.triggerRepaint(); iface.layerTreeView().refreshLayerSymbology(first.id())
-                e, (x0, y0, x1, y1) = first.extent(), shot.get("extent", (0, 0, 1, 1))
+                e, (x0, y0, x1, y1) = first.extent(), shot.get("extent", (-0.04, -0.04, 1.04, 1.04))
                 w, h = e.width(), e.height()
                 iface.setActiveLayer(first)
                 iface.messageBar().clearWidgets()
                 canvas = iface.mapCanvas()
+                QgsProject.instance().setCrs(first.crs())    # (none when the data has none: in degrees a map in metres is cut)
                 canvas.setDestinationCrs(first.crs())
                 rest(300)
                 canvas.setExtent(QgsRectangle(e.xMinimum() + x0 * w, e.yMinimum() + y0 * h, e.xMinimum() + x1 * w, e.yMinimum() + y1 * h))
