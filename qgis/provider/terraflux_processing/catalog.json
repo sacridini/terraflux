@@ -1,0 +1,628 @@
+{
+ "tools": [
+  {
+   "op": "landscape.mspa",
+   "name": "landscape_mspa",
+   "title": "Morphological pattern analysis (MSPA)",
+   "group": "Habitat patterns",
+   "group_id": "habitat_patterns",
+   "help": "Splits the habitat of a map into core, islet, perforation, edge, loop, bridge and branch (Soille & Vogt 2009), with GuidosToolbox's codes.",
+   "tags": [
+    "morphology",
+    "guidos",
+    "core",
+    "bridge",
+    "corridor",
+    "habitat pattern"
+   ],
+   "url": "https://sacridini.github.io/terraflux/operators/habitat-patterns/#op-landscape-mspa",
+   "inputs": [
+    {
+     "name": "map",
+     "kind": "raster",
+     "required": true,
+     "label": "Land cover or habitat map",
+     "doc": "The map"
+    }
+   ],
+   "params": [
+    {
+     "name": "foreground",
+     "kind": "list",
+     "required": false,
+     "label": "Habitat classes",
+     "doc": "The classes that are habitat, separated by commas (3 or 3, 4). Empty: the map is coded 0 missing, 1 background, 2 habitat.",
+     "advanced": false
+    },
+    {
+     "name": "edge_width",
+     "kind": "integer",
+     "required": false,
+     "label": "Edge width (cells)",
+     "doc": "The edge's width in cells, 1-255 (default 1)",
+     "advanced": false,
+     "default": 1,
+     "min": 1,
+     "max": 255
+    },
+    {
+     "name": "connectivity",
+     "kind": "choice",
+     "required": false,
+     "label": "Connectivity",
+     "doc": "Of the foreground: 8 (default) or 4",
+     "advanced": false,
+     "choices": [
+      "8",
+      "4"
+     ],
+     "whole": true,
+     "default": "8"
+    },
+    {
+     "name": "internal",
+     "kind": "bool",
+     "required": false,
+     "label": "Tell features inside core openings apart",
+     "doc": "Tell internal features apart (default true)",
+     "advanced": true,
+     "default": true
+    }
+   ],
+   "outputs": [
+    {
+     "name": "map",
+     "kind": "raster",
+     "label": "MSPA classes",
+     "doc": "The MSPA classes",
+     "create": true,
+     "needs": []
+    }
+   ]
+  },
+  {
+   "op": "metrics.class",
+   "name": "metrics_class",
+   "title": "Class metrics",
+   "group": "Landscape metrics",
+   "group_id": "landscape_metrics",
+   "help": "Landscape metrics of every class of a map, as landscapemetrics and FRAGSTATS: area, share, patches, edges, shape, core area and aggregation. A row per class.",
+   "tags": [
+    "fragstats",
+    "landscapemetrics",
+    "patches",
+    "edge density",
+    "pland"
+   ],
+   "url": "https://sacridini.github.io/terraflux/operators/landscape-metrics/#op-metrics-class",
+   "inputs": [
+    {
+     "name": "map",
+     "kind": "raster",
+     "required": true,
+     "label": "Land cover map",
+     "doc": "The map of classes (or rasters on disk, by blocks)"
+    }
+   ],
+   "params": [
+    {
+     "name": "metrics",
+     "kind": "list",
+     "required": false,
+     "label": "Metrics",
+     "doc": "The metrics, separated by commas (ca, pland, np, ed). Empty: all of them.",
+     "advanced": false
+    },
+    {
+     "name": "type",
+     "kind": "choice",
+     "required": false,
+     "label": "Only the metrics of a type",
+     "doc": "Without metrics, those of a type: area and edge, shape, core area, aggregation, diversity, complexity, contrast",
+     "advanced": false,
+     "choices": [
+      "area and edge",
+      "shape",
+      "core area",
+      "aggregation",
+      "diversity",
+      "complexity",
+      "contrast"
+     ],
+     "whole": false
+    },
+    {
+     "name": "directions",
+     "kind": "choice",
+     "required": false,
+     "label": "Neighbours that join a patch",
+     "doc": "The patches' connectivity: 8 (default) or 4",
+     "advanced": false,
+     "choices": [
+      "8",
+      "4"
+     ],
+     "whole": true,
+     "default": "8"
+    },
+    {
+     "name": "extras",
+     "kind": "bool",
+     "required": false,
+     "label": "Also FRAGSTATS' metrics that landscapemetrics lacks",
+     "doc": "Without metrics, FRAGSTATS' that landscapemetrics lacks too",
+     "advanced": true,
+     "default": false
+    },
+    {
+     "name": "count_boundary",
+     "kind": "bool",
+     "required": false,
+     "label": "Count boundary",
+     "doc": "The map's boundary counts as edge (default false)",
+     "advanced": true,
+     "default": false
+    },
+    {
+     "name": "consider_boundary",
+     "kind": "bool",
+     "required": false,
+     "label": "Consider boundary",
+     "doc": "Cells at the boundary can be core (default false)",
+     "advanced": true,
+     "default": false
+    },
+    {
+     "name": "edge_depth",
+     "kind": "integer",
+     "required": false,
+     "label": "Edge depth",
+     "doc": "Core areas: the edge's depth in cells (default 1)",
+     "advanced": true,
+     "default": 1
+    },
+    {
+     "name": "cell_center",
+     "kind": "bool",
+     "required": false,
+     "label": "Cell center",
+     "doc": "Gyrate: the centroid on a cell of the patch",
+     "advanced": true,
+     "default": false
+    },
+    {
+     "name": "neighbourhood",
+     "kind": "choice",
+     "required": false,
+     "label": "Neighbourhood",
+     "doc": "Complexity metrics: 4 (default) or 8 neighbours",
+     "advanced": true,
+     "choices": [
+      "4",
+      "8"
+     ],
+     "whole": true,
+     "default": "4"
+    },
+    {
+     "name": "ordered",
+     "kind": "bool",
+     "required": false,
+     "label": "Ordered",
+     "doc": "Complexity metrics: ordered pairs (default true)",
+     "advanced": true,
+     "default": true
+    },
+    {
+     "name": "base",
+     "kind": "choice",
+     "required": false,
+     "label": "Base",
+     "doc": "Complexity metrics' logarithm: log2 (default), log or log10",
+     "advanced": true,
+     "choices": [
+      "log2",
+      "log",
+      "log10"
+     ],
+     "whole": false,
+     "default": "log2"
+    },
+    {
+     "name": "convention",
+     "kind": "choice",
+     "required": false,
+     "label": "Convention",
+     "doc": "Landscapemetrics (default) or fragstats (physical edge lengths, disjunct cores' sizes)",
+     "advanced": true,
+     "choices": [
+      "landscapemetrics",
+      "fragstats"
+     ],
+     "whole": false,
+     "default": "landscapemetrics"
+    },
+    {
+     "name": "search_radius",
+     "kind": "number",
+     "required": false,
+     "label": "Search radius",
+     "doc": "Prox, simi: the search radius (map units)",
+     "advanced": true
+    },
+    {
+     "name": "connect_threshold",
+     "kind": "number",
+     "required": false,
+     "label": "Connect threshold",
+     "doc": "Connect: the distance of a connection",
+     "advanced": true
+    },
+    {
+     "name": "boundary_contrast",
+     "kind": "number",
+     "required": false,
+     "label": "Boundary contrast",
+     "doc": "Econ, cwed, teci: the weight of edges to NA",
+     "advanced": true
+    },
+    {
+     "name": "show",
+     "kind": "text",
+     "required": false,
+     "label": "Metric to map",
+     "doc": "A metric of the level to give as a map",
+     "advanced": true
+    }
+   ],
+   "outputs": [
+    {
+     "name": "table",
+     "kind": "table",
+     "label": "Class metrics",
+     "doc": "Per class: the class and the metrics",
+     "create": true,
+     "needs": []
+    },
+    {
+     "name": "map",
+     "kind": "raster",
+     "label": "Map of a metric",
+     "doc": "The metric shown (show) on each class, of a map in memory",
+     "create": false,
+     "needs": [
+      "show"
+     ]
+    }
+   ]
+  },
+  {
+   "op": "conn.protconn",
+   "name": "conn_protconn",
+   "title": "Protected and connected land (ProtConn)",
+   "group": "Habitat networks",
+   "group_id": "habitat_networks",
+   "help": "The share of a region that is protected and connected (Saura et al. 2017), for one or more dispersal distances, and the importance of each protected area.",
+   "tags": [
+    "protected areas",
+    "connectivity",
+    "dispersal",
+    "makurhini",
+    "aichi target"
+   ],
+   "url": "https://sacridini.github.io/terraflux/operators/habitat-networks/#op-conn-protconn",
+   "inputs": [
+    {
+     "name": "region",
+     "kind": "vector",
+     "required": true,
+     "label": "Region",
+     "doc": "The region (its features dissolved)",
+     "geometry": "polygon"
+    },
+    {
+     "name": "protected",
+     "kind": "vector",
+     "required": true,
+     "label": "Protected areas",
+     "doc": "The protected areas (polygons)",
+     "geometry": "polygon"
+    },
+    {
+     "name": "resistance",
+     "kind": "raster",
+     "required": false,
+     "label": "Resistance map",
+     "doc": "The resistance of least-cost distances"
+    }
+   ],
+   "params": [
+    {
+     "name": "distance",
+     "kind": "list",
+     "required": true,
+     "label": "Median dispersal distances (m)",
+     "doc": "One distance or several, separated by commas (1000, 10000).",
+     "advanced": false,
+     "default": "10000"
+    },
+    {
+     "name": "probability",
+     "kind": "number",
+     "required": false,
+     "label": "Probability at that distance",
+     "doc": "The probability at that distance (default 0.5; null: exp(-1))",
+     "advanced": false,
+     "default": 0.5,
+     "min": 0,
+     "max": 1
+    },
+    {
+     "name": "transboundary",
+     "kind": "number",
+     "required": false,
+     "label": "Distance of the protected areas around the region (m)",
+     "doc": "The distance of the transboundary nodes",
+     "advanced": false
+    },
+    {
+     "name": "delta",
+     "kind": "bool",
+     "required": false,
+     "label": "Measure the importance of each protected area",
+     "doc": "Every protected area's importance too (default false)",
+     "advanced": false,
+     "default": false
+    },
+    {
+     "name": "transboundary_type",
+     "kind": "choice",
+     "required": false,
+     "label": "Transboundary type",
+     "doc": "Around the nodes (default) or around the region",
+     "advanced": true,
+     "choices": [
+      "nodes",
+      "region"
+     ],
+     "whole": false,
+     "default": "nodes"
+    },
+    {
+     "name": "bound",
+     "kind": "bool",
+     "required": false,
+     "label": "Bound",
+     "doc": "The region's parts as nodes (ProtConn_Bound)",
+     "advanced": true,
+     "default": false
+    },
+    {
+     "name": "area_unit",
+     "kind": "text",
+     "required": false,
+     "label": "Area unit",
+     "doc": "M2 (default), km2, ha, Dam2, inch2, foot2, yard2 or mile2",
+     "advanced": true
+    },
+    {
+     "name": "distance_type",
+     "kind": "choice",
+     "required": false,
+     "label": "Distance type",
+     "doc": "Edge (default) or least-cost",
+     "advanced": true,
+     "choices": [
+      "edge",
+      "least-cost"
+     ],
+     "whole": false,
+     "default": "edge"
+    },
+    {
+     "name": "transboundary_weight",
+     "kind": "number",
+     "required": false,
+     "label": "Transboundary weight",
+     "doc": "The weight of transboundary pairs (1)",
+     "advanced": true,
+     "default": 1.0
+    },
+    {
+     "name": "cost_directions",
+     "kind": "choice",
+     "required": false,
+     "label": "Cost directions",
+     "doc": "Of least-cost: 8 (default) or 4",
+     "advanced": true,
+     "choices": [
+      "4",
+      "8"
+     ],
+     "whole": true,
+     "default": "8"
+    },
+    {
+     "name": "cost_function",
+     "kind": "choice",
+     "required": false,
+     "label": "Cost function",
+     "doc": "Makurhini (default) or mean",
+     "advanced": true,
+     "choices": [
+      "makurhini",
+      "mean"
+     ],
+     "whole": false,
+     "default": "makurhini"
+    },
+    {
+     "name": "preselect",
+     "kind": "bool",
+     "required": false,
+     "label": "Preselect",
+     "doc": "Keep only the protected areas near the region (true)",
+     "advanced": true,
+     "default": true
+    },
+    {
+     "name": "pij_min",
+     "kind": "number",
+     "required": false,
+     "label": "Pij min",
+     "doc": "Probabilities below it make no edge (default 0)",
+     "advanced": true,
+     "default": 0.0
+    }
+   ],
+   "outputs": [
+    {
+     "name": "delta",
+     "kind": "vector",
+     "label": "Importance of each protected area",
+     "doc": "With `delta`: the clipped protected areas, their dProt, dProtConn and varProtConn per distance",
+     "create": false,
+     "needs": [
+      "delta"
+     ],
+     "geometry": "polygon"
+    },
+    {
+     "name": "table",
+     "kind": "table",
+     "label": "ProtConn by distance",
+     "doc": "The indicators per distance",
+     "create": true,
+     "needs": []
+    }
+   ]
+  },
+  {
+   "op": "hydro.dci",
+   "name": "hydro_dci",
+   "title": "River connectivity and barriers (DCI)",
+   "group": "Terrain hydrology",
+   "group_id": "terrain_hydrology",
+   "help": "How connected a river network is between its dams, weirs and culverts (dendritic connectivity index, Cote et al. 2009), and how much removing each barrier would give back.",
+   "tags": [
+    "dams",
+    "barriers",
+    "fish",
+    "river",
+    "dendritic",
+    "culvert"
+   ],
+   "url": "https://sacridini.github.io/terraflux/operators/terrain-hydrology/#op-hydro-dci",
+   "inputs": [
+    {
+     "name": "dem",
+     "kind": "raster",
+     "required": true,
+     "label": "Elevation model",
+     "doc": "The elevations (no value: missing), best with depressions filled"
+    },
+    {
+     "name": "streams",
+     "kind": "raster",
+     "required": true,
+     "label": "River network",
+     "doc": "The river network: non-zero on its cells (hydro.streams, the links)"
+    },
+    {
+     "name": "barriers",
+     "kind": "vector",
+     "required": true,
+     "label": "Barriers",
+     "doc": "The barriers as points, moved onto the streams; their passability from the attributes pass_u and pass_d, or passability (0 to 1)",
+     "geometry": "point"
+    },
+    {
+     "name": "weights",
+     "kind": "raster",
+     "required": false,
+     "label": "Habitat of each cell",
+     "doc": "The habitat of each cell: a segment weighs the length of its cells times this (default 1)"
+    }
+   ],
+   "params": [
+    {
+     "name": "passability",
+     "kind": "number",
+     "required": false,
+     "label": "Passability of the barriers without one",
+     "doc": "Of the barriers without pass_u, pass_d or passability attributes (0: impassable)",
+     "advanced": false,
+     "default": 0,
+     "min": 0,
+     "max": 1
+    },
+    {
+     "name": "direction",
+     "kind": "choice",
+     "required": false,
+     "label": "Direction",
+     "doc": "Symmetric (default: the product of the passabilities up and down at every barrier, Cote's) or asymmetric (up through a barrier going upstream, down going downstream)",
+     "advanced": false,
+     "choices": [
+      "symmetric",
+      "asymmetric"
+     ],
+     "whole": false,
+     "default": "symmetric"
+    },
+    {
+     "name": "snap",
+     "kind": "number",
+     "required": false,
+     "label": "Largest move of a barrier onto the rivers (map units)",
+     "doc": "The largest move of a barrier onto the streams, map units (300 m; 3 cells without a projection)",
+     "advanced": false
+    },
+    {
+     "name": "flats",
+     "kind": "bool",
+     "required": false,
+     "label": "Drain flat areas",
+     "doc": "Drain flat areas towards lower terrain and away from higher terrain (Barnes et al. 2014; default true)",
+     "advanced": true,
+     "default": true
+    }
+   ],
+   "outputs": [
+    {
+     "name": "table",
+     "kind": "table",
+     "label": "Connectivity of each network",
+     "doc": "A row per network with barriers: network (its mouth segment), segments, barriers, weight, dci_p, dci_d",
+     "create": true,
+     "needs": []
+    },
+    {
+     "name": "barriers",
+     "kind": "vector",
+     "label": "Barriers, ranked",
+     "doc": "The barriers moved, their attributes and segment, network, pass_u, pass_d, dci_p_removed, d_index (the percent the DCI of its network grows when it is removed), rank (1 the largest)",
+     "create": true,
+     "needs": [],
+     "geometry": "point"
+    },
+    {
+     "name": "segments",
+     "kind": "raster",
+     "label": "River segments",
+     "doc": "The segment of each stream cell (1..), 0 elsewhere",
+     "create": false,
+     "needs": []
+    },
+    {
+     "name": "reach",
+     "kind": "raster",
+     "label": "Reach of each segment",
+     "doc": "On each stream cell, riverconn's reach index of its segment, 0 to 100: the share of its network a fish there can reach",
+     "create": false,
+     "needs": []
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,17 @@
+# Terraflux in QGIS
+
+A Processing provider: Terraflux's tools in QGIS's toolbox, model designer, batch runs and Python, computed by the
+Terraflux installed on the computer, in another process.
+
+- `terraflux/`: the plugin that goes into a QGIS profile. A thin loader: it finds Terraflux and loads the tools that come
+  with it, so they are always those of the version installed.
+- `provider/terraflux_processing/`: the tools, shipped with Terraflux. `catalog.json` is generated: do not edit it.
+- `tools.toml`: what a person reviewed of each tool (title, help, labels, defaults, what is advanced). To add a tool, add
+  it here and run `python tools/make_qgis_catalog.py`.
+- `tests/run.py`: the tests, run by QGIS's own Python:
+
+      "C:\Program Files\QGIS 3.34.14\bin\python-qgis-ltr.bat" qgis\tests\run.py
+
+  They use the Terraflux installed; `TERRAFLUX_EXE` names another one, and `TERRAFLUX_QGIS_TOOLS` another folder of tools.
+
+The plan and its stages are in `IDEAS.md` ("O Terraflux dentro do QGIS").

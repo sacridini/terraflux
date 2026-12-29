@@ -6330,6 +6330,14 @@ QGIS já tem equivalentes, ou não fazem sentido lá.
 
 1. Este registro. **Feito** (2026-12-29).
 2. O protótipo com 5 ferramentas: uma de mapa, uma de vetor, uma de tabela, uma de várias saídas e "Executar modelo".
+   **Feito** (2026-12-29): `qgis/terraflux` (o carregador: acha o Terraflux e carrega de lá as ferramentas),
+   `qgis/provider/terraflux_processing` (o provedor), `qgis/tools.toml` (a revisão à mão) e
+   `tools/make_qgis_catalog.py` (o gerador do catálogo, adiantado da etapa 3); MSPA, métricas de classe, ProtConn, DCI
+   e "Run a Terraflux model". `qgis/tests/run.py`: 10 testes no QGIS 3.34.14 (camadas em memória, só as feições
+   selecionadas, bandas, acentos nos caminhos, erros, cancelar). Abrir o processo custa 0,10 s por ferramenta. O que se
+   aprendeu: o QGIS lê os números de um CSV como texto (o plugin escreve um `.csvt` com os tipos); uma caixa de
+   sim ou não sem padrão vale "não" (o gerador exige o padrão); só `QgsProcessingParameterFeatureSource` oferece "só as
+   feições selecionadas". Só testado no 3.34: o 4.x fica para a etapa 5.
 3. No Terraflux: o progresso do `terraflux run` legível por um programa e o gerador do catálogo.
 4. A versão 1: ícones, ajuda com as referências e o link para o site, os estilos das saídas.
 5. Testes: cada ferramenta contra o resultado do `terraflux run`, em todas as versões do QGIS da lista acima; Windows,

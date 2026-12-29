@@ -1,0 +1,123 @@
+# The tools of the QGIS plugin: what a person reviewed of each. tools/make_qgis_catalog.py joins this with the
+# operators' signatures (website/data/ops.json), their labels and their subjects, into
+# qgis/provider/terraflux_processing/catalog.json.
+#
+# [[tool]]
+# op            the operator
+# title         the tool's name (default: the operator's label in Terraflux)
+# help          what it does, in a sentence or two
+# tags          words to find it by
+# shown         the settings always shown, in order; the others go to "Advanced parameters"
+# hidden        settings left out (they do not fit a form, or make no sense in QGIS)
+# create        the outputs made by default (default: the first)
+# [tool.names]  the labels of the inputs and settings (default: from the port's name); of the outputs: output_names
+# [tool.docs]   their help, in place of the operator's; of the outputs: output_docs
+# [tool.defaults], [tool.kinds] (list, text)
+# [tool.geometry] (point, line, polygon); of the outputs: output_geometry
+# [tool.limits] [least, largest]
+# [tool.needs]  an output and the inputs or settings without which there is none
+
+[[tool]]
+op = "landscape.mspa"
+title = "Morphological pattern analysis (MSPA)"
+help = "Splits the habitat of a map into core, islet, perforation, edge, loop, bridge and branch (Soille & Vogt 2009), with GuidosToolbox's codes."
+tags = ["morphology", "guidos", "core", "bridge", "corridor", "habitat pattern"]
+shown = ["foreground", "edge_width", "connectivity"]
+[tool.names]
+map = "Land cover or habitat map"
+foreground = "Habitat classes"
+edge_width = "Edge width (cells)"
+internal = "Tell features inside core openings apart"
+[tool.docs]
+foreground = "The classes that are habitat, separated by commas (3 or 3, 4). Empty: the map is coded 0 missing, 1 background, 2 habitat."
+[tool.limits]
+edge_width = [1, 255]
+[tool.output_names]
+map = "MSPA classes"
+
+[[tool]]
+op = "metrics.class"
+title = "Class metrics"
+help = "Landscape metrics of every class of a map, as landscapemetrics and FRAGSTATS: area, share, patches, edges, shape, core area and aggregation. A row per class."
+tags = ["fragstats", "landscapemetrics", "patches", "edge density", "pland"]
+shown = ["metrics", "type", "directions"]
+hidden = ["contrast", "similarity", "block_rows", "classes_max"]
+[tool.names]
+map = "Land cover map"
+metrics = "Metrics"
+type = "Only the metrics of a type"
+directions = "Neighbours that join a patch"
+show = "Metric to map"
+extras = "Also FRAGSTATS' metrics that landscapemetrics lacks"
+[tool.docs]
+metrics = "The metrics, separated by commas (ca, pland, np, ed). Empty: all of them."
+[tool.defaults]
+extras = false
+cell_center = false
+[tool.output_names]
+table = "Class metrics"
+map = "Map of a metric"
+[tool.needs]
+map = ["show"]
+
+[[tool]]
+op = "conn.protconn"
+title = "Protected and connected land (ProtConn)"
+help = "The share of a region that is protected and connected (Saura et al. 2017), for one or more dispersal distances, and the importance of each protected area."
+tags = ["protected areas", "connectivity", "dispersal", "makurhini", "aichi target"]
+shown = ["distance", "probability", "transboundary", "delta"]
+create = ["table"]
+[tool.names]
+region = "Region"
+protected = "Protected areas"
+resistance = "Resistance map"
+distance = "Median dispersal distances (m)"
+probability = "Probability at that distance"
+transboundary = "Distance of the protected areas around the region (m)"
+delta = "Measure the importance of each protected area"
+[tool.docs]
+distance = "One distance or several, separated by commas (1000, 10000)."
+[tool.geometry]
+region = "polygon"
+protected = "polygon"
+[tool.output_geometry]
+delta = "polygon"
+[tool.defaults]
+distance = "10000"
+bound = false
+[tool.limits]
+probability = [0, 1]
+[tool.output_names]
+delta = "Importance of each protected area"
+table = "ProtConn by distance"
+[tool.needs]
+delta = ["delta"]
+
+[[tool]]
+op = "hydro.dci"
+title = "River connectivity and barriers (DCI)"
+help = "How connected a river network is between its dams, weirs and culverts (dendritic connectivity index, Cote et al. 2009), and how much removing each barrier would give back."
+tags = ["dams", "barriers", "fish", "river", "dendritic", "culvert"]
+shown = ["passability", "direction", "snap"]
+create = ["table", "barriers"]
+[tool.names]
+dem = "Elevation model"
+streams = "River network"
+barriers = "Barriers"
+weights = "Habitat of each cell"
+passability = "Passability of the barriers without one"
+snap = "Largest move of a barrier onto the rivers (map units)"
+flats = "Drain flat areas"
+[tool.geometry]
+barriers = "point"
+[tool.output_geometry]
+barriers = "point"
+[tool.defaults]
+passability = 0
+[tool.limits]
+passability = [0, 1]
+[tool.output_names]
+table = "Connectivity of each network"
+barriers = "Barriers, ranked"
+segments = "River segments"
+reach = "Reach of each segment"

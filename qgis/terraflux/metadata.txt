@@ -1,0 +1,18 @@
+[general]
+name=Terraflux
+qgisMinimumVersion=3.34
+qgisMaximumVersion=4.99
+supportsQt6=True
+hasProcessingProvider=yes
+version=0.1.0
+description=Terraflux's landscape ecology tools in the Processing toolbox
+about=Habitat patterns, landscape metrics, connectivity, rivers and more, computed by Terraflux. This plugin needs Terraflux installed on this computer: https://github.com/sacridini/terraflux/releases
+author=Eduardo Lacerda
+homepage=https://sacridini.github.io/terraflux/
+repository=https://github.com/sacridini/terraflux
+tracker=https://github.com/sacridini/terraflux/issues
+category=Analysis
+tags=processing,landscape ecology,landscape metrics,connectivity,fragmentation,rivers,raster
+icon=icon.svg
+experimental=True
+deprecated=False
