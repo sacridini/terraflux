@@ -213,6 +213,129 @@ The curve is not linear: a landscape can lose much of its evenness before the in
 is 90% one class still scores SHDI 0.45. Compare diversity between landscapes with the same number of classes, or use
 the evenness indices.
 
+### Four landscapes in QGIS
+
+The [QGIS plugin](/app/qgis-plugin/) has the maps and the metrics: the models are under **Terraflux > Neutral landscape
+models**, and **Landscape metrics** under **Terraflux > Landscape metrics**. The same seed gives the same maps as the
+graph's. First the clusters, four classes of equal share, and their metrics:
+
+```tfqgisrun
+tool: nlm_random_cluster
+id: cover
+with:
+  rows: 150
+  columns: 150
+  resolution: 30
+  weights: [0.25, 0.25, 0.25, 0.25]
+  seed: 5
+```
+
+```tfqgisrun
+tool: metrics_landscape
+id: clusters
+with:
+  map: "@cover.map"
+  metrics: [pr, shdi, shei, sidi, siei, ed, lpi, contag, iji, ai, ent, condent, mutinf, relmutinf]
+expect:
+  table: |
+    pr,shdi,shei,sidi,ed,lpi,contag,iji,ai,ent,condent,mutinf
+    4,1.38,1.00,0.75,125,5.4,25.2,99.8,81.7,2.00,1.00,1.00
+```
+
+For the dominant landscape, run the same two tools with **Share of each class** `0.82, 0.06, 0.06, 0.06`:
+
+```tfqgisrun
+tool: nlm_random_cluster
+id: dominated
+with:
+  rows: 150
+  columns: 150
+  resolution: 30
+  weights: [0.82, 0.06, 0.06, 0.06]
+  seed: 5
+```
+
+```tfqgisrun
+tool: metrics_landscape
+id: dominant
+with:
+  map: "@dominated.map"
+  metrics: [pr, shdi, shei, sidi, ed, lpi, contag, iji, ai, ent, condent, mutinf]
+expect:
+  table: |
+    pr,shdi,shei,sidi,ed,lpi,contag,iji,ai,ent,condent,mutinf
+    4,0.51,0.37,0.23,43,87.3,72.5,73.4,93.9,0.74,0.36,0.37
+```
+
+The salt and pepper is a random value in every cell, cut into four equal classes. The classifying tool names its result
+*Classes*:
+
+```tfqgisrun
+tool: nlm_random
+id: values
+with:
+  rows: 150
+  columns: 150
+  resolution: 30
+  seed: 5
+```
+
+```tfqgisrun
+tool: nlm_classify
+id: salted
+with:
+  map: "@values.map"
+  weights: [0.25, 0.25, 0.25, 0.25]
+```
+
+```tfqgisrun
+tool: metrics_landscape
+id: salt
+with:
+  map: "@salted.classes"
+  metrics: [pr, shdi, shei, sidi, ed, lpi, contag, iji, ai, ent, condent, mutinf]
+expect:
+  table: |
+    pr,shdi,shei,sidi,ed,lpi,contag,iji,ai,ent,condent,mutinf
+    4,1.39,1.00,0.75,497,0.3,0.0,100.0,25.1,2.00,2.00,0.00
+```
+
+The smooth bands are a smooth surface cut the same way:
+
+```tfqgisrun
+tool: nlm_gaussian_field
+id: smooth_surface
+with:
+  range: 25
+  rows: 150
+  columns: 150
+  resolution: 30
+  seed: 5
+```
+
+```tfqgisrun
+tool: nlm_classify
+id: banded
+with:
+  map: "@smooth_surface.map"
+  weights: [0.25, 0.25, 0.25, 0.25]
+```
+
+```tfqgisrun
+tool: metrics_landscape
+id: bands
+with:
+  map: "@banded.classes"
+  metrics: [pr, shdi, shei, sidi, ed, lpi, contag, iji, ai, ent, condent, mutinf]
+expect:
+  table: |
+    pr,shdi,shei,sidi,ed,lpi,contag,iji,ai,ent,condent,mutinf
+    4,1.39,1.00,0.75,188,13.8,23.7,65.9,72.1,2.00,1.05,0.95
+```
+
+Each table has one row, a column per metric. Put the four side by side to read them as the table above. The curve of
+diversity as one class takes over repeats the first two tools with a growing share of the first class.
+
 ### Four landscapes in Python
 
 The four maps are the library's neutral landscape models with the graph's settings and seed (the same seed gives the same
@@ -349,6 +472,49 @@ for the question (what does the species distinguish?) and keep it the same for e
     For landscape-level metrics, report the legend (the classes and how they were grouped) together with grain and
     extent. Diversity is best reported with richness and an evenness index; configuration with one edge or
     aggregation metric (`ed` or `contag`) and, if the classes' juxtaposition matters, `iji`.
+
+### Two legends in QGIS
+
+Add [`augusta.tif`](/data/tutorials/landscape-metrics/landscape-level-and-diversity/augusta.tif) to a project and group
+its 15 classes with **Reclassify by rules** (**Terraflux > Data preparation**). The field takes the rules of the graph on
+one line, separated by semicolons:
+
+```tfqgisrun
+tool: raster_reclassify
+id: level1
+with:
+  map: augusta.tif
+  rules: "11 -> 1; 21 22 23 24 -> 2; 31 -> 3; 41 42 43 -> 4; 52 -> 5; 71 -> 6; 81 82 -> 7; 90 95 -> 8"
+```
+
+Then run **Landscape metrics** twice, on the map and on *Reclassified*:
+
+```tfqgisrun
+tool: metrics_landscape
+id: m15
+with:
+  map: augusta.tif
+  metrics: [np, ed, lpi, pr, shdi, shei, contag, iji, ai, mesh]
+expect:
+  table: |
+    np,ed,lpi,pr,shdi,shei,contag,iji,ai,mesh
+    1144,212,7.4,15,1.90,0.70,43.9,67.6,68.8,34.3
+```
+
+```tfqgisrun
+tool: metrics_landscape
+id: m8
+with:
+  map: "@level1.map"
+  metrics: [np, ed, lpi, pr, shdi, shei, contag, iji, ai, mesh]
+expect:
+  table: |
+    np,ed,lpi,pr,shdi,shei,contag,iji,ai,mesh
+    459,114,15.7,8,1.16,0.56,56.9,67.4,83.3,118.8
+```
+
+The reclassified map is loaded without the NLCD's names and colours: set them in **Layer Properties > Symbology**
+(*Paletted/Unique values*).
 
 ### Two legends in Python
 

@@ -1,0 +1,9 @@
+# The pictures of QGIS in the landscape metrics tutorials (website/tools/qgis_shots.py).
+tutorials/landscape-metrics/what-are-landscape-metrics:
+  - { name: qgis-patches, window: patches, show: [map], search: patch metrics }
+tutorials/landscape-metrics/patch-and-class-metrics:
+  - { name: qgis-shape, window: patches, show: [map], search: patch metrics }
+tutorials/landscape-metrics/moving-windows:
+  - { name: qgis-window, window: window, show: [maps], search: moving window }
+tutorials/landscape-metrics/sampling-and-change:
+  - { name: qgis-form, form: plots }

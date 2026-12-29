@@ -167,6 +167,76 @@ or onto no data: such plots are measured on less landscape than the others.
     did not test a wide enough range of radii, the best one often being the largest tested: measure up to radii
     larger than you expect.
 
+### Plots around sites in QGIS
+
+The [QGIS plugin](/app/qgis-plugin/) has the tools of this part under **Terraflux > Landscape metrics**. Add
+[`clc.tif`](/data/tutorials/habitat-patterns/mspa/clc.tif) and
+[`sites.geojson`](/data/tutorials/landscape-metrics/sampling-and-change/sites.geojson) to a project, and group the classes
+as in part 4, with **Reclassify by rules** (**Terraflux > Data preparation**):
+
+```tfqgisrun
+tool: raster_reclassify
+id: cover
+with:
+  map: clc.tif
+  rules: "1..11 -> 1; 12 -> 2; 13..22 -> 3; 23..25 -> 4; 26..34 -> 5; 35..39 -> 6; 40..44 -> 7"
+```
+
+Then **Metrics of sample plots**, with the four radii of node 4 and the attribute that names the sites:
+
+![The form of Metrics of sample plots](/img/tutorials/landscape-metrics/sampling-and-change/qgis-form.png "Metrics of sample plots filled for node 4: the classes, the six sites, four radii of circles and the field with the sites' names.")
+
+```tfqgisrun
+tool: metrics_sample
+id: plots
+with:
+  map: "@cover.map"
+  plots: sites.geojson
+  level: class
+  metrics: [pland, np, ed]
+  size: [250, 500, 1000, 2000]
+  shape: circle
+  id_column: site
+expect:
+  table: |
+    pland,plot_id,size,class
+    89.58,1,250,4
+    99.40,2,250,4
+    48.85,1,2000,4
+    35.06,2,2000,4
+    45.58,3,2000,4
+    66.92,6,2000,4
+```
+
+The rows above are the forest (class 4) of some of the sites. The table is long, a row for each site, radius and class,
+and a class absent from a circle has no row: filter with `"class" = 4` in the attribute table. `percentage_inside` is
+107 for the circles of 250 m and about 101 for those of 2 km.
+
+And the same at the level of the landscape, as node 5:
+
+```tfqgisrun
+tool: metrics_sample
+id: land
+with:
+  map: "@cover.map"
+  plots: sites.geojson
+  metrics: [shdi, pr, ed]
+  size: [250, 500, 1000, 2000]
+  shape: circle
+  id_column: site
+expect:
+  table: |
+    shdi,plot_id,size
+    0.98,3,1000
+    1.17,3,2000
+    0.16,6,1000
+    0.70,6,2000
+```
+
+Site 3 becomes the most diverse at 1 km and site 6 stays the least diverse, as in the second chart. The second result,
+*Plots measured*, is the layer of circles and is skipped by default: choose where to save it to check on the map where
+each plot falls.
+
 ### Plots around sites in Python
 
 [`tf.scale_sample`][terraflux.scale_sample] measures the plots of several sizes around points and
@@ -327,6 +397,33 @@ size go up and down as the ragged front cuts off small pieces and then clears th
 fragmentation in 2005 and recovery in 2015. That is the danger of following one configuration metric through time:
 report the amount (`pland`) and the largest patch beside it, and look at the maps.
 
+### A landscape through time in QGIS
+
+Add [`forest_dates.tif`](/data/tutorials/landscape-metrics/sampling-and-change/forest_dates.tif) to a project. **Metrics
+over the years** takes it as **Land cover maps**, a band per date; **Dates** names the bands in order:
+
+```tfqgisrun
+tool: metrics_series
+id: series
+with:
+  maps: [forest_dates.tif]
+  level: class
+  metrics: [pland, np, ed, lpi, area_mn, ai, enn_mn]
+  dates: [2000, 2005, 2010, 2015, 2020, 2025]
+expect:
+  table: |
+    pland,date,class,np,lpi,area_mn,ed,ai,enn_mn
+    70.0,2000,1,137,67.6,18.4,69.8,92.5,75
+    61.8,2005,1,210,55.5,10.6,70.3,91.6,77
+    56.0,2010,1,172,53.0,11.7,57.0,92.5,89
+    50.5,2015,1,109,49.0,16.7,43.4,93.8,83
+    43.8,2020,1,95,42.3,16.6,43.6,92.8,84
+    34.2,2025,1,129,32.6,9.5,36.8,92.2,82
+```
+
+The table has a row per class and date: class 1 is the forest, the rows above, and class 2 the farmland. To draw the
+trends, filter with `"class" = 1` and use a plot tool of QGIS on the columns `date` and `pland`.
+
 ### A landscape through time in Python
 
 The six dates are the six bands of `forest_dates.tif`, which the part's downloads have.
@@ -439,6 +536,48 @@ by the question.
     A metric with any missing value gets NA correlations with every other metric, as in R. Here contagion is lost
     because of 10 single-class zones. Drop those zones from the table, or drop contagion, before correlating; and
     remember that single-class landscapes are real landscapes: dropping them changes the population you describe.
+
+### Redundancy among metrics in QGIS
+
+The squares are **Square zones covering a raster** (**Terraflux > Data preparation**) on the CORINE map:
+
+```tfqgisrun
+tool: vector_grid_zones
+id: zones
+with:
+  map: clc.tif
+  size: 2500
+```
+
+**Metrics of sample plots** measures each square as a plot, on the seven classes of the first step (no radius: polygons
+are used as they are):
+
+```tfqgisrun
+tool: metrics_sample
+id: metrics
+with:
+  map: "@cover.map"
+  plots: "@zones.zones"
+  metrics: [np, pd, te, ed, lsi, lpi, area_mn, ai, contag, division, mesh, shdi, sidi, pr]
+```
+
+Then **Correlation between metrics** on its table:
+
+```tfqgisrun
+tool: metrics_correlation
+id: correlation
+with:
+  table: "@metrics.table"
+  method: spearman
+expect:
+  table: |
+    metric,ai,ed,lpi,shdi
+    ai,1.00,-0.99,0.78,-0.78
+    shdi,-0.78,0.85,-0.90,1.00
+```
+
+A row and a column per metric. The `contag` column and row are empty, because of the 10 squares with a single
+class.
 
 ### Redundancy among metrics in Python
 

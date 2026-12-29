@@ -235,6 +235,59 @@ ylabel: "Aggregation index, AI (%)"
 caption: "The aggregation of the 14 classes against their share of the map. Common classes tend to be more aggregated: a class that covers more of the map has more chances to form large patches. That is why aggregation should be compared at a similar amount, or against a neutral model with the same amount."
 ```
 
+### Patches and classes in QGIS
+
+The [QGIS plugin](/app/qgis-plugin/) has both under **Terraflux > Landscape metrics** in the Processing toolbox. Add
+[`augusta.tif`](/data/tutorials/landscape-metrics/patch-and-class-metrics/augusta.tif) to a project and fill
+**Metrics** with the lists of the graph. The area-weighted means `area_am` and `shape_am`, FRAGSTATS' metrics, come
+from naming them in the list.
+
+```tfqgisrun
+tool: metrics_patch
+id: patches
+with:
+  map: augusta.tif
+  metrics: [area, perim, shape, frac, core, cai, enn, gyrate]
+  show: shape
+make: [table, map]
+expect:
+  table: |
+    patch,class,area,perim,shape,frac,core,cai,enn
+    658,42,116.0,30060,6.98,1.28,59.2,51,60
+    677,42,104.3,20940,5.13,1.24,63.5,61,60
+    600,42,43.6,10500,3.98,1.21,22.5,52,60
+    708,42,27.5,9000,4.29,1.23,10.8,39,60
+    612,42,24.0,7140,3.64,1.21,11.4,48,60
+    630,42,23.2,4260,2.21,1.13,14.9,64,60
+```
+
+```tfqgisrun
+tool: metrics_class
+id: classes
+with:
+  map: augusta.tif
+  metrics: [ca, pland, np, lpi, area_mn, area_am, shape_mn, shape_am, ed, ai, cohesion, enn_mn, cai_mn]
+  show: ai
+make: [table, map]
+expect:
+  table: |
+    class,pland,np,area_mn,area_am,ed,ai,cohesion,enn_mn
+    42,37.5,139,4.7,48.0,113.5,77.4,94.6,76
+    41,19.1,123,2.7,26.7,73.8,71.3,92.0,94
+    43,10.2,173,1.0,4.0,70.3,49.0,80.0,99
+    81,9.5,76,2.2,10.3,35.8,73.0,87.3,102
+    90,8.3,10,14.3,114.8,14.5,88.9,97.3,324
+    21,4.1,241,0.3,1.1,38.0,31.1,64.5,88
+```
+
+*Map of a metric* is skipped by default: choose where to save it, and it is drawn. Both tables join the project: right-click and
+**Open Attribute Table**. In the patch table, the column `patch` is the patch's number (the *Patches* map has the same
+numbers). Click the header of `area` to find the
+largest patches, or filter with `"class" = 42` for the evergreen forest. The map is the metric named in **Metric to
+map**: change it and run again to see another one, as `frac` or `gyrate` of the gallery.
+
+![Shape index in QGIS](/img/tutorials/landscape-metrics/patch-and-class-metrics/qgis-shape.png "The shape index of every patch in QGIS: the large forests and the river's wetlands have the most convoluted outlines.")
+
 ### Patches and classes in Python
 
 The same two nodes in the library: [`tf.Landscape`][terraflux.Landscape] on `augusta.tif` (the file of part 1, in this
@@ -369,6 +422,95 @@ discriminates, and the opposite happens when habitat is rare. Second, `enn_mn` *
 with fewer patches, the nearest one is further away. A higher mean isolation does not mean a worse landscape for a
 species; read isolation together with patch size and number. Neel et al. (2004) mapped such behaviours over full
 gradients of amount and aggregation, and their figures are worth a look before choosing a metric.
+
+### Edge depth and aggregation in QGIS
+
+The depth of the edge is **Edge depth for core areas (cells)**, under *Advanced parameters* of the class tool. This
+block is the slider's third step, 3 cells (90 m); **Run as Batch Process...** with one row per depth gives the six.
+
+```tfqgisrun
+tool: metrics_class
+id: core
+with:
+  map: augusta.tif
+  metrics: [cpland, ndca]
+  edge_depth: 3
+expect:
+  table: |
+    class,cpland
+    42,3.1
+    41,0.5
+    43,0.0
+```
+
+The column `ndca` of class 42 gives the evergreen forest's 36 separate cores.
+
+The aggregation experiment starts with the tools of **Terraflux > Neutral landscape models**: a fractal surface, cut to
+35% habitat (class 2), then the class metrics. Here is the roughest of the four surfaces, dimension 0.4:
+
+```tfqgisrun
+tool: nlm_fbm
+id: surface
+with:
+  dimension: 0.4
+  rows: 160
+  columns: 160
+  resolution: 30
+  seed: 21
+```
+
+```tfqgisrun
+tool: nlm_binarize
+id: habitat
+with:
+  map: "@surface.map"
+  breaks: 0.35
+```
+
+```tfqgisrun
+tool: metrics_class
+id: aggregation
+with:
+  map: "@habitat.map"
+  metrics: [pland, np, lpi, ai, pladj, cohesion, enn_mn]
+expect:
+  table: |
+    class,pland,np,lpi,ai,pladj,cohesion,enn_mn
+    2,35,604,12.2,57,56,96,67
+```
+
+The other three maps of the gallery are the same three tools with **Fractal dimension** 0.9, 1.4 and 1.9.
+
+The last example of the library part, `prox` and `connect` on CORINE around Hannover, needs its three classes first:
+[`clc.tif`](/data/tutorials/habitat-patterns/mspa/clc.tif) through **Reclassify by rules** (**Terraflux > Data
+preparation**), then the class tool with the two distances under *Advanced parameters*:
+
+```tfqgisrun
+tool: raster_reclassify
+id: three
+with:
+  map: clc.tif
+  rules: "1..11 -> 1; 12..22 -> 2; 23..39 -> 3; * -> nan"
+```
+
+```tfqgisrun
+tool: metrics_class
+id: proximity
+with:
+  map: "@three.map"
+  metrics: [prox_mn, connect]
+  search_radius: 500
+  connect_threshold: 200
+expect:
+  table: |
+    class,prox_mn,connect
+    1,379.50,0.09
+    2,64607.16,2.73
+    3,524.24,0.32
+```
+
+The contrast-weighted metrics (`cwed`, `econ`, `teci`) need a table of contrasts between pairs of classes, which the
+tool does not take: compute them in the application or the library.
 
 ### Edge depth, aggregation and the other FRAGSTATS metrics in Python
 

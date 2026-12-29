@@ -271,6 +271,66 @@ images:
     for core areas, and the software and its version ("Terraflux, computing landscapemetrics' definitions").
     Without them, a number cannot be compared with anyone else's.
 
+### In QGIS
+
+The [QGIS plugin](/app/qgis-plugin/) has the three levels as three tools, under **Terraflux > Landscape metrics** in the
+Processing toolbox. Add [`augusta.tif`](/data/tutorials/landscape-metrics/what-are-landscape-metrics/augusta.tif) to a
+project and run them one after the other, with **Metrics** filled as in the graph. Separate the names with commas; left
+empty, the field means every metric.
+
+```tfqgisrun
+tool: metrics_patch
+id: patches
+with:
+  map: augusta.tif
+  metrics: [area]
+  show: area
+make: [table, patches, map]
+```
+
+```tfqgisrun
+tool: metrics_class
+id: classes
+with:
+  map: augusta.tif
+  metrics: [ca, pland, np]
+  show: pland
+make: [table, map]
+expect:
+  table: |
+    class,ca,pland,np
+    42,648.7,37.5,139
+    41,329.3,19.1,123
+    43,177.0,10.2,173
+    81,164.3,9.5,76
+    90,143.0,8.3,10
+```
+
+```tfqgisrun
+tool: metrics_landscape
+id: landscape
+with:
+  map: augusta.tif
+  metrics: [ta, np, pr, shdi]
+expect:
+  table: |
+    ta,np,pr,shdi
+    1728,1144,15,1.90
+```
+
+The maps, *Patches* and *Map of a metric*, are skipped by default: to have one, choose where to save it (a temporary file
+will do). Each tool adds its results to the project. The tables are layers without a geometry: right-click one and choose **Open
+Attribute Table**. In the table of classes, `class` is the land cover code of the NLCD, and clicking a column's header
+sorts the rows. *Patches* is the map with every patch numbered, and *Map of a metric* is the map of what **Metric to
+map** names: the area of each patch in the first tool, the share of each class in the second.
+
+![Patch areas in QGIS](/img/tutorials/landscape-metrics/what-are-landscape-metrics/qgis-patches.png "Every patch of Augusta painted with its area, as the Patch metrics tool loads it in QGIS.")
+
+For the other grains of the slider, resample the map first with **Change the cell size** (**New cell size (map units)**
+90, **Resampling** `mode`), then give the result to the tools. **Run as Batch Process...** does all the grains at once.
+The neighbour rule, the boundary and the edge depth are fields of the three tools, the last two under *Advanced
+parameters*.
+
 ### In Python
 
 The library, [terraflux-py](/python/), has the same metrics, 133 of landscapemetrics (and more with `extras=True`), with

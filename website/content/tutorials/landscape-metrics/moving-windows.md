@@ -237,6 +237,100 @@ what most published moving-window studies used. Either way, say which.
     border of the map was treated. Near the border a window is cut and holds fewer cells: there the values rest on
     less of the landscape. Either clip the result by half a window, or compute it on a map larger than the study area.
 
+### In QGIS
+
+The [QGIS plugin](/app/qgis-plugin/) has the three steps of the graph. Add [`clc.tif`](/data/tutorials/habitat-patterns/mspa/clc.tif)
+to a project. First group the classes with **Reclassify by rules** (**Terraflux > Data preparation**), the rules of node 2
+on one line, separated by semicolons:
+
+```tfqgisrun
+tool: raster_reclassify
+id: broad
+with:
+  map: clc.tif
+  rules: "1..11 -> 1; 12 -> 2; 13..22 -> 3; 23..25 -> 4; 26..34 -> 5; 35..39 -> 6; 40..44 -> 7"
+```
+
+Then coarsen the grain to 100 m with **Change the cell size**:
+
+```tfqgisrun
+tool: raster_resample
+id: cover
+with:
+  raster: "@broad.map"
+  resolution: 100
+  resampling: mode
+```
+
+And compute the windows with **Moving window metrics** (**Terraflux > Landscape metrics**):
+
+```tfqgisrun
+tool: metrics_window
+id: window
+with:
+  map: "@cover.raster"
+  metrics: [shdi, ed, pr]
+  window: 21
+expect:
+  maps: |
+    band,cells,mean
+    shdi,250000,0.70
+    ed,250000,17.1
+    pr,250000,3.1
+```
+
+The result, *Metrics around each cell*, is one raster with a band for each metric, named after it. It opens with its
+first band, `shdi`, on a ramp of colours; for another metric, choose its band in **Layer Properties > Symbology**.
+
+![Diversity around each cell in QGIS](/img/tutorials/landscape-metrics/moving-windows/qgis-window.png "Shannon's diversity within a window of 21 cells, as QGIS loads the result: the same mosaics and uniform areas as above.")
+
+The other sizes of the slider are the same tool with another **Window (cells, odd)**, and the circle is **Shape of the
+window** `circle`. **Run as Batch Process...** does all of them at once. Here are 3 and 41 cells, and the circle of 21:
+
+```tfqgisrun
+tool: metrics_window
+id: small
+with:
+  map: "@cover.raster"
+  metrics: [shdi, ed, pr]
+  window: 3
+expect:
+  maps: |
+    band,mean
+    shdi,0.18
+    ed,11.9
+    pr,1.3
+```
+
+```tfqgisrun
+tool: metrics_window
+id: large
+with:
+  map: "@cover.raster"
+  metrics: [shdi, ed, pr]
+  window: 41
+expect:
+  maps: |
+    band,mean
+    shdi,0.90
+    ed,17.5
+    pr,3.9
+```
+
+```tfqgisrun
+tool: metrics_window
+id: circle
+with:
+  map: "@cover.raster"
+  metrics: [shdi]
+  window: 21
+  shape: circle
+expect:
+  maps: |
+    measure,value
+    mean,0.65
+```
+
 ### In Python
 
 [`tf.window_metrics`][terraflux.window_metrics] is [[metrics.window]]. The library has the CORINE map as its example data,

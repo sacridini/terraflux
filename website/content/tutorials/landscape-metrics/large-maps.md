@@ -200,6 +200,44 @@ cell:
 The figures are orders of magnitude, not promises: the patch metrics of a map with millions of patches need more.
 When in doubt, run by blocks: the values are the same, and the cost in time is small.
 
+## In QGIS
+
+The [QGIS plugin](/app/qgis-plugin/) reads the raster from its file, as the `raster` port does: a raster of more than
+250 million cells is read by blocks without being asked. The tools have no `block_rows` or `workers` setting. Add
+[`clc.tif`](/data/tutorials/habitat-patterns/mspa/clc.tif) to a project and run **Landscape metrics** (**Terraflux >
+Landscape metrics**) with the twelve metrics of the first graph:
+
+```tfqgisrun
+tool: metrics_landscape
+id: land
+with:
+  map: clc.tif
+  metrics: [ta, np, lpi, ed, area_mn, shape_mn, ai, cohesion, core_mn, enn_mn, contag, shdi]
+expect:
+  table: |
+    ta,np,lpi,ed,area_mn,shape_mn,ai,cohesion,core_mn,contag,shdi
+    250000,967,31.32,23.22,258.53,2.07,97.21,99.71,236.59,69.46,1.81
+```
+
+The values are those of the whole map in the library below, with CORINE's own classes. `enn_mn` is empty: some patches
+have no other patch of their class, and the mean of the distances is then missing.
+
+The moving window of 9 cells is **Moving window metrics**. Its result is one GeoTIFF with a band per metric: choose where
+to save *Metrics around each cell* to keep it, in place of the graph's `path`.
+
+```tfqgisrun
+tool: metrics_window
+id: window
+with:
+  map: clc.tif
+  metrics: [shdi, ed]
+  window: 9
+```
+
+For a folder of tiles, right-click **Landscape metrics** and choose **Run as Batch Process...**, a row per raster. Each
+row gives its own table, so put them together yourself (with **Merge vector layers**, for one), where the graph gives a
+single table with a `layer` column.
+
 ## In Python
 
 In the library, a raster on disk is read by blocks when [`tf.Landscape`][terraflux.Landscape] is given its path and

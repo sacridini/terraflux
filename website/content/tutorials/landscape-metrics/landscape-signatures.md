@@ -153,11 +153,11 @@ The `loadings` table of [[metrics.pca]]:
 | CONTAG | −0.41 | −0.02 | 0.02 |
 | ED | 0.43 | −0.13 | −0.08 |
 | LPI | −0.43 | −0.04 | −0.01 |
-| SHDI | 0.44 | 0.01 | 0.00 |
+| SHDI | 0.43 | 0.01 | 0.00 |
 | % urban | 0.00 | 0.00 | 0.86 |
-| % arable | −0.15 | −0.67 | −0.35 |
+| % arable | −0.14 | −0.67 | −0.35 |
 | % pasture | 0.29 | −0.04 | 0.06 |
-| % forest | 0.00 | 0.72 | −0.36 |
+| % forest | 0.00 | 0.72 | −0.35 |
 
 Read each component by its largest loadings:
 
@@ -229,6 +229,110 @@ the squares from one \(k\) to the next.
 A good \(k\) is one after which the large groups stay stable: here 4. Beyond, the groups cut a continuous gradient
 at arbitrary places. Choose \(k\) also by use: four kinds are easy to sample and report; seven may be needed to
 separate the variants of the mosaic if they matter to the species.
+
+### In QGIS
+
+The [QGIS plugin](/app/qgis-plugin/) has the whole chain under **Terraflux > Landscape metrics**. Add
+[`clc.tif`](/data/tutorials/habitat-patterns/mspa/clc.tif) to a project and group the classes with **Reclassify by
+rules** (**Terraflux > Data preparation**):
+
+```tfqgisrun
+tool: raster_reclassify
+id: cover
+with:
+  map: clc.tif
+  rules: "1..11 -> 1; 12 -> 2; 13..22 -> 3; 23..25 -> 4; 26..34 -> 5; 35..39 -> 6; 40..44 -> 7"
+```
+
+**Landscape signatures** cuts the map into squares and measures them. **Side of the squares (map units)** is 2500, and
+**Classes of the class metrics** is under *Advanced parameters*:
+
+```tfqgisrun
+tool: metrics_signatures
+id: signatures
+with:
+  maps: "@cover.map"
+  grid: 2500
+  landscape_metrics: [shdi, ed, lpi, contag, ai]
+  class_metrics: [pland]
+  classes: [1, 2, 3, 4]
+expect:
+  table: |
+    zone,shdi,ed,lpi,pland_1,pland_2,pland_3,pland_4
+    1,1.01,30,63,8,66,14,12
+```
+
+A row per square, numbered in `zone` row by row from the top left; the first is the square described above.
+
+The other tools take its table, *Signatures*. Components and factors:
+
+```tfqgisrun
+tool: metrics_pca
+id: pca
+with:
+  table: "@signatures.table"
+  components: 3
+expect:
+  loadings: |
+    component,explained,ai,contag,ed,lpi,shdi,pland_1,pland_2,pland_3,pland_4
+    1,0.52,-0.41,-0.41,0.43,-0.43,0.43,0.00,-0.14,0.29,0.00
+    2,0.17,0.15,-0.02,-0.13,-0.04,0.01,0.00,-0.67,-0.04,0.72
+    3,0.14,0.09,0.02,-0.08,-0.01,0.00,0.86,-0.35,0.06,-0.35
+```
+
+The loadings are a row per component, so the table above is read sideways here; `explained` is the share of the variance.
+The *Scores* table places every square on the three components.
+
+```tfqgisrun
+tool: metrics_nmf
+id: nmf
+with:
+  table: "@signatures.table"
+  factors: 3
+expect:
+  components: |
+    factor,ai,contag,ed,lpi,shdi,pland_2,pland_3,pland_4
+    1,1.45,1.15,0.25,1.60,0.23,1.65,0.00,0.00
+    2,0.18,0.00,1.03,0.00,1.01,0.37,0.46,0.16
+    3,0.73,0.49,0.01,0.66,0.10,0.00,0.00,0.61
+  error: 7.08
+```
+
+Then the groups, and the groups for
+every k from 1 to 8, both with the tools' own settings:
+
+```tfqgisrun
+tool: metrics_cluster
+id: groups
+with:
+  table: "@signatures.table"
+expect:
+  table: |
+    zone,cluster
+    1,0
+    2,1
+```
+
+The groups are those of the table above: 194, 139, 37 and 20 squares, in the column `cluster` of the *Groups* table.
+**Statistics by categories**, of QGIS, gives the count and the means of each group. To map them, make the squares with
+**Square zones covering a raster** (**Terraflux > Data preparation**, on `clc.tif`, side 2500) and join *Groups* to them
+on `zone` with QGIS's **Join attributes by field value**.
+
+```tfqgisrun
+tool: metrics_clustergram
+id: clustergram
+with:
+  table: "@signatures.table"
+expect:
+  labels: |
+    zone,k2,k3,k4
+    1,0,0,0
+    2,1,1,1
+```
+
+*Cluster of each row* has the group of every square for every k, `k1` to `k8`, and *Cluster means* the mean of each
+group on the first principal component. The squares per group of k = 2 to 7 are those of the slider. The plugin draws no
+clustergram: the figure above comes from the application or the library.
 
 ### In Python
 
