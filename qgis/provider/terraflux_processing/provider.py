@@ -4,7 +4,13 @@
 import json
 from pathlib import Path
 
-from qgis.core import QgsProcessingProvider
+from qgis.core import (
+    QgsProcessing,
+    QgsProcessingOutputLayerDefinition,
+    QgsProcessingParameterVectorDestination,
+    QgsProcessingProvider,
+    QgsProperty,
+)
 from qgis.PyQt.QtGui import QIcon
 
 from .algorithm import CatalogAlgorithm
@@ -48,6 +54,22 @@ class TerrafluxProvider(QgsProcessingProvider):
 
     def supportedOutputTableExtensions(self):
         return ["csv", "tsv"]
+
+    def isSupportedOutputValue(self, value, parameter, context):
+        """What the tool's window asks before it runs. QGIS looks for a table's extension among the layers' and refuses
+        every .csv, even the temporary ones."""
+        if not isinstance(parameter, QgsProcessingParameterVectorDestination) or parameter.hasGeometry():
+            return super().isSupportedOutputValue(value, parameter, context)
+        if isinstance(value, QgsProcessingOutputLayerDefinition):
+            value = value.sink
+        if isinstance(value, QgsProperty):
+            value = value.valueAsString(context.expressionContext(), "")[0]
+        if value in (None, "", QgsProcessing.TEMPORARY_OUTPUT):
+            return True, ""
+        kinds = self.supportedOutputTableExtensions()
+        if Path(str(value)).suffix.lower().lstrip(".") in kinds:
+            return True, ""
+        return False, f"A table is written as {' or '.join('.' + k for k in kinds)}, not as {Path(str(value)).name}"
 
     def defaultVectorFileExtension(self, hasGeometry=True):
         return "gpkg" if hasGeometry else "csv"

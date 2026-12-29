@@ -1,0 +1,264 @@
+# The QGIS plugin's tools: biodiversity, as the program Biodiverse. What each key means is in README.md.
+
+# The species of each cell, from records or ranges (points, lines, polygons) or from a map per species; with them a
+# phylogeny and a matrix between species, from their files.
+[flows.species]
+shared = ["biodiversity"]
+nodes = { records = "bio.vector", ranges = "bio.raster", phylogeny = "bio.tree", between = "bio.matrix" }
+when = { records = "features", ranges = "maps", phylogeny = "tree", between = "matrix" }
+fields = { label = "features" }
+optional = ["features", "maps", "label", "cell_sizes", "tree", "matrix"]
+[flows.species.wires]
+"do.basedata" = ["records.basedata", "ranges.basedata"]
+"do.tree" = "phylogeny.tree"
+"do.matrix" = "between.matrix"
+[flows.species.inputs]
+features = "records.features"
+maps = "ranges.raster"
+[flows.species.settings]
+label = "records.label"
+cell_sizes = ["records.cell_sizes", "ranges.cell_sizes"]
+measure = "records.measure"
+threshold = "ranges.threshold"
+tree = "phylogeny.path"
+matrix = "between.path"
+
+[shared.biodiversity]
+layers = { maps = "names" }
+kinds_inputs = { features = "vector", records = "vector" }
+kinds = { tree = "file", matrix = "file", conditions = "by_line", calculations = "list", cell_sizes = "list", tie_breaker = "list", labels_not_to_randomise = "list" }
+names = { features = "Records or ranges of the species", maps = "Or a map for each species", records = "Records of the species", label = "Field with the species", cell_sizes = "Side of the cells (map units)", measure = "What a line or polygon counts", threshold = "Maps: least value of a presence", tree = "Phylogeny (Newick or Nexus file)", matrix = "Matrix between species (file)", conditions = "Neighbours of a cell", calculations = "Indices", definition_query = "Cells analysed", seed = "Seed", index = "Index", linkage = "Linkage", tie_breaker = "Ties broken by", clear_singletons = "Leave out the cells that joined nothing", k = "Clusters", count = "Field with the number of individuals" }
+docs = { features = "Points, or the ranges as polygons, with the species in a field. Or give a map for each species.", maps = "Each layer goes by its name, the species'. Values above 0 are presences.", cell_sizes = "One number for each direction, separated by a comma: 1000, 1000.", measure = "none: 1 in each cell it touches.", tree = "The tips have the names of the species.", matrix = "Such as the distances between species, a row and a column for each.", conditions = "As in Biodiverse: sp_self_only() for each cell alone, sp_circle (radius => 5000), sp_square (size => 3000), sp_select_all(). A second one, in a line below, for the cells around them.", calculations = "Names separated by commas: richness, endemism_whole, pd, pe, phylo_rpe2...", definition_query = "A condition of Biodiverse. Empty: all the cells." }
+
+# -- Indices ----------------------------------------------------------------------------------------------------------
+[[tool]]
+name = "biodiversity_indices"
+op = "bio.spatial"
+flow = "species"
+title = "Biodiversity indices"
+help = "Richness, endemism, phylogenetic diversity and the other indices of Biodiverse (Laffan et al. 2010) in each cell of a grid, alone or with its neighbours."
+tags = ["biodiverse", "richness", "endemism", "phylogenetic diversity", "pd", "pe", "rpe"]
+shown = ["label", "cell_sizes", "calculations", "conditions", "tree"]
+defaults = { conditions = "sp_self_only()", calculations = "richness, endemism_whole" }
+output_names = { table = "Indices of each cell", maps = "Maps of the indices", lists = "Indices that are lists" }
+create = ["maps", "table"]
+results = { lists = "do.lists" }
+kinds_outputs = { lists = "index_lists" }
+
+[[tool]]
+name = "biodiversity_indices_occurrences"
+op = "bio.occurrences"
+title = "Biodiversity indices from a GBIF download"
+help = "The indices of Biodiverse in each cell of a grid from a GBIF download or a Darwin Core Archive, without the absent, imprecise or repeated records."
+tags = ["biodiverse", "gbif", "darwin core", "richness", "endemism", "occurrences"]
+shared = ["biodiversity"]
+shown = ["path", "cell_sizes", "to_crs", "calculations"]
+kinds = { path = "file", label = "text", basis_of_record = "list", exclude_issues = "list" }
+names = { path = "GBIF download, Darwin Core Archive or table", cell_sizes = "Side of the cells", to_crs = "Coordinate system of the cells (EPSG:...)", label = "Column with the species", count = "Column with the individuals", max_uncertainty = "Largest uncertainty of the coordinates (m)", basis_of_record = "Kinds of record kept", exclude_issues = "Issues of GBIF left out", present_only = "Leave out the records of absence", drop_duplicates = "One record of a species at each place" }
+docs = { cell_sizes = "In degrees, or in the units of the coordinate system given: 1000, 1000.", to_crs = "Empty: longitudes and latitudes.", label = "Empty: species.", basis_of_record = "Such as HUMAN_OBSERVATION, PRESERVED_SPECIMEN. Empty: all.", count = "Empty: 1 for each record." }
+defaults = { conditions = "sp_self_only()", calculations = "richness, endemism_whole" }
+output_names = { table = "Indices of each cell", maps = "Maps of the indices", lists = "Indices that are lists" }
+create = ["maps", "table"]
+kinds_outputs = { lists = "index_lists" }
+[tool.nodes]
+records = "bio.occurrences"
+do = "bio.spatial"
+[tool.wires]
+"do.basedata" = "records.basedata"
+[tool.settings]
+path = "records.path"
+label = "records.label"
+cell_sizes = "records.cell_sizes"
+to_crs = "records.to_crs"
+count = "records.count"
+max_uncertainty = "records.max_uncertainty"
+basis_of_record = "records.basis_of_record"
+exclude_issues = "records.exclude_issues"
+present_only = "records.present_only"
+drop_duplicates = "records.drop_duplicates"
+conditions = "do.conditions"
+calculations = "do.calculations"
+definition_query = "do.definition_query"
+[tool.results]
+maps = "do.maps"
+table = "do.table"
+lists = "do.lists"
+
+[[tool]]
+name = "biodiversity_indices_table"
+op = "bio.table"
+title = "Biodiversity indices from a text file"
+help = "The indices of Biodiverse in each cell of a grid from a text file with a record, or a count of a species, per row."
+tags = ["biodiverse", "csv", "richness", "endemism", "samples"]
+shared = ["biodiversity"]
+shown = ["path", "group_columns", "label_columns", "cell_sizes", "calculations"]
+kinds = { path = "file", group_columns = "list", label_columns = "list", count_columns = "list", cell_origins = "list" }
+names = { path = "Text file (CSV, tab-separated...)", group_columns = "Columns with the coordinates", label_columns = "Columns with the species", count_columns = "Columns with the counts", cell_origins = "Origin of the cells", crs = "Coordinate system (EPSG:...)", separator = "Separator", quote = "Quotation mark", binarise = "Presence only (counts become 1)" }
+docs = { group_columns = "Two names separated by a comma.", label_columns = "One name, or several joined (genus, species).", count_columns = "Empty: 1 for each record.", cell_origins = "Two numbers separated by a comma. Empty: 0, 0.", separator = "Empty: found out.", quote = "Empty: found out." }
+defaults = { group_columns = "x, y", label_columns = "species", conditions = "sp_self_only()", calculations = "richness, endemism_whole", binarise = false }
+output_names = { table = "Indices of each cell", maps = "Maps of the indices", lists = "Indices that are lists" }
+create = ["maps", "table"]
+kinds_outputs = { lists = "index_lists" }
+[tool.nodes]
+records = "bio.table"
+do = "bio.spatial"
+[tool.wires]
+"do.basedata" = "records.basedata"
+[tool.settings]
+path = "records.path"
+group_columns = "records.group_columns"
+label_columns = "records.label_columns"
+count_columns = "records.count_columns"
+cell_sizes = "records.cell_sizes"
+cell_origins = "records.cell_origins"
+crs = "records.crs"
+separator = "records.separator"
+quote = "records.quote"
+binarise = "records.binarise"
+conditions = "do.conditions"
+calculations = "do.calculations"
+definition_query = "do.definition_query"
+[tool.results]
+maps = "do.maps"
+table = "do.table"
+lists = "do.lists"
+
+[[tool]]
+name = "biodiversity_indices_hexagons"
+op = "bio.hex"
+title = "Biodiversity indices in hexagons"
+help = "The indices of Biodiverse in a grid of hexagons, from the records of the species: a row per hexagon, with the coordinates of its centre."
+tags = ["biodiverse", "hexagons", "richness", "endemism"]
+shared = ["biodiversity"]
+geometry = { records = "point" }
+fields = { label = "records", count = "records" }
+required = ["records"]
+shown = ["label", "size", "calculations"]
+kinds = { origin = "list" }
+names = { size = "From the centre of a hexagon to its corners (map units)", orientation = "Hexagons", origin = "Centre of a hexagon" }
+docs = { origin = "Two numbers separated by a comma. Empty: 0, 0.", count = "Empty: 1 for each record." }
+defaults = { conditions = "sp_self_only()", calculations = "richness, endemism_whole" }
+output_names = { table = "Indices of each hexagon" }
+[tool.nodes]
+cells = "bio.hex"
+do = "bio.spatial"
+[tool.wires]
+"do.basedata" = "cells.basedata"
+[tool.inputs]
+records = "cells.records"
+[tool.settings]
+label = "cells.label"
+size = "cells.size"
+orientation = "cells.orientation"
+origin = "cells.origin"
+count = "cells.count"
+conditions = "do.conditions"
+calculations = "do.calculations"
+[tool.results]
+table = "do.table"
+
+[[tool]]
+name = "biodiversity_indices_h3"
+op = "bio.h3"
+title = "Biodiversity indices in H3 cells"
+help = "The indices of Biodiverse in the hexagons of the H3 grid, from the records of the species: a row per cell, with the longitude and latitude of its centre."
+tags = ["biodiverse", "h3", "hexagons", "richness", "endemism"]
+shared = ["biodiversity"]
+geometry = { records = "point" }
+fields = { label = "records", count = "records" }
+required = ["records"]
+shown = ["label", "resolution", "calculations"]
+names = { resolution = "H3 resolution (0 to 15)" }
+docs = { records = "Points in longitude and latitude.", resolution = "5 is about 250 km², 7 about 5 km².", count = "Empty: 1 for each record." }
+limits = { resolution = [0, 15] }
+defaults = { resolution = 5, conditions = "sp_self_only()", calculations = "richness, endemism_whole" }
+output_names = { table = "Indices of each cell" }
+[tool.nodes]
+cells = "bio.h3"
+do = "bio.spatial"
+[tool.wires]
+"do.basedata" = "cells.basedata"
+[tool.inputs]
+records = "cells.records"
+[tool.settings]
+label = "cells.label"
+resolution = "cells.resolution"
+count = "cells.count"
+conditions = "do.conditions"
+calculations = "do.calculations"
+[tool.results]
+table = "do.table"
+
+[[tool]]
+name = "biodiversity_traits"
+op = "bio.properties"
+flow = "species"
+title = "Traits of the species in each cell"
+help = "The mean, spread and other statistics of the species' traits (size, mass, threat...) in each cell of a grid, from a file with a row per species, as Biodiverse."
+tags = ["biodiverse", "traits", "properties", "functional", "mean trait"]
+shown = ["label", "cell_sizes", "traits", "element_columns", "property_columns", "calculations"]
+kinds = { traits = "file", element_columns = "list", property_columns = "list" }
+names = { traits = "Text file of the traits", element_columns = "Column with the species", property_columns = "Columns with the traits" }
+docs = { property_columns = "Names separated by commas.", element_columns = "One name, or several joined (genus, species)." }
+defaults = { element_columns = "species", conditions = "sp_self_only()", calculations = "lbprop_stats" }
+only_outputs = ["lists"]
+kinds_outputs = { lists = "index_lists" }
+output_names = { lists = "Traits of each cell" }
+main = "spatial"
+results = { lists = "spatial.lists" }
+[tool.nodes]
+spatial = "bio.spatial"
+[tool.wires]
+"spatial.basedata" = "do.basedata"
+"do.tree" = ""
+"do.matrix" = ""
+"spatial.tree" = "phylogeny.tree"
+"spatial.matrix" = "between.matrix"
+[tool.settings]
+traits = "do.path"
+element_columns = "do.element_columns"
+property_columns = "do.property_columns"
+
+# -- Regions and randomisations -------------------------------------------------------------------------------------------
+[[tool]]
+name = "biodiversity_clusters"
+op = "bio.cluster"
+flow = "species"
+title = "Biogeographic regions (clusters of cells)"
+help = "Groups the cells of a grid by how much their species, or their phylogenies, differ (Sorensen, Jaccard, Bray-Curtis, phylogenetic turnover...), as the cluster analysis of Biodiverse."
+tags = ["biodiverse", "bioregions", "beta diversity", "turnover", "sorensen", "jaccard", "dendrogram"]
+shown = ["label", "cell_sizes", "index", "k", "tree"]
+docs = { index = "SORENSON, JACCARD, S2, BRAY_CURTIS, PHYLO_SORENSON... Empty: SORENSON.", conditions = "Which cells may join. Empty: any.", calculations = "Indices of each join, separated by commas. Empty: none." }
+defaults = { k = 5, clear_singletons = false }
+needs = { table = ["calculations"], clusters = ["k"], map = ["k"] }
+output_names = { nodes = "Joins of the dendrogram", table = "Indices of each join", clusters = "Region of each cell", map = "Regions" }
+create = ["map", "clusters"]
+
+[[tool]]
+name = "biodiversity_region_grower"
+op = "bio.region_grower"
+flow = "species"
+title = "Regions grown by an index of biodiversity"
+help = "Joins the cells that together hold the most species, endemism or phylogenetic diversity, one after the other, as the region grower of Biodiverse."
+tags = ["biodiverse", "regions", "complementarity", "richness", "endemism"]
+shown = ["label", "cell_sizes", "index", "k", "tree"]
+docs = { index = "The index made as large as it can be: RICHNESS_ALL, PE_WE... Empty: RICHNESS_ALL.", conditions = "Which cells may join. Empty: any.", calculations = "Indices of each join, separated by commas. Empty: none." }
+defaults = { k = 5, clear_singletons = false }
+needs = { table = ["calculations"], clusters = ["k"], map = ["k"] }
+output_names = { nodes = "Joins of the dendrogram", table = "Indices of each join", clusters = "Region of each cell", map = "Regions" }
+create = ["map", "clusters"]
+
+[[tool]]
+name = "biodiversity_randomisation"
+op = "bio.randomise"
+flow = "species"
+title = "Biodiversity indices against chance (and CANAPE)"
+help = "Whether the indices of each cell are higher or lower than chance, by shuffling the species among the cells as Biodiverse. With a phylogeny and the indices pe and phylo_rpe2, the centres of neo- and paleo-endemism (CANAPE; Mishler et al. 2014)."
+tags = ["biodiverse", "randomisation", "null model", "canape", "endemism", "significance"]
+shown = ["label", "cell_sizes", "calculations", "iterations", "function", "tree"]
+names = { function = "How the species are shuffled", iterations = "Iterations", rand_seed = "Seed of the shuffles", richness_multiplier = "Richness kept, times", richness_addition = "Richness kept, plus", spatial_conditions_for_label_allocation = "Where a species is put (condition)", spatial_allocation_order = "Order of the cells", label_allocation_backtracking = "Backtracking", spatial_allocation_reseed_prob = "Probability of a new start", spatial_conditions_for_seed_location = "Where a species starts (condition)", swap_count = "Swaps", max_swap_attempts = "Most swaps tried", stop_on_all_swapped = "Stop when every cell was swapped", use_max_swap = "Largest swaps (curveball)", spatial_conditions_for_subset = "Shuffled within (condition)", subset_definition_query = "Cells shuffled (condition)", labels_not_to_randomise = "Species kept in place", randomise_group_props_by = "Properties of the cells", randomise_trees_by = "Tips of the phylogeny" }
+docs = { labels_not_to_randomise = "Names separated by commas.", swap_count = "Empty: twice the presences.", spatial_allocation_order = "diffusion, random_walk, random or proximity. Empty: the function's.", label_allocation_backtracking = "from_end, from_start or random. Empty: the function's." }
+defaults = { conditions = "sp_self_only()", calculations = "richness, endemism_whole", stop_on_all_swapped = false, use_max_swap = false }
+output_names = { table = "Indices of each cell", p_rank = "Rank among the shuffles", z_scores = "Z-scores", comparison = "Counts of the shuffles", canape = "CANAPE", maps = "Maps of the ranks" }
+needs = { canape = ["tree"] }
+create = ["maps", "p_rank"]

@@ -138,6 +138,9 @@ def build(t):
         "accuracy_sample": {"INPUT_MAP": lulc[1], "N": "1: 30, 2: 40, 3: 20"},
         "accuracy_assess": {"INPUT_MAP": lulc[1],
                             "INPUT_POINTS": lambda done: t.labelled(done["accuracy_sample"]["OUTPUT_POINTS"])},
+        "carbon_release": {"INPUT_MAPS": lulc, "UNTIL": 2030, "STOCK": t.table(
+            "stock", ["class", "pool", "stock"], [[k, pool, v / k] for k in (1, 2, 3)
+                                                  for pool, v in (("above_ground", 120), ("below_ground", 30), ("soil", 60))])},
         "services_carbon": {"INPUT_LULC": lulc[0], "INPUT_FUTURE": lulc[2], "PRICE": 40, "DISCOUNT_RATE": 5,
                             "YEAR": 2000, "FUTURE_YEAR": 2020,
                             "INPUT_POOLS": t.table("pools", ["lucode", "c_above", "c_below", "c_soil", "c_dead"],

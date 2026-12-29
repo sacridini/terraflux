@@ -1,0 +1,23 @@
+# The operators that are in no tool of the QGIS plugin, each with the reason. The others are all in one: the generator
+# (tools/make_qgis_catalog.py) lists those in neither, and --check fails while there is one.
+
+# What the plugin does itself, around every tool
+"raster.write" = "The plugin writes every map where the form says."
+"vector.read" = "The plugin reads the layers of the form."
+"vector.write" = "The plugin writes every layer where the form says."
+"table.read" = "The plugin reads the tables of the form."
+"table.write" = "The plugin writes every table where the form says."
+"ml.read" = "The plugin reads a fitted model from its file."
+"ml.write" = "The plugin writes every fitted model where the form says."
+"stack.of" = "The plugin joins the layers of a list, in every tool that takes several."
+
+# What QGIS has its own of: the parts of a model, not analyses
+"control.each" = "The part of a model that repeats: QGIS runs a tool on many layers by its batch form."
+"control.group" = "A box of a model's canvas. A model of Terraflux runs in QGIS by Run a Terraflux model."
+"control.submodel" = "A model inside another. A model of Terraflux runs in QGIS by Run a Terraflux model."
+"control.switch" = "The part of a model that chooses a branch: QGIS's model designer has its own."
+"view.plot" = "A chart in Terraflux's window, not a file: the tools give the table it is drawn from."
+
+# What another says already
+"bio.points" = "The biodiversity tools read points, lines and polygons by bio.vector, which gives the same for points."
+"table.of" = "A small table typed in a model's settings: in QGIS it is any table."

@@ -28,7 +28,16 @@ def build(t):
         d = gdal.Translate(str(tiles / f"tile_{k}.tif"), a, srcWin=[shift, 0, 20, 30])
         del d
     observers = t.layer("Point", [(t.point(10, 10), []), (t.point(45, 40), [])])
+    names = t.table("names", ["value", "name", "colour"],
+                    [[1, "forest", "#117733"], [2, "pasture", "#eecc66"], [3, "water", "#3366cc"]])
+    (t.folder / "many").mkdir()
+    (t.folder / "many_out").mkdir()
+    for k in range(2):
+        t.raster(f"part_{k}", 1 + (smooth(3 + k) > 0), "byte", folder="many")
     return {
+        "raster_legend": {"INPUT_MAP": classes, "CLASSES": names},
+        "batch_run": {"OPERATOR": "metrics.landscape", "INPUTS": str(t.folder / "many"),
+                      "OUTPUT_DIR": str(t.folder / "many_out"), "PARAMS": '{"directions": 4}', "WORKERS": 1},
         "raster_calc": {"INPUT_A": a, "INPUT_B": b, "EXPRESSION": "a * 2 if b > 0 else b"},
         "stack_rename": {"INPUT_STACK": [a, b], "NAMES": "red, nir", "SCALE": 0.5, "OFFSET": 1},
         "stack_extract_layer": {"INPUT_STACK": lambda done: done["stack_rename"]["OUTPUT_STACK"], "LAYER": "nir"},

@@ -588,6 +588,12 @@ pub fn cluster(
         }
     }
     let roots: Vec<usize> = a.alive.iter().copied().filter(|&i| a.nodes[i].parent.is_none()).collect();
+    if a.alive.is_empty() {
+        return Err(Error::msg(
+            "no two groups can join: with these conditions no group has another as its neighbour \
+             (sp_select_all() lets any two join)",
+        ));
+    }
     if roots.len() > 1 {
         let (mut to_add, mut singletons) = (Vec::new(), Vec::new());
         let mut target: Option<f64> = None;

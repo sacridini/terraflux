@@ -25,16 +25,18 @@ LEFT_OUT = "left_out.toml"
 FILES = {"map": "raster", "raster": "raster", "stack": "raster", "vector": "vector", "table": "table",
          "ml_model": "model"}
 # what a result in memory is written as: a table (model.py makes it), or a file only Terraflux reads
-WRITTEN = {"tables": "table", "agents": "table", "futures_library": "table", "markov": "table", "demand": "table", "regional": "table", "patches": "table", "glm": "model", "woe": "model"}
+WRITTEN = {"index_lists": "table", "folds": "table", "tables": "table", "agents": "table", "futures_library": "table", "markov": "table", "demand": "table", "regional": "table", "patches": "table", "glm": "model", "woe": "model"}
 KEYS = {"op", "name", "title", "help", "tags", "shown", "hidden", "create", "names", "docs", "defaults", "kinds", "geometry",
         "limits", "needs", "output_names", "output_docs", "output_geometry", "shared", "group", "layers", "renamed",
         "kinds_inputs", "sets", "skip", "only", "only_outputs",
-        "fields", "required", "kinds_outputs", "extra", "said", "saved", "lines"}
+        "fields", "required", "kinds_outputs", "extra", "said", "saved", "lines", "drawn"}
 FLOW = {"nodes", "wires", "fixed", "inputs", "settings", "results", "optional", "main", "loops", "or_else", "when", "given"}
 # the settings a table's file gives, in the shape the operator reads (model.py makes it)
-OF_TABLES = ("rows", "matrix", "counts", "markov", "patches", "demand", "regional_demand", "types", "futures_demand", "futures_potential", "futures_patches")
+OF_TABLES = ("rows", "lists", "grouped", "nested", "records", "matrix", "counts", "markov", "patches", "demand", "regional_demand", "types", "futures_demand", "futures_potential", "futures_patches")
+# the settings drawn on the map, over an input (`drawn`)
+DRAWN = ("merge_lines", "cut_lines", "delete_points", "absorb_points")
 KINDS = ("bool", "choice", "integer", "number", "list", "value", "text", "by_class", "table", "field", "file", "folder",
-         "json", *OF_TABLES)
+         "json", "pairs", "written", "by_line", *OF_TABLES, *DRAWN)
 SITE = "https://sacridini.github.io/terraflux"
 
 
@@ -229,7 +231,7 @@ def entry(tool: dict, sig: dict, labels: dict, subjects: list, shared: dict) -> 
         if lost:
             raise SystemExit(f"{op}: {key} names what the operator does not have: {lost}")
 
-    for key in ("shown", "limits", "kinds", "fields"):
+    for key in ("shown", "limits", "kinds", "fields", "drawn"):
         known(key, tool.get(key, ()), ports["params"])
     for key in ("names", "docs", "hidden", "only", "defaults"):
         known(key, tool.get(key, ()), given)
@@ -295,6 +297,8 @@ def entry(tool: dict, sig: dict, labels: dict, subjects: list, shared: dict) -> 
              "doc": doc(p), "advanced": n not in shown}
         if of:
             e["of"] = of
+        if e["kind"] in DRAWN:
+            e["of"] = tool["drawn"][n]
         if n in tool.get("saved", {}):
             e["saved"] = tool["saved"][n]
         if n in tool.get("lines", ()):

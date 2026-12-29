@@ -42,7 +42,13 @@ def build(t):
     answers = t.table("answers", ["y"], [[float(3 * x[0] + x[0] * x[1])] for x in draws])
     product = {"INPUT_X": value, "INPUT_SD_X": sd, "INPUT_V": factor, "INPUT_SD_V": factor_sd}
     areas = t.table("areas", ["share", "area"], [[0.25, 1200.0], [0.75, 3600.0]])
+    unsure = t.table("unsure", ["name", "value", "sd"], [["share", 0.47, 0.02], ["base", 5, 1]])
+    ranges = t.table("ranges", ["name", "low", "high"], [["growth", 0, 2], ["decay", 0.1, 0.5]])
+    of_value = {"INPUT_MAPS": [value], "EXPRESSION": "value * share + base", "PARAMETERS": unsure}
     return {
+        "uncertainty_delta": of_value,
+        "uncertainty_monte_carlo": {**of_value, "N": 50, "SEED": 3},
+        "sensitivity_design": {"METHOD": "morris", "FACTORS": ranges, "N": 6},
         "uncertainty_interval": {"INPUT_VALUE": value, "INPUT_SD": sd},
         "uncertainty_product_sd": product, "uncertainty_product_sd_total": product,
         "uncertainty_sum_sd": {"INPUT_SD": sd, "INPUT_WEIGHTS": factor},

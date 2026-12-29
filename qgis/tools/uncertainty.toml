@@ -258,3 +258,79 @@ names = { a = "Number a", b = "Number b", c = "Number c", text = "Template", exp
 docs = { a = "Replaces {a}.", b = "Replaces {b}.", c = "Replaces {c}.", text = "Text with {a}, {b}, {c} or {value} in it.", expression = "Empty: none." }
 shown = ["text", "expression"]
 output_names = { text = "Text" }
+
+# -- An expression whose parameters are uncertain -------------------------------------------------------------------------
+[shared.uncertain]
+names = { maps = "Maps of the expression", expression = "Expression", parameters = "Parameters (name, value, standard deviation)" }
+docs = { maps = "Each goes by the name of its layer.", expression = "With the names of the layers and of the parameters: carbon * factor + base.", parameters = "A table with a row for each parameter and three columns: its name, its value and its standard deviation." }
+kinds = { parameters = "lists" }
+layers = { maps = "names" }
+
+[[tool]]
+name = "uncertainty_delta"
+op = "uncertainty.delta"
+title = "Uncertainty of an expression (delta method)"
+help = "The standard deviation of a calculation with maps from that of its parameters, by its derivatives: the first order of the GUM."
+tags = ["error propagation", "delta method", "gum", "standard deviation", "map algebra"]
+shared = ["uncertain"]
+shown = ["expression", "parameters"]
+kinds = { step = "value" }
+names = { method = "Errors add up", scheme = "Finite differences", step = "Step of the differences" }
+docs = { method = "quadratic: the parameters are independent. linear: the worst case.", step = "One number, or one for each parameter separated by commas. Empty: chosen for each." }
+kinds_outputs = { value = "map", sd = "map" }
+output_names = { value = "Value", sd = "Standard deviation" }
+create = ["value", "sd"]
+[tool.nodes]
+do = "uncertainty.delta"
+[tool.inputs]
+maps = "do.*"
+[tool.settings]
+expression = "do.expression"
+parameters = "do.parameters"
+method = "do.method"
+scheme = "do.scheme"
+step = "do.step"
+[tool.results]
+value = "do.value"
+sd = "do.sd"
+
+[[tool]]
+name = "uncertainty_monte_carlo"
+op = "uncertainty.monte_carlo"
+title = "Uncertainty of an expression (Monte Carlo)"
+help = "The mean, the standard deviation and the quantiles of a calculation with maps when its parameters are drawn many times from normal distributions."
+tags = ["error propagation", "monte carlo", "simulation", "confidence interval", "map algebra"]
+shared = ["uncertain"]
+shown = ["expression", "parameters", "n", "seed"]
+names = { n = "Draws", seed = "Seed", quantiles = "Quantiles" }
+docs = { quantiles = "From 0 to 1, separated by commas." }
+defaults = { n = 1000, seed = 0, quantiles = "0.025, 0.975" }
+kinds_outputs = { mean = "map", sd = "map", quantiles = "map" }
+output_names = { mean = "Mean", sd = "Standard deviation", quantiles = "Quantiles" }
+create = ["mean", "sd"]
+[tool.nodes]
+do = "uncertainty.monte_carlo"
+[tool.inputs]
+maps = "do.*"
+[tool.settings]
+expression = "do.expression"
+parameters = "do.parameters"
+n = "do.n"
+seed = "do.seed"
+quantiles = "do.quantiles"
+[tool.results]
+mean = "do.mean"
+sd = "do.sd"
+quantiles = "do.quantiles"
+
+[[tool]]
+op = "sensitivity.design"
+title = "Runs of a sensitivity analysis"
+help = "The values of the factors at which to run a model to learn which of them matter, by Morris's trajectories or Saltelli's samples of Sobol's method, as SALib. The results go to the tool that analyses them."
+tags = ["salib", "sobol", "morris", "global sensitivity", "sampling", "design of experiments"]
+shown = ["method", "factors", "n", "seed"]
+kinds = { factors = "lists" }
+names = { method = "Method", factors = "Factors (name, lowest, highest)", n = "Trajectories (morris) or base points (sobol)", levels = "Levels of the grid (morris)", second_order = "Pairs of factors too (sobol)", seed = "Seed" }
+docs = { factors = "A table with a row for each factor and three columns: its name, its lowest and its highest value.", n = "For sobol, a power of 2. Empty: 10 for morris, 64 for sobol." }
+defaults = { method = "morris", n = "" }
+output_names = { table = "Runs" }

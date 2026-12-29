@@ -242,3 +242,22 @@ help = "The distance to the forest's edge within which 99.5% of a period's defor
 tags = ["redd", "vt0007", "udef-arp", "deforestation", "threshold"]
 names = { distance = "Distance of the forest to its edge (map units)", deforestation = "Deforestation of the period (1)", mask = "Jurisdiction" }
 output_names = { nrt = "Negligible risk threshold" }
+
+[[tool]]
+op = "carbon.release"
+title = "Emissions of land change over the years"
+help = "When the carbon lost by land change reaches the air: each pool of each class is released at once or over years after the change, a bookkeeping model with the schedule of Verra's VMD0055."
+tags = ["carbon", "redd", "emissions", "bookkeeping", "verra", "vmd0055", "co2"]
+layers = { maps = "dates" }
+name = "carbon_release"
+shown = ["stock", "until"]
+kinds = { stock = "nested" }
+names = { maps = "Land cover maps", stock = "Carbon of each class and pool (class, pool, tC/ha)", until = "Last year", timing = "Changes between two maps", co2 = "In tonnes of CO2 (no: of carbon)", cell_area = "Area of a cell (m²)", times = "Dates" }
+docs = { stock = "A table with a row for each class and pool: above_ground, below_ground, litter, dead_wood, soil, wood_products.", until = "Empty: the last map's.", timing = "even: the same area every year. end: all in the year of the later map.", cell_area = "Empty: from the maps." }
+output_names = { years = "Each year", pools = "Each year and pool", committed = "Emission committed by each cell" }
+create = ["years", "committed"]
+main = "do"
+[tool.nodes]
+do = "carbon.release"
+[tool.fixed]
+"do.release" = "vmd0055"

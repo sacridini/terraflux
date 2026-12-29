@@ -371,3 +371,28 @@ tags = ["cell size", "area", "cellsize", "geographic"]
 shown = ["units"]
 names = { map = "Map (only its grid is used)", units = "Units", geographic = "Coordinates are degrees" }
 output_names = { map = "Cell area" }
+
+[[tool]]
+op = "raster.legend"
+title = "Names and colours of the classes of a map"
+help = "Writes a map of classes again with the name and the colour of each class inside the file, from a table."
+tags = ["legend", "colour table", "class names", "categories", "palette", "style"]
+shown = ["classes"]
+kinds = { classes = "lists" }
+names = { map = "Map of classes", classes = "Classes (value, name, colour)" }
+docs = { classes = "A table with a row for each class and three columns: its value, its name and its colour (#rrggbb)." }
+kinds_outputs = { map = "map" }
+output_names = { map = "Map with its classes" }
+
+[[tool]]
+op = "batch.run"
+title = "Run an operator on every raster of a folder"
+help = "Runs one operator of Terraflux on many rasters, several at the same time, and writes what it gives for each: maps, tables and a report. What was done before is skipped."
+tags = ["batch", "folder", "parallel", "guidostoolbox", "many files"]
+shown = ["operator", "inputs", "params", "output_dir", "workers"]
+kinds = { inputs = "folder", output_dir = "folder", params = "written" }
+names = { operator = "Operator (its name in Terraflux)", inputs = "Folder of the rasters", output_dir = "Folder of the results", params = "Settings of the operator (JSON)", input = "Input that takes the raster", workers = "Rasters at the same time", overwrite = "Do again what was done", recursive = "The folders inside too" }
+docs = { operator = "Such as landscape.mspa or metrics.landscape: the names are in Terraflux's documentation.", params = "Such as {\"edge_width\": 2}. Empty: its defaults.", input = "Empty: its first map.", workers = "Empty: one for each thread Terraflux uses." }
+defaults = { overwrite = false, recursive = false }
+said = ["report"]
+output_names = { table = "Each raster", report = "Report" }

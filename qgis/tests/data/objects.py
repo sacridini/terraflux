@@ -42,7 +42,17 @@ def build(t):
     of_image = {"INPUT_IMAGE": image}
     on_objects = {"INPUT_MAP": objects, "INPUT_IMAGE": image}
     on_classes = {"INPUT_CLASSIFIED": classified, "INPUT_IMAGE": image}
+    wrong_tone = t.layer("LineString", [(t.line((10, 3), (17, 3)), []), (t.line((31, 45), (38, 45), (45, 45)), [])])
     return {
+        "objects_edit": {**on_objects, "JOINED": wrong_tone,
+                         "CUT": t.layer("LineString", [(t.line((20, 24), (29, 24)), [])]),
+                         "DELETED": t.layer("Point", [(t.point(3, 3), [])]),
+                         "ABSORBED": t.layer("Point", [(t.point(52, 52), [])])},
+        "objects_rules": {**on_objects, "CLASSES": t.table(
+            "rules", ["name", "rule", "parent", "colour"],
+            [["wet", "below(mean_image, 20, 40)", "", "#3366cc"], ["dry", "above(mean_image, 20, 40)", "", "#cc9933"],
+             ["field", "mean_image < 70", "dry", "#eecc33"], ["forest", "mean_image >= 70", "dry", "#117733"]])},
+        "objects_reclassify": {**on_classes, "CLASSES": "water: other, field: other", "MERGE": True},
         "segment_slic": {**of_image, "SIZE": 8, "INPUT_BOUNDS": parcels},
         "segment_snic": {**of_image, "SIZE": 8},
         "segment_felzenszwalb": {**of_image, "K": 2, "MIN_SIZE": 20},

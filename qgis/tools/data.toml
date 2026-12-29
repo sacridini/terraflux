@@ -1,48 +1,48 @@
 # The QGIS plugin's tools: data downloaded from the internet. What each key means is in README.md.
 #
-# Left commented out: every one of them downloads from the internet, so it has not been run, and the suite cannot run it
-# without the network (data.environment90m's tables are hundreds of MB). Before one is enabled it needs a run by hand.
+# The tests do not run them (NOT_RUN in ../tests/run.py): they need the network. After a change, run them by hand.
 
-# [[tool]]
-# op = "data.download_file"
-# title = "Download a file from a URL"
-# help = "Saves the file a URL names to disk (http or https), optionally unzipping it."
-# tags = ["download", "url", "zip", "fetch"]
-# names = { url = "Address (URL)", path = "Save as (file or folder)", unzip = "Unzip a .zip file", refresh = "Download again if already there" }
-# docs = { path = "Empty: Terraflux's cache." }
-# defaults = { unzip = false, refresh = false }
-# shown = ["url", "path", "unzip"]
-# said = ["path"]
-# output_names = { path = "Saved file" }
+[[tool]]
+op = "data.download_file"
+title = "Download a file from a URL"
+help = "Saves the file a URL names to disk (http or https), optionally unzipping it."
+tags = ["download", "url", "zip", "fetch"]
+names = { url = "Address (URL)", path = "Save as (file or folder)", unzip = "Unzip a .zip file", refresh = "Download again if already there" }
+docs = { path = "Empty: Terraflux's cache." }
+defaults = { unzip = false, refresh = false }
+shown = ["url", "path", "unzip"]
+said = ["path"]
+output_names = { path = "Saved file" }
 
-# [[tool]]
-# op = "data.download"
-# title = "Download environmental data onto a grid"
-# help = "Climate, elevation, soil, land cover and other data (WorldClim, CHELSA, Copernicus DEM, SoilGrids, MapBiomas, ESA WorldCover, Hansen, MODIS), or any raster of a URL, warped onto a grid."
-# tags = ["download", "worldclim", "dem", "soilgrids", "mapbiomas", "climate"]
-# names = { like = "Map whose grid to fill", area = "Area to cut to", source = "Data source", variable = "Variable", layers = "Variable numbers", resolution = "Climate resolution", gcm = "Climate model", ssp = "Scenario (SSP)", period = "Future period", dem_resolution = "Elevation resolution (m)", property = "Soil property", depth = "Soil depth", stat = "Soil statistic", collection = "MapBiomas collection", years = "Years", date = "MODIS dates", url = "Raster address (instead of a source)", extent = "Extent: west, south, east, north (degrees)", cellsize = "Cell size (degrees)", resampling = "Resampling" }
-# geometry = { area = "polygon" }
-# shown = ["source", "variable", "layers", "cellsize"]
-# output_names = { raster = "Downloaded data" }
+[[tool]]
+op = "data.download"
+title = "Download environmental data onto a grid"
+help = "Climate, elevation, soil, land cover and other data (WorldClim, CHELSA, Copernicus DEM, SoilGrids, MapBiomas, ESA WorldCover, Hansen, MODIS), or any raster of a URL, warped onto a grid."
+tags = ["download", "worldclim", "dem", "soilgrids", "mapbiomas", "climate"]
+kinds = { layers = "list", depth = "value", years = "value", date = "value", url = "text", extent = "list" }
+names = { like = "Map whose grid to fill", area = "Area to cut to", source = "Data source", variable = "Variable", layers = "Variable numbers", resolution = "Climate resolution", gcm = "Climate model", ssp = "Scenario (SSP)", period = "Future period", dem_resolution = "Elevation resolution (m)", property = "Soil property", depth = "Soil depth", stat = "Soil statistic", collection = "MapBiomas collection", years = "Years", date = "MODIS dates", url = "Raster address (instead of a source)", extent = "Extent: west, south, east, north (degrees)", cellsize = "Cell size (degrees)", resampling = "Resampling" }
+geometry = { area = "polygon" }
+shown = ["source", "variable", "layers", "cellsize"]
+output_names = { raster = "Downloaded data" }
 
-# [[tool]]
-# op = "data.stac"
-# title = "Composite of satellite scenes from a STAC catalogue"
-# help = "Searches a STAC catalogue (Earth Search, Planetary Computer) for the scenes over a grid and combines them, a band per asset, optionally without clouds."
-# tags = ["stac", "sentinel-2", "landsat", "composite", "download", "satellite"]
-# names = { like = "Map whose grid to fill", url = "Catalogue address", collection = "Collection", assets = "Assets", datetime = "Date or interval", query = "Query (JSON)", limit = "Most scenes", composite = "How scenes are combined", classes = "The assets are classes", resampling = "Resampling", sign = "Token", mask = "Cloud mask", mask_classes = "What the mask marks", mask_buffer = "Grow the mask (cells)", bands = "Bands of an asset", extent = "Extent: west, south, east, north", cellsize = "Cell size", crs = "Coordinate system" }
-# defaults = { composite = "median", classes = false, sign = "none", mask = "none", limit = 50, mask_buffer = 0 }
-# shown = ["url", "collection", "assets", "datetime", "composite"]
-# output_names = { raster = "Composite" }
+[[tool]]
+op = "data.stac"
+title = "Composite of satellite scenes from a STAC catalogue"
+help = "Searches a STAC catalogue (Earth Search, Planetary Computer) for the scenes over a grid and combines them, a band per asset, optionally without clouds."
+tags = ["stac", "sentinel-2", "landsat", "composite", "download", "satellite"]
+names = { like = "Map whose grid to fill", url = "Catalogue address", collection = "Collection", assets = "Assets", datetime = "Date or interval", query = "Query (JSON)", limit = "Most scenes", composite = "How scenes are combined", classes = "The assets are classes", resampling = "Resampling", sign = "Token", mask = "Cloud mask", mask_classes = "What the mask marks", mask_buffer = "Grow the mask (cells)", bands = "Bands of an asset", extent = "Extent: west, south, east, north", cellsize = "Cell size", crs = "Coordinate system" }
+defaults = { composite = "median", classes = false, sign = "none", mask = "none", limit = 50, mask_buffer = 0 }
+shown = ["url", "collection", "assets", "datetime", "composite"]
+output_names = { raster = "Composite" }
 
-# [[tool]]
-# op = "data.environment90m"
-# title = "Environment of each sub-catchment (Environment90m)"
-# help = "Climate, land cover, soil and relief of every sub-catchment of a Hydrography90m map, from Environment90m, as hydrographr."
-# tags = ["environment90m", "hydrography90m", "hydrographr", "sub-catchment", "download"]
-# names = { sub_catchments = "Map of sub-catchment ids", variables = "Variables", stats = "Statistics", to_map = "Column to map" }
-# docs = { variables = "Names separated by commas, e.g. bio01_1981-2010_observed, elev." }
-# defaults = { stats = "mean" }
-# shown = ["variables", "stats", "to_map"]
-# create = ["table"]
-# output_names = { table = "Environment by sub-catchment", map = "Map of the column" }
+[[tool]]
+op = "data.environment90m"
+title = "Environment of each sub-catchment (Environment90m)"
+help = "Climate, land cover, soil and relief of every sub-catchment of a Hydrography90m map, from Environment90m, as hydrographr."
+tags = ["environment90m", "hydrography90m", "hydrographr", "sub-catchment", "download"]
+names = { sub_catchments = "Map of sub-catchment ids", variables = "Variables", stats = "Statistics", to_map = "Column to map" }
+docs = { variables = "Names separated by commas, e.g. bio01_1981-2010_observed, elev." }
+defaults = { stats = "mean" }
+shown = ["variables", "stats", "to_map"]
+create = ["table"]
+output_names = { table = "Environment by sub-catchment", map = "Map of the column" }

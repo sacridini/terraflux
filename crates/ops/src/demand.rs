@@ -257,3 +257,22 @@ pub fn register(r: &mut Registry) {
     r.add(Arc::new(FromTable));
     r.add(Arc::new(RegionalOp));
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn layers_named_by_a_year_are_dated_by_it() {
+        let grid = std::sync::Arc::new(terraflux_raster::Grid::new(1, 1));
+        let of = |keys: Vec<Key>| Stack {
+            grid: grid.clone(),
+            layers: keys.iter().map(|_| std::sync::Arc::new(vec![1.0])).collect(),
+            keys,
+        };
+        let name = |s: &str| Key::Name(s.into());
+        assert_eq!(series_times(&of(vec![Key::Class(2000.0), Key::Class(2010.0)]), None).unwrap(), [2000.0, 2010.0]);
+        assert_eq!(series_times(&of(vec![name("2000"), name("2010")]), None).unwrap(), [2000.0, 2010.0]);
+        assert_eq!(series_times(&of(vec![name("before"), name("after")]), None).unwrap(), [0.0, 1.0]);
+    }
+}

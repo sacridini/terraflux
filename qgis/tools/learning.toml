@@ -33,3 +33,210 @@ required = ["predictors"]
 skip = ["table", "groups", "scores"]
 shown = ["novelty"]
 output_names = { map = "Classes or values", probability = "Probability of each class", novelty = "Novelty" }
+
+[[tool]]
+name = "ml_fit_table"
+op = "ml.fit"
+title = "Train a random forest or gradient boosting (table)"
+help = "Learns a field of a table, classes or values, from its other fields, as scikit-learn, and tells what each field counts: by the model, by shuffling it and by how the prediction follows it."
+tags = ["machine learning", "random forest", "gradient boosting", "scikit-learn", "permutation importance", "partial dependence", "regression"]
+shared = ["learning"]
+required = ["table"]
+fields = { column = "table", fold = "table", predictor = "table" }
+shown = ["column", "columns", "method", "n_estimators", "cv", "predictor"]
+kinds = { columns = "list" }
+names = { predictor = "Field whose effect is drawn", n_repeats = "Shuffles of each field", grid_resolution = "Values of the effect" }
+docs = { columns = "Names separated by commas. Empty: every other field with numbers.", fold = "Empty: folds at random.", predictor = "For the partial dependence." }
+needs = { effect = ["predictor"] }
+sets = { oob = { oob = true } }
+output_names = { model = "Fitted model", importance = "Importance of the fields", permutation = "Importance by shuffling", permutation_sd = "Importance by shuffling: deviation", effect = "Effect of the field (partial dependence)", cv = "Cross-validation", cv_matrix = "Confusion matrix of the cross-validation", oob = "Out-of-bag error" }
+output_docs = { cv = "With a field of folds or a number of them.", cv_matrix = "With a field of folds or a number of them, for classes." }
+create = ["model", "importance", "permutation"]
+[tool.nodes]
+do = "ml.fit"
+shuffled = "ml.importance"
+follow = "ml.partial_dependence"
+[tool.wires]
+"shuffled.model" = "do.model"
+"follow.model" = "do.model"
+[tool.inputs]
+table = ["do.table", "shuffled.table", "follow.table"]
+[tool.settings]
+column = ["do.column", "shuffled.column"]
+columns = "do.columns"
+fold = "do.fold"
+method = "do.method"
+task = "do.task"
+n_estimators = "do.n_estimators"
+max_depth = "do.max_depth"
+max_features = "do.max_features"
+random_state = "do.random_state"
+sample = "do.sample"
+cv = "do.cv"
+oob = "do.oob"
+n_repeats = "shuffled.n_repeats"
+predictor = "follow.predictor"
+grid_resolution = "follow.grid_resolution"
+[tool.results]
+model = "do.model"
+importance = "do.importance"
+cv = "do.cv"
+cv_matrix = "do.cv_matrix"
+oob = "do.oob"
+permutation = "shuffled.importance"
+permutation_sd = "shuffled.sd"
+effect = "follow.table"
+
+[[tool]]
+name = "ml_predict_table"
+op = "ml.predict"
+title = "Apply a fitted model (table)"
+help = "The classes or values a fitted model gives to the rows of a table."
+tags = ["machine learning", "random forest", "classification", "prediction", "table"]
+shared = ["learning"]
+hidden = ["predictors"]
+required = ["table"]
+only_outputs = ["table"]
+output_names = { table = "Table with the prediction" }
+
+# -- Without samples ----------------------------------------------------------------------------------------------------
+[shared.variables]
+names = { predictors = "Maps, one for each variable", cells = "Cells to learn from", table = "Table", columns = "Fields used", standardise = "Standardise the variables", sample = "Records to learn from (a number, or a share below 1)", seed = "Seed", later = "The same maps at a later date" }
+docs = { cells = "Only the cells other than 0 are used to learn. Empty: all of them.", standardise = "Yes when the variables are in different units.", sample = "Empty: all of them, up to a million.", columns = "Names separated by commas. Empty: every field with numbers.", later = "The two dates are analysed together, to find what changed." }
+kinds = { columns = "list" }
+defaults = { standardise = true }
+
+[[tool]]
+name = "ml_kmeans_maps"
+op = "ml.kmeans"
+title = "Clusters of maps (k-means)"
+help = "Groups the cells of several maps by their likeness, an unsupervised classification, by k-means; without a number of clusters, the best silhouette from 2 to 10."
+tags = ["unsupervised", "classification", "k-means", "clusters", "silhouette", "scikit-learn"]
+shared = ["variables"]
+hidden = ["table", "columns"]
+skip = ["table"]
+required = ["predictors"]
+kinds = { k = "value" }
+shown = ["k", "standardise", "seed"]
+names = { k = "Clusters", n_init = "Runs from different starts", max_iter = "Most iterations", tol = "Tolerance" }
+docs = { k = "A number, several separated by commas to choose among, or empty: from 2 to 10." }
+output_names = { clusters = "Clusters", centres = "Centres of the clusters", choice = "Numbers of clusters tried", model = "Fitted model" }
+create = ["clusters", "centres"]
+
+[[tool]]
+name = "ml_kmeans_table"
+op = "ml.kmeans"
+title = "Clusters of a table (k-means)"
+help = "Groups the rows of a table by the likeness of their fields, by k-means; without a number of clusters, the best silhouette from 2 to 10."
+tags = ["unsupervised", "k-means", "clusters", "silhouette", "scikit-learn", "table"]
+shared = ["variables"]
+hidden = ["predictors", "cells"]
+skip = ["clusters"]
+required = ["table"]
+kinds = { k = "value" }
+shown = ["columns", "k", "standardise", "seed"]
+names = { k = "Clusters", n_init = "Runs from different starts", max_iter = "Most iterations", tol = "Tolerance" }
+docs = { k = "A number, several separated by commas to choose among, or empty: from 2 to 10." }
+output_names = { table = "Rows with their cluster", centres = "Centres of the clusters", choice = "Numbers of clusters tried", model = "Fitted model" }
+create = ["table", "centres"]
+
+[[tool]]
+name = "ml_pca_maps"
+op = "ml.pca"
+title = "Principal components of maps"
+help = "Turns several maps, such as the bands of an image, into fewer that hold most of their variation. With the same maps at a second date, the components of the change."
+tags = ["pca", "principal components", "dimension reduction", "change detection", "bands"]
+shared = ["variables"]
+hidden = ["table", "columns", "method", "noise"]
+skip = ["table", "denoised"]
+required = ["predictors"]
+shown = ["components", "standardise"]
+names = { components = "Components (a number, or the share of the variance)", change = "Two dates: components" }
+docs = { components = "2 or more: that many. Below 1: as many as explain that share." }
+defaults = { components = 0.95, change = "" }
+output_names = { scores = "Components", loadings = "Weight of each map", explained = "Variance explained", model = "Fitted model" }
+create = ["scores", "explained", "loadings"]
+
+[[tool]]
+name = "minimum_noise_fraction"
+op = "ml.pca"
+title = "Minimum noise fraction (MNF)"
+help = "Turns the bands of an image into components ordered from the clearest to the noisiest (Green et al. 1988), and rebuilds the bands without the noise."
+tags = ["mnf", "minimum noise fraction", "denoise", "hyperspectral", "bands", "dimension reduction"]
+shared = ["variables"]
+shown = ["components"]
+names = { components = "Components (a number, or the share of the variance)", noise = "Noise measured from the cells" }
+docs = { components = "2 or more: that many. Below 1: as many as explain that share." }
+defaults = { components = 0.95 }
+output_names = { scores = "Components", denoised = "Bands without the noise", loadings = "Weight of each band", explained = "Signal of each component", model = "Fitted model" }
+create = ["scores", "denoised"]
+[tool.nodes]
+do = "ml.pca"
+[tool.fixed]
+"do.method" = "mnf"
+[tool.inputs]
+predictors = "do.predictors"
+cells = "do.cells"
+[tool.settings]
+components = "do.components"
+noise = "do.noise"
+standardise = "do.standardise"
+sample = "do.sample"
+seed = "do.seed"
+[tool.results]
+scores = "do.scores"
+denoised = "do.denoised"
+loadings = "do.loadings"
+explained = "do.explained"
+model = "do.model"
+
+[[tool]]
+name = "ml_pca_table"
+op = "ml.pca"
+title = "Principal components of a table"
+help = "Turns the fields of a table into fewer that hold most of their variation: principal component analysis."
+tags = ["pca", "principal components", "dimension reduction", "ordination", "table"]
+shared = ["variables"]
+hidden = ["predictors", "cells", "later", "change", "method", "noise"]
+skip = ["scores", "denoised"]
+required = ["table"]
+shown = ["columns", "components", "standardise"]
+names = { components = "Components (a number, or the share of the variance)" }
+docs = { components = "2 or more: that many. Below 1: as many as explain that share." }
+defaults = { components = 0.95 }
+output_names = { table = "Rows with their components", loadings = "Weight of each field", explained = "Variance explained", model = "Fitted model" }
+create = ["table", "explained", "loadings"]
+
+[shared.som]
+names = { rows = "Rows of nodes", cols = "Nodes of a row", topology = "Shape of the grid of nodes", neighbourhood = "Pull on the neighbours", learning_rate = "Learning rate", sigma = "Reach of the pull (nodes)", decay = "How both shrink", training = "Training", iterations = "Iterations", init = "Start", clusters = "Groups of nodes", grouping = "Nodes grouped by" }
+docs = { rows = "Empty: by the number of records.", cols = "Empty: by the number of records.", learning_rate = "Empty: 1 for batch, 0.5 for online.", sigma = "Empty: half the longer side.", iterations = "Empty: 50 for batch, 5 for online.", clusters = "0: the nodes are not grouped." }
+defaults = { learning_rate = "", iterations = "", clusters = 0 }
+
+[[tool]]
+name = "ml_som_maps"
+op = "ml.som"
+title = "Self-organising map of maps (SOM)"
+help = "Arranges the cells of several maps on a small grid of nodes where alike ones are neighbours (Kohonen 1982), and groups the nodes into classes if asked: an unsupervised classification."
+tags = ["som", "kohonen", "self-organizing map", "unsupervised", "classification", "neural network"]
+shared = ["variables", "som"]
+hidden = ["table", "columns"]
+skip = ["table"]
+required = ["predictors"]
+shown = ["rows", "cols", "clusters", "standardise"]
+needs = { groups = ["clusters"] }
+output_names = { nodes = "Node of each cell", groups = "Group of each cell", codebook = "Nodes", quality = "Quality", model = "Fitted model" }
+create = ["nodes", "codebook"]
+
+[[tool]]
+name = "ml_som_table"
+op = "ml.som"
+title = "Self-organising map of a table (SOM)"
+help = "Arranges the rows of a table on a small grid of nodes where alike ones are neighbours (Kohonen 1982), and groups the nodes into classes if asked."
+tags = ["som", "kohonen", "self-organizing map", "unsupervised", "clusters", "table"]
+shared = ["variables", "som"]
+hidden = ["predictors", "cells"]
+skip = ["nodes", "groups"]
+required = ["table"]
+shown = ["columns", "rows", "cols", "clusters", "standardise"]
+output_names = { table = "Rows with their node", codebook = "Nodes", quality = "Quality", model = "Fitted model" }
+create = ["table", "codebook"]

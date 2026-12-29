@@ -454,6 +454,15 @@ fn the_cluster_operators_cut_maps() {
     )
     .remove("basedata")
     .unwrap();
+    // each group alone: nothing can join, which is said
+    let alone = serde_json::json!({"conditions": "sp_self_only()"});
+    let args = Args {
+        node: "n",
+        inputs: [("basedata".to_string(), bd.clone())].into_iter().collect(),
+        params: alone.as_object().unwrap(),
+    };
+    let refused = r.get("bio.cluster").unwrap().run(&mut Ctx::default(), &args).map(|_| ()).expect_err("refused");
+    assert!(refused.to_string().contains("no two groups can join"), "{refused}");
     for op in ["bio.cluster", "bio.region_grower"] {
         let out = run(op, vec![("basedata", bd.clone())], serde_json::json!({"k": 6, "calculations": ["richness"]}));
         let Value::Tree(t) = &out["tree"] else { panic!() };

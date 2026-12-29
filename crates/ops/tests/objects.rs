@@ -4087,6 +4087,12 @@ fn folds_by_random_blocks_and_clusters_fill_every_fold() {
         }
         assert_eq!(fold, table_of(&folds_of(&marked, &table, p).unwrap()).column("fold").unwrap());
     }
+    // samples on a regular grid reach the edges of the blocks: every one is still in a fold
+    for (cells, classes) in [(8, 3), (12, 5), (15, 4), (20, 6)] {
+        let (marked, table, _) = folds_case(cells, classes);
+        let a = table_of(&folds_of(&marked, &table, serde_json::json!({"method": "blocks", "k": 3})).unwrap());
+        assert!(a.column("fold").unwrap().iter().all(|f| (1.0..=3.0).contains(f)), "{cells} cells");
+    }
     // refusals
     let refused = |params: serde_json::Value| folds_of(&marked, &table, params).map(|_| ()).expect_err("refused").to_string();
     assert!(refused(serde_json::json!({"k": 1})).contains("k 1"));

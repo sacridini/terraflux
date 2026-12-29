@@ -36,6 +36,7 @@ from qgis.core import (
     QgsProcessingException,
     QgsProcessingFeatureSourceDefinition,
     QgsProcessingFeedback,
+    QgsProcessingOutputLayerDefinition,
     QgsProject,
     QgsRasterLayer,
     QgsRectangle,
@@ -70,7 +71,7 @@ def read(path):
 def seen(result):
     """What a result is, in a line: a map's bands, a table's or a layer's first rows (TERRAFLUX_QGIS_SEE)."""
     path = Path(str(result))
-    if path.suffix == ".tif":
+    if path.suffix == ".tif" and path.is_file():    # (a text may be a file's name)
         d = gdal.Open(str(path))
         bands = []
         for b in range(1, min(d.RasterCount, 4) + 1):
@@ -125,6 +126,15 @@ def box(c0, r0, c1, r1):
 
 def point(c, r):
     return QgsGeometry.fromWkt(f"POINT ({ORIGIN[0] + (c + 0.5) * CELL} {ORIGIN[1] - (r + 0.5) * CELL})")
+
+
+# the tools the suite does not run, and why; after a change of one, run it by hand
+NOT_RUN = {
+    **dict.fromkeys(("data_download", "data_download_file", "data_stac", "data_environment90m", "sdm_download_gbif"),
+                    "it downloads from the internet"),
+    "segment_sam": "it needs ONNX Runtime and a model of 75 MB",
+    "objects_embed": "it needs ONNX Runtime and the encoder of a foundation model",
+}
 
 
 def data_files():
@@ -378,6 +388,22 @@ class Tools(unittest.TestCase):
                         continue
         return found
 
+    def test_the_window_takes_the_files_a_tool_writes(self):
+        """What a tool's window asks before it runs, which `processing.run` does not: each result may be temporary or a
+        file of its kind."""
+        context = QgsProcessingContext()
+        for tool in self.plugin.provider.tools:
+            made = {p.name(): p for p in self.plugin.provider.algorithm(tool["name"]).destinationParameterDefinitions()}
+            for o in tool["outputs"]:
+                p = made.get(f"OUTPUT_{o['name'].upper()}")
+                if o["kind"] not in ("raster", "vector", "table") or p is None:
+                    continue
+                good = str(self.dir / f"x.{EXTENSIONS[o['kind']]}")
+                for value in ("TEMPORARY_OUTPUT", good, QgsProcessingOutputLayerDefinition(good)):
+                    self.assertEqual(p.isSupportedOutputValue(value, context), (True, ""), (tool["name"], o["name"], value))
+                if o["kind"] == "table":
+                    self.assertFalse(p.isSupportedOutputValue(str(self.dir / "x.gpkg"), context)[0])
+
     def test_every_tool(self):
         """Every tool of the catalogue with every output it can give, on small data; what one makes feeds the next.
         The results are those of the operator with its own defaults: the form's are the same."""
@@ -401,7 +427,7 @@ class Tools(unittest.TestCase):
         if "TERRAFLUX_QGIS_DATA" in os.environ:
             self.assertFalse(set(given) - set(tools), "data of tools that are not in the catalogue")
         else:
-            self.assertEqual(sorted(tools), sorted(given), "a tool without its data in every_tool.py or in data/")
+            self.assertEqual(sorted(set(tools) - set(NOT_RUN)), sorted(given), "a tool without its data in every_tool.py or in data/")
         done, wrong, times, waiting = {}, [], {}, dict(given)
 
         class Later(Exception):
@@ -443,7 +469,8 @@ class Tools(unittest.TestCase):
                     continue
                 times[name] = time.time() - t
                 try:
-                    differ = self.bare(made[-1], parameters, folder / f"bare {name}")
+    # (a table of how long each took is never the same twice)
+                    differ = [] if name == "batch_run" else self.bare(made[-1], parameters, folder / f"bare {name}")
                 except process.Failed as e:
                     differ = [str(e)]
                 if differ:

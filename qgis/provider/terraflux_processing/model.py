@@ -258,6 +258,38 @@ def futures_patches(table):
             or [[row["size"] for row in table]]}
 
 
+def _fields(table):
+    return [k for k in table[0] if k.lower() not in ("fid", "ogc_fid")]
+
+
+def lists(table):
+    """A list per row, of its values in the order of the columns."""
+    return [[row[k] for k in _fields(table)] for row in table]
+
+
+def grouped(table):
+    """What the second column has for each name of the first: {species: [classes]}."""
+    a, b, *_ = _fields(table)
+    out = {}
+    for row in table:
+        out.setdefault(str(row[a]), []).append(str(row[b]))
+    return out
+
+
+def nested(table):
+    """The first column's names, in each the second's with the number of the third: {class: {pool: stock}}."""
+    a, b, c, *_ = _fields(table)
+    out = {}
+    for row in table:
+        out.setdefault(str(row[a]), {})[str(row[b])] = row[c]
+    return out
+
+
+def records(table):
+    """The rows without the columns they leave empty."""
+    return [{k: str(v) for k, v in row.items() if v is not None and k in _fields(table)} for row in table]
+
+
 def matrix(table):
     """A conversion matrix: a row and a column per class, the class of the rows in a first column when it is named."""
     names = [k for k in table[0] if k.lower() not in ("from", "class", "name")]
@@ -326,9 +358,26 @@ def _of_regional(parts):
     return [{"region": _whole(p["region"]), **row} for p in parts for row in _of_demand(p["demand"])]
 
 
-TABLES_OF = {"markov": _of_markov, "patches": _of_patches, "demand": _of_demand, "regional": _of_regional,
+def _of_index_lists(lists):
+    """The indices of Biodiverse that are lists: a row for each of their items in each cell."""
+    out = []
+    for name, cells in lists.items():
+        for cell, items in cells.items():
+            at = dict(zip(("x", "y"), cell.split(":")))
+            pairs = items.items() if isinstance(items, dict) else ((i, 1) for i in items)
+            out += [{"index": name, "x": at.get("x"), "y": at.get("y"), "item": k, "value": v} for k, v in pairs]
+    return out
+
+
+def _of_folds(folds):
+    """The records of folds that share records: a row for each record of each fold and what it is there."""
+    return [{"fold": k, "record": i + 1, "use": use} for k, fold in enumerate(folds, 1)
+            for use, records in zip(("train", "test"), fold.values() if isinstance(fold, dict) else fold) for i in records]
+
+
+TABLES_OF = {"index_lists": _of_index_lists, "folds": _of_folds, "markov": _of_markov, "patches": _of_patches, "demand": _of_demand, "regional": _of_regional,
              "futures_library": _of_library}
-OF_TABLES = {f.__name__: f for f in (rows, matrix, counts, markov, patches, demand, regional_demand, types, futures_demand, futures_potential,
+OF_TABLES = {f.__name__: f for f in (rows, lists, grouped, nested, records, matrix, counts, markov, patches, demand, regional_demand, types, futures_demand, futures_potential,
                                      futures_patches)}
 
 
@@ -347,6 +396,41 @@ def listed(text):
             except ValueError:
                 out.append(part)
     return out
+
+
+def pairs(text):
+    """"marsh: wet, water: wet" as {"marsh": "wet", "water": "wet"}."""
+    out = {}
+    for part in (p.strip() for p in text.replace(";", ",").replace("\n", ",").split(",")):
+        if part:
+            name, colon, value = part.partition(":")
+            if not colon or not name.strip() or not value.strip():
+                raise ValueError(f"{part!r}: give the two names with a colon between them (marsh: wet, water: wet)")
+            out[name.strip()] = value.strip()
+    return out
+
+
+def by_line(text):
+    """A list of what each line says; a line alone as itself."""
+    out = [line.strip() for line in text.splitlines() if line.strip()]
+    return out[0] if len(out) == 1 else out
+
+
+def written(text):
+    """Settings written as JSON: {"edge_width": 2}."""
+    try:
+        out = json.loads(text)
+    except ValueError as e:
+        raise ValueError(f"it is not JSON, such as {{\"edge_width\": 2}} ({e})") from None
+    if not isinstance(out, dict):
+        raise ValueError('it is not an object of JSON, such as {"edge_width": 2}')  # noqa: TRY004
+    return out
+
+
+# the edits of objects drawn as lines or points: what each feature asks for
+DRAWN = {"merge_lines": lambda xy: {"merge": xy}, "cut_lines": lambda xy: {"cut": xy},
+         "delete_points": lambda xy: {"delete": xy[0], "into": "none"},
+         "absorb_points": lambda xy: {"delete": xy[0], "into": "neighbour"}}
 
 
 def by_class(text):

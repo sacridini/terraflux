@@ -862,3 +862,109 @@ table = "do.table"
 # shown = ["points", "iou", "stability_thresh", "weights"]
 # names = { prompts = "Points and boxes of the objects wanted" }
 # defaults = { fill = true }
+
+# -- By hand and by rules -------------------------------------------------------------------------------------------------
+[[tool]]
+name = "objects_edit"
+op = "objects.edit"
+title = "Correct objects by hand"
+help = "Merges, cuts and deletes objects by lines and points drawn over them: a line joins the objects at its vertices, another cuts the objects it crosses, a point deletes an object or gives it to its most similar neighbour."
+tags = ["obia", "ecognition", "manual editing", "merge", "cut", "delete", "segments"]
+shared = ["objects_step"]
+shown = ["joined", "cut", "deleted", "absorbed"]
+kinds = { joined = "merge_lines", cut = "cut_lines", deleted = "delete_points", absorbed = "absorb_points" }
+drawn = { joined = "map", cut = "map", deleted = "map", absorbed = "map" }
+names = { joined = "Lines whose vertices are objects to merge", cut = "Lines that cut objects", deleted = "Points on objects to delete", absorbed = "Points on objects to give to a neighbour" }
+docs = { joined = "Each line has a vertex on each object that becomes one.", cut = "Each line crosses the object from side to side.", deleted = "The cells are left without an object.", absorbed = "The neighbour most alike in the image, or the one with the longest shared border." }
+output_geometry = { polygons = "polygon" }
+output_names = { map = "Objects (numbers)", polygons = "Objects" }
+[tool.nodes]
+read = "segment.from_map"
+merging = "objects.edit"
+cutting = "objects.edit"
+deleting = "objects.edit"
+absorbing = "objects.edit"
+attributes = "objects.features"
+ids = "objects.to_map"
+outlines = "objects.to_vector"
+[tool.when]
+merging = "joined"
+cutting = "cut"
+deleting = "deleted"
+absorbing = "absorbed"
+[tool.wires]
+"merging.objects" = "read.objects"
+"cutting.objects" = ["merging.objects", "read.objects"]
+"deleting.objects" = ["cutting.objects", "merging.objects", "read.objects"]
+"absorbing.objects" = ["deleting.objects", "cutting.objects", "merging.objects", "read.objects"]
+"attributes.objects" = ["absorbing.objects", "deleting.objects", "cutting.objects", "merging.objects", "read.objects"]
+"ids.objects" = "attributes.objects"
+"outlines.objects" = "attributes.objects"
+[tool.inputs]
+map = "read.map"
+image = ["absorbing.image", "attributes.image"]
+[tool.settings]
+joined = "merging.edits"
+cut = "cutting.edits"
+deleted = "deleting.edits"
+absorbed = "absorbing.edits"
+features = "attributes.features"
+smooth = "outlines.smooth"
+[tool.results]
+map = "ids.map"
+polygons = "outlines.vector"
+
+[[tool]]
+flow = "objects"
+op = "objects.rules"
+title = "Classify objects by rules"
+help = "Gives each object the class whose rule fits it best: rules written with the objects' attributes, crisp or fuzzy, in a hierarchy of classes, as eCognition."
+tags = ["obia", "ecognition", "fuzzy", "rules", "class hierarchy", "membership", "classification"]
+hidden = ["below"]
+shown = ["classes", "min"]
+kinds = { classes = "records" }
+names = { classes = "Classes and rules (name, rule, parent, colour)", min = "Least membership of a class" }
+docs = { classes = "A table with a row for each class and the columns name and rule, and if wanted parent and colour. Rules such as above(mean_red, 40, 60) or mean_nir > 80 and area > 500." }
+[tool.results]
+map = "do.map"
+table = "do.table"
+
+[[tool]]
+flow = "classed"
+op = "objects.reclassify"
+title = "Rename and join the classes of objects"
+help = "Gives the classes of polygons new names; those with the same name become one, and their neighbours one object if asked."
+tags = ["obia", "reclassify", "rename", "aggregate", "classes"]
+shown = ["classes", "merge"]
+hidden = ["colours"]
+kinds = { classes = "pairs" }
+names = { classes = "New name of each class", merge = "Merge the neighbours that share a class" }
+docs = { classes = "The old name, a colon and the new one, separated by commas: marsh: wet, water: wet." }
+output_names = { count = "Objects left" }
+
+# -- Foundation models (they need ONNX Runtime) ---------------------------------------------------------------------------
+[[tool]]
+flow = "segment"
+op = "segment.sam"
+title = "Objects by Segment Anything (SAM)"
+help = "Cuts the objects of an image by Segment Anything (Kirillov et al. 2023): all of them, or those at points and boxes. It needs ONNX Runtime; the model (75 MB) is downloaded the first time."
+tags = ["sam", "segment anything", "deep learning", "onnx", "foundation model", "segmentation", "objects"]
+shown = ["points", "iou", "bands"]
+kinds = { encoder = "file", decoder = "file", bands = "list" }
+names = { prompts = "Points and boxes of the objects to cut", encoder = "Encoder of another SAM (ONNX file)", decoder = "Decoder of another SAM (ONNX file)", weights = "Model downloaded", bands = "Red, green and blue bands", points = "Points tried on each side of a tile", iou = "Least quality of an object", stability_thresh = "Least stability of an object", stability_offset = "Offset of the stability", max_area = "Largest object (share of a tile)", min_size = "Fewest cells of an object", fill = "Objects also where none is found" }
+docs = { prompts = "Points inside the objects (with a field label at 0: outside), or polygons as boxes. Empty: every object.", weights = "quant: 75 MB. full: 348 MB, a little finer.", bands = "Names separated by commas. Empty: the first three.", encoder = "Empty: the model is downloaded.", decoder = "Empty: the model is downloaded." }
+kinds_inputs = { prompts = "vector" }
+
+[[tool]]
+flow = "objects"
+op = "objects.embed"
+title = "Embeddings of objects by a foundation model"
+help = "Describes each object by what a foundation model of Earth observation (Clay, Prithvi...) sees in it: fields to classify or group the objects by. It needs ONNX Runtime and the model's encoder as an ONNX file."
+tags = ["obia", "embedding", "foundation model", "clay", "prithvi", "onnx", "deep learning"]
+required = ["map", "image"]
+shown = ["model", "patch", "bands"]
+kinds = { model = "file", bands = "list" }
+names = { model = "Encoder of the model (ONNX file)", patch = "Side of a patch (cells)", bands = "Bands the model reads", normalize = "Standardise the bands" }
+docs = { patch = "What the model takes, such as 224.", bands = "Names in the model's order, separated by commas. Empty: all." }
+[tool.inputs]
+image = ["attributes.image", "do.image"]

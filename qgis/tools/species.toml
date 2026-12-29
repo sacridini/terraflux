@@ -65,3 +65,432 @@ importance = "importance.importance"
 curves = "curves.curves"
 records = "records.records"
 threshold = "model.threshold"
+
+# -- Records of a species ----------------------------------------------------------------------------------------------
+[shared.records]
+names = { occurrences = "Records of the species", records = "Presences and background", presence = "Field with the presence (1 or 0)", env = "Environment (climate, terrain, vegetation...)", area = "Area to look at", within = "Area it is cut to", seed = "Seed", species = "Field with the species", size = "Cells sampled", k = "Folds" }
+docs = { occurrences = "A point for each record.", records = "Points with 1 for presences and 0 for background points or absences.", env = "A map for each variable, of the same grid.", size = "Cells drawn at random on large grids. Empty: 5000." }
+geometry = { occurrences = "point", records = "point", presences = "point", background = "point", area = "polygon", regions = "polygon", within = "polygon" }
+kinds_inputs = { occurrences = "vector", records = "vector", env = "layers", presences = "vector", background = "vector" }
+kinds_outputs = { occurrences = "vector", records = "vector" }
+output_geometry = { occurrences = "point", records = "point", points = "point", area = "polygon" }
+hidden = ["x", "y"]
+
+[[tool]]
+op = "sdm.clean_occurrences"
+title = "Clean the records of species"
+help = "Drops or flags the records with suspicious coordinates: at capitals, country centroids, biodiversity institutions or GBIF's headquarters, in the sea, at 0/0, far from the others of their species, as the R package CoordinateCleaner."
+tags = ["gbif", "coordinatecleaner", "occurrences", "outliers", "quality", "sdm"]
+shared = ["records"]
+hidden = ["capitals_ref", "centroids_ref", "institutions_ref"]
+fields = { species = "occurrences" }
+shown = ["species", "action"]
+kinds = { equal = "bool", zeros = "bool", capitals = "bool", centroids = "bool", seas = "bool", urban = "bool", countries = "text", outliers = "bool", gbif = "bool", institutions = "bool", duplicates = "bool", aohi = "bool" }
+geometry = { seas_ref = "polygon", urban_ref = "polygon", countries_ref = "polygon" }
+names = { seas_ref = "Land (else Natural Earth's)", urban_ref = "Urban areas (else Natural Earth's)", countries_ref = "Countries (else Natural Earth's)", action = "Suspicious records", equal = "Equal longitude and latitude", zeros = "At 0/0", capitals = "At capitals", centroids = "At centroids of countries and provinces", seas = "In the sea", urban = "In urban areas", countries = "Field with the country code (records outside it)", outliers = "Far from the others of the species", gbif = "At GBIF's headquarters", institutions = "At biodiversity institutions", duplicates = "Duplicated", aohi = "At artificial hotspots" }
+docs = { seas = "Natural Earth's land is downloaded the first time, unless a layer is given.", urban = "Natural Earth's urban areas are downloaded the first time, unless a layer is given.", countries = "ISO codes of two or three letters. Empty: not tested." }
+defaults = { equal = true, zeros = true, capitals = true, centroids = true, seas = true, urban = false, outliers = true, gbif = true, institutions = true, duplicates = false, aohi = false }
+output_names = { occurrences = "Records", counts = "Records each test flagged" }
+create = ["occurrences", "counts"]
+
+[[tool]]
+op = "sdm.thin"
+title = "Thin the records of a species"
+help = "Drops records at random until none is closer to another than a distance, keeping as many as possible, as the R package spThin."
+tags = ["spthin", "occurrences", "sampling bias", "distance", "sdm"]
+shared = ["records"]
+shown = ["distance", "seed"]
+names = { distance = "Least distance between records (m)", reps = "Repetitions" }
+defaults = { distance = 1000 }
+output_names = { occurrences = "Records thinned" }
+
+[[tool]]
+op = "sdm.one_per_cell"
+title = "One record per cell"
+help = "Keeps the first record of a species in each cell of a map."
+tags = ["occurrences", "duplicates", "grid", "sdm"]
+shared = ["records"]
+names = { raster = "Map whose cells count", drop_missing = "Drop the records on cells without a value" }
+kinds_inputs = { raster = "raster" }
+output_names = { occurrences = "Records kept" }
+
+[[tool]]
+op = "sdm.accessible_area"
+title = "Area within reach of a species"
+help = "The area a species could have reached, where its background points are drawn: the land around the records, their convex hull or the regions that hold them."
+tags = ["accessible area", "bam", "background", "buffer", "ecoregions", "sdm"]
+shared = ["records"]
+shown = ["method", "distance"]
+names = { regions = "Regions (ecoregions, biomes...)", method = "Method", distance = "Distance around the records (m)", resolution = "Vertices of a circle" }
+docs = { regions = "For the method of the regions that hold the records." }
+defaults = { distance = 50000 }
+output_names = { area = "Area within reach" }
+
+[[tool]]
+op = "sdm.background"
+title = "Background points of a species"
+help = "Points drawn at random over the environment, to compare with the presences of a species: in an area, at a distance from the records or with their sampling bias, as the R package dismo."
+tags = ["pseudo-absences", "background", "random points", "dismo", "maxent", "sdm"]
+shared = ["records"]
+shown = ["n", "seed"]
+kinds_inputs = { env = "layers", occurrences = "vector" }
+kinds = { distance = "value" }
+names = { area = "Area to draw in", bias = "Sampling bias (weight of each cell)", n = "Points", distance = "Largest distance from the records", envelope = "Outside the records' environment (quantile)", exclude_occurrences = "Leave out the records' cells", tryf = "Points tried for each one kept", lonlat_correction = "Weigh the cells by their width (longitude and latitude)" }
+docs = { distance = "In map units, or the least and the largest separated by a comma. Empty: anywhere.", envelope = "Such as 0.05: only where a variable is outside the 5% to 95% of the records. Empty: anywhere." }
+output_names = { points = "Background points" }
+
+[[tool]]
+op = "sdm.bias_surface"
+title = "Sampling bias of the records"
+help = "The density of the records of a whole group of species, as a map of how much each place was sampled: the weights of the background points."
+tags = ["bias", "kernel density", "target group", "sampling effort", "sdm"]
+shared = ["records"]
+fields = { weights = "occurrences" }
+kinds = { bandwidth = "value", limits = "list", rescale = "list" }
+shown = ["bandwidth", "rescale"]
+names = { bandwidth = "Bandwidth (map units)", isotropic = "Same bandwidth in both directions", limits = "Least and largest bandwidth", weights = "Field with the weights", rescale = "Rescaled to (least, largest)", mask = "Only where every variable has a value" }
+docs = { bandwidth = "One number, or one for x and one for y separated by a comma. Empty: from the records (R's bw.nrd).", limits = "Two numbers separated by a comma. Empty: no limits.", rescale = "Such as 0.05, 0.95. Empty: a density.", weights = "Empty: every record counts 1." }
+output_names = { bias = "Sampling bias" }
+
+# -- Predictors ---------------------------------------------------------------------------------------------------------
+[[tool]]
+op = "sdm.vif"
+title = "Collinearity of environmental maps (VIF)"
+help = "How much each map can be told from the others, its variance inflation factor, as the R package usdm: above 10 it adds little to a model."
+tags = ["vif", "collinearity", "usdm", "predictors", "correlation", "sdm"]
+shared = ["records"]
+shown = ["size", "seed"]
+output_names = { vif = "VIF of each map" }
+
+[[tool]]
+name = "sdm_select_predictors"
+op = "sdm.select_predictors"
+title = "Leave out the collinear environmental maps"
+help = "Drops the maps that repeat what the others say, by their correlation and their variance inflation factor, as vifcor and vifstep of the R package usdm. The maps kept are the bands of the result."
+tags = ["vif", "collinearity", "usdm", "vifstep", "vifcor", "predictors", "sdm"]
+shared = ["records"]
+kinds_outputs = { env = "map" }
+shown = ["vif", "cor", "keep"]
+names = { vif = "Largest VIF", cor = "Largest correlation", keep = "Maps always kept", method = "Correlation" }
+docs = { cor = "Such as 0.7. Empty: not looked at.", keep = "Names of layers, separated by commas." }
+defaults = { vif = 10 }
+output_names = { env = "Maps kept" }
+
+[[tool]]
+op = "sdm.autocorrelation_range"
+title = "Range of spatial autocorrelation of environmental maps"
+help = "How far apart two places must be to be independent in each map, from its variogram, and the size of spatial blocks it asks for, as the R package blockCV."
+tags = ["variogram", "autocorrelation", "blockcv", "range", "block size", "sdm"]
+shared = ["records"]
+shown = ["n", "seed"]
+names = { n = "Cells sampled in each map", deg_to_metre = "Metres of a degree" }
+output_names = { range = "Range (median)", block_size = "Size of the blocks", layers = "Variogram of each map" }
+create = ["layers"]
+
+# -- Folds of a cross-validation ------------------------------------------------------------------------------------------
+[shared.folds]
+output_names = { records = "Records with their fold" }
+fields = { presence = "records" }
+defaults = { presence = "presence" }
+
+[[tool]]
+op = "sdm.random_folds"
+title = "Folds at random"
+help = "Divides presences into groups at random for a cross-validation. Spatial folds are a harder and fairer test when the records are clustered."
+tags = ["cross-validation", "k-fold", "enmeval", "folds", "sdm"]
+shared = ["records", "folds"]
+shown = ["presence", "k", "seed"]
+
+[[tool]]
+op = "sdm.spatial_blocks"
+title = "Folds by spatial blocks"
+help = "Divides records into folds by blocks of land, hexagons or squares, so that a model is tested far from where it learnt, as the R package blockCV."
+tags = ["cross-validation", "blockcv", "blocks", "hexagons", "folds", "sdm"]
+shared = ["records", "folds"]
+shown = ["presence", "size", "k", "seed"]
+defaults = { presence = "presence", hexagon = true, flat_top = false }
+names = { size = "Size of the blocks (m)", rows_cols = "Or their rows and columns", hexagon = "Hexagons (no: squares)", flat_top = "Hexagons with a flat top", selection = "Blocks go to folds", iteration = "Random assignments tried", offset = "Offset of the blocks (shares, x and y)", extend = "Squares: extent grown by (%)", deg_to_metre = "Metres of a degree" }
+docs = { size = "Empty: by the rows and columns.", rows_cols = "Two numbers separated by a comma. Empty: 10, 10.", offset = "Two numbers from 0 to 1 separated by a comma. Empty: none." }
+
+[[tool]]
+op = "sdm.quadrant_folds"
+title = "Folds by quadrants"
+help = "Divides the presences into four parts of the same number by their coordinates, and the background by the same lines, as the block partition of the R package ENMeval."
+tags = ["cross-validation", "enmeval", "block", "folds", "sdm"]
+shared = ["records", "folds"]
+shown = ["presence", "orientation"]
+names = { orientation = "Order of the cuts" }
+
+[[tool]]
+op = "sdm.checkerboard_folds"
+title = "Folds by checkerboard"
+help = "Divides records into the squares of a checkerboard, or of one inside another, of the cells of a map, as the R package ENMeval."
+tags = ["cross-validation", "enmeval", "checkerboard", "folds", "sdm"]
+shared = ["records", "folds"]
+kinds_inputs = { env = "raster" }
+names = { env = "Map whose cells are the squares", aggregation = "Cells of a square's side" }
+docs = { env = "Any map of the environment.", aggregation = "One number, or two separated by a comma for four folds. Empty: 2." }
+kinds = { aggregation = "value" }
+shown = ["presence", "aggregation"]
+
+[[tool]]
+op = "sdm.spatial_clusters"
+title = "Folds by clusters"
+help = "Divides records into folds by k-means of their coordinates, or of their environment when maps are given, as the R package blockCV."
+tags = ["cross-validation", "blockcv", "k-means", "folds", "sdm"]
+shared = ["records", "folds"]
+shown = ["presence", "k", "seed"]
+names = { scale = "Scale the environment", algorithm = "K-means algorithm" }
+docs = { env = "Empty: clusters in space." }
+
+[[tool]]
+op = "sdm.buffer_folds"
+title = "Folds of one record without its neighbours"
+help = "For each presence, a model learns from the records farther than a distance and is tested on it, as the R package blockCV: a table of the records of each fold."
+tags = ["cross-validation", "blockcv", "buffer", "leave-one-out", "folds", "sdm"]
+shared = ["records", "folds"]
+shown = ["presence", "size"]
+names = { size = "Distance around the record (m)", presence_background = "Test on the presences only", add_background = "Test on the background near them too" }
+kinds_outputs = { folds = "folds" }
+output_names = { folds = "Records of each fold" }
+
+[[tool]]
+op = "sdm.jackknife_folds"
+title = "Folds of one record each"
+help = "Every presence is a fold of its own (leave one out), for species with few records, as the R package ENMeval."
+tags = ["cross-validation", "jackknife", "leave-one-out", "enmeval", "folds", "sdm"]
+shared = ["records", "folds"]
+shown = ["presence"]
+
+# -- Models and their evaluation ------------------------------------------------------------------------------------------
+[[tool]]
+name = "maxnet_model"
+op = "sdm.maxnet"
+title = "Maxent with your own background points"
+help = "Fits a Maxent model (as the R package maxnet) to presences and background points already prepared, and maps the suitability."
+tags = ["maxent", "maxnet", "niche", "habitat suitability", "species", "sdm"]
+shared = ["records"]
+shown = ["classes", "regmult", "type"]
+names = { presences = "Presences", background = "Background points", classes = "Feature classes", regmult = "Regularisation", type = "Scale of the suitability", clamp = "Clamp to the values learnt", categorical = "Maps that are categories", add_samples_to_background = "Add the presences to the background" }
+docs = { presences = "A point for each record.", classes = "Letters of l, q, h, p, t (linear, quadratic, hinge, product, threshold). Empty: by the number of presences.", categorical = "Names of layers, separated by commas." }
+required = ["background"]
+defaults = { type = "cloglog" }
+kinds_outputs = { map = "map" }
+output_names = { map = "Suitability" }
+
+[tool.nodes]
+records = "sdm.dataset"
+model = "sdm.maxnet"
+map = "sdm.maxnet_predict"
+
+[tool.wires]
+"model.data" = "records.records"
+"map.model" = "model.model"
+
+[tool.inputs]
+presences = "records.presences"
+background = "records.background"
+env = ["records.env", "map.env"]
+
+[tool.settings]
+classes = "model.classes"
+regmult = "model.regmult"
+type = "model.type"
+clamp = "model.clamp"
+categorical = "model.categorical"
+add_samples_to_background = "model.add_samples_to_background"
+
+[tool.results]
+map = "map.prediction"
+
+[[tool]]
+op = "sdm.dataset"
+title = "Environment at presences and background points"
+help = "The table a species distribution model learns from: the coordinates of each point, whether it is a presence and the values of the maps there."
+tags = ["extract", "samples", "with data", "presence", "background", "sdm"]
+shared = ["records"]
+names = { presences = "Presences", background = "Background points" }
+docs = { presences = "A point for each record." }
+kinds_outputs = { records = "table" }
+output_names = { records = "Records" }
+
+[[tool]]
+name = "evaluate_suitability"
+op = "sdm.evaluate"
+title = "Evaluate a map of suitability"
+help = "How well a map separates the presences of a species from its background: AUC, TSS, kappa and the Boyce index, with thresholds to make a map of presence, as the R packages dismo and ecospat."
+tags = ["auc", "tss", "boyce", "kappa", "threshold", "validation", "dismo", "ecospat", "sdm"]
+shared = ["records"]
+shown = ["method", "sensitivity"]
+names = { suitability = "Suitability map", presences = "Presences", background = "Background points or absences", method = "Criterion of the threshold", sensitivity = "Sensitivity kept (criterion sensitivity)", window = "Boyce: width of the window", nclass = "Boyce: classes", res = "Boyce: steps of the window", correlation = "Boyce: correlation", rm_duplicate = "Boyce: drop repeated ratios" }
+docs = { presences = "Points the model did not learn from.", method = "max_spec_sens, max_kappa, no_omission, equal_prevalence, equal_sens_spec, mtp, p10 or sensitivity. Empty: max_spec_sens.", window = "Empty: a tenth of the range.", nclass = "Empty: a moving window." }
+kinds_inputs = { suitability = "raster" }
+kinds = { nclass = "integer" }
+required = ["background"]
+output_names = { stats = "Evaluation", table = "Confusion at each threshold", thresholds = "Best thresholds", boyce = "Boyce index", classes = "Classes of the Boyce index", threshold = "Threshold" }
+create = ["stats", "thresholds"]
+
+[tool.nodes]
+at = "sdm.dataset"
+around = "sdm.dataset"
+do = "sdm.evaluate"
+index = "sdm.boyce"
+cut = "sdm.threshold"
+
+[tool.wires]
+"do.presences" = "at.records"
+"do.background" = "around.records"
+"index.presences" = "at.records"
+"index.available" = "around.records"
+"cut.presences" = "at.records"
+"cut.background" = "around.records"
+
+[tool.fixed]
+"do.column" = "layer"
+"index.column" = "layer"
+"cut.column" = "layer"
+
+[tool.inputs]
+suitability = ["at.env", "around.env"]
+presences = "at.presences"
+background = "around.presences"
+
+[tool.settings]
+method = "cut.method"
+sensitivity = "cut.sensitivity"
+window = "index.window"
+nclass = "index.nclass"
+res = "index.res"
+correlation = "index.method"
+rm_duplicate = "index.rm_duplicate"
+
+[tool.results]
+stats = "do.stats"
+table = "do.table"
+thresholds = "do.thresholds"
+threshold = "cut.threshold"
+boyce = "index.cor"
+classes = "index.table"
+
+[[tool]]
+name = "omission_rate"
+op = "sdm.omission_rate"
+title = "Omission rate of a map of suitability"
+help = "The share of test presences below the least suitability of the training presences, or below their 10th percentile, as the R package ENMeval."
+tags = ["omission", "mtp", "p10", "enmeval", "overfitting", "sdm"]
+shared = ["records"]
+shown = ["threshold"]
+names = { suitability = "Suitability map", train = "Presences the model learnt from", test = "Presences to test", threshold = "Threshold" }
+kinds_inputs = { suitability = "raster", train = "vector", test = "vector" }
+geometry = { train = "point", test = "point" }
+output_names = { rate = "Omission rate" }
+
+[tool.nodes]
+learnt = "sdm.dataset"
+tested = "sdm.dataset"
+do = "sdm.omission_rate"
+
+[tool.wires]
+"do.train" = "learnt.records"
+"do.test" = "tested.records"
+
+[tool.fixed]
+"do.column" = "layer"
+
+[tool.inputs]
+suitability = ["learnt.env", "tested.env"]
+train = "learnt.presences"
+test = "tested.presences"
+
+[tool.settings]
+threshold = "do.threshold"
+
+[tool.results]
+rate = "do.rate"
+
+# -- New environments -----------------------------------------------------------------------------------------------------
+[shared.novelty]
+names = { reference = "Environment the model knows", env = "New environment" }
+docs = { reference = "A map for each variable.", env = "The same variables in another time or place, with the same names." }
+kinds_inputs = { reference = "layers", env = "layers" }
+kinds_outputs = { result = "map" }
+
+[[tool]]
+op = "sdm.mess"
+title = "Novel environments (MESS)"
+help = "Where a new environment is outside what a model knows: the multivariate environmental similarity surface (Elith et al. 2010), negative where the model extrapolates, as the R package dismo."
+tags = ["mess", "extrapolation", "climate change", "dismo", "similarity", "sdm"]
+shared = ["novelty"]
+shown = ["full"]
+names = { full = "Also the similarity of each variable" }
+output_names = { result = "Similarity" }
+
+[[tool]]
+op = "sdm.mop"
+title = "Novel environments (MOP)"
+help = "The distance of each new environment to the nearest ones a model knows, and where the variables leave its ranges: the mobility-oriented parity, as the R package mop."
+tags = ["mop", "extrapolation", "climate change", "parity", "sdm"]
+shared = ["novelty"]
+shown = ["type", "distance", "percentage"]
+names = { type = "Detail of what leaves the ranges", distance = "Distance", where = "Places measured", percentage = "Share of the nearest reference (%)", scale = "Scale the variables", center = "Centre the variables", rescale = "Distances from 0 to 1" }
+output_names = { result = "Parity" }
+
+[[tool]]
+op = "sdm.exdet"
+title = "Novel environments (ExDet)"
+help = "Where a variable is outside the range a model knows (below 0), or a combination of them is new (above 1), and which variable counts the most (Mesgaran et al. 2014)."
+tags = ["exdet", "extrapolation", "mahalanobis", "climate change", "sdm"]
+shared = ["novelty"]
+output_names = { result = "Extrapolation" }
+
+# -- Species in the landscape -----------------------------------------------------------------------------------------------
+[[tool]]
+op = "sdm.migrate"
+title = "Dispersal of a species through changing habitat (MigClim)"
+help = "Follows a species step by step as it spreads through the suitability of successive periods, limited by its dispersal, its generation time and barriers, as the R package MigClim."
+tags = ["migclim", "dispersal", "climate change", "colonisation", "cellular automaton"]
+layers = { suitability = "order" }
+geometry = {}
+shown = ["kernel", "steps", "threshold", "seed"]
+kinds = { kernel = "list", propagules = "list" }
+names = { initial = "Distribution now (1 or 0)", suitability = "Suitability of each period (0 to 1000)", barriers = "Barriers (1)", steps = "Dispersal steps of a period", kernel = "Probability of colonising at 1, 2... cells", ini_maturity = "Age of the first dispersal (steps)", full_maturity = "Age of full dispersal (steps)", propagules = "Propagules at each age between them", threshold = "Least suitability", ldd_frequency = "Frequency of long-distance dispersal", ldd_min = "Least long distance (cells)", ldd_max = "Largest long distance (cells)", barrier_type = "Barriers", seed = "Seed" }
+docs = { suitability = "A map for each period, in the order of the list.", kernel = "Numbers from 0 to 1 separated by commas.", propagules = "Numbers separated by commas. Empty: 1 each." }
+defaults = { kernel = "1, 0.4, 0.1" }
+output_names = { map = "Final state", occupied = "Distribution at the end", steps = "State after each step", table = "Each step" }
+create = ["occupied", "table"]
+
+[[tool]]
+op = "sdm.area_of_habitat"
+title = "Area of habitat of species"
+help = "How much habitat each species has inside its range, now and before conversion, and how much it would gain where land is restored (Brooks et al. 2019; Strassburg et al. 2020)."
+tags = ["aoh", "range", "habitat", "restoration", "iucn", "elevation"]
+layers = { ranges = "names", land_cover = "names", original = "names", restore = "names" }
+shown = ["natural"]
+names = { ranges = "Ranges of the species", land_cover = "Share of each class", original = "Original share of each natural class", restore = "Shares restored land returns to", anthropic = "Share of anthropic land", elevation = "Elevation", natural = "Natural classes", cell_area = "Area of a cell (km²)", loss = "Also the habitat lost by conversion", suitability = "Classes suitable to each species (species, class)", elevation_limits = "Elevations of each species (species, lowest, highest)", include_unlisted = "Species not in the table of classes count" }
+docs = { ranges = "A map for each species, above 0 inside its range.", land_cover = "A map for each class, from 0 to 1.", natural = "Names of layers of the shares, separated by commas.", cell_area = "Empty: from the grid.", suitability = "A table with two columns, a row for each class of each species. Empty: every natural class suits every species.", elevation_limits = "A table with three columns, a row for each species. Empty: no limits." }
+kinds = { natural = "list", suitability = "grouped", elevation_limits = "lists" }
+sets = { loss = { loss = true } }
+output_names = { table = "Area of habitat", gain = "Habitat gained by restoring a cell", loss = "Habitat lost by converting a cell" }
+create = ["table", "gain"]
+
+# -- From the internet and reference data ------------------------------------------------------------------------------------
+[[tool]]
+op = "sdm.download_gbif"
+title = "Download the records of a species (GBIF)"
+help = "The records with coordinates of a species from GBIF, up to 100 000, as points with their dates, institutions and issues. No account is needed; for a DOI to cite, ask GBIF for a download."
+tags = ["gbif", "occurrences", "download", "biodiversity", "records", "sdm"]
+shared = ["records"]
+kinds = { species = "text", country = "list", year = "value", basis_of_record = "list" }
+shown = ["species", "country", "year", "limit"]
+names = { area = "Only in the extent of", species = "Species (scientific name)", country = "Countries (two letters)", year = "Years", basis_of_record = "Kinds of record", max_uncertainty = "Largest uncertainty of the coordinates (m)", limit = "Most records", has_geospatial_issue = "Also those GBIF finds suspicious", workers = "Pages asked at the same time" }
+docs = { country = "Such as BR, AR. Empty: all.", year = "One year, or the first and the last separated by a comma. Empty: all.", basis_of_record = "Such as HUMAN_OBSERVATION, PRESERVED_SPECIMEN. Empty: all.", limit = "Empty: all, up to 100 000." }
+output_names = { occurrences = "Records" }
+
+[[tool]]
+op = "sdm.reference_data"
+title = "Reference places for cleaning records"
+help = "The places that records of species are checked against: centroids and capitals of countries, biodiversity institutions, artificial hotspots, and Natural Earth's land, urban areas and countries (downloaded the first time)."
+tags = ["coordinatecleaner", "centroids", "capitals", "institutions", "natural earth", "land"]
+names = { name = "Places" }
+defaults = { name = "countryref" }
+output_names = { features = "Places" }

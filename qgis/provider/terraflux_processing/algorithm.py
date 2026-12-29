@@ -7,6 +7,7 @@ import shutil
 from pathlib import Path
 
 from qgis.core import (
+    QgsCoordinateTransform,
     QgsProcessingException,
     QgsProcessingOutputBoolean,
     QgsProcessingOutputNumber,
@@ -167,9 +168,12 @@ class CatalogAlgorithm(TerrafluxAlgorithm):
         if p["kind"] in ("file", "folder", "json"):
             return QgsProcessingParameterFile(key, label, compat.FOLDER if p["kind"] == "folder" else compat.FILE,
                                               optional=optional)
+        if p["kind"] in model.DRAWN:
+            kind = compat.VECTOR_POINT if p["kind"].endswith("points") else compat.VECTOR_LINE
+            return QgsProcessingParameterFeatureSource(key, label, [kind], optional=optional)
         if p["kind"] == "table" or p["kind"] in model.OF_TABLES:
             return QgsProcessingParameterFeatureSource(key, label, [compat.VECTOR], optional=optional)
-        return QgsProcessingParameterString(key, label, default, p.get("lines", False), optional)
+        return QgsProcessingParameterString(key, label, default, p.get("lines", False) or p["kind"] == "by_line", optional)
 
     # -- the run ----------------------------------------------------------------------------------------------------
 
@@ -264,6 +268,8 @@ class CatalogAlgorithm(TerrafluxAlgorithm):
                 return model.saved(data, p["saved"]) if "saved" in p else data
             except (KeyError, OSError, ValueError) as e:
                 raise QgsProcessingException(f"{p['label']}: {e}") from None
+        if p["kind"] in model.DRAWN:
+            return self._drawn(p, parameters, context)
         if p["kind"] in model.OF_TABLES:
             if not p["required"] and parameters.get(key) in (None, ""):
                 return None
@@ -279,15 +285,32 @@ class CatalogAlgorithm(TerrafluxAlgorithm):
             except (KeyError, ValueError) as e:
                 raise QgsProcessingException(f"{p['label']}: {e}") from None
         text = self.parameterAsString(parameters, key, context).strip()
-        if p["kind"] == "by_class" and text:
+        if p["kind"] in ("by_class", "pairs", "written", "by_line") and text:
             try:
-                return model.by_class(text)
+                return getattr(model, p["kind"])(text)
             except ValueError as e:
                 raise QgsProcessingException(f"{p['label']}: {e}") from None
         if p["kind"] in ("list", "value"):
             values = model.listed(text)
             return (values[0] if p["kind"] == "value" and len(values) == 1 else values) if values else None
         return text or None
+
+    def _drawn(self, p, parameters, context):
+        """The edits that lines or points ask for, in the coordinates of the raster they are drawn over."""
+        source = self.parameterAsSource(parameters, p["name"].upper(), context)
+        if source is None:
+            return None
+        over = self.parameterAsRasterLayer(parameters, _input(p["of"]), context)
+        to = QgsCoordinateTransform(source.sourceCrs(), over.crs(), context.transformContext())
+        out = []
+        for f in source.getFeatures():
+            shape = f.geometry()
+            if shape.isNull():
+                continue
+            shape.transform(to)
+            for part in shape.asGeometryCollection() if shape.isMultipart() else [shape]:
+                out.append(model.DRAWN[p["kind"]]([[v.x(), v.y()] for v in part.vertices()]))
+        return out or None
 
     def step(self, at):
         part, _, name = at.partition("__")[0].partition("_")
