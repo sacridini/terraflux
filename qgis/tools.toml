@@ -1,123 +1,966 @@
 # The tools of the QGIS plugin: what a person reviewed of each. tools/make_qgis_catalog.py joins this with the
-# operators' signatures (website/data/ops.json), their labels and their subjects, into
-# qgis/provider/terraflux_processing/catalog.json.
+# operators' signatures, their labels and their subjects, into qgis/provider/terraflux_processing/catalog.json.
 #
 # [[tool]]
 # op            the operator
 # title         the tool's name (default: the operator's label in Terraflux)
 # help          what it does, in a sentence or two
 # tags          words to find it by
+# shared        groups of [shared.*] whose names, docs, defaults, limits, kinds and hidden settings it takes
 # shown         the settings always shown, in order; the others go to "Advanced parameters"
-# hidden        settings left out (they do not fit a form, or make no sense in QGIS)
+# hidden        inputs and settings left out (they do not fit a form, or make no sense in QGIS)
+# skip          outputs left out
 # create        the outputs made by default (default: the first)
-# [tool.names]  the labels of the inputs and settings (default: from the port's name); of the outputs: output_names
-# [tool.docs]   their help, in place of the operator's; of the outputs: output_docs
-# [tool.defaults], [tool.kinds] (list, text)
-# [tool.geometry] (point, line, polygon); of the outputs: output_geometry
-# [tool.limits] [least, largest]
-# [tool.needs]  an output and the inputs or settings without which there is none
+# names, docs   the labels and the help of the inputs and settings (default: from the operator's);
+#               of the outputs: output_names, output_docs
+# defaults      of the settings, where the operator's help tells none (a yes or no needs one); "": none
+# kinds         of a setting: list, text, by_class ("1: 120, 2: 35", or one number for all) or table (a table's file)
+# layers        an input of several rasters: names (told apart by the layers' names), dates (the year in each name) or
+#               order (as listed)
+# geometry      point, line or polygon; of the outputs: output_geometry
+# limits        [least, largest]
+# needs         an output and the inputs or settings without which there is none
+# sets          an output and the settings it turns on when it is asked for
 
+[shared.metrics]
+hidden = ["contrast", "similarity", "block_rows", "classes_max", "patches_path", "path"]
+names = { map = "Land cover map", maps = "Land cover maps", metrics = "Metrics", type = "Only the metrics of a type", directions = "Neighbours that join a patch", extras = "Also FRAGSTATS' metrics that landscapemetrics lacks", show = "Metric to map", count_boundary = "The map's boundary counts as edge", consider_boundary = "Cells at the boundary can be core", edge_depth = "Edge depth for core areas (cells)", cell_center = "Centroids on a cell of the patch", neighbourhood = "Neighbours of the complexity metrics", ordered = "Ordered pairs in the complexity metrics", base = "Logarithm of the complexity metrics", search_radius = "Search radius of prox and simi (map units)", connect_threshold = "Distance of a connection for connect (map units)", boundary_contrast = "Contrast of the edges to missing cells", plots = "Plots or points", size = "Radius or half side around points (map units)", shape = "Shape around points", level = "Level", id_column = "Field with the plots' names", window = "Window (cells, odd)", grid = "Side of the squares (map units)", fillna = "0 where a class is absent", all_classes = "A row for the classes a plot lacks", dates = "Dates" }
+docs = { metrics = "The metrics, separated by commas (ca, pland, np, ed). Empty: all of them." }
+defaults = { extras = false, cell_center = false, all_classes = false }
+
+[shared.habitat]
+names = { map = "Land cover or habitat map", foreground = "Habitat classes", window = "Window (cells, odd)", windows = "Windows (cells, odd)", connectivity = "Neighbours that join a patch" }
+docs = { map = "The map of classes.", foreground = "The classes that are habitat, separated by commas (3 or 3, 4). Empty: the map is coded 0 missing, 1 background, 2 habitat." }
+
+[shared.rivers]
+names = { dem = "Elevation model", streams = "River network", flats = "Drain flat areas", snap = "Largest move of a point onto the rivers (map units)", points = "Points" }
+
+[shared.circuit]
+hidden = ["reclass_table", "strengths", "batch", "cum_map", "max_map"]
+names = { habitat = "Resistance map", points = "Focal points (ids)", polygons = "Short-circuit regions (ids)", mask = "Mask", habitat_is_resistance = "The map holds resistances (no: conductances)", four_neighbors = "Only the 4 orthogonal neighbours", avg_resistances = "Join cells by their average resistance", focal_zero = "Current 0 on the focal points", null_currents = "No value where there is no current", log_transform = "Logarithm of the current maps" }
+defaults = { habitat_is_resistance = true, four_neighbors = false, avg_resistances = false, focal_zero = false, null_currents = false, log_transform = false }
+
+[shared.invest]
+names = { lulc = "Land use map", dem = "Elevation model", biophysical = "Biophysical table", watersheds = "Watersheds", threshold = "Accumulation of a stream (cells)", method = "Flow routing", k = "Borselli's k", precision = "Precision" }
+geometry = { watersheds = "polygon", subwatersheds = "polygon", farms = "polygon" }
+
+[shared.linkage]
+names = { cores = "Core areas (ids)", resistance = "Resistance map", links = "Links (from the least-cost corridors tool)" }
+
+[shared.restoration]
+names = { resistance = "Resistance map", a = "Area A", b = "Area B", distance = "Distance to the habitat", habitat = "Habitat map (0, 1, 2)", foreground = "Habitat classes", map = "Land cover or habitat map" }
+
+# -- Landscape metrics ------------------------------------------------------------------------------------------------
 [[tool]]
-op = "landscape.mspa"
-title = "Morphological pattern analysis (MSPA)"
-help = "Splits the habitat of a map into core, islet, perforation, edge, loop, bridge and branch (Soille & Vogt 2009), with GuidosToolbox's codes."
-tags = ["morphology", "guidos", "core", "bridge", "corridor", "habitat pattern"]
-shown = ["foreground", "edge_width", "connectivity"]
-[tool.names]
-map = "Land cover or habitat map"
-foreground = "Habitat classes"
-edge_width = "Edge width (cells)"
-internal = "Tell features inside core openings apart"
-[tool.docs]
-foreground = "The classes that are habitat, separated by commas (3 or 3, 4). Empty: the map is coded 0 missing, 1 background, 2 habitat."
-[tool.limits]
-edge_width = [1, 255]
-[tool.output_names]
-map = "MSPA classes"
+op = "metrics.patch"
+title = "Patch metrics"
+help = "Landscape metrics of every patch of a map, as landscapemetrics and FRAGSTATS: area, perimeter, shape, core area and nearest neighbour. A row per patch."
+tags = ["fragstats", "landscapemetrics", "patches", "nearest neighbour"]
+shared = ["metrics"]
+shown = ["metrics", "type", "directions"]
+output_names = { table = "Patch metrics", patches = "Patches", map = "Map of a metric" }
+needs = { map = ["show"] }
 
 [[tool]]
 op = "metrics.class"
 title = "Class metrics"
 help = "Landscape metrics of every class of a map, as landscapemetrics and FRAGSTATS: area, share, patches, edges, shape, core area and aggregation. A row per class."
 tags = ["fragstats", "landscapemetrics", "patches", "edge density", "pland"]
+shared = ["metrics"]
 shown = ["metrics", "type", "directions"]
-hidden = ["contrast", "similarity", "block_rows", "classes_max"]
-[tool.names]
-map = "Land cover map"
-metrics = "Metrics"
-type = "Only the metrics of a type"
-directions = "Neighbours that join a patch"
-show = "Metric to map"
-extras = "Also FRAGSTATS' metrics that landscapemetrics lacks"
-[tool.docs]
-metrics = "The metrics, separated by commas (ca, pland, np, ed). Empty: all of them."
-[tool.defaults]
-extras = false
-cell_center = false
-[tool.output_names]
-table = "Class metrics"
-map = "Map of a metric"
-[tool.needs]
-map = ["show"]
+output_names = { table = "Class metrics", map = "Map of a metric" }
+needs = { map = ["show"] }
 
+[[tool]]
+op = "metrics.landscape"
+title = "Landscape metrics"
+help = "Metrics of the whole map, as landscapemetrics and FRAGSTATS: diversity, contagion, edge density, aggregation. A table of one row."
+tags = ["fragstats", "landscapemetrics", "diversity", "shannon", "contagion"]
+shared = ["metrics"]
+shown = ["metrics", "type", "directions"]
+output_names = { table = "Landscape metrics" }
+
+[[tool]]
+op = "metrics.window"
+title = "Moving window metrics"
+help = "For every cell, the landscape metrics of the window around it. The result has a band per metric."
+tags = ["fragstats", "landscapemetrics", "focal", "neighbourhood"]
+shared = ["metrics"]
+shown = ["metrics", "window", "shape"]
+names = { shape = "Shape of the window" }
+output_names = { maps = "Metrics around each cell" }
+
+[[tool]]
+op = "metrics.sample"
+title = "Metrics of sample plots"
+help = "Landscape metrics around points or inside polygons, for the landscape, each class or each patch."
+tags = ["fragstats", "landscapemetrics", "buffer", "plots", "scale of effect"]
+shared = ["metrics"]
+shown = ["metrics", "level", "size", "shape", "id_column"]
+output_names = { table = "Metrics of the plots", plots = "Plots measured" }
+output_geometry = { plots = "polygon" }
+
+[[tool]]
+op = "metrics.series"
+title = "Metrics over the years"
+help = "Landscape metrics along a series of maps, of the whole maps or of zones: a row per date."
+tags = ["time series", "pylandstats", "trend"]
+shared = ["metrics"]
+layers = { maps = "dates" }
+shown = ["metrics", "level", "dates"]
+kinds = { dates = "list" }
+names = { plots = "Zones or points" }
+output_names = { table = "Metrics by date" }
+
+[[tool]]
+op = "metrics.signatures"
+title = "Landscape signatures"
+help = "Landscapes or zones described by their metrics, a row each, ready to be grouped by the tool that groups similar landscapes."
+tags = ["pylandstats", "spatial signature", "zones"]
+shared = ["metrics"]
+shown = ["landscape_metrics", "class_metrics", "grid"]
+names = { maps = "Land cover map", plots = "Zones or points", landscape_metrics = "Landscape metrics", class_metrics = "Class metrics", classes = "Classes of the class metrics" }
+output_names = { table = "Signatures" }
+
+[[tool]]
+op = "metrics.cluster"
+title = "Group similar landscapes"
+help = "Groups of landscapes or zones with similar metrics, by k-means or a hierarchical method."
+tags = ["cluster", "k-means", "signature"]
+shown = ["k", "method", "columns"]
+names = { table = "Signatures or metrics", k = "Number of groups", method = "Method", columns = "Metrics to use", components = "Principal components to use", n_init = "Starts of k-means", seed = "Seed" }
+limits = { k = [2, 1000] }
+defaults = { k = 4 }
+output_names = { table = "Groups" }
+
+# -- Habitat patterns -------------------------------------------------------------------------------------------------
+[[tool]]
+op = "landscape.mspa"
+title = "Morphological pattern analysis (MSPA)"
+help = "Splits the habitat of a map into core, islet, perforation, edge, loop, bridge and branch (Soille & Vogt 2009), with GuidosToolbox's codes."
+tags = ["morphology", "guidos", "core", "bridge", "corridor", "habitat pattern"]
+shared = ["habitat"]
+shown = ["foreground", "edge_width", "connectivity"]
+names = { edge_width = "Edge width (cells)", internal = "Tell features inside core openings apart" }
+limits = { edge_width = [1, 255] }
+output_names = { map = "MSPA classes" }
+
+[[tool]]
+op = "landscape.spa"
+title = "Simplified pattern analysis (SPA)"
+help = "A coarser and faster MSPA, as GuidosToolbox: the habitat in 2, 3, 5 or 6 classes."
+tags = ["guidos", "morphology", "core", "edge", "margin"]
+shared = ["habitat"]
+shown = ["foreground", "variant"]
+names = { variant = "Number of classes" }
+output_names = { map = "SPA classes", stats = "Share of each class", objects = "Objects of each class", porosity = "Porosity (%)" }
+
+[[tool]]
+op = "landscape.parcellation"
+title = "Parcellation"
+help = "How divided each class of a map is, as GuidosToolbox: its parcels, their average size, the division and the parcellation index."
+tags = ["guidos", "patches", "effective mesh size", "division"]
+shared = ["habitat"]
+shown = ["connectivity"]
+create = ["stats", "summary"]
+output_names = { parcels = "Parcels", stats = "Parcellation by class", summary = "Parcellation of the map" }
+
+[[tool]]
+op = "landscape.accounting"
+title = "Habitat patches by size class"
+help = "Every habitat patch labelled, measured and put in a size class, as GuidosToolbox's Accounting."
+tags = ["guidos", "accounting", "patch size", "area"]
+shared = ["habitat"]
+shown = ["foreground", "thresholds", "connectivity"]
+hidden = ["pixel_resolution"]
+names = { thresholds = "Upper bounds of the size classes (cells)", highlight_largest = "Highlight the three largest patches" }
+docs = { thresholds = "1 to 5 increasing numbers of cells, separated by commas. Empty: 50, 250, 1000, 5000, 20000." }
+defaults = { highlight_largest = false }
+create = ["map", "stats"]
+output_names = { map = "Size classes", ids = "Patch numbers", area = "Patch sizes (cells)", stats = "Patches by size class", objects = "Every patch" }
+
+[[tool]]
+op = "landscape.contortion"
+title = "Contortion of the patches' boundaries"
+help = "How winding the outline of each habitat patch is, as GuidosToolbox."
+tags = ["guidos", "shape", "boundary", "perimeter"]
+shared = ["habitat"]
+shown = ["foreground", "min_area"]
+names = { min_area = "Smallest patch (cells)" }
+output_names = { map = "Contortion", display = "Contortion on the display scale" }
+
+# -- Fragmentation ----------------------------------------------------------------------------------------------------
+[[tool]]
+op = "fragmentation.fad"
+title = "Forest area density (FAD)"
+help = "The share of habitat in the window around each habitat cell, and its classes from rare to intact, as GuidosToolbox."
+tags = ["guidos", "density", "fragmentation", "interior", "intact"]
+shared = ["habitat"]
+shown = ["foreground", "window"]
+create = ["map", "classes", "stats"]
+output_names = { map = "Density (%)", classes = "Density classes", stats = "Share of each class" }
+
+[[tool]]
+op = "fragmentation.fad_multiscale"
+title = "Forest area density at several scales"
+help = "Forest area density in windows of several sizes, and their average, as GuidosToolbox."
+tags = ["guidos", "density", "fragmentation", "scale"]
+shared = ["habitat"]
+shown = ["foreground", "windows"]
+docs = { windows = "Odd numbers of cells, separated by commas. Empty: 7, 13, 27, 81, 243." }
+create = ["map", "classes", "stats"]
+output_names = { map = "Average density (%)", classes = "Density classes", scales = "Density at each window", stats = "Share of each class by window" }
+
+[[tool]]
+op = "fragmentation.fos"
+title = "Fragmentation at a fixed scale (FOS)"
+help = "The connectivity of the habitat around each cell in a window of a fixed size, as GuidosToolbox's FOS."
+tags = ["guidos", "fragmentation", "connectivity", "coherence"]
+shared = ["habitat"]
+shown = ["foreground", "window", "method"]
+hidden = ["pixel_resolution", "grayscale"]
+names = { method = "Measure", classes = "Number of classes", gray_threshold = "Cover from which a cell is habitat (%)" }
+create = ["map", "stats", "summary"]
+output_names = { map = "Connectivity (%)", stats = "Share of each class", summary = "Summary" }
+
+[[tool]]
+op = "fragmentation.clustering"
+title = "Habitat clustering"
+help = "The share of the edges between cells, in the window around each cell, that join habitat to habitat, among all the edges with data."
+tags = ["guidos", "spatcon", "aggregation"]
+shared = ["habitat"]
+shown = ["foreground", "window"]
+output_names = { map = "Clustering (%)" }
+
+[[tool]]
+op = "fragmentation.contagion"
+title = "Habitat contagion"
+help = "The share of the habitat's edges, in the window around each cell, that join habitat to habitat."
+tags = ["guidos", "spatcon", "pff", "aggregation"]
+shared = ["habitat"]
+shown = ["foreground", "window"]
+output_names = { map = "Contagion (%)" }
+
+[[tool]]
+op = "fragmentation.entropy"
+title = "Spatial entropy of a map"
+help = "How mixed neighbouring cells are over the whole map: 0 for one class, 100 for as mixed as they can be."
+tags = ["guidos", "entropy", "disorder"]
+shared = ["habitat"]
+shown = ["foreground"]
+create = ["pairs"]
+output_names = { index = "Entropy (%)", pairs = "Pairs of neighbours" }
+
+[[tool]]
+op = "fragmentation.entropy_map"
+title = "Spatial entropy around each cell"
+help = "How mixed neighbouring cells are in the window around each cell: 0 for one class, 100 for as mixed as they can be."
+tags = ["guidos", "entropy", "disorder", "moving window"]
+shared = ["habitat"]
+shown = ["foreground", "window"]
+names = { window = "Window (cells)" }
+output_names = { map = "Entropy (%)" }
+
+[[tool]]
+op = "fragmentation.landscape_mosaic"
+title = "Landscape mosaic"
+help = "The mix of farmland, natural land and developed land around each cell, in 19 or 103 classes, as GuidosToolbox."
+tags = ["guidos", "tripolar", "land use mix"]
+shared = ["habitat"]
+shown = ["agriculture", "natural", "developed", "window", "classes"]
+names = { map = "Land cover map", agriculture = "Farmland classes", natural = "Natural classes", developed = "Developed classes", classes = "Number of classes" }
+docs = { agriculture = "The classes of farmland, separated by commas.", natural = "The classes of natural land, separated by commas.", developed = "The classes of developed land, separated by commas." }
+skip = ["triangle"]
+create = ["map", "stats"]
+output_names = { map = "Mosaic classes", stats = "Share of each class", heatmap = "Heatmap" }
+
+# -- Connectivity -----------------------------------------------------------------------------------------------------
 [[tool]]
 op = "conn.protconn"
 title = "Protected and connected land (ProtConn)"
 help = "The share of a region that is protected and connected (Saura et al. 2017), for one or more dispersal distances, and the importance of each protected area."
 tags = ["protected areas", "connectivity", "dispersal", "makurhini", "aichi target"]
-shown = ["distance", "probability", "transboundary", "delta"]
+shown = ["distance", "probability", "transboundary"]
+hidden = ["delta"]
+names = { region = "Region", protected = "Protected areas", resistance = "Resistance map", distance = "Median dispersal distances (m)", probability = "Probability at that distance", transboundary = "Distance of the protected areas around the region (m)", transboundary_type = "Measured around", bound = "The region's parts as nodes", area_unit = "Unit of area", distance_type = "Distance between areas", transboundary_weight = "Weight of the areas around the region", cost_directions = "Neighbours of the least-cost distance", cost_function = "Cost of a step", preselect = "Only the protected areas near the region", pij_min = "Smallest probability of a link" }
+docs = { distance = "One distance or several, separated by commas (1000, 10000)." }
+geometry = { region = "polygon", protected = "polygon" }
+output_geometry = { delta = "polygon" }
+defaults = { distance = "10000", bound = false }
+limits = { probability = [0, 1] }
 create = ["table"]
-[tool.names]
-region = "Region"
-protected = "Protected areas"
-resistance = "Resistance map"
-distance = "Median dispersal distances (m)"
-probability = "Probability at that distance"
-transboundary = "Distance of the protected areas around the region (m)"
-delta = "Measure the importance of each protected area"
-[tool.docs]
-distance = "One distance or several, separated by commas (1000, 10000)."
-[tool.geometry]
-region = "polygon"
-protected = "polygon"
-[tool.output_geometry]
-delta = "polygon"
-[tool.defaults]
-distance = "10000"
-bound = false
-[tool.limits]
-probability = [0, 1]
-[tool.output_names]
-delta = "Importance of each protected area"
-table = "ProtConn by distance"
-[tool.needs]
-delta = ["delta"]
+output_names = { delta = "Importance of each protected area", table = "ProtConn by distance" }
+sets = { delta = { delta = true } }
+
+[[tool]]
+op = "linkage.pathways"
+title = "Least-cost corridors between core areas"
+help = "The least-cost paths between neighbouring core areas and the corridors around them, as Linkage Mapper."
+tags = ["linkage mapper", "corridor", "least cost", "connectivity"]
+shared = ["linkage"]
+shown = ["width", "max_cwd", "max_euclidean", "nearest"]
+names = { width = "Width of the corridors (cost units)", max_cwd = "Longest link (cost units)", max_euclidean = "Largest distance between cores (map units)", nearest = "Nearest neighbours to link", adjacency = "Cores to link", drop_crossing = "Drop links that cross a third core" }
+defaults = { adjacency = "cost" }
+output_geometry = { paths = "line" }
+create = ["corridors", "paths", "links"]
+output_names = { corridors = "Corridors", links = "Links", paths = "Least-cost paths", cwd = "Cost distance to the cores" }
+
+[[tool]]
+op = "linkage.barriers"
+title = "Barriers in the corridors"
+help = "Where restoring a small area would shorten the links between core areas the most, as Linkage Mapper's Barrier Mapper."
+tags = ["linkage mapper", "barrier mapper", "restoration", "corridor"]
+shared = ["linkage"]
+shown = ["min_radius", "max_radius", "step"]
+names = { min_radius = "Smallest radius restored (map units)", max_radius = "Largest radius restored (map units)", step = "Step between radii (map units)", restored = "Cost of a restored cell", combine = "Combine the links by", cwd_threshold = "Largest cost distance (cost units)" }
+defaults = { combine = "max", restored = 1 }
+output_names = { improvement = "Improvement at the centre", circles = "Improvement over the circles", percent = "Improvement (%)", radius = "Best radius" }
+
+[[tool]]
+op = "linkage.pinchpoints"
+title = "Pinch points in the corridors"
+help = "Where the flow between core areas is squeezed into a narrow passage, as Linkage Mapper's Pinchpoint Mapper with Circuitscape."
+tags = ["linkage mapper", "circuitscape", "bottleneck", "current"]
+shared = ["linkage"]
+shown = ["width", "mode"]
+names = { width = "Width of the corridors (cost units)", mode = "Mode", square = "Square the resistances" }
+defaults = { mode = "pairwise" }
+output_names = { current = "Current", links = "Links" }
+
+[[tool]]
+op = "circuit.pairwise"
+title = "Circuit connectivity between pairs of points"
+help = "Circuitscape's pairwise mode: the effective resistance between every pair of focal points and the current that flows between them."
+tags = ["circuitscape", "resistance", "current", "gene flow"]
+shared = ["circuit"]
+create = ["resistances", "cum"]
+output_names = { resistances = "Effective resistances", cum = "Cumulative current", max = "Largest current" }
+sets = { cum = { cum_map = true }, max = { max_map = true } }
+
+[[tool]]
+op = "circuit.one_to_all"
+title = "Circuit connectivity from one point to all"
+help = "Circuitscape's one-to-all and all-to-one modes: the current from each focal point to all the others, or from all to each."
+tags = ["circuitscape", "resistance", "current"]
+shared = ["circuit"]
+shown = ["all_to_one"]
+names = { all_to_one = "All to one" }
+defaults = { all_to_one = false }
+create = ["cum"]
+output_names = { resistances = "Effective resistances", cum = "Cumulative current", max = "Largest current" }
+sets = { cum = { cum_map = true }, max = { max_map = true } }
+
+[[tool]]
+op = "circuit.advanced"
+title = "Circuit with sources and grounds"
+help = "Circuitscape's advanced mode: currents and voltages from the sources and grounds you give."
+tags = ["circuitscape", "current", "voltage"]
+names = { conductance = "Conductance map", source = "Current sources (amps)", ground = "Conductance to ground", four_neighbors = "Only the 4 orthogonal neighbours" }
+defaults = { four_neighbors = false }
+output_names = { current = "Current", voltage = "Voltage" }
+
+[[tool]]
+op = "circuit.omniscape"
+title = "Connectivity in every direction (Omniscape)"
+help = "Connectivity without choosing points: circuits in a moving window over the whole map, as Omniscape."
+tags = ["omniscape", "circuitscape", "current", "moving window"]
+shown = ["radius", "block_size", "source_threshold"]
+hidden = ["reclass_table", "compare_to_future", "comparison1", "comparison2", "condition1", "condition1_future", "condition2", "condition2_future", "condition1_lower", "condition1_upper", "condition2_lower", "condition2_upper", "flow_potential", "normalized_current"]
+names = { resistance = "Resistance map", source = "Source strength", radius = "Radius of the window (cells)", block_size = "Cells between targets (odd)", buffer = "Buffer of the window (cells)", source_threshold = "Weakest source", r_cutoff = "Largest resistance of a source", resistance_is_conductance = "The map holds conductances", four_neighbors = "Only the 4 orthogonal neighbours", correct_artifacts = "Correct the blocks' artifacts", mask_nodata = "No value where the resistance has none", precision = "Precision" }
+defaults = { resistance_is_conductance = false, four_neighbors = false, block_size = 1 }
+create = ["current", "normalized"]
+output_names = { current = "Cumulative current", flow_potential = "Flow potential", normalized = "Normalised current" }
+sets = { flow_potential = { flow_potential = true }, normalized = { normalized_current = true } }
+
+# -- Distance and restoration -----------------------------------------------------------------------------------------
+[[tool]]
+op = "distance.euclidean"
+title = "Distance to the habitat's edge"
+help = "The distance of each cell to the habitat's edge, positive inside the habitat and negative outside, as GuidosToolbox."
+tags = ["guidos", "euclidean", "edge", "core"]
+shared = ["habitat"]
+shown = ["foreground"]
+create = ["map"]
+output_names = { map = "Distance (cells)", display = "Distance on the display scale", stats = "Mean and largest distances" }
+
+[[tool]]
+op = "distance.influence_zones"
+title = "Zones of influence of the patches"
+help = "The land nearer to each habitat patch than to any other, as GuidosToolbox's influence zones."
+tags = ["guidos", "watershed", "voronoi", "patches"]
+shared = ["habitat"]
+shown = ["foreground", "min_area"]
+names = { min_area = "Smallest patch (cells)", buffer = "Background around the patches (cells)", core_buffer = "Edge dropped from the patches (cells)" }
+defaults = { min_area = 5000 }
+create = ["zones", "objects"]
+output_names = { map = "Zones in GuidosToolbox's codes", ids = "Patches", zones = "Zones", objects = "Size of each patch" }
+
+[[tool]]
+op = "restoration.resistance"
+title = "Resistance from the distance to the habitat"
+help = "A resistance map that grows with the distance to the habitat, as GuidosToolbox: 2 in the habitat, up to 100 far from it."
+tags = ["guidos", "resistance", "cost surface"]
+shared = ["restoration", "habitat"]
+shown = ["foreground"]
+output_names = { map = "Resistance" }
+
+[[tool]]
+op = "restoration.cost_distance"
+title = "Cost distance"
+help = "The accumulated cost of travelling from the sources across a resistance map of 1 to 100, as GuidosToolbox."
+tags = ["least cost", "accumulated cost", "resistance"]
+shared = ["restoration"]
+names = { sources = "Sources" }
+output_names = { map = "Cost distance" }
+
+[[tool]]
+op = "restoration.least_cost_path"
+title = "Least-cost path between two areas"
+help = "The cheapest path between two areas across a resistance map, as GuidosToolbox."
+tags = ["least cost", "corridor", "path"]
+shared = ["restoration"]
+create = ["path", "stats"]
+output_names = { path = "Path", cost = "Cost from A plus cost from B", stats = "Length and expense" }
+
+[[tool]]
+op = "restoration.corridor"
+title = "Gain of restoring a corridor"
+help = "The least-cost corridor between two areas turned into habitat: the connected area gained and its cost, as GuidosToolbox's Restoration Planner."
+tags = ["guidos", "restoration planner", "corridor", "eca"]
+shared = ["restoration"]
+create = ["restored", "stats"]
+output_names = { path = "Path", restored = "Habitat with the corridor", stats = "Gain and cost" }
+
+[[tool]]
+op = "restoration.isochrone"
+title = "Reach from a habitat patch (isochrones)"
+help = "How far the resistance lets a species get from a patch, and the cheapest route to a second one, as GuidosToolbox's isochrone maps."
+tags = ["guidos", "restoration planner", "reach", "least cost"]
+shared = ["restoration"]
+names = { marker = "Patches (1: A, 2: B)" }
+output_names = { map = "Isochrones", cost = "Cost", path = "Route from A to B", stats = "Least and largest cost" }
+
+[[tool]]
+op = "restoration.intactness"
+title = "Ecological intactness"
+help = "The quality of each cell and of the land around it, from the human footprint (Beyer et al. 2020)."
+tags = ["human footprint", "habitat quality", "intactness"]
+shown = ["radius"]
+hidden = ["cell_size"]
+names = { footprint = "Human footprint", reduction = "Footprint a cell loses when restored", restored = "Share of each cell restored", radius = "Radius of the neighbourhood (cells)", gamma = "Decay of quality with the footprint", beta = "Decay with the distance (per km)", z = "Exponent of the quality" }
+defaults = { gamma = 0.40235947810852507, beta = -0.2 }
+output_names = { map = "Intactness" }
+
+[[tool]]
+op = "restoration.plan"
+title = "Restoration plan"
+help = "How much of each cell to restore for the most benefit, within an area and a budget (after Strassburg et al. 2020)."
+tags = ["prioritization", "optimization", "restoration", "budget"]
+shown = ["target", "budget", "relative"]
+hidden = ["conservable", "convertible", "threat", "loss", "table", "gain", "increase", "levels", "nested", "threshold", "projected_change", "change_sense", "restrict", "compensate", "z", "weight", "linear_weights", "restoration_discount", "z_sd", "uncertainty", "cell_size", "weights", "min_benefit", "solver", "threads", "cell_area"]
+skip = ["conserved", "converted", "tradeoff", "gradient", "weights", "species"]
+layers = { linear = "names" }
+kinds = { target = "by_class" }
+names = { restorable = "Share of each cell that can be restored", linear = "Benefits per km² restored", cost = "Cost per km²", regions = "Regions (codes)", limit = "Limit on the share of each cell", hfi = "Human footprint", reduction = "Footprint a cell loses when restored", target = "Area to restore (km²)", budget = "Budget", relative = "The target is a share of the area that can be restored", method = "Method", steps = "Steps", sense = "Sense of the target", tolerance = "Tolerance", time_limit = "Time limit (s)", intactness_weight = "Weight of the intactness", intactness_form = "Form of the intactness", intactness_z = "Exponent of the intactness", radius = "Radius of the intactness (cells)", gamma = "Decay with the footprint", beta = "Decay with the distance (per km)" }
+docs = { target = "A number for the whole map, or one for each region: 1: 120, 2: 35." }
+defaults = { relative = false, gamma = 0.40235947810852507, beta = -0.2, sense = "<=" }
+create = ["restored", "summary"]
+output_names = { restored = "Share restored", summary = "Summary", benefits = "Benefits" }
+
+# -- Change detection -------------------------------------------------------------------------------------------------
+[[tool]]
+op = "change.simple"
+title = "Habitat gain and loss"
+help = "Where the habitat was gained, lost or stable between two dates, as GuidosToolbox."
+tags = ["guidos", "gain", "loss", "deforestation"]
+shared = ["habitat"]
+shown = ["foreground"]
+names = { before = "Map at the first date", after = "Map at the second date" }
+create = ["map", "stats"]
+output_names = { map = "Change", stats = "Cells of each change" }
+
+[[tool]]
+op = "change.crosstab"
+title = "Transition matrix of two maps"
+help = "The cells of each class of the first map that have each class in the second."
+tags = ["cross tabulation", "transition matrix", "land change"]
+names = { from = "Earlier map", to = "Later map" }
+output_names = { table = "Transition matrix" }
+
+[[tool]]
+op = "change.transitions"
+title = "Transitions along a series of maps"
+help = "The area that went from each class to each other between the dates of a series of maps, as OpenLand."
+tags = ["openland", "transition matrix", "time series"]
+layers = { maps = "dates" }
+shown = ["times"]
+names = { maps = "Land cover maps", times = "Dates", cell_area = "Area of a cell (m²)" }
+create = ["table", "matrix"]
+output_names = { table = "Transitions by period", one_step = "Transitions from the first to the last date", areas = "Cells of each class", matrix = "Transition matrix" }
+
+[[tool]]
+op = "change.intensity"
+title = "Intensity of land change"
+help = "Whether the change of each period, class and transition is faster than a uniform one (Aldwaik & Pontius 2012)."
+tags = ["openland", "intensity analysis", "pontius"]
+layers = { maps = "dates" }
+shown = ["gain", "loss", "times"]
+names = { maps = "Land cover maps", times = "Dates", cell_area = "Area of a cell (m²)", gain = "Class whose gains to examine", loss = "Class whose losses to examine", area = "Areas in km² (no: in cells)" }
+defaults = { area = true }
+create = ["interval", "category_gain", "category_loss"]
+output_names = { interval = "By period", category_gain = "Gains of each class", category_loss = "Losses of each class", transition_gain = "Where the gains come from", transition_loss = "Where the losses go", category_gain_stationarity = "Stationarity of the gains", category_loss_stationarity = "Stationarity of the losses", transition_gain_stationarity = "Stationarity of the gaining class", transition_loss_stationarity = "Stationarity of the losing class" }
+
+[[tool]]
+op = "change.components"
+title = "Components of the difference of two maps"
+help = "The difference between two maps of classes split into quantity, exchange and shift (Pontius & Santacruz 2014)."
+tags = ["differ", "quantity", "allocation", "pontius"]
+hidden = ["maps"]
+shown = ["analysis"]
+names = { from = "Earlier or compared map", to = "Later or reference map", analysis = "Words for" }
+create = ["table", "overall"]
+output_names = { table = "Components by class", overall = "Overall components" }
+
+[[tool]]
+op = "change.mad"
+title = "Mean absolute deviation of two maps"
+help = "The deviation between two continuous maps, split into quantity, strata and element, at several resolutions."
+tags = ["differ", "mad", "continuous", "pontius"]
+names = { grid1 = "First map", grid2 = "Second map", strata = "Strata", multiple = "Every resolution" }
+defaults = { multiple = true }
+output_names = { table = "Deviation by resolution" }
+
+[[tool]]
+op = "change.composite"
+title = "Transition matrix at a coarser resolution"
+help = "Two maps cross-tabulated in blocks of cells, each a mix of classes (Pontius & Cheuk 2006)."
+tags = ["differ", "composite matrix", "resolution"]
+shown = ["factor"]
+names = { comp = "Compared map", ref = "Reference map", factor = "Side of a block (cells)" }
+defaults = { factor = 2 }
+output_names = { table = "Composite matrix" }
+
+[[tool]]
+op = "change.fad"
+title = "Change of forest area density"
+help = "How the fragmentation of the habitat changed between two dates, at several scales, as GuidosToolbox."
+tags = ["guidos", "fragmentation", "density", "change"]
+shared = ["habitat"]
+shown = ["foreground", "windows"]
+names = { before = "Map at the first date", after = "Map at the second date" }
+docs = { windows = "Odd numbers of cells, separated by commas. Empty: 7, 13, 27, 81, 243." }
+create = ["stats"]
+output_names = { matrix = "Cells moved between classes", stats = "Change by scale" }
+
+[[tool]]
+op = "change.fos"
+title = "Change between two FOS maps"
+help = "The change of connectivity between two maps of the FOS or FAD tools made with the same window, as GuidosToolbox."
+tags = ["guidos", "fragmentation", "change"]
+names = { before = "FOS map at the first date", after = "FOS map at the second date" }
+create = ["map", "stats"]
+output_names = { map = "Change", stats = "Summary", classes = "Classes at both dates" }
+
+# -- Map accuracy and area --------------------------------------------------------------------------------------------
+[[tool]]
+op = "accuracy.sample_size"
+title = "Sample size for map accuracy"
+help = "How many points to check a map with, and how many in each class (Olofsson et al. 2014)."
+tags = ["olofsson", "validation", "stratified sample"]
+shown = ["user_accuracy", "standard_error", "allocation"]
+kinds = { user_accuracy = "by_class" }
+names = { map = "Classified map or strata", user_accuracy = "Expected user's accuracy", standard_error = "Standard error wanted", n = "Size of the sample, if already chosen", allocation = "Share among the classes", minimum = "Fewest points in a class" }
+docs = { user_accuracy = "A number for all the classes, or one for each: 1: 0.9, 2: 0.7." }
+defaults = { user_accuracy = "0.9" }
+output_names = { table = "Sample of each class", n = "Points in all" }
+
+[[tool]]
+op = "accuracy.sample"
+title = "Random sample for map accuracy"
+help = "Points drawn at random in each class of a map, to be labelled with the reference class (Olofsson et al. 2014)."
+tags = ["olofsson", "validation", "stratified sample", "random points"]
+shown = ["n", "seed"]
+kinds = { n = "by_class" }
+names = { map = "Classified map or strata", sizes = "Sample of each class (from the sample size tool)", n = "Or the points in each class", seed = "Seed" }
+docs = { n = "A number for all the classes, or one for each: 1: 50, 2: 100." }
+output_geometry = { points = "point" }
+output_names = { points = "Points to label", cells = "Cells drawn" }
+
+[[tool]]
+op = "accuracy.assess"
+title = "Map accuracy and area"
+help = "The accuracy of a map and the area of each class with its confidence interval, from labelled points (Olofsson et al. 2014)."
+tags = ["olofsson", "confusion matrix", "error matrix", "area estimate", "validation"]
+shown = ["reference", "confidence"]
+hidden = ["samples"]
+names = { map = "Classified map", points = "Labelled points", strata = "Strata of the sample, if not the map's classes", reference = "Field with the reference class", estimator = "Estimator", confidence = "Confidence level", cell_area = "Area of a cell (m²)" }
+defaults = { reference = "reference" }
+limits = { confidence = [0, 1] }
+geometry = { points = "point" }
+create = ["table", "overall", "matrix"]
+output_names = { table = "Accuracy and area by class", overall = "Overall accuracy", matrix = "Error matrix (shares of the area)", counts = "Error matrix (points)" }
+
+# -- Ecosystem services -----------------------------------------------------------------------------------------------
+[[tool]]
+op = "services.carbon"
+title = "Carbon storage (InVEST)"
+help = "The carbon stored in a landscape and its change to a future land use, as InVEST's carbon model."
+tags = ["invest", "carbon", "sequestration", "stock"]
+shared = ["invest"]
+shown = ["price", "discount_rate"]
+names = { pools = "Carbon pools of each class", future = "Future land use map", price = "Price of a ton of carbon", discount_rate = "Discount rate (% a year)", rate_change = "Change of the price (% a year)", year = "Year of the land use map", future_year = "Year of the future map" }
+create = ["storage", "totals"]
+output_names = { storage = "Carbon stored (t/ha)", pools = "Carbon of each pool", storage_future = "Carbon stored in the future (t/ha)", pools_future = "Carbon of each pool in the future", change = "Change of the carbon (t/ha)", npv = "Net present value of the change", totals = "Totals" }
+needs = { storage_future = ["future"], pools_future = ["future"], change = ["future"], npv = ["future", "price"] }
+
+[[tool]]
+op = "services.habitat_quality"
+title = "Habitat quality (InVEST)"
+help = "The quality of the habitat under the threats around it, and its rarity, as InVEST's habitat quality model."
+tags = ["invest", "threats", "biodiversity", "degradation"]
+shared = ["invest"]
+shown = ["threats", "half_saturation"]
+hidden = ["access"]
+layers = { threat_maps = "names", future_threat_maps = "names", base_threat_maps = "names" }
+kinds = { threats = "table" }
+names = { sensitivity = "Sensitivity of each class", threat_maps = "Threat maps", future = "Future land use map", future_threat_maps = "Future threat maps", base = "Base land use map (for the rarity)", base_threat_maps = "Threat maps of the base", threats = "Threats table", half_saturation = "Half-saturation constant" }
+docs = { threat_maps = "A raster per threat, each layer named as its threat in the table.", threats = "InVEST's threats table: threat, max_dist, weight and decay." }
+defaults = { half_saturation = 0.05 }
+create = ["quality"]
+output_names = { quality = "Habitat quality", degradation = "Degradation", threats = "Degradation by threat", quality_future = "Future habitat quality", degradation_future = "Future degradation", quality_base = "Habitat quality of the base", degradation_base = "Degradation of the base", rarity = "Rarity", rarity_future = "Future rarity", rarity_table = "Rarity by class" }
+needs = { quality_future = ["future"], degradation_future = ["future"], quality_base = ["base", "base_threat_maps"], degradation_base = ["base", "base_threat_maps"], rarity = ["base"], rarity_future = ["base", "future"], rarity_table = ["base"] }
+
+[[tool]]
+op = "services.ndr"
+title = "Nutrient delivery (InVEST)"
+help = "The nitrogen and phosphorus that reach the streams, as InVEST's nutrient delivery ratio model."
+tags = ["invest", "nutrient", "nitrogen", "phosphorus", "water quality"]
+shared = ["invest"]
+shown = ["threshold", "nitrogen", "phosphorus"]
+hidden = ["load_type_n", "load_type_p", "runoff_proxy_mean"]
+names = { runoff_proxy = "Runoff proxy", nitrogen = "Model nitrogen", phosphorus = "Model phosphorus", subsurface_critical_length = "Subsurface critical length of nitrogen (m)", subsurface_efficiency = "Largest subsurface retention of nitrogen" }
+defaults = { threshold = 1000, subsurface_critical_length = 200, subsurface_efficiency = 0.8 }
+skip = ["runoff_proxy_mean"]
+create = ["n_total_export", "p_surface_export", "watershed_table"]
+output_names = { n_surface_export = "Surface nitrogen export", n_subsurface_export = "Subsurface nitrogen export", n_total_export = "Nitrogen export (kg/ha/yr)", p_surface_export = "Phosphorus export (kg/ha/yr)", ndr_n = "Delivery ratio of nitrogen", ndr_p = "Delivery ratio of phosphorus", effective_retention_n = "Nitrogen retained", effective_retention_p = "Phosphorus retained", ic = "Index of connectivity", stream = "Streams", drains_to_stream = "Drains to a stream", watershed_table = "Totals by watershed", ic_0 = "IC0" }
+
+[[tool]]
+op = "services.sdr"
+title = "Sediment delivery (InVEST)"
+help = "The soil lost, trapped and exported to the streams, as InVEST's sediment delivery ratio model."
+tags = ["invest", "erosion", "sediment", "usle", "rusle"]
+shared = ["invest"]
+shown = ["threshold", "k"]
+names = { erosivity = "Rainfall erosivity (R)", erodibility = "Soil erodibility (K)", drainage = "Other drainage", ic_0 = "Borselli's IC0", sdr_max = "Largest delivery ratio", l_max = "Largest L factor" }
+defaults = { threshold = 1000 }
+create = ["usle", "sed_export", "watershed_table"]
+output_names = { usle = "Soil loss (t/ha/yr)", sed_export = "Sediment export", sed_deposition = "Sediment deposition", avoided_export = "Avoided export", avoided_erosion = "Avoided erosion", rkls = "Soil loss of bare soil", sdr = "Sediment delivery ratio", ic = "Index of connectivity", stream = "Streams", drains_to_stream = "Drains to a stream", watershed_table = "Totals by watershed" }
+
+[[tool]]
+op = "services.pollination"
+title = "Crop pollination (InVEST)"
+help = "The abundance of wild bees and what they give to the farms, as InVEST's pollination model."
+tags = ["invest", "bees", "pollinators", "farms"]
+shared = ["invest"]
+shown = ["guilds"]
+kinds = { guilds = "table" }
+names = { farms = "Farms", guilds = "Guild table" }
+docs = { guilds = "InVEST's guild table: species, alpha, relative_abundance and the indices of each season and substrate." }
+create = ["total_abundance"]
+output_names = { supply = "Supply of each species", abundance = "Abundance by species and season", total_abundance = "Abundance by season", farm_pollinators = "Pollinators on the farms", total_yield = "Yield owed to pollinators", wild_yield = "Yield owed to wild pollinators", farm_table = "Yield by farm" }
+needs = { farm_pollinators = ["farms"], total_yield = ["farms"], wild_yield = ["farms"], farm_table = ["farms"] }
+
+[[tool]]
+op = "services.water_yield"
+title = "Annual water yield (InVEST)"
+help = "The water each cell gives in a year, what is consumed and the hydropower, as InVEST's annual water yield model."
+tags = ["invest", "water", "hydropower", "budyko", "evapotranspiration"]
+shared = ["invest"]
+shown = ["seasonality"]
+names = { precipitation = "Annual precipitation (mm)", eto = "Reference evapotranspiration (mm)", depth = "Depth to the root restricting layer (mm)", pawc = "Plant available water content", subwatersheds = "Subwatersheds", demand = "Water demand of each class", valuation = "Hydropower table", seasonality = "Seasonality constant (Z)" }
+defaults = { seasonality = 5, precision = "auto" }
+create = ["wyield"]
+output_names = { wyield = "Water yield (mm)", aet = "Actual evapotranspiration (mm)", pet = "Potential evapotranspiration (mm)", fractp = "Share of the rain evapotranspired", demand_map = "Consumption", watershed_table = "Totals by watershed", subwatershed_table = "Totals by subwatershed" }
+needs = { demand_map = ["demand"], watershed_table = ["watersheds"], subwatershed_table = ["subwatersheds"] }
+
+[[tool]]
+op = "services.seasonal_water_yield"
+title = "Seasonal water yield (InVEST)"
+help = "The quickflow, the recharge and the baseflow of each cell, as InVEST's seasonal water yield model."
+tags = ["invest", "water", "baseflow", "recharge", "quickflow", "curve number"]
+shared = ["invest"]
+shown = ["threshold", "rain_events"]
+layers = { precipitation = "order", et0 = "order" }
+kinds = { alpha = "list", beta = "list", gamma = "list" }
+names = { precipitation = "Precipitation of the 12 months (mm)", et0 = "Reference evapotranspiration of the 12 months (mm)", soil_group = "Hydrologic soil groups", climate_zones = "Climate zones", climate_zone_table = "Rain events of each climate zone", recharge = "Local recharge, instead of the climate (mm)", rain_events = "Rain events of the 12 months", alpha = "Alpha", beta = "Beta", gamma = "Gamma" }
+docs = { precipitation = "Twelve rasters, from January to December, in this order (or one file of twelve bands).", et0 = "Twelve rasters, from January to December, in this order (or one file of twelve bands).", rain_events = "Twelve numbers separated by commas, from January to December (or the climate zones)." }
+defaults = { threshold = 1000, precision = "auto" }
+create = ["quickflow", "baseflow", "local_recharge", "watershed_table"]
+output_names = { quickflow = "Quickflow (mm)", local_recharge = "Local recharge (mm)", l_avail = "Recharge available to the cell", l_sum_avail = "Recharge available from upslope", l_sum = "Recharge from upslope", baseflow = "Baseflow (mm)", b_sum = "Baseflow from upslope", vri = "Share of the total recharge", aet = "Actual evapotranspiration (mm)", annual_precipitation = "Annual precipitation (mm)", stream = "Streams", quickflow_monthly = "Quickflow by month", watershed_table = "Totals by watershed", monthly_table = "Totals by watershed and month" }
+
+[[tool]]
+op = "services.coastal_vulnerability"
+title = "Coastal vulnerability (InVEST)"
+help = "How exposed each point of the shore is to erosion and flooding, and what the habitats protect, as InVEST's coastal vulnerability model."
+tags = ["invest", "coast", "exposure", "waves", "mangrove", "erosion"]
+shown = ["habitats", "model_resolution", "max_fetch_distance", "dem_averaging_radius"]
+hidden = ["habitat_maps"]
+kinds = { habitats = "table" }
+names = { aoi = "Area of interest", landmass = "Land", wwiii = "Wave Watch III points", bathymetry = "Bathymetry", shelf_contour = "Edge of the continental shelf", dem = "Elevation model", habitat_polygons = "Habitats", geomorphology = "Geomorphology", population = "Population", slr = "Sea-level rise points", habitats = "Habitats table", model_resolution = "Distance between shore points (m)", max_fetch_distance = "Largest fetch (m)", dem_averaging_radius = "Radius of the elevation (m)", geomorphology_fill_value = "Rank without geomorphology", population_radius = "Radius of the population (m)", slr_field = "Field of the sea-level rise" }
+docs = { habitats = "InVEST's habitats table: id, path, rank and protection distance (m). The path may be left out for the ids of the habitats layer.", geomorphology_fill_value = "With the geomorphology: the rank (1 to 5) of the points with no line near them.", population_radius = "With the population: the radius of its density, metres." }
+geometry = { aoi = "polygon", landmass = "polygon", wwiii = "point", shelf_contour = "line", habitat_polygons = "polygon", geomorphology = "line", slr = "point" }
+defaults = { model_resolution = 1000, max_fetch_distance = 60000, dem_averaging_radius = 5000 }
+output_geometry = { exposure = "point", intermediate = "point", fetch = "point", fetch_rays = "line", wave_energies = "point", missing_geomorphology = "point" }
+skip = ["bathymetry", "relief", "population"]
+output_names = { exposure = "Exposure of the shore", intermediate = "Values before the ranks", habitat_protection = "Protection by habitat", fetch = "Fetch", fetch_rays = "Fetch rays", wave_energies = "Waves", missing_geomorphology = "Points without geomorphology" }
+needs = { missing_geomorphology = ["geomorphology"] }
+
+# -- Carbon and REDD+ -------------------------------------------------------------------------------------------------
+[[tool]]
+op = "carbon.emissions"
+title = "Carbon emissions of land change"
+help = "The carbon emitted and removed by land change over a series of maps, from the stock of each class (the IPCC's stock-difference method)."
+tags = ["ipcc", "emissions", "removals", "co2", "redd"]
+layers = { maps = "dates" }
+shown = ["stock", "co2", "times"]
+hidden = ["regrowth"]
+kinds = { stock = "by_class" }
+names = { maps = "Land cover maps", stock = "Carbon stock of each class (t C/ha)", co2 = "In tonnes of CO2 (no: of carbon)", times = "Dates", cell_area = "Area of a cell (m²)" }
+docs = { stock = "The class and its stock: 1: 120, 2: 35, 3: 5." }
+create = ["periods", "net"]
+output_names = { periods = "Emissions by period", transitions = "Emissions by transition", stocks = "Stock at each date", net = "Net emission (t/ha)" }
+
+[[tool]]
+op = "redd.vulnerability"
+title = "REDD+ vulnerability classes"
+help = "The classes of vulnerability to deforestation of Verra's VT0007, from the distance to the forest's edge or a map of vulnerability."
+tags = ["verra", "vt0007", "udef-arp", "deforestation risk"]
+shown = ["classes"]
+names = { distance = "Distance to the forest's edge", nrt = "Negligible risk threshold", vulnerability = "Or a map of vulnerability", forest = "Forest", mask = "Jurisdiction", classes = "Number of classes" }
+output_names = { classes = "Vulnerability classes" }
+
+[[tool]]
+op = "redd.fit"
+title = "REDD+ relative frequencies"
+help = "How often each vulnerability class was deforested in a period, by subdivision, as Verra's VT0007."
+tags = ["verra", "vt0007", "udef-arp", "deforestation"]
+names = { classes = "Vulnerability classes", deforestation = "Deforestation of the period", subdivisions = "Subdivisions" }
+create = ["table", "density"]
+output_names = { table = "Relative frequencies", density = "Fitted density (ha per cell)" }
+
+[[tool]]
+op = "redd.allocate"
+title = "REDD+ allocation of deforestation"
+help = "The expected deforestation of a jurisdiction shared among its cells, as Verra's VT0007."
+tags = ["verra", "vt0007", "udef-arp", "baseline"]
+names = { classes = "Vulnerability classes", table = "Relative frequencies", subdivisions = "Subdivisions", expected = "Expected deforestation (ha)", deforestation = "Or the period's deforestation", max_iterations = "Most adjustments" }
+create = ["density", "info"]
+output_names = { density = "Expected deforestation (ha per cell)", info = "Adjustment" }
+
+[[tool]]
+op = "redd.assess"
+title = "REDD+ assessment of an allocation"
+help = "The predicted deforestation against the actual one in the cells of a coarse grid, as Verra's VT0007."
+tags = ["verra", "vt0007", "udef-arp", "validation"]
+shown = ["grid_area"]
+names = { density = "Predicted deforestation (ha per cell)", deforestation = "Actual deforestation", mask = "Jurisdiction", grid_area = "Area of an assessment cell (ha)" }
+defaults = { grid_area = 100000 }
+create = ["metrics", "table"]
+output_names = { table = "Assessment cells", metrics = "Agreement", residuals = "Residuals (ha)" }
+
+# -- Forest Code (Brazil) ---------------------------------------------------------------------------------------------
+[[tool]]
+op = "forest_code.app"
+title = "Permanent preservation areas (APP)"
+help = "The Áreas de Preservação Permanente of Brazil's Forest Code: margins of rivers and lakes, springs, veredas, steep slopes, hilltops and high land. Layers in metres."
+tags = ["código florestal", "app", "brasil", "mata ciliar", "lei 12.651"]
+shown = ["river_width", "protected_classes", "fiscal_module"]
+names = { rivers = "Rivers", lakes = "Lakes", urban = "Urban zones", springs = "Springs", veredas = "Veredas", slope = "Slope (degrees)", elevation = "Elevation (m)", hilltops = "Hilltops (from the hilltops tool)", tablelands = "Tableland edges (from the tablelands tool)", landcover = "Land cover map", properties = "Rural properties (ids)", consolidated = "Consolidated areas (2008)", protected_classes = "Protected classes of the land cover", fiscal_module = "Fiscal module (ha)", over_four_modules = "River margin above 4 modules (m)" }
+renamed = { river_width = "River width map (m)" }
+geometry = { springs = "point" }
+create = ["app", "table"]
+output_names = { app = "APP", table = "Area of each kind", recompose = "To recompose", properties = "To recompose, by property" }
+needs = { recompose = ["properties", "consolidated"], properties = ["properties", "consolidated"] }
+
+[[tool]]
+op = "forest_code.reserve"
+title = "Legal reserve of rural properties"
+help = "The surplus or deficit of each property's Reserva Legal, by Brazil's Forest Code."
+tags = ["código florestal", "reserva legal", "brasil", "car", "lei 12.651"]
+shown = ["share", "fiscal_module", "count_app"]
+names = { properties = "Rural properties (ids)", vegetation = "Native vegetation", app = "APP (from the APP tool)", vegetation_2008 = "Native vegetation in July 2008", share = "Share to keep (%)", fiscal_module = "Fiscal module (ha)", count_app = "Count the vegetation of the APPs" }
+renamed = { share = "Share to keep of each cell (%)" }
+defaults = { count_app = true }
+create = ["table", "balance"]
+output_names = { table = "Balance by property", balance = "Surplus or deficit (ha)" }
+
+[[tool]]
+op = "forest_code.compensate"
+title = "Compensation of the legal reserve"
+help = "The deficits of the Reserva Legal made up for with other properties' surplus in the same biome, as near as possible (art. 66 of Brazil's Forest Code)."
+tags = ["código florestal", "reserva legal", "compensação", "brasil", "cra"]
+shown = ["max_distance", "small_quotas"]
+names = { properties = "Rural properties (ids)", reserve = "Balance by property (from the legal reserve tool)", biome = "Biomes", state = "States", priority = "Priority areas", max_distance = "Largest distance (map units)", small_quotas = "Offer the quotas of small properties" }
+defaults = { small_quotas = false }
+create = ["pairs", "biomes"]
+output_names = { pairs = "Arrangements", properties = "By property", biomes = "By biome", balance = "What is left (ha)" }
+
+[[tool]]
+op = "surface.hilltop"
+title = "Hilltops (APP de topo de morro)"
+help = "The upper third of the hills that Brazil's Forest Code protects: at least 100 m high and steeper than 25° on average."
+tags = ["código florestal", "app", "topo de morro", "brasil", "hill"]
+group = "Forest Code (Brazil)"
+shown = ["min_height", "min_slope"]
+names = { dem = "Elevation model (m)", plain = "Plains and water", min_height = "Least height of a hill (m)", min_slope = "Least slope of a hill (degrees)", slope = "Slope measured", fraction = "Height where the APP starts (share)" }
+defaults = { slope = "mean", min_height = 100, min_slope = 25, fraction = 0.6666666666666666 }
+create = ["app", "hills"]
+output_names = { app = "Hilltops", hill = "Hill of each cell", hills = "Hills" }
+
+[[tool]]
+op = "surface.tableland"
+title = "Tableland edges (APP de borda de chapada)"
+help = "The strip of 100 m along the edges of tablelands and chapadas that Brazil's Forest Code protects. A map to start from: a coarse elevation model smooths the escarpments."
+tags = ["código florestal", "app", "tabuleiro", "chapada", "brasil", "escarpment"]
+group = "Forest Code (Brazil)"
+shown = ["width", "scarp"]
+names = { dem = "Elevation model (m)", width = "Width of the strip (m)", flat = "Largest slope of a tableland (%)", min_area = "Least area of a tableland (ha)", scarp = "Least slope of an escarpment (degrees)", gap = "Widest passage to the escarpment (m)" }
+defaults = { width = 100, flat = 10, min_area = 10, scarp = 45 }
+create = ["app", "table"]
+output_names = { app = "Edges", tableland = "Tablelands", table = "Tablelands with an edge" }
+
+# -- Rivers -----------------------------------------------------------------------------------------------------------
+[[tool]]
+op = "hydro.fill"
+title = "Fill the depressions of an elevation model"
+help = "Raises the depressions so that water flows from every cell to the edge (Priority-Flood): the first step of every other river tool."
+tags = ["dem", "sinks", "depressions", "priority flood"]
+shared = ["rivers"]
+shown = ["drain_flats"]
+names = { drain_flats = "Slope the filled areas" }
+defaults = { drain_flats = false }
+output_names = { map = "Filled elevation" }
+
+[[tool]]
+op = "hydro.flow_accumulation"
+title = "Flow accumulation"
+help = "The area that drains through each cell, by one of five routing methods."
+tags = ["d8", "dinf", "contributing area", "drainage"]
+shared = ["rivers"]
+shown = ["method", "units"]
+names = { weights = "Weight of each cell", method = "Flow routing", units = "Units", exponent = "Exponent of fd8 and quinn" }
+defaults = { exponent = "" }
+output_names = { map = "Flow accumulation" }
+
+[[tool]]
+op = "hydro.streams"
+title = "River network from the flow accumulation"
+help = "The cells with enough land upstream to be a river."
+tags = ["streams", "drainage network", "channels"]
+shared = ["rivers"]
+shown = ["threshold"]
+hidden = ["dem", "trace"]
+names = { accumulation = "Flow accumulation", threshold = "Least accumulation of a river" }
+defaults = { threshold = 1000 }
+output_names = { map = "Rivers" }
+
+[[tool]]
+op = "hydro.stream_links"
+title = "River stretches"
+help = "The rivers cut into stretches between springs, junctions and outlets, with the length and the Strahler order of each."
+tags = ["reaches", "strahler", "stream order", "links"]
+shared = ["rivers"]
+names = { outlets = "Points where a stretch ends" }
+geometry = { outlets = "point" }
+create = ["map", "table"]
+output_names = { map = "Stretches", table = "Stretches' table" }
+
+[[tool]]
+op = "hydro.hand"
+title = "Height above the nearest river (HAND)"
+help = "The height of each cell above the river its water reaches: low values are wet or flood first."
+tags = ["hand", "flood", "wetland", "drainage"]
+shared = ["rivers"]
+shown = ["threshold"]
+names = { threshold = "Or the least accumulation of a river (cells)" }
+output_names = { map = "Height above the river" }
+
+[[tool]]
+op = "hydro.snap"
+title = "Move points onto the rivers"
+help = "Gauges, dams or sightings moved to the nearest river cell."
+tags = ["snap", "gauges", "pour points"]
+shared = ["rivers"]
+shown = ["distance"]
+names = { accumulation = "Flow accumulation", distance = "Largest move (map units)", min_accumulation = "Least accumulation" }
+geometry = { points = "point" }
+output_geometry = { vector = "point" }
+skip = ["table"]
+output_names = { vector = "Points on the rivers" }
+
+[[tool]]
+op = "hydro.upstream_catchment"
+title = "Catchments of points"
+help = "The land that drains to each gauge, dam or site, a polygon each."
+tags = ["watershed", "basin", "delineation", "gauges"]
+shared = ["rivers"]
+shown = ["snap"]
+geometry = { points = "point" }
+output_geometry = { vector = "polygon" }
+create = ["vector"]
+output_names = { vector = "Catchments", table = "Catchments' table", map = "Catchments between points" }
+
+[[tool]]
+op = "hydro.upstream"
+title = "What the land upstream is like"
+help = "Statistics of the land upstream of every river stretch or point: the mean of a map, or the share of each land cover class."
+tags = ["upstream", "catchment", "land cover", "zonal"]
+shared = ["rivers"]
+shown = ["stats", "snap"]
+kinds_inputs = { values = "raster" }
+names = { links = "River stretches", values = "Map to summarise", classes = "Land cover map", stats = "Statistics", to_map = "Column to map" }
+docs = { stats = "count, sum, mean, min, max or std, separated by commas. Empty: mean." }
+geometry = { points = "point" }
+create = ["table"]
+output_names = { table = "Land upstream", map = "Map of a column" }
+
+[[tool]]
+op = "hydro.network_distance"
+title = "Distance along the rivers"
+help = "The distance by water between every two points: fish between two gauges, two populations."
+tags = ["fish", "river distance", "network"]
+shared = ["rivers"]
+shown = ["snap"]
+geometry = { points = "point" }
+output_names = { table = "Distances" }
 
 [[tool]]
 op = "hydro.dci"
 title = "River connectivity and barriers (DCI)"
 help = "How connected a river network is between its dams, weirs and culverts (dendritic connectivity index, Cote et al. 2009), and how much removing each barrier would give back."
 tags = ["dams", "barriers", "fish", "river", "dendritic", "culvert"]
+shared = ["rivers"]
 shown = ["passability", "direction", "snap"]
+names = { barriers = "Barriers", weights = "Habitat of each cell", passability = "Passability of the barriers without one", direction = "Passability counted" }
+geometry = { barriers = "point" }
+output_geometry = { barriers = "point" }
+defaults = { passability = 0 }
+limits = { passability = [0, 1] }
 create = ["table", "barriers"]
-[tool.names]
-dem = "Elevation model"
-streams = "River network"
-barriers = "Barriers"
-weights = "Habitat of each cell"
-passability = "Passability of the barriers without one"
-snap = "Largest move of a barrier onto the rivers (map units)"
-flats = "Drain flat areas"
-[tool.geometry]
-barriers = "point"
-[tool.output_geometry]
-barriers = "point"
-[tool.defaults]
-passability = 0
-[tool.limits]
-passability = [0, 1]
-[tool.output_names]
-table = "Connectivity of each network"
-barriers = "Barriers, ranked"
-segments = "River segments"
-reach = "Reach of each segment"
+output_names = { table = "Connectivity of each network", barriers = "Barriers, ranked", segments = "River segments", reach = "Reach of each segment" }
+
+[[tool]]
+op = "hydro.remove_barriers"
+title = "Barriers to remove under a budget"
+help = "The dams, weirs and culverts whose removal gives the most connectivity for a budget, and the best set at every cost."
+tags = ["dams", "barriers", "budget", "optimization", "fish ladder", "dci"]
+shared = ["rivers"]
+shown = ["budget", "cost", "objective", "passability"]
+names = { barriers = "Barriers", weights = "Habitat of each cell", budget = "Budget", cost = "Field with the cost", objective = "Fish that", after = "Field with the passability once treated", passability = "Passability of the barriers without one", direction = "Passability counted", max_sets = "Most sets kept at a segment" }
+docs = { cost = "The field with the cost of removing each barrier. Empty: the field cost, or 1 each." }
+geometry = { barriers = "point" }
+output_geometry = { barriers = "point" }
+defaults = { budget = 1, passability = 0 }
+limits = { passability = [0, 1] }
+create = ["curve", "barriers"]
+output_names = { curve = "Best set at every cost", barriers = "Barriers to remove", table = "Connectivity before and after", gap = "Gap to the best (%)" }

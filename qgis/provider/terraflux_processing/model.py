@@ -1,39 +1,94 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """The Terraflux model of a tool: its files read, the operator, the results asked for written (no QGIS needed here)."""
 
+import re
+
 READ = {"raster": ("raster.read", "raster"), "vector": ("vector.read", "vector"), "table": ("table.read", "table")}
 WRITE = {"raster": ("raster.write", "value"), "vector": ("vector.write", "vector"), "table": ("table.write", "table")}
+YEAR = re.compile(r"(?<!\d)(?:1[89]|2[01])\d\d(?!\d)")
 
 
 def of_tool(tool, inputs, params, outputs):
-    """`inputs`: by name, the settings of the node that reads it (path, layer, band); `params`: the operator's
-    settings; `outputs`: by name, the file to write."""
-    nodes = []
-    wired = {}
+    """`inputs`: by name, the settings of the node that reads the file (path, layer, band); of several rasters, by the
+    name of each; a number as it is. `params`: the operator's settings. `outputs`: by name, the file to write."""
+    nodes, wired = [], {}
     for i in tool["inputs"]:
-        if i["name"] in inputs:
-            op, port = READ[i["kind"]]
-            node = f"in_{i['name']}"
-            nodes.append({"id": node, "op": op, "params": inputs[i["name"]]})
-            wired[i["name"]] = f"{node}.{port}"
+        n = i["name"]
+        if n not in inputs:
+            continue
+        given = inputs[n]
+        if i["kind"] == "number":
+            wired[n] = given
+        elif i["kind"] == "layers" and len(given) > 1:
+            of = {}
+            for k, (name, node) in enumerate(given.items()):
+                nodes.append({"id": f"in_{n}__{k + 1}", "op": "raster.read", "params": node})
+                of[name] = f"in_{n}__{k + 1}.raster"
+            nodes.append({"id": f"in_{n}", "op": "stack.of", "inputs": of})
+            wired[n] = f"in_{n}.stack"
+        else:
+            # (one file of several bands is a series as it is)
+            op, port = READ["raster" if i["kind"] == "layers" else i["kind"]]
+            node = next(iter(given.values())) if i["kind"] == "layers" else given
+            nodes.append({"id": f"in_{n}", "op": op, "params": node})
+            wired[n] = f"in_{n}.{port}"
     nodes.append({"id": "tool", "op": tool["op"], "inputs": wired, "params": params})
+    numbers = {}
     for o in tool["outputs"]:
-        if o["name"] in outputs:
+        if o["kind"] == "number":
+            numbers[o["name"]] = {"from": f"tool.{o['name']}"}
+        elif o["name"] in outputs:
             op, port = WRITE[o["kind"]]
             nodes.append({"id": f"out_{o['name']}", "op": op, "inputs": {port: f"tool.{o['name']}"},
                           "params": {"path": str(outputs[o["name"]])}})
-    return {"format": "terraflux/1", "name": tool["title"], "nodes": nodes}
+    return {"format": "terraflux/1", "name": tool["title"], "nodes": nodes, "outputs": numbers}
+
+
+def layer_names(named, names):
+    """What each raster of an input of several is called in the series, which Terraflux orders by these names:
+    "names", the layers' own; "dates", the year in each name (when every one has one of its own); else their order."""
+    if named == "names":
+        if len(set(names)) < len(names):
+            raise ValueError(f"two layers have the same name: {', '.join(names)}")
+        return list(names)
+    if named == "dates":
+        years = [YEAR.findall(n) for n in names]
+        if all(years) and len({y[-1] for y in years}) == len(names):
+            return [y[-1] for y in years]
+    return [f"{k + 1:03}" for k in range(len(names))]
+
+
+def number(text):
+    v = float(text)
+    return int(v) if v.is_integer() else v
 
 
 def listed(text):
     """"1, 2, forest" as a list, its numbers as numbers."""
     out = []
     for part in (p.strip() for p in text.replace(";", ",").split(",")):
+        if part:
+            try:
+                out.append(number(part))
+            except ValueError:
+                out.append(part)
+    return out
+
+
+def by_class(text):
+    """"1: 120, 2: 35" as {"1": 120, "2": 35}; a number alone as itself."""
+    if ":" not in text:
+        try:
+            return number(text)
+        except ValueError:
+            raise ValueError(f"{text!r} is not a number, nor numbers by class (1: 120, 2: 35)") from None
+    out = {}
+    for part in (p.strip() for p in text.replace(";", ",").split(",")):
         if not part:
             continue
+        name, _, value = part.partition(":")
         try:
-            v = float(part)
-            out.append(int(v) if v.is_integer() else v)
+            out[name.strip()] = number(value)
         except ValueError:
-            out.append(part)
+            raise ValueError(f"{part!r}: give a class and its number (1: 120, 2: 35)") from None
     return out

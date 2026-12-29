@@ -9,6 +9,7 @@ fn file_kind(t: &Type) -> &'static str {
         Type::Map | Type::Raster | Type::Stack => "raster",
         Type::Vector => "vector",
         Type::Table => "table",
+        Type::Number | Type::Integer => "number",
         _ => "none",
     }
 }
@@ -19,7 +20,7 @@ fn setting_fits(kind: &str, p: &PortSpec) -> bool {
         "integer" => p.ty == Type::Integer,
         "number" => matches!(p.ty, Type::Number | Type::Integer),
         "choice" => !p.choices.is_empty(),
-        "text" | "list" => matches!(p.ty, Type::Text | Type::Any),
+        "text" | "list" | "by_class" | "table" => matches!(p.ty, Type::Text | Type::Any),
         _ => false,
     }
 }
@@ -54,6 +55,9 @@ fn the_qgis_tools_are_the_operators_as_they_are() {
                             bad.push(format!("{op}: the choices of {name} are {:?}", p.choices));
                         }
                     }
+                    // (several rasters are a stack, or the rasters of a series)
+                    Some(p) if kind == "layers" && file_kind(&p.ty) == "raster" => {}
+                    Some(p) if p.ty == Type::Any && kind == "raster" => {}
                     Some(p) if file_kind(&p.ty) != kind => bad.push(format!("{op}: {part} {name} is not a {kind}")),
                     Some(_) => {}
                 }

@@ -21,7 +21,8 @@ ROOT = Path(__file__).resolve().parents[1]
 CATALOG = ROOT / "qgis" / "provider" / "terraflux_processing" / "catalog.json"
 FILES = {"map": "raster", "raster": "raster", "stack": "raster", "vector": "vector", "table": "table"}
 KEYS = {"op", "title", "help", "tags", "shown", "hidden", "create", "names", "docs", "defaults", "kinds", "geometry",
-        "limits", "needs", "output_names", "output_docs", "output_geometry"}
+        "limits", "needs", "output_names", "output_docs", "output_geometry", "shared", "group", "layers", "renamed",
+        "kinds_inputs", "sets", "skip"}
 SITE = "https://sacridini.github.io/terraflux"
 
 
@@ -54,14 +55,26 @@ def default_of(p: dict):
         found = [c for c in p["choices"] if re.search(rf"(?<![\w.]){re.escape(c)} \(default|default:? {re.escape(c)}\b", doc)]
         return found[0] if len(found) == 1 else None
     if p["type"] in ("number", "integer"):
-        m = re.search(r"\(default:? (-?\d+(?:\.\d+)?)\b(?!/)|\((-?\d+(?:\.\d+)?)\)", doc)
+        m = re.search(r"\(default:? (-?\d+(?:\.\d+)?)(?=[);:, ])|\((-?\d+(?:\.\d+)?)\)", doc)
         if m:
             v = float(m[1] or m[2])
             return int(v) if p["type"] == "integer" else v
     return None
 
 
-def entry(tool: dict, sig: dict, labels: dict, subjects: list) -> dict:
+def whole(tool: dict, shared: dict, among: set) -> dict:
+    """The tool with what it takes from the shared groups (only what the operator has); its own entries win."""
+    out = dict(tool)
+    for name in tool.get("shared", []):
+        for key, given in shared[name].items():
+            if isinstance(given, dict):
+                out[key] = {**{k: v for k, v in given.items() if k in among}, **out.get(key, {})}
+            else:
+                out[key] = [n for n in given if n in among] + [n for n in out.get(key, []) if n not in given]
+    return out
+
+
+def entry(tool: dict, sig: dict, labels: dict, subjects: list, shared: dict) -> dict:
     op = tool["op"]
     bad = set(tool) - KEYS
     if bad:
@@ -74,69 +87,94 @@ def entry(tool: dict, sig: dict, labels: dict, subjects: list) -> dict:
         if lost:
             raise SystemExit(f"{op}: {key} names what the operator does not have: {lost}")
 
-    for key in ("shown", "hidden", "defaults", "limits", "kinds"):
+    for key in ("shown", "defaults", "limits", "kinds"):
         known(key, tool.get(key, ()), ports["params"])
-    for key in ("names", "docs"):
+    for key in ("names", "docs", "hidden"):
         known(key, tool.get(key, ()), given)
-    known("geometry", tool.get("geometry", ()), ports["inputs"])
-    for key in ("create", "needs", "output_names", "output_docs", "output_geometry"):
+    for key in ("geometry", "layers", "renamed", "kinds_inputs"):
+        known(key, tool.get(key, ()), ports["inputs"])
+    for key in ("create", "needs", "sets", "skip", "output_names", "output_docs", "output_geometry"):
         known(key, tool.get(key, ()), ports["outputs"])
     for names in tool.get("needs", {}).values():
         known("needs", names, given)
-    label = lambda n: tool.get("names", {}).get(n) or words(n)
-    doc = lambda n: tool.get("docs", {}).get(n) or given[n]["doc"][:1].upper() + given[n]["doc"][1:]
+    for settings in tool.get("sets", {}).values():
+        known("sets", settings, ports["params"])
+    tool = whole(tool, shared, set(given))
+    hidden = set(tool.get("hidden", ())) | {k for s in tool.get("sets", {}).values() for k in s}
+
+    def label(n):
+        return tool.get("names", {}).get(n) or words(n)
+
+    def doc(p):
+        return tool.get("docs", {}).get(p["name"]) or p["doc"][:1].upper() + p["doc"][1:]
 
     inputs = []
     for i in sig["inputs"]:
-        kind = FILES.get(i["type"])
-        if kind is None:
+        n = i["name"]
+        kind = tool.get("kinds_inputs", {}).get(n) or FILES.get(i["type"])
+        if n in tool.get("layers", {}) or i["type"] == "stack":
+            kind = "layers"
+        elif i["type"] in ("number", "integer"):
+            kind = "number"
+        if n in hidden or kind is None:
             if i["required"]:
-                raise SystemExit(f"{op}: the input {i['name']} ({i['type']}) is not a file")
+                raise SystemExit(f"{op}: the input {n} ({i['type']}) is required and not in the form")
+            if n not in hidden:
+                raise SystemExit(f"{op}: the input {n} ({i['type']}) does not fit a form: hide it")
             continue
-        inputs.append({"name": i["name"], "kind": kind, "required": i["required"], "label": label(i["name"]),
-                       "doc": doc(i["name"])})
+        e = {"name": n, "kind": kind, "required": i["required"],
+             "label": tool.get("renamed", {}).get(n) or label(n), "doc": doc(i)}
         if kind == "vector":
-            inputs[-1]["geometry"] = tool.get("geometry", {}).get(i["name"], "any")
+            e["geometry"] = tool.get("geometry", {}).get(n, "any")
+        if kind == "layers":
+            e["named"] = tool.get("layers", {}).get(n, "names")
+        inputs.append(e)
 
     shown = tool.get("shown", [])
     order = shown + [p["name"] for p in sig["params"] if p["name"] not in shown]
     params = []
-    for p in (ports["params"][n] for n in order if n not in tool.get("hidden", ())):
+    for p in (ports["params"][n] for n in order if n not in hidden):
         n = p["name"]
         e = {"name": n, "kind": tool.get("kinds", {}).get(n), "required": p["required"], "label": label(n),
-             "doc": doc(n), "advanced": n not in shown}
+             "doc": doc(p), "advanced": n not in shown}
         if e["kind"] is None:
             e["kind"] = "choice" if p.get("choices") else {"any": "list"}.get(p["type"], p["type"])
         if e["kind"] == "choice":
             e["choices"] = p["choices"]
             e["whole"] = p["type"] == "integer"
-        if e["kind"] not in ("bool", "choice", "integer", "number", "list", "text"):
+        if e["kind"] not in ("bool", "choice", "integer", "number", "list", "text", "by_class", "table"):
             raise SystemExit(f"{op}: the setting {n} ({p['type']}) does not fit a form: give its kind, or hide it")
         default = tool.get("defaults", {}).get(n, default_of(p))
         if e["kind"] == "bool" and default is None:
             # (a box not ticked is "no" for QGIS, never "not given")
             raise SystemExit(f"{op}: the setting {n} is yes or no and its help tells no default: give it in tools.toml")
-        if default is not None:
+        if default not in (None, ""):
             e["default"] = default
         if n in tool.get("limits", {}):
             e["min"], e["max"] = tool["limits"][n]
         params.append(e)
+    for p in sig["params"]:
+        if p["required"] and p["name"] in hidden:
+            raise SystemExit(f"{op}: the setting {p['name']} is required and hidden")
 
     outputs = []
-    first = next(o["name"] for o in sig["outputs"] if o["type"] in FILES)
-    for o in (o for o in sig["outputs"] if o["type"] in FILES):
+    written = {**FILES, "number": "number", "integer": "number"}
+    kept = [o for o in sig["outputs"] if o["type"] in written and o["name"] not in tool.get("skip", ())]
+    first = next(o["name"] for o in kept if o["type"] in FILES)
+    for o in kept:
         n = o["name"]
-        e = {"name": n, "kind": FILES[o["type"]], "label": tool.get("output_names", {}).get(n) or words(n),
+        e = {"name": n, "kind": written[o["type"]], "label": tool.get("output_names", {}).get(n) or words(n),
              "doc": tool.get("output_docs", {}).get(n) or o["doc"][:1].upper() + o["doc"][1:],
-             "create": n in tool.get("create", [first]), "needs": tool.get("needs", {}).get(n, [])}
+             "create": n in tool.get("create", [first]), "needs": tool.get("needs", {}).get(n, []),
+             "sets": tool.get("sets", {}).get(n, {})}
         if e["kind"] == "vector":
             e["geometry"] = tool.get("output_geometry", {}).get(n, "any")
         outputs.append(e)
-    group = subject(op, subjects)
+    group = tool.get("group") or subject(op, subjects)
+    anchor = f"/operators/{slug(subject(op, subjects))}/#op-{op.replace('.', '-').replace('_', '-')}"
     return {"op": op, "name": op.replace(".", "_"), "title": tool.get("title") or labels[op], "group": group,
             "group_id": slug(group).replace("-", "_"), "help": tool["help"], "tags": tool.get("tags", []),
-            "url": f"{SITE}/operators/{slug(group)}/#op-{op.replace('.', '-').replace('_', '-')}",
-            "inputs": inputs, "params": params, "outputs": outputs}
+            "url": SITE + anchor, "inputs": inputs, "params": params, "outputs": outputs}
 
 
 def main() -> int:
@@ -148,12 +186,20 @@ def main() -> int:
     subjects = json.loads((ROOT / "website" / "data" / "subjects.json").read_text(encoding="utf-8"))["subjects"]
     source = (ROOT / "crates" / "app" / "src" / "op_label.rs").read_text(encoding="utf-8")
     labels = dict(re.findall(r'^    \("([a-z_0-9]+\.[a-z_0-9]+)", "([^"]+)"\),', source, re.MULTILINE))
-    tools = tomllib.loads((ROOT / "qgis" / "tools.toml").read_text(encoding="utf-8"))["tool"]
+    reviewed = tomllib.loads((ROOT / "qgis" / "tools.toml").read_text(encoding="utf-8"))
+    tools = reviewed["tool"]
     lost = [t["op"] for t in tools if t["op"] not in sigs]
     if lost:
         raise SystemExit(f"tools.toml names operators Terraflux does not have: {lost}")
-    made = json.dumps({"tools": [entry(t, sigs[t["op"]], labels, subjects) for t in tools]}, ensure_ascii=False,
-                      indent=1) + "\n"
+    entries, wrong = [], []
+    for tool in tools:
+        try:
+            entries.append(entry(tool, sigs[tool["op"]], labels, subjects, reviewed["shared"]))
+        except SystemExit as e:
+            wrong.append(str(e))
+    if wrong:
+        raise SystemExit("\n".join(wrong))
+    made = json.dumps({"tools": entries}, ensure_ascii=False, indent=1) + "\n"
     if a.check:
         same = CATALOG.is_file() and CATALOG.read_text(encoding="utf-8") == made
         print("catalog.json is up to date" if same else "catalog.json is old: run tools/make_qgis_catalog.py")

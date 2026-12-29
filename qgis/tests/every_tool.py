@@ -1,0 +1,199 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Small data for every tool of the catalogue, each run with every output it can give: what one tool makes feeds the
+next, as a person would use them. Read by run.py."""
+
+import numpy as np
+
+N = 60
+r, c = np.mgrid[:N, :N]
+
+
+def smooth(seed, size=7):
+    """Noise averaged in a window: patches with a shape of their own, the same at every run."""
+    a = np.pad(np.random.default_rng(seed).normal(size=(N, N)), size // 2, mode="wrap")
+    s = np.zeros((N, N))
+    for i in range(size):
+        for j in range(size):
+            s += a[i : i + N, j : j + N]
+    return s / size
+
+
+def build(t):
+    """The layers and the parameters: `t` has raster(name, values, kind), layer(kind, features, fields), table(name,
+    columns, rows), box, point, line. Gives {tool: parameters}, some of them functions of the results before."""
+    forest = [smooth(1) + 0.5 * smooth(2) > cut for cut in (-0.5, -0.1, 0.3)]
+    land = [np.where(f, 1, np.where(smooth(3) > 0.9, 3, 2)) for f in forest]
+    lulc = [t.raster(f"land_{y}", v, "byte") for y, v in zip((2000, 2010, 2020), land)]
+    habitat = t.raster("habitat", np.where(forest[1], 2, 1), "byte")
+    # a valley that falls to the south, its river in the middle
+    height = 600.0 - 3 * r + 4 * np.abs(c - 30) + 2 * smooth(4)
+    dem = t.raster("dem", height)
+    resistance = t.raster("resistance", np.where(forest[1], 2, 20 + 5 * np.round(smooth(5))).clip(2, 100))
+    cores = np.zeros((N, N))
+    for k, (i, j) in enumerate([(8, 8), (10, 48), (45, 12), (48, 50)]):
+        cores[i - 4 : i + 5, j - 4 : j + 5] = k + 1
+    core = t.raster("cores", cores, "byte")
+    area_a, area_b = t.raster("a", cores == 1, "byte"), t.raster("b", cores == 4, "byte")
+    ones = t.raster("ones", np.ones((N, N)))
+    region = t.layer("Polygon", [(t.box(0, 0, N, N), [1])], "&field=ws_id:integer&field=subws_id:integer")
+    protected = t.layer("Polygon", [(t.box(4, 4, 14, 14), []), (t.box(20, 5, 32, 15), []), (t.box(40, 40, 55, 55), [])])
+    sites = t.layer("Point", [(t.point(30, 20), ["up"]), (t.point(31, 45), ["down"])], "&field=name:string")
+    dams = t.layer("Point", [(t.point(30, 20), [2.0]), (t.point(30, 40), [3.0])], "&field=cost:double")
+    distance = t.raster("distance", np.where(forest[1], 100.0 * (1 + np.abs(smooth(6))), 0))
+    lost = t.raster("lost", forest[1] & ~forest[2], "byte")
+    properties = t.raster("properties", r // 10 * 6 + c // 10 + 1, "byte")
+    vegetation, before = t.raster("vegetation", forest[2], "byte"), t.raster("vegetation_2008", forest[1], "byte")
+    months = [t.raster(f"{name}_{m:02}", np.full((N, N), v + 10.0 * m)) for name, v in (("rain", 80), ("et0", 40))
+              for m in range(1, 13)]
+    share = t.raster("share", (~forest[1]).astype(float))
+    waves = [f"{f}{s}" for f in ("REI_PCT", "REI_V", "WavP_", "WavPPCT", "V10PCT_")
+             for s in (0, 22, 45, 67, 90, 112, 135, 157, 180, 202, 225, 247, 270, 292, 315, 337)]
+    series = {"INPUT_MAPS": lulc}
+    maps = {"INPUT_MAP": lulc[1], "FOREGROUND": "1"}
+    before_after = {"INPUT_BEFORE": lulc[0], "INPUT_AFTER": lulc[2], "FOREGROUND": "1"}
+    metrics = {"INPUT_MAP": lulc[1], "METRICS": "area, shape", "SHOW": "area"}
+    links = lambda done: done["linkage_pathways"]["OUTPUT_LINKS"]
+    rivers = lambda done: done["hydro_streams"]["OUTPUT_MAP"]
+    filled = lambda done: done["hydro_fill"]["OUTPUT_MAP"]
+    focal = {"INPUT_HABITAT": resistance, "INPUT_POINTS": core}
+    usle = t.table("biophysical", ["lucode", "usle_c", "usle_p", "load_n", "eff_n", "crit_len_n",
+                                   "proportion_subsurface_n", "load_p", "eff_p", "crit_len_p", "lulc_veg", "root_depth",
+                                   "kc", "cn_a", "cn_b", "cn_c", "cn_d", *[f"kc_{m}" for m in range(1, 13)],
+                                   "nesting_soil_availability_index", "floral_resources_summer_index"],
+                   [[1, 0.01, 1, 2, 0.8, 150, 0.1, 0.2, 0.8, 150, 1, 3000, 1, 30, 55, 70, 77, *[1.0] * 12, 0.9, 0.6],
+                    [2, 0.2, 1, 40, 0.3, 150, 0.2, 5, 0.3, 150, 1, 500, 0.8, 65, 75, 82, 86, *[0.8] * 12, 0.3, 0.8],
+                    [3, 0.1, 1, 10, 0.1, 150, 0.1, 2, 0.1, 150, 0, 100, 0.3, 80, 87, 91, 93, *[0.3] * 12, 0.1, 0.2]])
+    water = {"INPUT_LULC": lulc[1], "INPUT_BIOPHYSICAL": usle, "INPUT_WATERSHEDS": region}
+    return {
+        "metrics_patch": metrics,
+        "metrics_class": {"INPUT_MAP": lulc[1], "SHOW": "pland"},
+        "metrics_landscape": {"INPUT_MAP": lulc[1]},
+        "metrics_window": {"INPUT_MAP": lulc[1], "METRICS": "shdi, np", "WINDOW": 5},
+        "metrics_sample": {"INPUT_MAP": lulc[1], "INPUT_PLOTS": sites, "METRICS": "shdi, np", "SIZE": "500"},
+        "metrics_series": {**series, "METRICS": "pland, np", "LEVEL": "class"},
+        "metrics_signatures": {"INPUT_MAPS": lulc[1], "LANDSCAPE_METRICS": "shdi, np", "GRID": 1500},
+        "metrics_cluster": {"INPUT_TABLE": lambda done: done["metrics_signatures"]["OUTPUT_TABLE"], "K": 3},
+        "landscape_mspa": maps, "landscape_spa": maps, "landscape_accounting": maps, "landscape_contortion": maps,
+        "landscape_parcellation": {"INPUT_MAP": lulc[1]},
+        "fragmentation_fad": maps, "fragmentation_fos": {**maps, "WINDOW": 9}, "fragmentation_clustering": maps,
+        "fragmentation_contagion": maps, "fragmentation_entropy": maps,
+        "fragmentation_fad_multiscale": {**maps, "WINDOWS": "7, 13, 27"},
+        "fragmentation_entropy_map": {**maps, "WINDOW": 9},
+        "fragmentation_landscape_mosaic": {"INPUT_MAP": lulc[1], "AGRICULTURE": "2", "NATURAL": "1", "DEVELOPED": "3",
+                                           "WINDOW": 9},
+        "conn_protconn": {"INPUT_REGION": region, "INPUT_PROTECTED": protected, "DISTANCE": "1000"},
+        "linkage_pathways": {"INPUT_CORES": core, "INPUT_RESISTANCE": resistance},
+        "linkage_barriers": {"INPUT_CORES": core, "INPUT_RESISTANCE": resistance, "INPUT_LINKS": links,
+                             "MIN_RADIUS": 200},
+        "linkage_pinchpoints": {"INPUT_CORES": core, "INPUT_RESISTANCE": resistance, "INPUT_LINKS": links,
+                                "WIDTH": 20000},
+        "circuit_pairwise": focal, "circuit_one_to_all": focal,
+        "circuit_advanced": {"INPUT_CONDUCTANCE": resistance, "INPUT_SOURCE": area_a, "INPUT_GROUND": area_b},
+        "circuit_omniscape": {"INPUT_RESISTANCE": resistance, "RADIUS": 6, "BLOCK_SIZE": 3},
+        "distance_euclidean": maps, "distance_influence_zones": {**maps, "MIN_AREA": 20},
+        "restoration_resistance": maps,
+        "restoration_cost_distance": {"INPUT_RESISTANCE": resistance, "INPUT_SOURCES": area_a},
+        "restoration_least_cost_path": {"INPUT_RESISTANCE": resistance, "INPUT_A": area_a, "INPUT_B": area_b},
+        "restoration_corridor": {"INPUT_RESISTANCE": resistance, "INPUT_A": area_a, "INPUT_B": area_b,
+                                 "INPUT_HABITAT": habitat},
+        "restoration_isochrone": {"INPUT_RESISTANCE": resistance,
+                                  "INPUT_MARKER": t.raster("marker", (cores == 1) + 2 * (cores == 4), "byte")},
+        "restoration_intactness": {"INPUT_FOOTPRINT": t.raster("footprint", (4 + 2 * smooth(7)).clip(0, 50))},
+        "restoration_plan": {"INPUT_RESTORABLE": share, "TARGET": "5", "INPUT_LINEAR": [
+            t.raster("carbon", 10 + smooth(8)), t.raster("water", 5 + smooth(9))]},
+        "change_simple": before_after, "change_fad": {**before_after, "WINDOWS": "7, 13"},
+        "change_crosstab": {"INPUT_FROM": lulc[0], "INPUT_TO": lulc[2]},
+        "change_components": {"INPUT_FROM": lulc[0], "INPUT_TO": lulc[2]},
+        "change_transitions": series, "change_intensity": {**series, "GAIN": 2, "LOSS": 1},
+        "change_mad": {"INPUT_GRID1": dem, "INPUT_GRID2": distance},
+        "change_composite": {"INPUT_COMP": lulc[0], "INPUT_REF": lulc[2], "FACTOR": 4},
+        "change_fos": {"INPUT_BEFORE": lambda done: done["fragmentation_fos"]["OUTPUT_MAP"],
+                       "INPUT_AFTER": lambda done: done["fragmentation_fos"]["OUTPUT_MAP"]},
+        "accuracy_sample_size": {"INPUT_MAP": lulc[1], "USER_ACCURACY": "1: 0.9, 2: 0.8", "STANDARD_ERROR": 0.02},
+        "accuracy_sample": {"INPUT_MAP": lulc[1], "N": "1: 30, 2: 40, 3: 20"},
+        "accuracy_assess": {"INPUT_MAP": lulc[1],
+                            "INPUT_POINTS": lambda done: t.labelled(done["accuracy_sample"]["OUTPUT_POINTS"])},
+        "services_carbon": {"INPUT_LULC": lulc[0], "INPUT_FUTURE": lulc[2], "PRICE": 40, "DISCOUNT_RATE": 5,
+                            "YEAR": 2000, "FUTURE_YEAR": 2020,
+                            "INPUT_POOLS": t.table("pools", ["lucode", "c_above", "c_below", "c_soil", "c_dead"],
+                                                   [[1, 120, 30, 60, 10], [2, 5, 2, 40, 0], [3, 1, 0, 20, 0]])},
+        "services_habitat_quality": {
+            "INPUT_LULC": lulc[1], "INPUT_FUTURE": lulc[2], "INPUT_BASE": lulc[0],
+            "INPUT_THREAT_MAPS": [t.raster("urban", land[1] == 3), t.raster("farms", land[1] == 2)],
+            "INPUT_FUTURE_THREAT_MAPS": [t.raster("urban", land[2] == 3, folder="future"),
+                                         t.raster("farms", land[2] == 2, folder="future")],
+            "INPUT_BASE_THREAT_MAPS": [t.raster("urban", land[0] == 3, folder="base"),
+                                       t.raster("farms", land[0] == 2, folder="base")],
+            "INPUT_SENSITIVITY": t.table("sensitivity", ["lucode", "habitat", "urban", "farms"],
+                                         [[1, 1, 0.9, 0.6], [2, 0.3, 0.5, 0], [3, 0, 0, 0]]),
+            "THREATS": t.table("threats", ["threat", "max_dist", "weight", "decay"],
+                               [["urban", 1000, 1, "linear"], ["farms", 500, 0.6, "exponential"]])},
+        "services_ndr": {**water, "INPUT_DEM": dem, "INPUT_RUNOFF_PROXY": ones, "THRESHOLD": 100},
+        "services_sdr": {**water, "INPUT_DEM": dem, "INPUT_EROSIVITY": t.raster("r", 6000 + 0 * r),
+                         "INPUT_ERODIBILITY": t.raster("k", 0.03 + 0 * r), "THRESHOLD": 100},
+        "services_pollination": {
+            "INPUT_LULC": lulc[1], "INPUT_BIOPHYSICAL": usle,
+            "INPUT_FARMS": t.layer("Polygon", [(t.box(5, 5, 25, 25), ["bean", 0.4, "summer", 0.5, 0.1, 0.5, 0.5])],
+                                   "&field=crop_type:string&field=half_sat:double&field=season:string"
+                                   "&field=p_dep:double&field=p_managed:double&field=fr_summer:double"
+                                   "&field=n_soil:double"),
+            "GUILDS": t.table("guilds", ["species", "alpha", "relative_abundance", "foraging_activity_summer_index",
+                                         "nesting_suitability_soil_index"], [["bee", 500, 1, 1, 1]])},
+        "services_water_yield": {
+            **water, "INPUT_SUBWATERSHEDS": region, "INPUT_PRECIPITATION": t.raster("p", 1400.0 + r),
+            "INPUT_ETO": t.raster("eto", 1100.0 + c), "INPUT_DEPTH": t.raster("depth", 2000.0 + 0 * r),
+            "INPUT_PAWC": t.raster("pawc", 0.15 + 0 * r),
+            "INPUT_DEMAND": t.table("demand", ["lucode", "demand"], [[1, 0], [2, 10], [3, 100]])},
+        "services_seasonal_water_yield": {
+            **water, "INPUT_DEM": dem, "INPUT_PRECIPITATION": months[:12], "INPUT_ET0": months[12:],
+            "INPUT_SOIL_GROUP": t.raster("soil", 1 + (c > 30), "byte"), "THRESHOLD": 100,
+            "RAIN_EVENTS": ", ".join(["8"] * 12)},
+        "services_coastal_vulnerability": {
+            "INPUT_AOI": t.layer("Polygon", [(t.box(5, 5, 55, 55), [])]),
+            "INPUT_LANDMASS": t.layer("Polygon", [(t.box(-100, -100, 25, 160), [])]),
+            "INPUT_WWIII": t.layer("Point", [(t.point(x, y), [0.0625 if "PCT" in w else 5.0 for w in waves])
+                                             for x in (30, 58) for y in (2, 30, 58)],
+                                   "".join(f"&field={w}:double" for w in waves)),
+            "INPUT_BATHYMETRY": t.raster("bathymetry", np.where(c < 25, 5.0, -2.0 * (c - 24))),
+            "INPUT_SHELF_CONTOUR": t.layer("LineString", [(t.line((70, 0), (70, 60)), [])]),
+            "INPUT_DEM": t.raster("relief", np.where(c < 25, 26.0 - c, 0)), "INPUT_POPULATION": ones,
+            "INPUT_HABITAT_POLYGONS": t.layer("Polygon", [(t.box(25, 10, 28, 30), ["reef"])], "&field=id:string"),
+            "INPUT_GEOMORPHOLOGY": t.layer("LineString", [(t.line((25, 0), (25, 30)), [3])], "&field=RANK:integer"),
+            "HABITATS": t.table("habitats", ["id", "path", "rank", "protection distance (m)"], [["reef", "", 1, 1000]]),
+            "MODEL_RESOLUTION": 500, "MAX_FETCH_DISTANCE": 3000, "DEM_AVERAGING_RADIUS": 500, "POPULATION_RADIUS": 500,
+            "GEOMORPHOLOGY_FILL_VALUE": 3},
+        "carbon_emissions": {**series, "STOCK": "1: 220, 2: 40, 3: 15"},
+        "redd_vulnerability": {"INPUT_DISTANCE": distance, "INPUT_NRT": 600, "CLASSES": 5},
+        "redd_fit": {"INPUT_CLASSES": lambda done: done["redd_vulnerability"]["OUTPUT_CLASSES"],
+                     "INPUT_DEFORESTATION": lost},
+        "redd_allocate": {"INPUT_CLASSES": lambda done: done["redd_vulnerability"]["OUTPUT_CLASSES"],
+                          "INPUT_TABLE": lambda done: done["redd_fit"]["OUTPUT_TABLE"], "INPUT_EXPECTED": 50},
+        "redd_assess": {"INPUT_DENSITY": lambda done: done["redd_allocate"]["OUTPUT_DENSITY"],
+                        "INPUT_DEFORESTATION": lost, "GRID_AREA": 100},
+        "forest_code_app": {"INPUT_RIVERS": rivers, "INPUT_SPRINGS": sites, "INPUT_PROPERTIES": properties,
+                            "INPUT_CONSOLIDATED": t.raster("used", ~forest[1], "byte"), "FISCAL_MODULE": 50,
+                            "INPUT_LANDCOVER": lulc[1], "PROTECTED_CLASSES": "3"},
+        "forest_code_reserve": {"INPUT_PROPERTIES": properties, "INPUT_VEGETATION": vegetation,
+                                "INPUT_VEGETATION_2008": before, "INPUT_APP": lambda done: done["forest_code_app"]["OUTPUT_APP"],
+                                "SHARE": 35},
+        "forest_code_compensate": {"INPUT_PROPERTIES": properties,
+                                   "INPUT_RESERVE": lambda done: done["forest_code_reserve"]["OUTPUT_TABLE"],
+                                   "INPUT_STATE": t.raster("state", 1 + (c > 30), "byte")},
+        "surface_hilltop": {"INPUT_DEM": t.raster("hill", np.maximum(0, 900 - 60.0 * np.hypot(r - 30, c - 30)))},
+        "surface_tableland": {"INPUT_DEM": t.raster("mesa", np.where((np.abs(r - 30) < 15) & (np.abs(c - 30) < 15),
+                                                                     700.0, 400.0))},
+        "hydro_fill": {"INPUT_DEM": dem, "DRAIN_FLATS": True},
+        "hydro_flow_accumulation": {"INPUT_DEM": filled},
+        "hydro_streams": {"INPUT_ACCUMULATION": lambda done: done["hydro_flow_accumulation"]["OUTPUT_MAP"],
+                          "THRESHOLD": 150},
+        "hydro_stream_links": {"INPUT_DEM": filled, "INPUT_STREAMS": rivers, "INPUT_OUTLETS": sites},
+        "hydro_hand": {"INPUT_DEM": filled, "INPUT_STREAMS": rivers},
+        "hydro_snap": {"INPUT_POINTS": sites, "INPUT_STREAMS": rivers, "DISTANCE": 1000},
+        "hydro_upstream_catchment": {"INPUT_DEM": filled, "INPUT_STREAMS": rivers, "INPUT_POINTS": sites, "SNAP": 1000},
+        "hydro_upstream": {"INPUT_DEM": filled, "INPUT_POINTS": sites, "INPUT_CLASSES": lulc[1], "INPUT_VALUES": dem,
+                           "STATS": "mean, max"},
+        "hydro_network_distance": {"INPUT_DEM": filled, "INPUT_STREAMS": rivers, "INPUT_POINTS": sites, "SNAP": 1000},
+        "hydro_dci": {"INPUT_DEM": filled, "INPUT_STREAMS": rivers, "INPUT_BARRIERS": dams, "SNAP": 1000},
+        "hydro_remove_barriers": {"INPUT_DEM": filled, "INPUT_STREAMS": rivers, "INPUT_BARRIERS": dams, "SNAP": 1000,
+                                  "BUDGET": 3},
+    }

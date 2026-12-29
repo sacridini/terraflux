@@ -17,6 +17,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 os.environ.setdefault("TERRAFLUX_QGIS_TOOLS", str(HERE.parent / "provider"))
 
+import every_tool
 import numpy as np
 from osgeo import gdal, osr
 from qgis.core import (
@@ -29,8 +30,10 @@ from qgis.core import (
     QgsProcessingFeatureSourceDefinition,
     QgsProcessingFeedback,
     QgsProject,
+    QgsRasterLayer,
     QgsRectangle,
     QgsVectorLayer,
+    QgsWkbTypes,
 )
 
 gdal.UseExceptions()
@@ -73,6 +76,42 @@ def box(c0, r0, c1, r1):
 
 def point(c, r):
     return QgsGeometry.fromWkt(f"POINT ({ORIGIN[0] + (c + 0.5) * CELL} {ORIGIN[1] - (r + 0.5) * CELL})")
+
+
+class Maker:
+    """What every_tool.py makes its data with."""
+
+    def __init__(self, folder):
+        self.folder = folder
+        self.box, self.point, self.layer = box, point, layer
+
+    def raster(self, name, values, kind="float", folder=""):
+        return raster(self.folder / folder / f"{name}.tif", np.asarray(values, dtype=float),
+                      gdal.GDT_Byte if kind == "byte" else gdal.GDT_Float32)
+
+    def line(self, *cells):
+        points = ", ".join(f"{ORIGIN[0] + c * CELL} {ORIGIN[1] - r * CELL}" for c, r in cells)
+        return QgsGeometry.fromWkt(f"LINESTRING ({points})")
+
+    def table(self, name, columns, rows):
+        """A table in memory, without geometry."""
+        kinds = ["string" if isinstance(v, str) else "double" for v in rows[0]]
+        v = QgsVectorLayer("None?" + "&".join(f"field={c}:{k}" for c, k in zip(columns, kinds)), name, "memory")
+        features = []
+        for row in rows:
+            f = QgsFeature(v.fields())
+            f.setAttributes(row)
+            features.append(f)
+        assert v.dataProvider().addFeatures(features)[0]
+        return v
+
+    def labelled(self, path):
+        """The sample's points with the class seen at each: the map's, but for one in seven."""
+        v = QgsVectorLayer(path, "points", "ogr")
+        names = [f.name() for f in v.fields()]
+        rows = [dict(zip(names, f.attributes())) | {"at": f.geometry()} for f in v.getFeatures()]
+        return layer("Point", [(QgsGeometry(w["at"]), [w["stratum"], w["stratum"] if k % 7 else 1])
+                               for k, w in enumerate(rows)], "&field=stratum:integer&field=reference:integer")
 
 
 class Panel(QgsProcessingFeedback):
@@ -167,6 +206,73 @@ class Tools(unittest.TestCase):
         rows = self.rows(r["OUTPUT_TABLE"])
         self.assertEqual([(w["class"], w["ca"], w["pland"], w["np"]) for w in rows], [(1, 200, 50, 1), (2, 200, 50, 1)])
 
+    def test_every_tool(self):
+        """Every tool of the catalogue with every output it can give, on small data; what one makes feeds the next."""
+        folder = self.dir / "every"
+        (folder / "future").mkdir(parents=True)
+        (folder / "base").mkdir()
+        tools = {t["name"]: t for t in self.plugin.provider.tools}
+        given = every_tool.build(Maker(folder))
+        self.assertEqual(sorted(tools), sorted(given), "a tool without its data in every_tool.py")
+        done, wrong, times, waiting = {}, [], {}, dict(given)
+
+        class Later(Exception):
+            pass
+
+        class Done(dict):
+            def __missing__(self, key):
+                raise Later
+
+        done = Done()
+        while waiting:
+            ready = []
+            for name, parameters in waiting.items():
+                try:
+                    ready.append((name, {k: v(done) if callable(v) else v for k, v in parameters.items()}))
+                except Later:
+                    continue
+            if not ready:
+                wrong.append(f"never ran, for want of others: {sorted(waiting)}")
+                break
+            for name, parameters in ready:
+                del waiting[name]
+                tool = tools[name]
+                keys = {**{i["name"]: f"INPUT_{i['name'].upper()}" for i in tool["inputs"]},
+                        **{p["name"]: p["name"].upper() for p in tool["params"]}}
+                asked = {}
+                for o in tool["outputs"]:
+                    if o["kind"] != "number" and all(keys[n] in parameters for n in o["needs"]):
+                        ext = {"raster": "tif", "vector": "gpkg", "table": "csv"}[o["kind"]]
+                        asked[f"OUTPUT_{o['name'].upper()}"] = str(folder / f"{name}-{o['name']}.{ext}")
+                t = time.time()
+                try:
+                    got = self.run_tool(name, {**parameters, **asked})
+                except QgsProcessingException as e:
+                    wrong.append(f"{name}: {str(e).strip()[-600:]}")
+                    continue
+                times[name] = time.time() - t
+                for o in tool["outputs"]:
+                    key = f"OUTPUT_{o['name'].upper()}"
+                    if o["kind"] == "number":
+                        if not isinstance(got.get(key), (int, float)):
+                            wrong.append(f"{name}: {o['name']} is not a number: {got.get(key)}")
+                    elif key in asked:
+                        layer = (QgsRasterLayer(got[key], "r") if o["kind"] == "raster" else
+                                 QgsVectorLayer(got[key], "v", "ogr"))
+                        if not layer.isValid():
+                            wrong.append(f"{name}: {o['name']} is not a layer")
+                        elif o["kind"] == "raster" and layer.width() * layer.height() == 0:
+                            wrong.append(f"{name}: {o['name']} is empty")
+                        elif o["kind"] == "vector" and o["geometry"] != "any":
+                            kind = QgsWkbTypes.geometryDisplayString(layer.geometryType()).lower()
+                            if kind != o["geometry"]:
+                                wrong.append(f"{name}: {o['name']} is of {kind}, not {o['geometry']}")
+                done[name] = got
+        slow = sorted(times.items(), key=lambda x: -x[1])[:3]
+        print(f"[{len(times)} tools in {sum(times.values()):.0f} s; the slowest "
+              + ", ".join(f"{n} {s:.1f} s" for n, s in slow) + "] ", end="", file=sys.stderr)
+        self.assertFalse(wrong, "\n" + "\n".join(wrong))
+
     def test_an_output_that_needs_a_setting(self):
         path = raster(self.dir / "one.tif", np.ones((20, 20)), gdal.GDT_Byte)
         with self.assertRaises(QgsProcessingException):
@@ -236,6 +342,7 @@ from = "double.map"
             self.run_tool("metrics_class", {"INPUT_MAP": lulc, "METRICS": "nothing_like_it",
                                             "OUTPUT_TABLE": str(self.dir / "e.csv")})
         self.assertIn("nothing_like_it", str(e.exception))
+        self.assertNotIn("node", str(e.exception))
 
     def test_a_cancelled_run_stops(self):
         from terraflux_processing import process

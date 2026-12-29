@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """What every tool shares: terraflux run with the panel's messages, its folder of work made and removed."""
 
+import re
 import shutil
 import tempfile
 from contextlib import contextmanager
@@ -84,7 +85,8 @@ class TerrafluxAlgorithm(QgsProcessingAlgorithm):
         except process.Cancelled:
             return None
         except process.Failed as e:
-            raise QgsProcessingException(str(e)) from None
+            # (the node's place in the model made here says nothing to whoever filled in a form)
+            raise QgsProcessingException(re.sub(r'^(tool: )?node "tool": ', "", str(e))) from None
         return wrote
 
     def step(self, at):
