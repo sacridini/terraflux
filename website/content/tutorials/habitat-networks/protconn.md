@@ -308,6 +308,56 @@ protected-area planning: the next hectare protected is worth most where it joins
     and their methods are implemented by Makurhini (Godínez-Gómez et al., 2026), whose numbers Terraflux
     reproduces.
 
+### In QGIS
+
+Open `reserves.gpkg` and `region.geojson` and give them to this tool of the [QGIS plugin](/app/qgis-plugin/). It clips
+the reserves to the region and dissolves their overlaps by itself. *Importance of each protected area* is skipped by default:
+
+```tfqgisrun
+tool: conn_protconn
+id: protconn
+with:
+  region: region.geojson
+  protected: reserves.gpkg
+  distance: [1000, 2000, 5000, 10000, 20000]
+  area_unit: ha
+make: [delta, table]
+expect:
+  table: |
+    distance,Prot,ProtConn,ProtUnconn,RelConn,ECA,ProtConn_Prot,ProtConn_Unprot
+    1000,16.0,6.2,9.8,38.8,15525,87.2,12.8
+    2000,16.0,7.1,8.9,44.6,17836,75.9,24.1
+    5000,16.0,9.3,6.7,58.4,23329,58.0,42.0
+    10000,16.0,11.5,4.5,71.8,28712,47.2,52.8
+    20000,16.0,13.3,2.7,83.3,33283,40.7,59.3
+```
+
+The importance is a layer of the reserves with a copy of each for every distance. Filter it (**Filter...** in its menu:
+`"distance" = 5000`) and style it by `dProtConn` for the map above.
+
+Where in the region is the protected land connected? The same index in the cells of a grid, here hexagons of 100 km²
+(100,000,000 m²):
+
+```tfqgisrun
+tool: conn_connectivity_grid
+id: grid
+with:
+  protected: reserves.gpkg
+  region: region.geojson
+  cell_area: 100000000
+  distance: 5000
+expect:
+  grid: |
+    OBJECTID,Prot,ProtConn
+    8,38.8,38.8
+    22,37.4,37.4
+    38,33.6,33.3
+```
+
+A hexagon without a reserve has no `ProtConn`. In **Layer Styling**, choose **Graduated** and the value `ProtConn`:
+
+![ProtConn in a grid of hexagons in QGIS](/img/tutorials/habitat-networks/protconn/qgis-grid.png "ProtConn at 5 km in each hexagon of 100 km², as shares of its area (%).")
+
 ### In Python
 
 [`tf.conn.protconn`][terraflux.conn.protconn] is [[conn.protconn]]: it takes the two layers as GeoDataFrames in a

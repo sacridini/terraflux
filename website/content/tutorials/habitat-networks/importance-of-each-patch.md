@@ -278,6 +278,89 @@ probabilities.
     feeds a plan, report the stepping stones separately: their low area makes them easy to overlook. Saura and
     Rubio (2010) and Saura et al. (2011, forest connectors from MSPA) are good models.
 
+### In QGIS
+
+The patches painted with their dPC come out by default; choose where to save *Importance of each patch (table)*, which has
+the three fractions:
+
+```tfqgisrun
+tool: habitat_network
+id: importance
+with:
+  map: clc_100m.tif
+  habitat: [23, 24, 25]
+  between: edge
+  dispersal: 2000
+make: [map, importance]
+expect:
+  importance: |
+    id,dPC,dPCintra,dPCflux,dPCconnector
+    55,28.7,16.2,12.2,0.4
+    110,22.6,9.7,11.9,1.0
+    47,15.8,1.2,9.0,5.6
+```
+
+![The importance of each patch in QGIS](/img/tutorials/habitat-networks/importance-of-each-patch/qgis-importance.png "dPC at 2 km in QGIS. The scale is linear: the large forests stand out, and the stepping stones are found in the table, by dPCconnector.")
+
+Open the table and sort it by `dPC` for the ranking, by `dPCconnector` for the stepping stones. The links and the
+centralities:
+
+```tfqgisrun
+tool: habitat_link_importance
+id: links
+with:
+  map: clc_100m.tif
+  habitat: [23, 24, 25]
+  between: edge
+  dispersal: 2000
+expect:
+  table: |
+    dPC_removal,from,to
+    5.6,30,47
+    3.4,96,100
+```
+
+*Patches (ids)* numbers the patches, to find on the map the ones of the tables.
+
+```tfqgisrun
+tool: habitat_centrality
+id: centrality
+with:
+  map: clc_100m.tif
+  habitat: [23, 24, 25]
+  between: edge
+  dispersal: 2000
+expect:
+  table: |
+    id,degree,BWC
+    47,7,2819
+    30,8,1638
+    65,5,1408
+```
+
+The map shows the betweenness; write `degree`, `eigen`, `close` or `cluster` in **Measure drawn on the map** for another.
+
+And a question of planning: what does the network lose if a gap widens, by a new road or a hedge cut? Write the pairs and
+their new distances in a table. Here [`wider-gap.csv`](/data/tutorials/habitat-networks/importance-of-each-patch/wider-gap.csv)
+takes the gap between patches 30 and 47 from 1.1 to 3 km:
+
+```tfqgisrun
+tool: habitat_link_change
+id: wider
+with:
+  map: clc_100m.tif
+  changes: wider-gap.csv
+  habitat: [23, 24, 25]
+  between: edge
+  dispersal: 2000
+expect:
+  table: |
+    from,to,dPC_change
+    30,47,4.52
+```
+
+It costs 4.5% of PC.
+
 ### In Python
 
 The three operators are methods of the graph: [`node_importance`][terraflux.conn.graph.HabitatGraph.node_importance]

@@ -323,6 +323,122 @@ corridor, is a barrier: a place of high resistance the least-cost path has to sk
     Report the cores and how you chose them, the resistance and its source, the adjacency rule, the corridors'
     `width` (in cost units) and the radii. Keep the links table: it is the result planners use to rank links.
 
+### In QGIS
+
+With cores and a resistance of your own, start at *Least-cost corridors between core areas*. The template's landscape is made
+in the [QGIS plugin](/app/qgis-plugin/) by five short steps. The quality:
+
+```tfqgisrun
+tool: nlm_gaussian_field
+id: quality
+with:
+  rows: 80
+  columns: 80
+  range: 12
+  seed: 31
+```
+
+The habitat, its large patches and their numbers:
+
+```tfqgisrun
+tool: raster_calc
+id: habitat
+with:
+  a: "@quality.map"
+  expression: "a > 0.7"
+```
+
+```tfqgisrun
+tool: raster_sieve
+id: large
+with:
+  map: "@habitat.map"
+  threshold: 25
+  neighbours: 8
+```
+
+```tfqgisrun
+tool: raster_label
+id: cores
+with:
+  map: "@large.map"
+  classes: [1]
+  neighbours: 8
+expect:
+  map: |
+    value,cells
+    1,77
+    2,69
+    3,46
+    4,486
+```
+
+The resistance:
+
+```tfqgisrun
+tool: raster_calc
+id: resistance
+with:
+  a: "@quality.map"
+  expression: "1 + 99 * (1 - a) ** 3"
+```
+
+The links, the corridors and the least-cost paths:
+
+```tfqgisrun
+tool: linkage_pathways
+id: pathways
+with:
+  cores: "@cores.map"
+  resistance: "@resistance.map"
+  width: 60
+expect:
+  links: |
+    lcd,from,to,euclidean,kept
+    361.4,1,2,49.1,0
+    279.8,1,3,42.9,1
+    63.1,2,3,10.0,1
+    24.2,2,4,5.8,1
+    7.8,3,4,2.0,1
+```
+
+![Corridors and least-cost paths in QGIS](/img/tutorials/habitat-networks/linkage-mapper/qgis-corridors.png "The corridors and the least-cost paths in QGIS: the paths are a layer of lines, with the cores and the cost of each link in its attributes.")
+
+The table *Links* goes into the other two tools. The pinch points:
+
+```tfqgisrun
+tool: linkage_pinchpoints
+id: pinchpoints
+with:
+  cores: "@cores.map"
+  resistance: "@resistance.map"
+  links: "@pathways.links"
+  width: 60
+make: [current, links]
+expect:
+  links: |
+    lcd,from,to,resistance,cwd_to_resistance
+    279.8,1,3,13.62,20.5
+    63.1,2,3,1.44,43.9
+    24.2,2,4,1.30,18.6
+    7.8,3,4,0.38,20.7
+```
+
+And the barriers. *Improvement over the circles*, the map to look at, and *Best radius* are skipped by default:
+
+```tfqgisrun
+tool: linkage_barriers
+id: barriers
+with:
+  cores: "@cores.map"
+  resistance: "@resistance.map"
+  links: "@pathways.links"
+  min_radius: 2
+  max_radius: 6
+  step: 2
+make: [improvement, circles, radius]
+```
+
 ## Settings that change the answer
 
 - **The resistance.** Everything is relative to it. A different scaling (a cube of the quality instead of the

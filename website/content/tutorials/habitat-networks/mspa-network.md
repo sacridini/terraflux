@@ -210,6 +210,69 @@ core 217, a single cell of core with two bridges, ranks second: structure, not s
     (2011) and Vogt et al. (2009) are the models; Vogt and Riitters (2017) describe GuidosToolbox, whose numbers
     Terraflux reproduces.
 
+### In QGIS
+
+In the [QGIS plugin](/app/qgis-plugin/), MSPA first, on the land cover with the forests named:
+
+```tfqgisrun
+tool: landscape_mspa
+id: mspa
+with:
+  map: clc_100m.tif
+  foreground: [23, 24, 25]
+expect:
+  map: |
+    value,cells
+    17,35286
+    3,11884
+    1,3310
+```
+
+Its map goes into the three tools of the network. *Components*, a row for each, is skipped by default:
+
+```tfqgisrun
+tool: networks_gtn_components
+id: components
+with:
+  map: "@mspa.map"
+make: [map, stats, summary]
+expect:
+  summary: |
+    components,networks,isolated,nodes,links,eca_cells,eca_max_cells,coherence
+    138,59,79,251,112,11277,35286,32.0
+```
+
+The importance, with the tables and the map of the values:
+
+```tfqgisrun
+tool: networks_gtn_importance
+id: importance
+with:
+  map: "@mspa.map"
+make: [map, importance, links, nodes]
+expect:
+  links: |
+    link,pixels,dpc
+    36,7,7.33
+    102,7,1.40
+    101,6,1.39
+  nodes: |
+    node,pixels,degree,dpc
+    80,762,7,2.03
+    217,1,2,1.39
+    125,106,4,0.90
+```
+
+And the tables of Conefor. To have the files that Conefor opens, choose where to save *Conefor's nodes file* and *Conefor's
+links file*:
+
+```tfqgisrun
+tool: networks_conefor
+id: conefor
+with:
+  map: "@mspa.map"
+```
+
 ### In Python
 
 The three operators are [`tf.mspa`][terraflux.mspa], [`tf.gtn_components`][terraflux.gtn_components] and

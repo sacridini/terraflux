@@ -357,6 +357,42 @@ How to read these numbers:
     distance measure (edge-to-edge here), the distances and why you chose them, and the numbers of patches,
     components and links at each.
 
+### In QGIS
+
+In the [QGIS plugin](/app/qgis-plugin/) a graph is not a layer, so one tool goes from the land cover to its results: it
+finds the patches, measures them and the gaps between them, and gives the components, the indices and the importance of
+each patch at one dispersal distance. *Components* and the table of importance are skipped by default:
+
+```tfqgisrun
+tool: habitat_network
+id: network
+with:
+  map: clc_100m.tif
+  habitat: [23, 24, 25]
+  between: edge
+  dispersal: 2000
+  landscape_area: 250000
+make: [map, components, importance, indices]
+expect:
+  indices: |
+    distance,A,NC,NL
+    2000,51569,11,234
+```
+
+![The components at 2 km in QGIS](/img/tutorials/habitat-networks/connectivity-as-a-graph/qgis-components.png "The 11 components at 2 km in QGIS, each in a colour of its own.")
+
+`A`, `NC` and `NL` are the habitat area, the components and the links of the chart above. For the other distances, press **Run
+as Batch Process...** and give each row its *Median dispersal distance*. The pairs of patches and their gaps are a tool apart:
+
+```tfqgisrun
+tool: conn_distances
+id: pairs
+with:
+  map: clc_100m.tif
+  habitat: [23, 24, 25]
+  distance: edge
+```
+
 ### In Python
 
 The library has the same graph as [`tf.HabitatGraph`][terraflux.HabitatGraph], and

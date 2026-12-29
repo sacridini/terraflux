@@ -1,0 +1,9 @@
+# The pictures of QGIS in the habitat network tutorials (website/tools/qgis_shots.py).
+tutorials/habitat-networks/connectivity-as-a-graph:
+  - { name: qgis-components, window: network, show: [components], search: habitat network ( }
+tutorials/habitat-networks/importance-of-each-patch:
+  - { name: qgis-importance, window: importance, show: [map], search: habitat network ( }
+tutorials/habitat-networks/linkage-mapper:
+  - { name: qgis-corridors, window: pathways, show: [corridors, paths], search: corridors }
+tutorials/habitat-networks/protconn:
+  - { name: qgis-grid, window: grid, show: [grid], by: ProtConn, search: protected areas }

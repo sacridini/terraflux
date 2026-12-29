@@ -304,6 +304,47 @@ part tells.
     (Godínez-Gómez et al., 2026) and Conefor (Saura & Torné, 2009) compute the same numbers, so readers can
     reproduce them with either.
 
+### In QGIS
+
+The toy landscape is two tables,
+[`toy-patches.csv`](/data/tutorials/habitat-networks/connectivity-indices/toy-patches.csv) and
+[`toy-gaps.csv`](/data/tutorials/habitat-networks/connectivity-indices/toy-gaps.csv). Drag them into QGIS and give them to
+this tool of the [QGIS plugin](/app/qgis-plugin/):
+
+```tfqgisrun
+tool: habitat_network_tables
+id: toy
+with:
+  nodes: toy-patches.csv
+  pairs: toy-gaps.csv
+  landscape_area: 10000
+expect:
+  indices: |
+    A,NC,NL,EC(IIC),EC(PC),PCintra(%),PCdirect(%),PCstep(%)
+    250,2,2,163.2,172.3,65.0,33.3,1.7
+```
+
+*Importance of each node*, its second table, looks ahead to [part 3](../importance-of-each-patch/). The forests, from the
+map, for a species half of whose dispersers cross 5 km:
+
+```tfqgisrun
+tool: habitat_network
+id: at5km
+with:
+  map: clc_100m.tif
+  habitat: [23, 24, 25]
+  between: edge
+  dispersal: 5000
+  landscape_area: 250000
+expect:
+  indices: |
+    distance,NC,NL,EC(IIC),EC(PC),PCintra(%),PCdirect(%),PCstep(%)
+    5000,2,677,28534.5,32807.1,17.8,39.6,42.6
+```
+
+**Area of the landscape** is among the **Advanced Parameters**: without it, IIC and PC have no value, and ECA and the fractions
+are the same. For the whole curve, press **Run as Batch Process...** and fill a row for each distance.
+
 ### In Python
 
 [`tf.HabitatGraph`][terraflux.HabitatGraph] takes the tables of the toy landscape as arrays (areas and a matrix of

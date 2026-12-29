@@ -254,6 +254,68 @@ So:
     distance was converted to cost units, and, ideally, the results with straight distances beside them so that
     readers see what the resistance changed.
 
+### In QGIS
+
+The resistance, with the rules of step 1 (one in each line):
+
+```tfqgisrun
+tool: raster_reclassify
+id: resistance
+with:
+  map: clc_100m.tif
+  rules: "23 24 25 -> 1\n29 -> 2\n21 26 27 32 35 36 -> 5\n18 20 -> 10\n12 -> 20\n10 11 -> 30\n7 8 9 -> 50\n1 2 3 4 5 6 40 41 -> 100\n* -> 20"
+```
+
+The network with least-cost distances. Its dispersal distance is a **cost** now, 20,000, though the form says metres:
+
+```tfqgisrun
+tool: habitat_network
+id: least_cost
+with:
+  map: clc_100m.tif
+  resistance: "@resistance.map"
+  habitat: [23, 24, 25]
+  between: least-cost
+  dispersal: 20000
+  landscape_area: 250000
+make: [map, importance, indices]
+expect:
+  indices: |
+    distance,NC,EC(PC),PCstep(%)
+    20000,46,17681,0.7
+```
+
+And with the straight gaps, for the same species:
+
+```tfqgisrun
+tool: habitat_network
+id: straight
+with:
+  map: clc_100m.tif
+  habitat: [23, 24, 25]
+  between: edge
+  dispersal: 1000
+  landscape_area: 250000
+make: [map, importance, indices]
+expect:
+  indices: |
+    distance,NC,EC(PC),PCstep(%)
+    1000,56,17911,17.4
+```
+
+To compare the two maps of importance, give both the same style (right-click a layer: **Styles > Copy Style**, then **Paste
+Style** on the other) and switch the upper one on and off. The costs themselves, a row for each pair:
+
+```tfqgisrun
+tool: conn_distances
+id: costs
+with:
+  map: clc_100m.tif
+  resistance: "@resistance.map"
+  habitat: [23, 24, 25]
+  distance: least-cost
+```
+
 ### In Python
 
 [`tf.reclassify`][terraflux.reclassify] makes the resistance from a table (a dict of class to value; `others=20`
