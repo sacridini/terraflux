@@ -61,21 +61,32 @@ class TerrafluxAlgorithm(QgsProcessingAlgorithm):
             shutil.rmtree(folder, ignore_errors=True)
 
     def terraflux(self, args, folder, feedback):
-        """Runs terraflux; False when the user cancelled it."""
+        """Runs terraflux: the files of the model's outputs, by name; None when the user cancelled it."""
 
-        def say(kind, text, share):
-            if kind == "warning":
-                feedback.pushWarning(text)
-            elif kind == "step":
-                feedback.setProgress(100 * share)
-                feedback.setProgressText(text)
-            else:
-                feedback.pushInfo(text)
+        wrote = {}
+
+        def hear(e):
+            kind = e["event"]
+            if kind == "progress":
+                feedback.setProgress(100 * e["share"])
+                feedback.setProgressText(f"{self.step(e['at'])}: {e['text']}")
+            elif kind == "warning":
+                feedback.pushWarning(e["message"])
+            elif kind == "wrote":
+                wrote[e["output"]] = Path(folder, e["path"])
+            elif kind == "done":
+                feedback.pushInfo(f"Terraflux: {e['seconds']:.1f} s")
+            elif kind == "line":
+                feedback.pushInfo(e["text"])
 
         try:
-            process.run(self.program, args, folder, feedback.isCanceled, say)
+            process.run(self.program, [*args, "--messages", "json"], folder, feedback.isCanceled, hear)
         except process.Cancelled:
-            return False
+            return None
         except process.Failed as e:
             raise QgsProcessingException(str(e)) from None
-        return True
+        return wrote
+
+    def step(self, at):
+        """How the panel calls a node of the model that runs."""
+        return at

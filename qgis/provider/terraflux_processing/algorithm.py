@@ -170,6 +170,14 @@ class CatalogAlgorithm(TerrafluxAlgorithm):
         text = self.parameterAsString(parameters, key, context).strip()
         return (model.listed(text) or None) if p["kind"] == "list" else (text or None)
 
+    def step(self, at):
+        part, _, name = at.partition("_")
+        among = {"in": self.tool["inputs"], "out": self.tool["outputs"]}.get(part, [])
+        label = next((e["label"] for e in among if e["name"] == name), None)
+        if label is None:
+            return self.tool["title"]
+        return f"Reading {label}" if part == "in" else f"Writing {label}"
+
     def processAlgorithm(self, parameters, context, feedback):
         t = self.tool
         inputs = {i["name"]: self._read(i, parameters, context, feedback) for i in t["inputs"]}
@@ -187,7 +195,7 @@ class CatalogAlgorithm(TerrafluxAlgorithm):
             file = folder / "tool.json"
             file.write_text(json.dumps(model.of_tool(t, inputs, params, outputs), ensure_ascii=False, indent=1),
                             encoding="utf-8")
-            if not self.terraflux(["run", file, "-o", folder / "output", "--no-journal"], folder, feedback):
+            if self.terraflux(["run", file, "-o", folder / "output", "--no-journal"], folder, feedback) is None:
                 return {}
         for o in t["outputs"]:
             if o["kind"] == "table" and o["name"] in outputs:

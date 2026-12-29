@@ -6338,7 +6338,9 @@ QGIS já tem equivalentes, ou não fazem sentido lá.
    aprendeu: o QGIS lê os números de um CSV como texto (o plugin escreve um `.csvt` com os tipos); uma caixa de
    sim ou não sem padrão vale "não" (o gerador exige o padrão); só `QgsProcessingParameterFeatureSource` oferece "só as
    feições selecionadas". Só testado no 3.34: o 4.x fica para a etapa 5.
-3. No Terraflux: o progresso do `terraflux run` legível por um programa e o gerador do catálogo.
+3. No Terraflux: o progresso do `terraflux run` legível por um programa e o gerador do catálogo. **Feito** (2026-12-29):
+   `terraflux run --messages json` (eventos `node`, `progress`, `warning`, `wrote`, `done`, `error`), usado pelo plugin;
+   `crates/ops/tests/qgis_catalog.rs` confere cada ferramenta, porta, tipo e opção do catálogo com os operadores.
 4. A versão 1: ícones, ajuda com as referências e o link para o site, os estilos das saídas.
 5. Testes: cada ferramenta contra o resultado do `terraflux run`, em todas as versões do QGIS da lista acima; Windows,
    Linux e macOS.

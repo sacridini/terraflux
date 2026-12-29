@@ -1,15 +1,14 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Runs terraflux in another process: its messages as they come, stopped when asked (no QGIS needed here)."""
 
+import json
 import os
 import queue
-import re
 import subprocess
 import sys
 import threading
 from pathlib import Path
 
-STEP = re.compile(r"^\s*(\S+): step (\d+)/(\d+)")
 # QGIS's own libraries, data and Python: Terraflux brings its GDAL and PROJ, another version of them
 _QGIS_VARIABLES = ("GDAL_", "PROJ_", "OSGEO4W_", "QGIS_", "QT_", "PYTHON", "GEOTIFF_CSV", "SSL_CERT_FILE", "O4W_QT_")
 _QGIS_PATHS = ("qgis", "osgeo4w")
@@ -34,9 +33,21 @@ def environment():
     return keep
 
 
-def run(program, args, folder, cancelled, say):
-    """`terraflux <args>` in `folder`. `cancelled()` is asked ten times a second; `say(kind, text, share)` gets every
-    line: kind "warning", "step" (share: 0 to 1) or "info". Raises Cancelled, or Failed with what terraflux said."""
+def _event(line):
+    """An event of `--messages json`; None for any other line."""
+    if line.startswith("{"):
+        try:
+            e = json.loads(line)
+        except ValueError:
+            return None
+        if isinstance(e, dict) and "event" in e:
+            return e
+    return None
+
+
+def run(program, args, folder, cancelled, hear):
+    """`terraflux <args>` in `folder`. `cancelled()` is asked ten times a second; `hear(event)` gets every event of
+    `--messages json`, and any other line as {"event": "line", "text"}. Raises Cancelled, or Failed with the error."""
     p = subprocess.Popen([str(program), *map(str, args)], cwd=str(Path(folder)), env=environment(),
                          stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
                          encoding="utf-8", errors="replace", creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
@@ -49,7 +60,7 @@ def run(program, args, folder, cancelled, say):
 
     reader = threading.Thread(target=read, daemon=True)
     reader.start()
-    said = []
+    said, error = [], None
     try:
         while True:
             if cancelled():
@@ -62,16 +73,16 @@ def run(program, args, folder, cancelled, say):
                 break
             if not line:
                 continue
-            said.append(line)
-            step = STEP.match(line)
-            if step:
-                say("step", line.strip(), int(step[2]) / max(int(step[3]), 1))
-            elif line.lstrip().startswith("warning: "):
-                say("warning", line.strip()[len("warning: "):], None)
+            event = _event(line)
+            if event is None:
+                said.append(line)
+                event = {"event": "line", "text": line}
+            if event["event"] == "error":
+                error = event["message"]
             else:
-                say("info", line, None)
+                hear(event)
         if p.wait() != 0:
-            raise Failed("\n".join(said[-20:]) or f"terraflux ended with code {p.returncode}")
+            raise Failed(error or "\n".join(said[-20:]) or f"terraflux ended with code {p.returncode}")
     finally:
         if p.poll() is None:    # only the process opened here
             p.kill()

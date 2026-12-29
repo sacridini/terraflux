@@ -67,6 +67,7 @@ mod parity;
 mod prioritize_tools;
 mod protconn;
 mod proxirr;
+mod qgis_catalog;
 mod redd;
 mod restoration;
 mod rivers;

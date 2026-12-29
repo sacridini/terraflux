@@ -1,7 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """"Run a model": a model made in Terraflux run from QGIS, its results added to the project."""
 
-import json
 from pathlib import Path
 
 from qgis.core import (
@@ -64,12 +63,9 @@ class RunModel(TerrafluxAlgorithm):
         scenario = self.parameterAsString(parameters, "SCENARIO", context).strip()
         if scenario:
             args += ["--scenario", scenario]
-        if not self.terraflux(args, model.parent, feedback):
+        files = self.terraflux(args, model.parent, feedback)
+        if files is None:
             return {}
-        # the outputs, as the run's manifest names them
-        outputs = json.loads((out / "manifest.json").read_text(encoding="utf-8")).get("outputs", {})
-        files = {name: Path(o["path"]) for name, o in outputs.items()}
-        files = {name: file if file.is_absolute() else out / file for name, file in files.items()}
         for file in files.values():
             if file.suffix.lower() == ".csv":
                 tell_types(file)

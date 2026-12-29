@@ -80,7 +80,8 @@ class Panel(QgsProcessingFeedback):
 
     def __init__(self, stop=False):
         super().__init__(False)
-        self.said, self.warned, self.stop = [], [], stop
+        self.said, self.warned, self.stop, self.steps = [], [], stop, []
+        self.progressChanged.connect(self.steps.append)
 
     def pushInfo(self, text):
         self.said.append(text)
@@ -139,6 +140,7 @@ class Tools(unittest.TestCase):
         out = str(self.dir / "mspa.tif")
         r = self.run_tool("landscape_mspa", {"INPUT_MAP": lulc, "FOREGROUND": "3", "OUTPUT_MAP": out})
         self.assertEqual(r["OUTPUT_MAP"], out)
+        self.assertTrue(self.panel.steps == sorted(self.panel.steps) and self.panel.steps[-1] == 100, self.panel.steps)
         got = read(out)
         self.assertEqual(len(np.unique(got[habitat == 1])), 1)
         self.assertEqual((got[10, 10], got[10, 30]), (17, 17))    # core, by GuidosToolbox's codes

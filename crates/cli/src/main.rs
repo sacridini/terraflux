@@ -50,6 +50,11 @@ enum Command {
         /// Print how long every node took and about how much memory what it gave holds, the slowest first.
         #[arg(long)]
         profile: bool,
+        /// How the run tells what it does, on the standard error: `text` for a person, `json` for a program (the QGIS
+        /// plugin): an object a line, its `event` one of `node` (about to run: `at`), `progress` (`at`, `text` and
+        /// `share`, 0 to 1, of the whole run), `warning`, `wrote` (`output`, `path`), `done` (`seconds`) or `error`.
+        #[arg(long, value_enum, default_value_t = Messages::Text)]
+        messages: Messages,
         /// Do not record the run in the model's journal (`.terraflux` beside the model, listed by the application's
         /// Runs pane).
         #[arg(long)]
@@ -611,7 +616,7 @@ fn reproduce(path: &Path, out: Option<PathBuf>, quiet: bool, thaw: bool, engine:
     let dir = folder_of(&model);
     let inputs = load_inputs(&m, &dir, &overrides)?;
     let t = Instant::now();
-    let results = run_frozen(engine, &model, &m, &inputs, &mut Progress { quiet: true, start: t }, true)?;
+    let results = run_frozen(engine, &model, &m, &inputs, &mut Progress::text(true, t), true)?;
     let out = out.unwrap_or_else(|| here.join("reproduced"));
     let files = write_outputs(&m, &results, &out)?;
     let mut differ = 0;
@@ -695,7 +700,7 @@ fn test(paths: &[PathBuf], update: bool, quiet: bool, thaw: bool, engine: &Engin
         let dir = folder_of(path);
         let t = Instant::now();
         let results = match load_inputs(&m, &dir, &BTreeMap::new()).map_err(|e| e.to_string()).and_then(|i| {
-            run_frozen(engine, path, &m, &i, &mut Progress { quiet: true, start: t }, true).map_err(|e| e.to_string())
+            run_frozen(engine, path, &m, &i, &mut Progress::text(true, t), true).map_err(|e| e.to_string())
         }) {
             Ok(r) => r,
             // (a check.assert that fails stops the run: its message says what)
@@ -775,21 +780,93 @@ fn count_asserts(nodes: &[terraflux_graph::Node]) -> usize {
         .sum()
 }
 
+/// How a run tells what it does.
+#[derive(Clone, Copy, PartialEq, Eq, clap::ValueEnum)]
+enum Messages {
+    Text,
+    Json,
+}
+
+/// An event of a run for a program: a line of JSON on the standard error.
+fn event(v: serde_json::Value) {
+    eprintln!("{v}");
+}
+
 /// Prints the progress of a run.
 struct Progress {
     quiet: bool,
     start: Instant,
+    /// The events of a run told to a program, in place of the text.
+    events: Option<Events>,
+}
+
+impl Progress {
+    fn text(quiet: bool, start: Instant) -> Self {
+        Progress { quiet, start, events: None }
+    }
+}
+
+/// How far a run is: the top-level nodes done, of how many, and when a progress was last told.
+struct Events {
+    nodes: usize,
+    done: usize,
+    told: Option<Instant>,
+}
+
+impl Events {
+    /// The share of the whole run done, with a node of the top level `fraction` of its way (each counts the same).
+    fn share(&self, fraction: f64) -> f64 {
+        ((self.done as f64 + fraction) / self.nodes.max(1) as f64).clamp(0.0, 1.0)
+    }
+
+    /// (at most ten a second: a program needs no more)
+    fn progress(&mut self, at: &str, fraction: f64, text: &str) {
+        if self.told.is_some_and(|t| t.elapsed().as_millis() < 100) {
+            return;
+        }
+        self.told = Some(Instant::now());
+        event(serde_json::json!({ "event": "progress", "at": at, "text": text, "share": self.share(fraction) }));
+    }
 }
 
 impl Observer for Progress {
+    fn node(&mut self, at: &str) {
+        if self.events.is_some() && !at.contains('/') {
+            event(serde_json::json!({ "event": "node", "at": at }));
+        }
+    }
+
+    fn done(&mut self, at: &str, _cached: bool) {
+        if let Some(e) = &mut self.events {
+            e.done += 1;
+            e.told = None;
+            e.progress(at, 0.0, "done");
+        }
+    }
+
+    fn progress(&mut self, at: &str, p: &terraflux_ops::Progress) {
+        // (a node inside a loop: its loop's steps tell how far the run is)
+        if let (Some(e), false) = (&mut self.events, at.contains('/')) {
+            e.progress(at, p.fraction.unwrap_or(0.0), &p.text);
+        }
+    }
+
     fn step(&mut self, at: &str, step: usize, of: usize) {
-        if !self.quiet {
+        if let Some(e) = &mut self.events {
+            if !at.contains('/') {
+                e.progress(at, step as f64 / of.max(1) as f64, &format!("step {step} of {of}"));
+            }
+        } else if !self.quiet {
             eprintln!("  {at}: step {step}/{of} ({:.1} s)", self.start.elapsed().as_secs_f64());
         }
     }
 
     fn warning(&mut self, at: &str, message: &str) {
-        eprintln!("  warning: {at}: {message}");
+        if self.events.is_some() {
+            event(serde_json::json!({ "event": "warning", "at": at, "message": message }));
+        } else {
+            eprintln!("  warning: {at}: {message}");
+        }
     }
 }
 
@@ -819,7 +896,7 @@ fn plot(
     let dir = folder_of(model);
     let t = Instant::now();
     let inputs = load_inputs(&m, &dir, &overrides)?;
-    let mut progress = Progress { quiet, start: t };
+    let mut progress = Progress::text(quiet, t);
     let results = run_frozen(engine, model, &m, &inputs, &mut progress, quiet)?;
     let value = |from: &str| terraflux_app::plot_export::lookup(&inputs, &results, from);
     let made = terraflux_app::plot_export::panel_of(&m, id, &value).map_err(anyhow::Error::msg)?;
@@ -1250,7 +1327,15 @@ fn main() -> Result<()> {
         Command::Calibrate(a) => rt()?.block_on(cluster::calibrate(&a))?,
         Command::Sensitivity(a) => sensitivity_command(&a)?,
         Command::App { model } => app(model)?,
-        command @ Command::Run { .. } => run_command(command, engine)?,
+        command @ Command::Run { .. } => {
+            let json = matches!(command, Command::Run { messages: Messages::Json, .. });
+            let ran = run_command(command, engine);
+            if let (true, Err(e)) = (json, &ran) {
+                event(serde_json::json!({ "event": "error", "message": format!("{e:#}") }));
+                std::process::exit(1);
+            }
+            ran?
+        }
         Command::Reproduce { manifest, out, quiet, thaw } => reproduce(&manifest, out, quiet, thaw, &engine)?,
         Command::Test { models, update, quiet, thaw } => test(&models, update, quiet, thaw, &engine)?,
         Command::Report { model, out, run } => {
@@ -1260,7 +1345,7 @@ fn main() -> Result<()> {
             let mut loaded = None;
             let results = if run {
                 let inputs = load_inputs(&expanded, &dir, &BTreeMap::new())?;
-                let mut progress = Progress { quiet: false, start: Instant::now() };
+                let mut progress = Progress::text(false, Instant::now());
                 let results = engine.run(&expanded, &inputs, &mut progress)?;
                 loaded = Some(inputs);
                 Some(results)
@@ -1442,6 +1527,7 @@ fn run_command(command: Command, engine: Engine) -> Result<()> {
         scenario,
         quiet,
         profile,
+        messages,
         no_journal,
         coarsen,
         window,
@@ -1457,6 +1543,9 @@ fn run_command(command: Command, engine: Engine) -> Result<()> {
     else {
         unreachable!("only a run comes here")
     };
+    let json = messages == Messages::Json;
+    // (a program gets the events only)
+    let quiet = quiet || json;
     let mut m = read_model(&model)?;
     if let Some(name) = &scenario {
         m = m.with_scenario(name)?;
@@ -1539,7 +1628,8 @@ fn run_command(command: Command, engine: Engine) -> Result<()> {
             );
         }
     }
-    let mut progress = Progress { quiet, start: t };
+    let events = json.then_some(Events { nodes: m.nodes.len(), done: 0, told: None });
+    let mut progress = Progress { quiet, start: t, events };
     // (a check run does not take the frozen results: their files are of the whole map)
     let ran = match &check {
         Some(_) => engine.run(&m, &inputs, &mut progress).map_err(anyhow::Error::from),
@@ -1586,6 +1676,12 @@ fn run_command(command: Command, engine: Engine) -> Result<()> {
     }
     manifest.save(&manifest_file)?;
     journal(no_journal, quiet, &model, &m, entry);
+    if json {
+        for (name, f) in &written {
+            event(serde_json::json!({ "event": "wrote", "output": name, "path": f }));
+        }
+        event(serde_json::json!({ "event": "done", "seconds": t.elapsed().as_secs_f64() }));
+    }
     if !quiet {
         for f in files {
             eprintln!("wrote {}", f.display());
@@ -1755,7 +1851,7 @@ params = { path = \"a.tif\" }
             )
         };
         let engine = Engine::default();
-        let start = || Progress { quiet: true, start: Instant::now() };
+        let start = || Progress::text(true, Instant::now());
         // the result of seed 9 frozen; the model then says seed 3, its node frozen
         std::fs::write(&model, text(9, false)).unwrap();
         let m = Model::load_expanded(&model).unwrap();
