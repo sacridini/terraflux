@@ -21,6 +21,7 @@ that the tour leaves out. Every name in **bold** is written as the window shows 
 | [Building on the canvas](/app/canvas/) | Nodes, wires, settings on the box and setting wires, groups and containers, Find, align, insert on a wire, the library and the data catalog, Trace, the checks shown on nodes. |
 | [The viewer](/app/viewer/) | Layers, basemaps, Compare, the histogram, RGB, tables and selection, editing vertices, remote data, Go to, the graticule, Plots. |
 | [Figures for publication](/app/figures/) | The **Figure...** window: a map as a figure for a paper, in PNG, SVG or PDF. |
+| [Terraflux in QGIS](/app/qgis-plugin/) | Terraflux's tools in QGIS's Processing toolbox. |
 | [Export to QGIS](/app/qgis/) | The run's maps and vectors, in their colours, as a QGIS project. |
 | [Colour vision and accessibility](/app/colour-vision/) | **View > Colour vision**, colour-blind safe classes, and the warnings on legends. |
 | [File formats](/app/formats/) | The files Terraflux reads and writes. |

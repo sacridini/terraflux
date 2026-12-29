@@ -678,6 +678,25 @@ def fence_cli(source, language, class_name, options, md, **kwargs):
     return f'<div class="codeblock cli-help"><button class="copy" type="button" aria-label="Copy">Copy</button><pre><code>{esc(text.strip())}</code></pre></div>'
 
 
+def fence_qgis(source, language, class_name, options, md, **kwargs):
+    """The tools of the QGIS plugin by group, from its catalogue (qgis/provider): ```tfqgis\n```."""
+    file = ROOT / "qgis" / "provider" / "terraflux_processing" / "catalog.json"
+    groups: dict[str, list] = {}
+    for t in json.loads(file.read_text(encoding="utf-8"))["tools"]:
+        groups.setdefault(t["group"], []).append(t)
+    out = []
+    for group, tools in groups.items():
+        rows = "".join(
+            # (an operator newer than the last release has no page yet)
+            f"<tr><td>{f'<a href={chr(34)}{op_url(t['op'])}{chr(34)}>{esc(t['title'])}</a>' if t['op'] in OPS else esc(t['title'])}</td>"
+            f"<td>{esc(t['help'])}</td></tr>"
+            for t in tools
+        )
+        out.append(f"<h3>{esc(group)}</h3><table><thead><tr><th>Tool</th><th>What it does</th></tr></thead>"
+                   f"<tbody>{rows}</tbody></table>")
+    return "".join(out)
+
+
 OP_LINK = re.compile(r"\[\[([a-z_]+\.[a-z0-9_]+)(\|[^\]]+)?\]\]")
 
 
@@ -714,6 +733,7 @@ def md_config():
         {"name": "tfchart", "class": "tfchart", "format": fence_chart},
         {"name": "tfgallery", "class": "tfgallery", "format": fence_gallery},
         {"name": "tfcli", "class": "tfcli", "format": fence_cli},
+        {"name": "tfqgis", "class": "tfqgis", "format": fence_qgis},
         {"name": "tftable", "class": "tftable", "format": fence_table},
         {"name": "tfcalc", "class": "tfcalc", "format": fence_calc},
     ]

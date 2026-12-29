@@ -130,5 +130,6 @@ too; that was not tried here, nor was a QGIS older than 3.34.
 ## Going further
 
 - [Opening the results in QGIS](/tutorials/getting-started/reclassify-calculate-save/#opening-the-results-in-qgis): a worked example.
+- [Terraflux in QGIS](/app/qgis-plugin/): the other way round, Terraflux's tools run from QGIS.
 - [File formats](/app/formats/): what each layer is written as.
 - [Figures for publication](/app/figures/): a picture of the map with its legend and scale bar.
