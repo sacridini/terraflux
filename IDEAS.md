@@ -6380,7 +6380,7 @@ QGIS já tem equivalentes, ou não fazem sentido lá.
    aberto (a mensagem sempre pede para reabri-lo).
 7. A página e o tutorial no site. **Feita a página** (2026-12-29): `website/content/app/qgis-plugin.md`, com a lista das
    ferramentas tirada do catálogo (bloco `tfqgis`). Falta um tutorial com figuras do QGIS.
-8. A versão 2 e as compostas; o plugin em português e espanhol. **Em curso** (2026-12-29): 133 ferramentas,
+8. A versão 2 e as compostas; o plugin em português e espanhol. **Feito** (2026-12-29): 133 ferramentas,
    testadas no 3.34, 3.40, 3.44 e 4.4. Entraram
    superfícies e formas de relevo, o resto da hidrologia, estatística espacial, paisagens neutras, a validação de mudança
    simulada, as redes de habitat do MSPA, o ProtConn por região e em grade, movimento animal e priorização (prioritizr,
@@ -6390,5 +6390,8 @@ QGIS já tem equivalentes, ou não fazem sentido lá.
    `settings`, `results`; só rodam os nós que as saídas pedidas precisam): rede de habitat (de um mapa ou de polígonos),
    caminhos de menor custo, caminhadas aleatórias, krigagem com o variograma ajustado, distribuição de espécies, objetos
    de uma imagem e a sua classificação. A simulação de mudança de uso não virou ferramenta: tem escolhas demais para um
-   formulário, e "Run a Terraflux model" abre os modelos prontos. Falta a tradução.
+   formulário, e "Run a Terraflux model" abre os modelos prontos.
+   Em português e espanhol (2026-12-29): 2070 textos em `words/pt.json` e `words/es.json`, conforme o idioma do QGIS;
+   `tools/qgis_words.py` diz o que falta e o teste `test_the_languages` não deixa faltar. As mensagens do próprio
+   Terraflux (erros, progresso) continuam em inglês até a interface dele ser traduzida.
 9. Depois, quando o usuário pedir: a mesma casca no repositório oficial, com o reparo e o link para o download.

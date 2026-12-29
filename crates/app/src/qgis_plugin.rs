@@ -11,12 +11,13 @@ use egui::RichText;
 use serde::Serialize;
 
 /// The loader's files.
-const LOADER: [(&str, &[u8]); 5] = [
+const LOADER: [(&str, &[u8]); 6] = [
     ("__init__.py", include_bytes!("../../../qgis/terraflux/__init__.py")),
     ("icon.svg", include_bytes!("../../../qgis/terraflux/icon.svg")),
     ("locate.py", include_bytes!("../../../qgis/terraflux/locate.py")),
     ("metadata.txt", include_bytes!("../../../qgis/terraflux/metadata.txt")),
     ("plugin.py", include_bytes!("../../../qgis/terraflux/plugin.py")),
+    ("words.py", include_bytes!("../../../qgis/terraflux/words.py")),
 ];
 /// The loader's file with the path of the terraflux that put it there.
 const PROGRAM: &str = "program.txt";

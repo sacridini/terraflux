@@ -18,6 +18,7 @@ from qgis.PyQt.QtGui import QIcon
 from qgis.PyQt.QtXml import QDomDocument
 
 from . import process
+from .words import tr
 
 _CSVT = {ogr.OFTInteger: "Integer", ogr.OFTInteger64: "Integer64", ogr.OFTReal: "Real"}
 
@@ -87,7 +88,8 @@ class TerrafluxAlgorithm(QgsProcessingAlgorithm):
     def canExecute(self):
         if Path(self.program).is_file():
             return True, ""
-        return False, f"Terraflux is no longer at {self.program}. Reload the plugin, or install Terraflux again."
+        return False, tr("Terraflux is no longer at {program}. Reload the plugin, or install Terraflux again.",
+                         program=self.program)
 
     @contextmanager
     def workspace(self):

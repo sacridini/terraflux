@@ -9,6 +9,7 @@ from qgis.PyQt.QtGui import QIcon
 
 from .algorithm import CatalogAlgorithm
 from .run_model import RunModel
+from .words import of_tools, tr
 
 HERE = Path(__file__).parent
 
@@ -20,7 +21,7 @@ class TerrafluxProvider(QgsProcessingProvider):
         self.tools = json.loads((HERE / "catalog.json").read_text(encoding="utf-8"))["tools"]
 
     def loadAlgorithms(self):
-        for tool in self.tools:
+        for tool in of_tools(self.tools):
             self.addAlgorithm(CatalogAlgorithm(tool, self.program))
         self.addAlgorithm(RunModel(self.program))
 
@@ -31,7 +32,7 @@ class TerrafluxProvider(QgsProcessingProvider):
         return "Terraflux"
 
     def longName(self):
-        return "Terraflux: landscape ecology"
+        return tr("Terraflux: landscape ecology")
 
     def icon(self):
         return QIcon(str(HERE / "icon.svg"))
