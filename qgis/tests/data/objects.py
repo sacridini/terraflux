@@ -27,7 +27,6 @@ def build(t):
                                   (t.box(22, 40, 60, 60), ["c"])], "&field=name:string")
     reference = t.layer("Polygon", [(t.box(0, 0, 30, 30), []), (t.box(30, 0, 60, 30), []), (t.box(0, 30, 60, 60), [])])
     markers = t.raster("markers", np.where((r % 20 == 10) & (c % 20 == 10), (r // 20) * 3 + c // 20 + 1, np.nan))
-    mask = t.raster("mask", c < 45, "byte")
     height = t.raster("height", np.cos((r - 3) * np.pi / 7) * np.cos((c - 3) * np.pi / 7) + 0.05 * smooth(3))
     dates = [f"2024-{m:02}-01" for m in range(1, 13)]
     series = [t.raster(f"ndvi_{d}", 0.4 + 0.3 * np.sin((m - 3) * np.pi / 6) * (cover > 0) + 0.02 * smooth(10 + m))

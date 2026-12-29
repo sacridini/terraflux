@@ -26,7 +26,7 @@ def build(t):
     os.makedirs(tiles)
     for k, shift in enumerate((0, 20)):
         d = gdal.Translate(str(tiles / f"tile_{k}.tif"), a, srcWin=[shift, 0, 20, 30])
-        d = None
+        del d
     observers = t.layer("Point", [(t.point(10, 10), []), (t.point(45, 40), [])])
     return {
         "raster_calc": {"INPUT_A": a, "INPUT_B": b, "EXPRESSION": "a * 2 if b > 0 else b"},

@@ -1,0 +1,646 @@
+# The QGIS plugin's tools: habitat graphs (the questions asked of a network of patches) and Circuitscape's and
+# Omniscape's own project files and network modes. What each key means is in README.md.
+
+# -- Flows ------------------------------------------------------------------------------------------------------------
+# A graph of the patches of a map, the question (`do`) and a result on the patches.
+[flows.netmap]
+shared = ["graph"]
+
+[flows.netmap.nodes]
+graph = "conn.graph_from_raster"
+map = "conn.to_map"
+
+[flows.netmap.wires]
+"do.graph" = "graph.graph"
+"map.graph" = "graph.graph"
+"map.table" = "do.table"
+
+[flows.netmap.inputs]
+map = "graph.map"
+resistance = "graph.resistance"
+
+[flows.netmap.settings]
+habitat = "graph.habitat"
+directions = "graph.directions"
+between = "graph.distance"
+area_unit = "graph.area_unit"
+cost_function = "graph.cost_function"
+
+[flows.netmap.results]
+map = "map.map"
+
+# The same of polygons, the values joined back to them.
+[flows.netpoly]
+shared = ["graph"]
+
+[flows.netpoly.nodes]
+graph = "conn.graph_from_vector"
+join = "conn.to_vector"
+
+[flows.netpoly.wires]
+"do.graph" = "graph.graph"
+"join.graph" = "graph.graph"
+"join.table" = "do.table"
+
+[flows.netpoly.inputs]
+patches = "graph.vector"
+resistance = "graph.resistance"
+
+[flows.netpoly.settings]
+id = "graph.id"
+between = "graph.distance"
+area_unit = "graph.area_unit"
+cost_function = "graph.cost_function"
+
+[flows.netpoly.results]
+polygons = "join.vector"
+
+# A graph of a map for a question about pairs of patches: the patches' ids mapped, to read the table with.
+[flows.netpairs]
+shared = ["graph"]
+
+[flows.netpairs.nodes]
+graph = "conn.graph_from_raster"
+patch = "conn.nodes"
+ids = "conn.to_map"
+
+[flows.netpairs.wires]
+"do.graph" = "graph.graph"
+"ids.graph" = "graph.graph"
+"ids.table" = "patch.table"
+
+[flows.netpairs.fixed]
+"ids.column" = "id"
+
+[flows.netpairs.inputs]
+map = ["graph.map", "patch.map"]
+resistance = "graph.resistance"
+
+[flows.netpairs.settings]
+habitat = ["graph.habitat", "patch.habitat"]
+directions = ["graph.directions", "patch.directions"]
+between = "graph.distance"
+area_unit = ["graph.area_unit", "patch.area_unit"]
+cost_function = "graph.cost_function"
+
+[flows.netpairs.results]
+patches = "ids.map"
+
+[shared.netq]
+names = { dispersal = "Median dispersal distance (m)", probability = "Probability at that distance", pij_min = "Smallest probability of a link", metric = "Index", patches = "Habitat patches" }
+docs = { dispersal = "The distance the species covers with the probability below.", pij_min = "Pairs less probable than this are not linked." }
+kinds = { dispersal = "number" }
+limits = { probability = [0, 1] }
+
+# -- Questions of a network of patches ----------------------------------------------------------------------------------
+[[tool]]
+name = "habitat_centrality"
+op = "conn.centrality"
+flow = "netmap"
+title = "Habitat network (centrality of patches, from a map)"
+help = "Which patches are central in the network of habitat: degree, eigenvector, closeness and betweenness of each patch and its group, as Makurhini."
+tags = ["centrality", "betweenness", "stepping stone", "degree", "graph", "patches"]
+group = "Habitat networks"
+shared = ["netq"]
+shown = ["habitat", "dispersal", "binary", "column"]
+hidden = []
+names = { column = "Measure drawn on the map", binary = "Links (no: probabilities)", probability = "Probability at that distance (probabilities)" }
+docs = { column = "BWC (betweenness), degree (strength, with probabilities), eigen, close or cluster.", dispersal = "Patches nearer than this are linked." }
+defaults = { dispersal = 1000, binary = true, probability = "", column = "BWC", between = "centroid", area_unit = "ha" }
+output_names = { map = "Centrality of each patch", table = "Centralities (table)" }
+create = ["map", "table"]
+
+[tool.settings]
+dispersal = "do.distance"
+probability = "do.probability"
+column = "map.column"
+
+[[tool]]
+name = "habitat_centrality_polygons"
+op = "conn.centrality"
+flow = "netpoly"
+title = "Habitat network (centrality of patches, from polygons)"
+help = "Which habitat polygons are central in their network: degree, eigenvector, closeness and betweenness of each polygon and its group, as Makurhini."
+tags = ["centrality", "betweenness", "stepping stone", "degree", "graph", "polygons"]
+group = "Habitat networks"
+shared = ["netq"]
+fields = { id = "patches" }
+required = ["patches"]
+shown = ["id", "dispersal", "binary"]
+names = { binary = "Links (no: probabilities)", probability = "Probability at that distance (probabilities)" }
+docs = { dispersal = "Patches nearer than this are linked." }
+defaults = { dispersal = 1000, binary = true, probability = "", between = "centroid", area_unit = "ha" }
+output_geometry = { polygons = "polygon" }
+output_names = { polygons = "Centrality of each patch", table = "Centralities (table)" }
+create = ["polygons"]
+
+[tool.settings]
+dispersal = "do.distance"
+probability = "do.probability"
+
+[[tool]]
+name = "habitat_link_importance"
+op = "conn.link_importance"
+flow = "netpairs"
+title = "Habitat network (importance of links)"
+help = "How much connectivity (PC or IIC) is lost without each link between two patches, as Conefor: the links worth protecting. The patches' ids are mapped to read the table."
+tags = ["conefor", "link removal", "corridor", "pc", "iic", "graph"]
+group = "Habitat networks"
+shared = ["netq"]
+shown = ["habitat", "dispersal", "probability", "metric"]
+defaults = { dispersal = 1000, probability = 0.5, metric = "PC", between = "centroid", area_unit = "ha" }
+output_names = { patches = "Patches (ids)", table = "Importance of each link" }
+create = ["table", "patches"]
+
+[tool.settings]
+dispersal = "do.distance"
+probability = "do.probability"
+
+[[tool]]
+name = "habitat_link_change"
+op = "conn.link_change"
+flow = "netpairs"
+title = "Habitat network (effect of new or lost links)"
+help = "How much connectivity (PC or IIC) changes when links between patches change, as Conefor: the new value of each pair in a table (from, to, value), by the ids of the patches."
+tags = ["conefor", "link change", "corridor", "road", "scenario", "graph"]
+group = "Habitat networks"
+shared = ["netq"]
+shown = ["habitat", "dispersal", "probability", "metric"]
+names = { changes = "Changed pairs (from, to, new value)" }
+docs = { changes = "A table of pairs of patch ids and their new distance (or probability)." }
+defaults = { dispersal = 1000, probability = 0.5, metric = "PC", between = "centroid", area_unit = "ha" }
+output_names = { patches = "Patches (ids)", table = "Change of connectivity" }
+create = ["table", "patches"]
+
+[tool.settings]
+dispersal = "do.distance"
+probability = "do.probability"
+
+[[tool]]
+name = "habitat_eca_change"
+op = "conn.eca_change"
+title = "Change of connected habitat over time (ECA, from maps)"
+help = "The equivalent connected area (ECA) of each map of a series and how it changed with the habitat area, as Makurhini: whether connectivity was lost faster than habitat."
+tags = ["eca", "makurhini", "change", "connectivity loss", "time series", "pc"]
+group = "Habitat networks"
+shared = ["netq", "graph"]
+shown = ["habitat", "landscape_area", "dispersal", "probability"]
+layers = { maps = "dates" }
+required = ["maps"]
+names = { maps = "Habitat maps of each time", landscape_area = "Area of the landscape", metric = "Index" }
+docs = { maps = "Land cover or patch maps of two or more times.", landscape_area = "In the unit of area of the patches." }
+defaults = { dispersal = 1000, probability = 0.5, metric = "PC", between = "centroid", area_unit = "ha" }
+output_names = { table = "ECA of each time" }
+
+[tool.nodes]
+graph = "conn.graph_from_raster"
+do = "conn.eca_change"
+
+[tool.wires]
+"do.graphs" = "graph.graph"
+
+[tool.inputs]
+maps = "graph.map"
+resistance = "graph.resistance"
+
+[tool.settings]
+habitat = "graph.habitat"
+directions = "graph.directions"
+between = "graph.distance"
+area_unit = "graph.area_unit"
+cost_function = "graph.cost_function"
+landscape_area = "do.landscape_area"
+metric = "do.metric"
+dispersal = "do.distance"
+probability = "do.probability"
+pij_min = "do.pij_min"
+
+[tool.results]
+table = "do.table"
+
+[[tool]]
+name = "habitat_eca_change_grid"
+op = "conn.eca_change_grid"
+title = "Change of connected habitat on a grid (ECA)"
+help = "The change of the equivalent connected area of the habitat in every cell of a grid between consecutive times, as Makurhini: where connectivity was lost or gained."
+tags = ["eca", "makurhini", "change", "hexagons", "grid", "connectivity loss"]
+group = "Habitat networks"
+layers = { maps = "dates" }
+required = ["maps"]
+shown = ["cell_area", "distance"]
+names = { maps = "Habitat maps of each time", habitat = "Habitat class (value)", region = "Region", grid = "Cells (else made by their area)", cell_area = "Area of a cell (map units squared)", hexagonal = "Hexagons (no: squares)", distance = "Median dispersal distance (m)", probability = "Probability at that distance", pij_min = "Smallest probability of a link", names = "Names of the times", area_unit = "Unit of area", metric = "Index", neighbours = "Neighbours that join a patch" }
+docs = { maps = "Land cover maps of two or more times.", habitat = "The value of the cells that are habitat.", names = "One name for each map, separated by commas. Empty: T1, T2..." }
+geometry = { region = "polygon", grid = "polygon" }
+limits = { probability = [0, 1] }
+defaults = { hexagonal = true, distance = 1000, neighbours = 8 }
+kinds = { distance = "number" }
+extra = { a = "map", h = "number" }
+output_geometry = { grid = "polygon" }
+output_names = { grid = "Change of connectivity by cell" }
+
+[tool.nodes]
+calc = "raster.calc"
+polys = "vector.polygonize"
+do = "conn.eca_change_grid"
+
+[tool.wires]
+"polys.map" = "calc.map"
+"do.times" = "polys.vector"
+
+[tool.fixed]
+"calc.expression" = "out map = 1 if a == h else None"
+
+[tool.inputs]
+maps = "calc.a"
+habitat = "calc.h"
+region = "do.region"
+grid = "do.grid"
+
+[tool.settings]
+neighbours = "polys.neighbours"
+cell_area = "do.cell_area"
+hexagonal = "do.hexagonal"
+distance = "do.distance"
+metric = "do.metric"
+probability = "do.probability"
+pij_min = "do.pij_min"
+names = "do.names"
+area_unit = "do.area_unit"
+
+[tool.results]
+grid = "do.grid"
+
+[[tool]]
+name = "habitat_network_tables"
+op = "conn.graph"
+title = "Habitat network (from tables of nodes and distances)"
+help = "The connectivity indices and the importance of each node of a network given by a table of nodes and a table of distances, probabilities or links between them, as Conefor and Makurhini."
+tags = ["conefor", "graph", "table", "distances", "pc", "iic", "dpc", "restoration"]
+group = "Habitat networks"
+shared = ["netq"]
+shown = ["kind", "dispersal", "probability", "convention"]
+names = { nodes = "Nodes (id, attribute)", pairs = "Pairs (from, to, value) or a matrix", kind = "What the values are", convention = "Rules of the indices", landscape_area = "Area of the landscape", id = "Column of the nodes' ids", attribute = "Column of the nodes' attribute", restoration = "Column of existing (1) or to add (0)", from = "Column of the first node", to = "Column of the second node", value = "Column of the value" }
+fields = { id = "nodes", attribute = "nodes", restoration = "nodes", from = "pairs", to = "pairs", value = "pairs" }
+docs = { dispersal = "The link distance, or the distance of the probability above." }
+defaults = { dispersal = 1000, probability = 0.5, kind = "distance", convention = "makurhini" }
+output_names = { indices = "Connectivity of the network", importance = "Importance of each node" }
+create = ["indices", "importance"]
+
+[tool.nodes]
+do = "conn.graph"
+overall = "conn.overall"
+importance = "conn.node_importance"
+
+[tool.wires]
+"overall.graph" = "do.graph"
+"importance.graph" = "do.graph"
+
+[tool.inputs]
+nodes = "do.nodes"
+pairs = "do.pairs"
+
+[tool.settings]
+kind = "do.kind"
+convention = "do.convention"
+landscape_area = "do.landscape_area"
+id = "do.id"
+attribute = "do.attribute"
+restoration = "do.restoration"
+from = "do.from"
+to = "do.to"
+value = "do.value"
+dispersal = ["overall.distance", "importance.distance"]
+probability = ["overall.probability", "importance.probability"]
+
+[tool.results]
+indices = "overall.table"
+importance = "importance.table"
+
+[[tool]]
+name = "conefor_read"
+op = "conn.read_conefor"
+title = "Connectivity indices from Conefor files"
+help = "The connectivity indices and the importance of each node of the network written in Conefor Sensinode's node and connection files."
+tags = ["conefor", "files", "graph", "pc", "iic", "dpc"]
+group = "Habitat networks"
+shared = ["netq"]
+shown = ["nodes", "connections", "kind", "dispersal"]
+names = { nodes = "Node file (path)", connections = "Connection file (path)", kind = "What the values are", convention = "Rules of the indices", landscape_area = "Area of the landscape" }
+docs = { nodes = "The path of Conefor's node file (an id and an attribute per line).", connections = "The path of Conefor's connection file (id, id and value per line).", dispersal = "The link distance, or the distance of the probability." }
+defaults = { dispersal = 1000, probability = 0.5, kind = "distance", convention = "makurhini" }
+output_names = { indices = "Connectivity of the network", importance = "Importance of each node" }
+create = ["indices", "importance"]
+
+[tool.nodes]
+do = "conn.read_conefor"
+overall = "conn.overall"
+importance = "conn.node_importance"
+
+[tool.wires]
+"overall.graph" = "do.graph"
+"importance.graph" = "do.graph"
+
+[tool.settings]
+nodes = "do.nodes"
+connections = "do.connections"
+kind = "do.kind"
+convention = "do.convention"
+landscape_area = "do.landscape_area"
+dispersal = ["overall.distance", "importance.distance"]
+probability = ["overall.probability", "importance.probability"]
+
+[tool.results]
+indices = "overall.table"
+importance = "importance.table"
+
+[[tool]]
+name = "conefor_write"
+op = "conn.write_conefor"
+title = "Write Conefor's files (from a map)"
+help = "The patches of a habitat map as Conefor Sensinode's node and connection files, to run in Conefor."
+tags = ["conefor", "export", "nodes", "connections", "files"]
+group = "Habitat networks"
+shared = ["graph"]
+shown = ["habitat", "between", "nodes", "connections"]
+names = { nodes = "Node file to write (path)", connections = "Connection file to write (path)", max_distance = "Largest distance of the pairs written" }
+docs = { nodes = "The full path of the node file.", connections = "The full path of the connection file." }
+defaults = { between = "centroid", area_unit = "ha" }
+said = ["nodes", "connections"]
+output_names = { nodes = "Node file written", connections = "Connection file written" }
+
+[tool.nodes]
+graph = "conn.graph_from_raster"
+do = "conn.write_conefor"
+
+[tool.wires]
+"do.graph" = "graph.graph"
+
+[tool.inputs]
+map = "graph.map"
+resistance = "graph.resistance"
+
+[tool.settings]
+habitat = "graph.habitat"
+directions = "graph.directions"
+between = "graph.distance"
+max_distance = "graph.max_distance"
+area_unit = "graph.area_unit"
+cost_function = "graph.cost_function"
+nodes = "do.nodes"
+connections = "do.connections"
+
+[tool.results]
+nodes = "do.nodes"
+connections = "do.connections"
+
+[[tool]]
+name = "conefor_write_polygons"
+op = "conn.write_conefor"
+title = "Write Conefor's files (from polygons)"
+help = "Habitat polygons as Conefor Sensinode's node and connection files, to run in Conefor."
+tags = ["conefor", "export", "nodes", "connections", "files", "polygons"]
+group = "Habitat networks"
+shared = ["graph"]
+fields = { id = "patches" }
+required = ["patches"]
+shown = ["id", "between", "nodes", "connections"]
+names = { nodes = "Node file to write (path)", connections = "Connection file to write (path)", max_distance = "Largest distance of the pairs written" }
+docs = { nodes = "The full path of the node file.", connections = "The full path of the connection file." }
+defaults = { between = "centroid", area_unit = "ha" }
+said = ["nodes", "connections"]
+output_names = { nodes = "Node file written", connections = "Connection file written" }
+
+[tool.nodes]
+graph = "conn.graph_from_vector"
+do = "conn.write_conefor"
+
+[tool.wires]
+"do.graph" = "graph.graph"
+
+[tool.inputs]
+patches = "graph.vector"
+resistance = "graph.resistance"
+
+[tool.settings]
+id = "graph.id"
+between = "graph.distance"
+max_distance = "graph.max_distance"
+area_unit = "graph.area_unit"
+cost_function = "graph.cost_function"
+nodes = "do.nodes"
+connections = "do.connections"
+
+[tool.results]
+nodes = "do.nodes"
+connections = "do.connections"
+
+[[tool]]
+name = "habitat_network_walks"
+op = "conn.graph_from_samc"
+title = "Habitat network by random walks"
+help = "A network of habitat polygons linked by the probability that a walker leaving one settles in another over a resistance map (samc), with its connectivity indices and the importance of each polygon."
+tags = ["samc", "random walk", "makurhini", "resistance", "pc", "dpc"]
+group = "Habitat networks"
+shared = ["walk"]
+fields = { id = "patches" }
+shown = ["id", "dispersal_distance", "min_link", "settle"]
+names = { min_link = "Smallest probability that makes a link", patches = "Habitat polygons", absorption = "Absorption map (0 to 1)", dispersal_distance = "Median dispersal distance (map units)", directions = "Neighbours of a cell", cost_function = "Conductance between cells", vertices = "Boundary cells per patch", vertex_fraction = "Or share of the boundary cells", settle = "Probability over the cells", id = "Field with the patches' ids", weighted = "Attribute times the area", area_unit = "Unit of area", attribute = "Value of each patch", landscape_area = "Area of the landscape" }
+docs = { min_link = "For the links (IIC, components): pairs less probable than this are not linked.", patches = "Polygons of habitat.", dispersal_distance = "The distance that sets how often a walker dies, when no absorption map is given.", attribute = "One value for each patch in the order of their ids. Empty: its area." }
+geometry = { patches = "polygon" }
+defaults = { dispersal_distance = 1000, min_link = 0.01, settle = "sum", weighted = false, area_unit = "ha" }
+kinds = { min_link = "number" }
+limits = { min_link = [0, 1] }
+output_geometry = { polygons = "polygon" }
+output_names = { polygons = "Importance of each patch", indices = "Connectivity of the landscape", importance = "Importance of each patch (table)" }
+create = ["polygons", "indices"]
+
+[tool.nodes]
+do = "conn.graph_from_samc"
+overall = "conn.overall"
+importance = "conn.node_importance"
+join = "conn.to_vector"
+shape = "conn.graph_from_vector"
+
+[tool.wires]
+"overall.graph" = "do.graph"
+"importance.graph" = "do.graph"
+"join.graph" = "shape.graph"
+"join.table" = "importance.table"
+
+[tool.inputs]
+patches = ["do.vector", "shape.vector"]
+resistance = "do.resistance"
+absorption = "do.absorption"
+
+[tool.settings]
+id = ["do.id", "shape.id"]
+dispersal_distance = "do.dispersal_distance"
+settle = "do.settle"
+directions = "do.directions"
+cost_function = "do.cost_function"
+vertices = "do.vertices"
+vertex_fraction = "do.vertex_fraction"
+weighted = "do.weighted"
+area_unit = "do.area_unit"
+attribute = "do.attribute"
+landscape_area = "do.landscape_area"
+min_link = ["overall.distance", "importance.distance"]
+
+[tool.results]
+polygons = "join.vector"
+indices = "overall.table"
+importance = "importance.table"
+
+[[tool]]
+op = "conn.settlement_probabilities"
+title = "Probabilities of settling between patches"
+help = "The probability that a walker leaving one habitat polygon settles in another, walking at random over a resistance map and absorbed on the way, as the R package samc."
+tags = ["samc", "random walk", "dispersal", "resistance", "gene flow"]
+group = "Habitat networks"
+shared = ["walk"]
+fields = { id = "vector" }
+shown = ["dispersal_distance", "settle"]
+names = { vector = "Habitat polygons", absorption = "Absorption map (0 to 1)", dispersal_distance = "Median dispersal distance (map units)", directions = "Neighbours of a cell", cost_function = "Conductance between cells", vertices = "Boundary cells per patch", vertex_fraction = "Or share of the boundary cells", settle = "Probability over the cells", id = "Field with the patches' ids" }
+docs = { dispersal_distance = "The distance that sets how often a walker dies, when no absorption map is given." }
+geometry = { vector = "polygon" }
+defaults = { dispersal_distance = 1000, settle = "sum" }
+output_names = { table = "Probabilities between patches" }
+
+[[tool]]
+op = "conn.distances"
+title = "Distances between habitat patches"
+help = "The distances between every two patches of a map or polygons: between centroids or edges, least cost or commute time over a resistance map, as Makurhini."
+tags = ["distance", "least cost", "patches", "makurhini", "matrix"]
+group = "Habitat networks"
+shared = ["graph"]
+fields = { id = "vector" }
+shown = ["habitat", "distance", "max_distance"]
+names = { map = "Land cover or patches map", vector = "Or habitat polygons", resistance = "Resistance map", habitat = "Habitat classes", distance = "Distance between patches", max_distance = "Longest distance kept", distance_unit = "Unit of the distances", cost_directions = "Neighbours of the least-cost distance", unreachable = "Pairs the resistance does not join", id = "Field with the patches' ids" }
+geometry = { vector = "polygon" }
+defaults = { distance = "centroid" }
+output_names = { table = "Distances" }
+
+[[tool]]
+op = "conn.focal_nodes"
+title = "Importance of patches in their neighbourhood"
+help = "The share of connectivity each habitat polygon gives to the network around it, within a search buffer, as Makurhini: local importance rather than over the whole landscape."
+tags = ["makurhini", "local connectivity", "dpc", "buffer", "patches"]
+group = "Habitat networks"
+fields = { id = "vector" }
+shown = ["distance", "search_buffer", "metric"]
+names = { vector = "Habitat polygons", distance = "Median dispersal distances (m)", search_buffer = "Search buffer around each patch (map units)", metric = "Index", probability = "Probability at that distance", pij_min = "Smallest probability of a link", id = "Field with the patches' ids", attribute = "Value of each patch", area_unit = "Unit of area", threshold = "Longest link (map units)" }
+docs = { distance = "One distance or several, separated by commas.", search_buffer = "One buffer, or one for each distance.", attribute = "A numeric field or values separated by commas. Empty: the area." }
+geometry = { vector = "polygon" }
+defaults = { distance = "1000", search_buffer = "2000" }
+limits = { probability = [0, 1] }
+output_names = { table = "Local importance of each patch" }
+
+[[tool]]
+op = "conn.make_grid"
+title = "Grid of hexagons or squares over a region"
+help = "Hexagons or squares of a given area over a region, clipped to it or not, as Makurhini."
+tags = ["hexagons", "grid", "fishnet", "tessellation", "sampling"]
+shown = ["cell_area", "hexagonal", "clip"]
+names = { region = "Region", cell_area = "Area of a cell (map units squared)", hexagonal = "Hexagons (no: squares)", clip = "Clip the cells to the region", grid_boundary = "Only the cells wholly inside" }
+geometry = { region = "polygon" }
+defaults = { cell_area = 1000000, hexagonal = true, clip = false, grid_boundary = false }
+output_geometry = { grid = "polygon" }
+output_names = { grid = "Grid" }
+
+[[tool]]
+op = "conn.protconn_raster"
+title = "ProtConn of a map of protected areas"
+help = "The share of a region that is protected and connected (Saura et al. 2017) from a map of protected areas, for one or more dispersal distances."
+tags = ["protected areas", "connectivity", "protconn", "dispersal", "makurhini"]
+shared = ["protected"]
+shown = ["distance", "probability", "transboundary"]
+names = { protected = "Protected areas (ids)", region = "Region", region_map = "Or the region as a map", distance = "Median dispersal distances (m)" }
+docs = { distance = "One distance or several, separated by commas (1000, 10000)." }
+kinds_inputs = { protected = "raster", region_map = "raster" }
+defaults = { distance = "10000", bound = false }
+output_names = { table = "ProtConn by distance" }
+
+[[tool]]
+op = "conn.metapopulation"
+title = "Metapopulation over time (Hanski)"
+help = "Which habitat patches stay occupied as colonisations and extinctions happen step after step, by Hanski's incidence function model as the R package MetaLandSim."
+tags = ["metapopulation", "hanski", "occupancy", "extinction", "colonisation", "simulation"]
+group = "Habitat networks"
+shown = ["alpha", "x", "y", "e", "steps"]
+names = { patches = "Patches (points)", steps = "Time steps", alpha = "Kernel alpha (1 / mean dispersal distance)", x = "Extinction: scaling with area (x)", y = "Colonisation: y", e = "Extinction probability of a patch of area 1 (e)", b = "Exponent of the sources' areas (b)", kernel = "Kernel", beta = "Power of the power kernel", connectivity = "Connectivity", c1 = "Exponent of the area connectivity", colonisation = "Colonisation function", c2 = "Colonisation: c2", z = "Colonisation: z", extinction = "Extinction function", r = "Rescue effect: r", area = "Field with the patches' area", occupied = "Field with the occupancy (1 or 0)", seed = "Seed" }
+docs = { patches = "Points, a patch each, with its area and whether it is occupied." }
+fields = { area = "patches", occupied = "patches" }
+geometry = { patches = "point" }
+kinds_inputs = { patches = "vector" }
+required = ["patches"]
+defaults = { alpha = 0.002, x = 0.5, y = 1, e = 0.04, steps = 100, seed = 1 }
+output_names = { patches = "Patches: final occupancy and incidence", table = "Occupancy by step" }
+create = ["patches", "table"]
+
+# -- Circuitscape's and Omniscape's project files and networks ----------------------------------------------------------
+[[tool]]
+name = "circuitscape_project_pairwise"
+op = "circuit.circuitscape_ini"
+title = "Run a Circuitscape project (pairs of points)"
+help = "Runs a Circuitscape .ini file in pairwise, one-to-all or all-to-one mode: the resistances between the points and the current maps."
+tags = ["circuitscape", "ini", "pairwise", "one to all", "current"]
+shown = ["path"]
+hidden = ["batch"]
+names = { path = "Circuitscape .ini file (path)", write_outputs = "Also write the files of the project" }
+defaults = { write_outputs = true }
+only_outputs = ["resistances", "cum", "max", "maps"]
+output_names = { resistances = "Resistances", cum = "Cumulative current", max = "Largest current", maps = "Maps of each pair" }
+create = ["resistances", "cum"]
+
+[[tool]]
+name = "circuitscape_project_advanced"
+op = "circuit.circuitscape_ini"
+title = "Run a Circuitscape project (sources and grounds)"
+help = "Runs a Circuitscape .ini file in advanced mode: the currents and voltages of the sources and grounds it names."
+tags = ["circuitscape", "ini", "advanced", "current", "voltage"]
+shown = ["path"]
+hidden = ["batch"]
+names = { path = "Circuitscape .ini file (path)", write_outputs = "Also write the files of the project" }
+defaults = { write_outputs = true }
+only_outputs = ["current", "voltage"]
+output_names = { current = "Current", voltage = "Voltage" }
+create = ["current", "voltage"]
+
+[[tool]]
+op = "circuit.omniscape_ini"
+title = "Run an Omniscape project"
+help = "Runs an Omniscape .ini file with every option of Omniscape: the cumulative current, flow potential and normalised current."
+tags = ["omniscape", "ini", "moving window", "current"]
+shown = ["path"]
+names = { path = "Omniscape .ini file (path)", write_outputs = "Also write the files of the project" }
+defaults = { write_outputs = true }
+output_names = { current = "Cumulative current", flow_potential = "Flow potential", normalized = "Normalised current", classified_resistance = "Reclassified resistance" }
+create = ["current"]
+
+[[tool]]
+op = "circuit.network_pairwise"
+title = "Circuit resistance between nodes of a network"
+help = "Circuitscape's pairwise mode on a network: the effective resistance between every pair of focal nodes of a graph of edges, and the current on its nodes and edges."
+tags = ["circuitscape", "network", "graph", "resistance", "current"]
+shown = ["focal_nodes"]
+hidden = ["graph_file", "included_pairs", "voltage_maps"]
+required = ["graph"]
+names = { graph = "Edges (node, node, resistance)", focal_nodes = "Focal node numbers", graph_is_resistance = "Edge values are resistances (no: conductances)", current_maps = "Currents on the nodes and edges" }
+docs = { focal_nodes = "The numbers of the nodes, separated by commas (1, 4, 7)." }
+defaults = { graph_is_resistance = true, current_maps = false, focal_nodes = "1, 2" }
+skip = ["maps"]
+sets = { cum_node_currents = { current_maps = true }, cum_branch_currents = { current_maps = true } }
+output_names = { resistances = "Effective resistances", cum_node_currents = "Current on the nodes", cum_branch_currents = "Current on the edges" }
+
+[[tool]]
+op = "circuit.network_advanced"
+title = "Circuit sources and grounds on a network"
+help = "Circuitscape's advanced mode on a network: the voltage of each node and the currents on nodes and edges, from the sources and grounds you give."
+tags = ["circuitscape", "network", "graph", "current", "voltage"]
+shown = ["remove_src_or_gnd"]
+hidden = ["graph_file", "sources_file", "grounds_file"]
+required = ["graph", "sources", "grounds"]
+names = { graph = "Edges (node, node, resistance)", sources = "Sources (node, current)", grounds = "Grounds (node, resistance to ground)", graph_is_resistance = "Edge values are resistances", ground_is_resistance = "Ground values are resistances", remove_src_or_gnd = "Nodes that are both source and ground" }
+defaults = { graph_is_resistance = true, ground_is_resistance = true, remove_src_or_gnd = "keepall" }
+output_names = { voltages = "Voltage of each node", node_currents = "Current on the nodes", branch_currents = "Current on the edges" }
+create = ["voltages", "node_currents", "branch_currents"]

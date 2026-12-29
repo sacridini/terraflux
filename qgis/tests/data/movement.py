@@ -42,8 +42,8 @@ def build(t):
     for_ud = t.layer("Point", features[::3], T)
 
     movebank = t.folder / "movebank.csv"
-    lines = ["event-id,visible,timestamp,location-long,location-lat,individual-local-identifier,"
-             "gps:satellite-count,gps:dop"]
+    lines = [("event-id,visible,timestamp,location-long,location-lat,individual-local-identifier,"
+             "gps:satellite-count,gps:dop")]
     for k in range(12):
         lines.append(f"{k},{'false' if k == 3 else 'true'},2024-05-01 {k:02}:00:00.000,{10 + k / 100},"
                      f"{50 + k / 200},ana,{3 + k % 6},{2 + k % 12}")

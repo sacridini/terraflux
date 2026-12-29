@@ -1,0 +1,406 @@
+# The QGIS plugin's tools: the transitions of the R package gdistance (connections between neighbouring cells), made
+# from a resistance map and then asked questions of. What each key means is in README.md.
+
+# -- Flows ------------------------------------------------------------------------------------------------------------
+# A conductance transition of a resistance map (1 / resistance), corrected for the distances between cells' centres.
+[flows.steps]
+shared = ["walk", "steps"]
+
+[flows.steps.nodes]
+steps = "cost.transition"
+corrected = "cost.geo_correction"
+
+[flows.steps.wires]
+"corrected.transition" = "steps.transition"
+"do.transition" = "corrected.transition"
+
+[flows.steps.fixed]
+"steps.reciprocal" = true
+
+[flows.steps.inputs]
+resistance = "steps.map"
+
+[flows.steps.settings]
+directions = "steps.directions"
+function = "steps.function"
+
+# Two resistance maps, each a transition.
+[flows.two]
+shared = ["walk", "steps"]
+
+[flows.two.nodes]
+first = "cost.transition"
+second = "cost.transition"
+
+[flows.two.fixed]
+"first.reciprocal" = true
+"second.reciprocal" = true
+
+[flows.two.inputs]
+resistance = "first.map"
+second = "second.map"
+
+[flows.two.settings]
+directions = ["first.directions", "second.directions"]
+function = ["first.function", "second.function"]
+
+[shared.steps]
+names = { directions = "Neighbours of a cell", second = "Second resistance map", origin = "Origin", from = "Points", to = "Other points (else the same)", theta = "Preference for cheap routes (theta)", reduce = "Value of a cell from its connections" }
+docs = { theta = "From 0 to 20: the larger, the closer to the least-cost path.", reduce = "NZ: the mean over the connections; the col forms: the connections into the cell; the row forms: those out of it.", second = "A second cost of crossing each cell, above 0." }
+limits = { theta = [0, 20] }
+geometry = { from = "point", to = "point" }
+
+# -- Distances between points ---------------------------------------------------------------------------------------------
+[[tool]]
+name = "least_cost_distances"
+op = "cost.distance"
+flow = "steps"
+title = "Least-cost distances between points"
+help = "The cost of the cheapest route between every two points over a resistance map, as gdistance's costDistance: a matrix, not the routes."
+tags = ["gdistance", "least cost", "distance matrix", "resistance", "gene flow"]
+group = "Distance & restoration"
+shown = ["directions"]
+output_names = { table = "Cost between points" }
+
+[tool.fixed]
+"corrected.type" = "c"
+
+[[tool]]
+name = "commute_distances"
+op = "cost.commute_distance"
+flow = "steps"
+title = "Commute distances between points (random walk)"
+help = "How long a walker that moves at random, more to cheaper cells, takes to go from each point to the other and back, as gdistance: the effective resistance times the graph's volume."
+tags = ["gdistance", "commute time", "random walk", "isolation by resistance", "gene flow"]
+group = "Distance & restoration"
+shown = ["directions"]
+output_names = { table = "Commute distances" }
+
+[tool.fixed]
+"corrected.type" = "r"
+
+[[tool]]
+name = "randomised_path_distances"
+op = "cost.rsp_distance"
+flow = "steps"
+title = "Distances by randomised shortest paths"
+help = "The expected cost of the walk between points, from a random walk (theta near 0) to the least-cost path (large theta), as gdistance's rSPDistance."
+tags = ["gdistance", "randomised shortest paths", "theta", "random walk", "distance matrix"]
+group = "Distance & restoration"
+shown = ["theta", "total_net"]
+names = { total_net = "Passages counted", method = "Method" }
+defaults = { theta = 0.01, total_net = "net", method = "1" }
+output_names = { table = "Distances" }
+
+[tool.fixed]
+"corrected.type" = "r"
+
+# -- Shared routes ----------------------------------------------------------------------------------------------------
+[[tool]]
+name = "path_overlap"
+op = "cost.path_inc"
+flow = "steps"
+title = "Overlap of the routes from one origin"
+help = "How much the routes of a walker from an origin to several places share and how much they differ, pair by pair (van Etten and Hijmans 2010), as gdistance's pathInc."
+tags = ["gdistance", "overlap", "routes", "genetic distance", "migration"]
+group = "Distance & restoration"
+shown = ["theta"]
+hidden = ["weights"]
+names = { gdistance_compat = "As gdistance (grounded cell)" }
+defaults = { gdistance_compat = true }
+output_names = { overlap = "Overlap", nonoverlap = "Non-overlap" }
+create = ["overlap", "nonoverlap"]
+
+[tool.fixed]
+"corrected.type" = "r"
+
+[[tool]]
+name = "path_overlap_barriers"
+op = "cost.barriers"
+title = "Barriers crossed by the routes from one origin"
+help = "For routes from an origin to several places, the overlap of the crossings of boundaries of a map (classes or breaks), pair by pair, as gdistance."
+tags = ["gdistance", "barriers", "overlap", "routes", "boundaries"]
+group = "Distance & restoration"
+shared = ["walk", "steps"]
+shown = ["breaks", "theta"]
+names = { cover = "Map of boundaries", breaks = "Breaks of continuous values", symmetric = "Both ways in one", gdistance_compat = "As gdistance (grounded cell)" }
+docs = { cover = "The boundaries: a map of classes, or continuous values with breaks.", breaks = "Values separated by commas. Empty: the map holds classes." }
+defaults = { symmetric = true, gdistance_compat = true }
+output_names = { overlap = "Overlap", nonoverlap = "Non-overlap" }
+create = ["overlap", "nonoverlap"]
+
+[tool.nodes]
+bar = "cost.barriers"
+steps = "cost.transition"
+corrected = "cost.geo_correction"
+do = "cost.path_inc"
+
+[tool.wires]
+"corrected.transition" = "steps.transition"
+"do.transition" = "corrected.transition"
+"do.weights" = "bar.transitions"
+
+[tool.fixed]
+"steps.reciprocal" = true
+"corrected.type" = "r"
+
+[tool.inputs]
+resistance = "steps.map"
+cover = "bar.map"
+origin = "do.origin"
+from = "do.from"
+to = "do.to"
+
+[tool.settings]
+directions = ["steps.directions", "bar.directions"]
+function = "steps.function"
+breaks = "bar.breaks"
+symmetric = "bar.symmetric"
+theta = "do.theta"
+gdistance_compat = "do.gdistance_compat"
+
+[tool.results]
+overlap = "do.overlap"
+nonoverlap = "do.nonoverlap"
+
+[[tool]]
+name = "path_overlap_classes"
+op = "cost.areas"
+title = "Land cover crossed by the routes from one origin"
+help = "For routes from an origin to several places, the overlap of their travel through each category of a map, pair by pair, as gdistance."
+tags = ["gdistance", "land cover", "overlap", "routes", "categories"]
+group = "Distance & restoration"
+shared = ["walk", "steps"]
+shown = ["theta"]
+names = { cover = "Categories map (1, 2, 3...)", gdistance_compat = "As gdistance (grounded cell)" }
+docs = { cover = "Categories numbered 1 to n." }
+defaults = { gdistance_compat = true }
+output_names = { overlap = "Overlap", nonoverlap = "Non-overlap" }
+create = ["overlap", "nonoverlap"]
+
+[tool.nodes]
+areas = "cost.areas"
+steps = "cost.transition"
+corrected = "cost.geo_correction"
+do = "cost.path_inc"
+
+[tool.wires]
+"corrected.transition" = "steps.transition"
+"do.transition" = "corrected.transition"
+"do.weights" = "areas.transitions"
+
+[tool.fixed]
+"steps.reciprocal" = true
+"corrected.type" = "r"
+
+[tool.inputs]
+resistance = "steps.map"
+cover = "areas.map"
+origin = "do.origin"
+from = "do.from"
+to = "do.to"
+
+[tool.settings]
+directions = ["steps.directions", "areas.directions"]
+function = "steps.function"
+theta = "do.theta"
+gdistance_compat = "do.gdistance_compat"
+
+[tool.results]
+overlap = "do.overlap"
+nonoverlap = "do.nonoverlap"
+
+# -- Other transitions ------------------------------------------------------------------------------------------------
+[[tool]]
+name = "environmental_paths"
+op = "cost.mahal"
+title = "Least-cost paths through similar environments (Mahalanobis)"
+help = "Routes where neighbouring cells are alike in several maps: the connections weighted by the Mahalanobis distance between their values, as gdistance."
+tags = ["gdistance", "mahalanobis", "environmental similarity", "corridor", "climate"]
+group = "Distance & restoration"
+shared = ["walk", "steps"]
+layers = { maps = "names" }
+shown = ["directions"]
+names = { maps = "Environmental maps" }
+docs = { maps = "Two or more maps of the same grid." }
+output_geometry = { lines = "line" }
+output_names = { similarity = "Similarity of the neighbouring cells", lines = "Paths", cost = "Accumulated cost" }
+create = ["lines", "similarity"]
+
+[tool.nodes]
+do = "cost.mahal"
+corrected = "cost.geo_correction"
+path = "cost.shortest_path"
+reach = "cost.acc_cost"
+similar = "cost.to_map"
+
+[tool.wires]
+"corrected.transition" = "do.transition"
+"path.transition" = "corrected.transition"
+"reach.transition" = "corrected.transition"
+"similar.transition" = "do.transition"
+
+[tool.fixed]
+"corrected.type" = "c"
+
+[tool.inputs]
+maps = "do.maps"
+origin = ["path.origin", "reach.origins"]
+goals = "path.goals"
+
+[tool.settings]
+directions = "do.directions"
+
+[tool.results]
+similarity = "similar.map"
+lines = "path.lines"
+cost = "reach.map"
+
+[[tool]]
+name = "series_resistance_paths"
+op = "cost.sum_reciprocal"
+flow = "two"
+title = "Least-cost paths over two resistances in series"
+help = "Routes where two costs add up: the resistances of two maps in series, as gdistance's sumReciprocal, then the cheapest path."
+tags = ["gdistance", "series", "combine resistance", "corridor", "least cost"]
+group = "Distance & restoration"
+shown = ["directions"]
+output_geometry = { lines = "line" }
+output_names = { lines = "Paths", cost = "Accumulated cost" }
+create = ["lines"]
+
+[tool.nodes]
+corrected = "cost.geo_correction"
+path = "cost.shortest_path"
+reach = "cost.acc_cost"
+
+[tool.wires]
+"do.a" = "first.transition"
+"do.b" = "second.transition"
+"corrected.transition" = "do.transition"
+"path.transition" = "corrected.transition"
+"reach.transition" = "corrected.transition"
+
+[tool.inputs]
+origin = ["path.origin", "reach.origins"]
+goals = "path.goals"
+
+[tool.results]
+lines = "path.lines"
+cost = "reach.map"
+
+[[tool]]
+name = "combined_conductance"
+op = "cost.combine"
+flow = "two"
+title = "Conductance of two resistance maps combined"
+help = "The conductances between neighbouring cells of two resistance maps added, subtracted or multiplied, shown as a value per cell, as gdistance."
+tags = ["gdistance", "conductance", "combine", "arithmetic", "resistance"]
+group = "Distance & restoration"
+shown = ["operation"]
+names = { operation = "Operation" }
+defaults = { operation = "sum", reduce = "NZcolMeans" }
+output_names = { map = "Combined conductance" }
+
+[tool.nodes]
+value = "cost.to_map"
+
+[tool.wires]
+"do.a" = "first.transition"
+"do.b" = "second.transition"
+"value.transition" = "do.transition"
+
+[tool.settings]
+reduce = "value.reduce"
+
+[tool.results]
+map = "value.map"
+
+[[tool]]
+name = "conductance_map"
+op = "cost.to_map"
+title = "Conductance of each cell from its connections"
+help = "The connections between neighbouring cells of a resistance map, transformed by a function, summarised as a value per cell, as gdistance."
+tags = ["gdistance", "conductance", "transition", "connections"]
+group = "Distance & restoration"
+shared = ["walk", "steps"]
+shown = ["function_applied", "value", "reduce"]
+names = { function_applied = "Function applied to the conductances", value = "Power, factor or dividend", function = "Resistance between two cells" }
+defaults = { function_applied = "multiply", value = 1, reduce = "NZcolMeans" }
+output_names = { map = "Conductance per cell" }
+
+[tool.nodes]
+steps = "cost.transition"
+change = "cost.math"
+do = "cost.to_map"
+
+[tool.wires]
+"change.transition" = "steps.transition"
+"do.transition" = "change.transition"
+
+[tool.fixed]
+"steps.reciprocal" = true
+
+[tool.inputs]
+resistance = "steps.map"
+
+[tool.settings]
+directions = "steps.directions"
+function = "steps.function"
+function_applied = "change.function"
+value = "change.value"
+reduce = "do.reduce"
+
+[tool.results]
+map = "do.map"
+
+[[tool]]
+name = "walk_probability_map"
+op = "cost.normalize"
+title = "Where a random walk tends to step"
+help = "The conductances of a resistance map turned into the probabilities of a random walk's steps, summarised as a value per cell, as gdistance."
+tags = ["gdistance", "normalize", "random walk", "transition probabilities"]
+group = "Distance & restoration"
+shared = ["walk", "steps"]
+shown = ["method", "reduce"]
+names = { method = "Normalised by" }
+defaults = { method = "row", reduce = "NZcolMeans" }
+output_names = { map = "Probability of arriving" }
+
+[tool.nodes]
+steps = "cost.transition"
+do = "cost.normalize"
+value = "cost.to_map"
+
+[tool.wires]
+"do.transition" = "steps.transition"
+"value.transition" = "do.transition"
+
+[tool.fixed]
+"steps.reciprocal" = true
+
+[tool.inputs]
+resistance = "steps.map"
+
+[tool.settings]
+directions = "steps.directions"
+function = "steps.function"
+method = "do.method"
+reduce = "value.reduce"
+
+[tool.results]
+map = "value.map"
+
+# -- Energy -------------------------------------------------------------------------------------------------------------
+[[tool]]
+op = "cost.energy_landscape"
+title = "Energy cost of walking over a terrain"
+help = "The energy an animal or a person spends walking onto each cell of an elevation map (in metres, projected), as the R package enerscape: a resistance for paths and circuits."
+tags = ["enerscape", "energy", "walking", "slope", "movement", "resistance"]
+group = "Distance & restoration"
+shown = ["mass", "model", "unit"]
+names = { dem = "Elevation (metres)", mass = "Body mass (kg)", unit = "Unit of energy", neigh = "Neighbours of a cell", model = "Animal or human", v = "Walking speed, human (m/s)" }
+defaults = { mass = 70, v = "" }
+limits = { mass = [0.001, 100000] }
+output_names = { energy = "Energy to walk onto each cell", conductance = "Conductance (1 / energy)" }
+create = ["energy"]

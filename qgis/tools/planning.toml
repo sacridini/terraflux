@@ -5,21 +5,96 @@ kinds = { relative_targets = "value", absolute_targets = "value", prop = "value"
 names = { features = "Features (species, habitats...)", cost = "Cost map", locked_in = "Cells always chosen", locked_out = "Cells never chosen", status = "Status of the cells", budget = "Budget", weights = "Weight of each feature" }
 docs = { features = "A map for each species, habitat or service: where it is, or how much.", cost = "The cost of each cell. A cell with no value is not a planning unit." }
 
+[shared.solve]
+names = { polygons = "Planning units (polygons)", cost_column = "Field with the cost", objective = "Objective", relative_targets = "Targets (share of each feature)", absolute_targets = "Targets (amount of each feature)", feature_weights = "Weight of each feature", decisions = "Decisions", boundary_penalty = "Penalty of the boundary (compact solutions)", edge_factor = "Weight of the outer edges", connectivity_penalty = "Weight of the connectivity", contiguity = "Chosen units in one patch", neighbors = "Chosen neighbours each unit needs", boundary_data = "Boundary matrix (i, j, x)", connectivity_data = "Connectivity matrix (i, j, x)", adjacency_data = "Adjacency matrix (i, j, x)", gap = "Largest gap to the best solution", time_limit = "Time limit (seconds)" }
+docs = { objective = "min_set: every target at the least cost. min_shortfall, max_features and max_cover: the most with a budget.", relative_targets = "One share for all (0.3) or one for each, in the order of the maps (0.3, 0.1).", budget = "The most the solution may cost, for the objectives with a budget.", boundary_data = "Made by the tool of shared boundaries.", connectivity_data = "Made by the tools of connectivity between units.", adjacency_data = "Made by the tool of adjacent units, for contiguity." }
+kinds = { relative_targets = "value", absolute_targets = "value", feature_weights = "list", budget = "number" }
+defaults = { relative_targets = "0.3", contiguity = false }
+
 # -- Conservation planning --------------------------------------------------------------------------------------------
+# (a tool of one node: the operator's setting "features", of tables, is not shown beside the input of the same name)
 [[tool]]
+name = "prioritize_optimize"
 op = "prioritize.optimize"
 title = "Conservation planning (exact, as prioritizr)"
 help = "The cells that meet the targets of every species or habitat at the least cost, or do the most with a budget, by integer programming as the R package prioritizr: the best solution, not an approximation."
 tags = ["prioritizr", "marxan", "protected areas", "ilp", "optimisation", "targets"]
-shared = ["planning"]
+shared = ["planning", "solve"]
 required = ["features", "cost"]
-only = ["features", "cost", "locked_in", "locked_out", "objective", "relative_targets", "absolute_targets", "budget", "feature_weights", "decisions", "boundary_penalty", "edge_factor", "gap", "time_limit"]
-only_outputs = ["solution", "summary", "coverage"]
 shown = ["objective", "relative_targets", "budget", "boundary_penalty"]
-names = { objective = "Objective", relative_targets = "Targets (share of each feature)", absolute_targets = "Targets (amount of each feature)", feature_weights = "Weight of each feature", decisions = "Decisions", boundary_penalty = "Penalty of the boundary (compact solutions)", edge_factor = "Weight of the outer edges", gap = "Largest gap to the best solution", time_limit = "Time limit (seconds)" }
-docs = { objective = "min_set: every target at the least cost. min_shortfall, max_features and max_cover: the most with a budget.", relative_targets = "One share for all (0.3) or one for each, in the order of the maps (0.3, 0.1).", budget = "The most the solution may cost, for the objectives with a budget." }
-defaults = { relative_targets = "0.3" }
 output_names = { solution = "Cells chosen", summary = "The solution", coverage = "Targets met" }
+
+[tool.nodes]
+do = "prioritize.optimize"
+
+[tool.inputs]
+features = "do.features"
+cost = "do.cost"
+locked_in = "do.locked_in"
+locked_out = "do.locked_out"
+boundary_data = "do.boundary_data"
+connectivity_data = "do.connectivity_data"
+adjacency_data = "do.adjacency_data"
+
+[tool.settings]
+objective = "do.objective"
+relative_targets = "do.relative_targets"
+absolute_targets = "do.absolute_targets"
+budget = "do.budget"
+feature_weights = "do.feature_weights"
+decisions = "do.decisions"
+boundary_penalty = "do.boundary_penalty"
+edge_factor = "do.edge_factor"
+connectivity_penalty = "do.connectivity_penalty"
+contiguity = "do.contiguity"
+neighbors = "do.neighbors"
+gap = "do.gap"
+time_limit = "do.time_limit"
+
+[tool.results]
+solution = "do.solution"
+summary = "do.summary"
+coverage = "do.coverage"
+
+[[tool]]
+name = "prioritize_optimize_polygons"
+op = "prioritize.optimize"
+title = "Conservation planning with polygons as units"
+help = "The polygons (hexagons, properties, catchments) that meet the targets of every species or habitat at the least cost, by integer programming as prioritizr; the amounts are summed over each polygon."
+tags = ["prioritizr", "planning units", "hexagons", "ilp", "targets", "polygons"]
+shared = ["planning", "solve"]
+required = ["polygons", "features"]
+fields = { cost_column = "polygons" }
+shown = ["cost_column", "objective", "relative_targets", "boundary_penalty"]
+geometry = { polygons = "polygon" }
+defaults = { cost_column = "cost", relative_targets = "0.3" }
+output_names = { selection = "Units chosen (table)", summary = "The solution", coverage = "Targets met" }
+create = ["selection", "summary"]
+
+[tool.nodes]
+do = "prioritize.optimize"
+
+[tool.inputs]
+polygons = "do.polygons"
+features = "do.features"
+
+[tool.settings]
+cost_column = "do.cost_column"
+objective = "do.objective"
+relative_targets = "do.relative_targets"
+absolute_targets = "do.absolute_targets"
+budget = "do.budget"
+feature_weights = "do.feature_weights"
+decisions = "do.decisions"
+boundary_penalty = "do.boundary_penalty"
+edge_factor = "do.edge_factor"
+gap = "do.gap"
+time_limit = "do.time_limit"
+
+[tool.results]
+selection = "do.selection"
+summary = "do.summary"
+coverage = "do.coverage"
 
 [[tool]]
 op = "prioritize.zonation"
@@ -64,3 +139,281 @@ names = { prop = "Targets (share of each feature)", triage = "Leave out targets 
 docs = { prop = "One share for all (0.3) or one for each, in the order of the maps (0.3, 0.1)." }
 defaults = { prop = "0.3" }
 output_names = { beta = "Irreplaceability (beta)", gamma = "Irreplaceability (gamma)", targets = "Targets" }
+
+# -- Planning units and the matrices between them ------------------------------------------------------------------------
+[shared.units]
+names = { units = "Planning units (a map)", directions = "Neighbours of a cell" }
+docs = { units = "The cells with a value are the planning units (the cost map)." }
+kinds_inputs = { units = "raster" }
+
+[[tool]]
+op = "prioritize.boundary_matrix"
+title = "Shared boundaries of planning units"
+help = "The length of the boundary every two planning units share, and each unit's perimeter, as a table (i, j, x) for conservation planning."
+tags = ["boundary", "compactness", "planning units", "matrix", "prioritizr"]
+shared = ["units"]
+output_names = { table = "Boundary matrix" }
+
+[[tool]]
+op = "prioritize.adjacency_matrix"
+title = "Adjacent planning units"
+help = "Which planning units touch each other, as a table (i, j, x) for the contiguity of a conservation plan."
+tags = ["adjacency", "contiguity", "planning units", "matrix"]
+shared = ["units"]
+shown = ["directions"]
+defaults = { directions = 4 }
+output_names = { table = "Adjacency matrix" }
+
+[[tool]]
+op = "prioritize.proximity_matrix"
+title = "Planning units within a distance"
+help = "Which planning units are within a distance of each other, as a table (i, j, x) for conservation planning."
+tags = ["proximity", "neighbourhood", "planning units", "matrix"]
+shared = ["units"]
+shown = ["distance"]
+names = { distance = "Distance (map units)" }
+defaults = { distance = 200 }
+output_names = { table = "Proximity matrix" }
+
+[[tool]]
+op = "prioritize.connectivity_matrix"
+title = "Connectivity of adjacent planning units"
+help = "The connectivity between adjacent planning units, their shared boundary times the mean of a map in both, as a table (i, j, x)."
+tags = ["connectivity", "planning units", "matrix", "boundary"]
+shared = ["units"]
+required = ["y"]
+hidden = ["column"]
+names = { y = "Map that weighs the connections" }
+docs = { y = "Such as habitat quality or a current, on the units' grid." }
+kinds_inputs = { units = "raster" }
+output_names = { table = "Connectivity matrix" }
+
+[[tool]]
+op = "prioritize.decay_connectivity"
+title = "Connectivity from distances between units"
+help = "Turns a table of distances between planning units (or points) into dispersal probabilities, exp(-ln 2 d / median distance), as Conefor."
+tags = ["dispersal", "connectivity", "distances", "probability", "conefor"]
+shown = ["median"]
+names = { distances = "Distances (a row and a column per unit)", median = "Median dispersal distance", min_probability = "Smallest probability kept" }
+docs = { distances = "As made by the least-cost or commute distances tools." }
+defaults = { median = 1000 }
+output_names = { table = "Connectivity matrix" }
+
+[[tool]]
+name = "dispersal_connectivity"
+op = "prioritize.decay_connectivity"
+title = "Connectivity of planning units by dispersal over a resistance"
+help = "The probability that a species disperses between every two planning units, from the least-cost distance over a resistance map: a connectivity matrix (i, j, x) for conservation planning. Small numbers of units only (a distance for every pair)."
+tags = ["connectivity", "planning units", "dispersal", "least cost", "resistance"]
+shown = ["median"]
+required = ["units", "resistance"]
+names = { units = "Planning units (a map)", resistance = "Resistance map", median = "Median dispersal distance (cost units)", min_probability = "Smallest probability kept", directions = "Neighbours of a cell" }
+docs = { units = "The cells with a value are the planning units (the cost map).", resistance = "The cost of crossing each cell, above 0." }
+kinds_inputs = { units = "raster" }
+defaults = { median = 1000 }
+output_names = { table = "Connectivity matrix" }
+
+[tool.nodes]
+points = "prioritize.unit_points"
+steps = "cost.transition"
+corrected = "cost.geo_correction"
+distances = "cost.distance"
+do = "prioritize.decay_connectivity"
+
+[tool.wires]
+"corrected.transition" = "steps.transition"
+"distances.transition" = "corrected.transition"
+"distances.from" = "points.points"
+"do.distances" = "distances.table"
+
+[tool.fixed]
+"steps.reciprocal" = true
+
+[tool.inputs]
+units = "points.units"
+resistance = "steps.map"
+
+[tool.settings]
+median = "do.median"
+min_probability = "do.min_probability"
+directions = "steps.directions"
+
+[tool.results]
+table = "do.table"
+
+[[tool]]
+op = "prioritize.unit_points"
+title = "A point for each planning unit"
+help = "The centre of each cell of a map of planning units, numbered as the planning tools number them: to measure distances between units."
+tags = ["planning units", "centroids", "points", "distances"]
+shared = ["units"]
+output_geometry = { points = "point" }
+output_names = { points = "Unit points" }
+
+[[tool]]
+op = "prioritize.h3_units"
+title = "Hexagons (H3) as planning units"
+help = "H3 hexagons of a resolution over a cost map, each with the cost of the cells it covers: planning units for conservation planning."
+tags = ["h3", "hexagons", "planning units", "grid"]
+shown = ["resolution"]
+names = { cost = "Cost map", resolution = "H3 resolution (0 to 15)" }
+docs = { resolution = "7 is about 5 km2, 8 about 0.7 km2, 9 about 0.1 km2." }
+defaults = { resolution = 8 }
+limits = { resolution = [0, 15] }
+output_geometry = { units = "polygon" }
+output_names = { units = "Hexagons", table = "Cost of each hexagon" }
+create = ["units"]
+
+[[tool]]
+op = "prioritize.binary_stack"
+title = "A layer for each zone of a plan"
+help = "A 0/1 layer for each zone of a map of zone numbers, such as an existing zoning, to lock units into zones."
+tags = ["zones", "zoning", "locked in", "layers"]
+shown = ["names"]
+names = { zones = "Zones map (1, 2, 3...)", names = "Names of the zones" }
+docs = { names = "In the order of the numbers, separated by commas. Empty: 1, 2..." }
+output_names = { stack = "Layers of the zones" }
+
+# -- Larger problems, trade-offs and evaluation ---------------------------------------------------------------------------
+[[tool]]
+op = "prioritize.coarsen"
+title = "Coarsen a planning problem"
+help = "The cost and the amounts of the features summed over blocks of cells, to solve a very large problem coarse first; then bring the solution back with the tool that refines it."
+tags = ["coarsen", "aggregate", "large problem", "planning units"]
+shared = ["planning"]
+layers = { features = "names" }
+required = ["features"]
+shown = ["factor"]
+names = { factor = "Cells per side of a block" }
+defaults = { factor = 4 }
+limits = { factor = [2, 1000] }
+output_names = { cost = "Cost of the blocks", features = "Amounts of the blocks" }
+create = ["cost", "features"]
+
+[[tool]]
+op = "prioritize.refine"
+title = "Bring a coarse solution back to the fine grid"
+help = "The solution of a coarsened planning problem on the fine grid: each cell takes its block's value."
+tags = ["coarsen", "refine", "solution", "resample"]
+names = { selection = "Coarse solution", like = "Fine cost map" }
+output_names = { map = "Solution on the fine grid" }
+
+[[tool]]
+op = "prioritize.protected_cells"
+title = "Protected cells of a solution"
+help = "The cells of a solution chosen for more than half, as a 0/1 map of protected areas for a simulation of land change."
+tags = ["protected areas", "solution", "restriction", "land change"]
+names = { solution = "Solution map" }
+output_names = { map = "Protected cells" }
+
+[[tool]]
+name = "prioritize_calibrate"
+op = "prioritize.calibrate"
+title = "Trade-offs between cost and compactness or connectivity"
+help = "Solves a conservation plan for a range of penalties (or cost limits), to see what compactness or connectivity cost, and suggests a balance (Hanson et al. 2025)."
+tags = ["calibration", "trade-off", "boundary penalty", "pareto", "prioritizr"]
+shared = ["planning", "solve"]
+required = ["features", "cost"]
+shown = ["approach", "penalty", "relative_targets", "values"]
+names = { approach = "Approach", penalty = "Penalty traded off", values = "Values tried", n = "Number of values tried", inflation = "Cost thresholds above the least (hierarchical)", ideal_gap = "Gap of the ideal solutions" }
+docs = { values = "Penalties, cost thresholds or budgets, separated by commas. Empty: chosen for you." }
+defaults = { approach = "blended", penalty = "boundary" }
+output_names = { table = "Candidates", selection = "Choices of each candidate", solutions = "Maps of the candidates", best = "Best trade-off" }
+create = ["table", "best"]
+
+[tool.nodes]
+do = "prioritize.calibrate"
+
+[tool.inputs]
+features = "do.features"
+cost = "do.cost"
+locked_in = "do.locked_in"
+locked_out = "do.locked_out"
+boundary_data = "do.boundary_data"
+connectivity_data = "do.connectivity_data"
+
+[tool.settings]
+approach = "do.approach"
+penalty = "do.penalty"
+values = "do.values"
+n = "do.n"
+inflation = "do.inflation"
+objective = "do.objective"
+relative_targets = "do.relative_targets"
+absolute_targets = "do.absolute_targets"
+feature_weights = "do.feature_weights"
+decisions = "do.decisions"
+edge_factor = "do.edge_factor"
+gap = "do.gap"
+ideal_gap = "do.ideal_gap"
+time_limit = "do.time_limit"
+
+[tool.results]
+table = "do.table"
+selection = "do.selection"
+solutions = "do.solutions"
+best = "do.best"
+
+[[tool]]
+op = "prioritize.evaluate"
+title = "Evaluate a conservation solution"
+help = "What a solution holds of each species or habitat, its cost and boundary, whether the targets are met, and how irreplaceable each chosen unit is (Hanson et al. 2025)."
+tags = ["evaluation", "representation", "irreplaceability", "targets", "cost"]
+shared = ["planning", "solve"]
+required = ["features", "cost"]
+only = ["features", "cost", "solution", "selection", "boundary_data", "connectivity_data", "relative_targets", "absolute_targets", "rescale", "replacement", "rank", "objective", "budget", "edge_factor", "extinction_z"]
+shown = ["relative_targets", "replacement", "rank"]
+kinds = { relative_targets = "value", absolute_targets = "value", edge_factor = "number", budget = "number", extinction_z = "value" }
+names = { solution = "Solution map", selection = "Or the solution as a table", rescale = "Importances rescaled to 0.01 to 1", replacement = "Replacement cost of each unit", rank = "Budgets of the rank importance", extinction_z = "Species-area exponent (extinction risk)", budget = "Budget of the objective" }
+docs = { selection = "The table of chosen units of the planning tool.", rank = "Number of budgets. Empty: no rank importance.", extinction_z = "Such as 0.25. Empty: no extinction risk." }
+defaults = { rescale = true, replacement = false }
+needs = { coverage = ["relative_targets"], ferrier = ["relative_targets"], replacement = ["replacement"], rank = ["rank"], rank_budgets = ["rank"], extinction_risk = ["extinction_z"] }
+output_names = { summary = "Cost and size", representation = "Representation of each feature", coverage = "Targets met", units = "Each unit chosen", ferrier = "Irreplaceability maps", rarity = "Rarity-weighted richness", replacement = "Replacement cost", rank = "Rank importance", rank_budgets = "Rank budgets", extinction_risk = "Extinction risk" }
+create = ["summary", "representation", "coverage"]
+
+# -- Actions against threats ------------------------------------------------------------------------------------------
+[shared.actions]
+names = { curve = "Response of the features (1 linear)", segments = "Pieces of the curve", model = "Problem", budget = "Budget", blm = "Boundary weight of the monitored units", gap = "Largest gap to the best solution", time_limit = "Time limit (seconds)", solver = "Solver", threads = "Gurobi threads" }
+docs = { model = "minimizeCosts: meet the targets at the least cost. maximizeBenefits: the most recovery within the budget." }
+defaults = { model = "minimizeCosts", solver = "highs" }
+limits = { threads = [1, 8] }
+
+[[tool]]
+op = "prioritize.actions"
+title = "Actions against threats (from tables)"
+help = "Which planning units to monitor and which actions against which threats to take, so that the species recover at the least cost or the most within a budget (Salgado-Rojas et al. 2020)."
+tags = ["threats", "actions", "restoration", "recovery", "prioritizr", "management"]
+shared = ["actions"]
+shown = ["model", "budget"]
+names = { pu = "Planning units (id, monitoring_cost, status)", features = "Features (id, target_recovery)", dist_features = "Amounts (pu, feature, amount)", threats = "Threats (id, blm_actions)", dist_threats = "Threats in the units (pu, threat, amount, action_cost)", sensitivity = "Sensitivity (feature, threat)", boundary = "Boundary (id1, id2, boundary)" }
+needs = { connectivity = ["boundary"] }
+output_names = { monitoring = "Units monitored", actions = "Actions taken", summary = "Summary by unit", result = "Solution", cost = "Costs", benefit = "Benefit of each feature", local = "Benefit in each unit", potential = "Potential of each feature", connectivity = "Boundaries of the actions" }
+create = ["monitoring", "actions", "benefit"]
+
+[[tool]]
+op = "prioritize.actions_raster"
+title = "Actions against threats (from maps)"
+help = "Which cells to monitor and where to act against each threat, so that the species recover at the least cost or the most within a budget (Salgado-Rojas et al. 2020), from maps."
+tags = ["threats", "actions", "restoration", "recovery", "management", "maps"]
+shared = ["actions"]
+layers = { features = "names", threats = "names", maps = "names" }
+shown = ["action_cost", "target_recovery", "model", "budget"]
+kinds = { action_cost = "value", target_recovery = "value", target_conservation = "value", blm_actions = "value" }
+names = { monitoring_cost = "Cost of monitoring", features = "Features (species, habitats...)", threats = "Threats", maps = "Maps of action costs", locked_in = "Cells always monitored", locked_out = "Cells never monitored", sensitivity = "Sensitivity (feature, threat)", action_cost = "Cost of acting (number or map name)", target_recovery = "Recovery target", target_conservation = "Conservation target", relative = "Targets are shares", blm_actions = "Boundary weight of the actions", boundary = "Use the cells' shared edges" }
+docs = { action_cost = "One number or map name for all threats, or one for each in the order of the threats, separated by commas. Empty: 1.", target_recovery = "One share for all (0.3) or one for each feature, separated by commas." }
+defaults = { target_recovery = "0.3", relative = true, boundary = false }
+sets = { connectivity = { boundary = true } }
+output_names = { maps = "Monitored cells and actions", pu = "Planning units built", dist_threats = "Actions built", monitoring = "Units monitored", actions = "Actions taken", summary = "Summary by unit", result = "Solution", cost = "Costs", benefit = "Benefit of each feature", local = "Benefit in each unit", potential = "Potential of each feature", connectivity = "Boundaries of the actions" }
+create = ["maps", "benefit"]
+
+# -- Zonation projects ----------------------------------------------------------------------------------------------------
+[[tool]]
+op = "prioritize.zonation_project"
+title = "Run a Zonation project"
+help = "Runs a Zonation 5 project (.z5 settings file, with its feature list and link files) as the z5 program does: the priority rank and the performance curves."
+tags = ["zonation", "z5", "project", "ranking", "priority"]
+shown = ["path", "flags", "mode"]
+only_outputs = ["rank", "curves", "features", "auc", "iterations"]
+names = { path = "Zonation settings file .z5 (path)", flags = "Switches of z5 (such as -w -c)", mode = "Marginal loss rule", bits = "Bits of z5", output = "Folder for z5's own output files (path)" }
+output_names = { rank = "Priority rank", curves = "Performance curves", features = "Features", auc = "Area under the curve", iterations = "Iterations" }
+create = ["rank", "curves"]

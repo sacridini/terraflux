@@ -3360,6 +3360,5366 @@
    }
   },
   {
+   "op": "cost.distance",
+   "name": "least_cost_distances",
+   "title": "Least-cost distances between points",
+   "group": "Distance & restoration",
+   "group_id": "distance_restoration",
+   "help": "The cost of the cheapest route between every two points over a resistance map, as gdistance's costDistance: a matrix, not the routes.",
+   "tags": [
+    "gdistance",
+    "least cost",
+    "distance matrix",
+    "resistance",
+    "gene flow"
+   ],
+   "url": "https://sacridini.github.io/terraflux/operators/grid-distances/#op-cost-distance",
+   "inputs": [
+    {
+     "name": "resistance",
+     "kind": "raster",
+     "required": true,
+     "label": "Resistance map",
+     "doc": "The cost of crossing each cell, above 0. No value: impassable."
+    },
+    {
+     "name": "from",
+     "kind": "vector",
+     "required": true,
+     "label": "Points",
+     "doc": "The points",
+     "geometry": "point"
+    },
+    {
+     "name": "to",
+     "kind": "vector",
+     "required": false,
+     "label": "Other points (else the same)",
+     "doc": "Other points (default: the same)",
+     "geometry": "point"
+    }
+   ],
+   "params": [
+    {
+     "name": "directions",
+     "kind": "choice",
+     "required": false,
+     "label": "Neighbours of a cell",
+     "doc": "4, 8 (default) or 16",
+     "advanced": false,
+     "choices": [
+      "4",
+      "8",
+      "16"
+     ],
+     "whole": true,
+     "default": "8"
+    },
+    {
+     "name": "function",
+     "kind": "choice",
+     "required": false,
+     "label": "Resistance between two cells",
+     "doc": "How the values of two neighbouring cells make the resistance of the step between them.",
+     "advanced": true,
+     "choices": [
+      "mean",
+      "min",
+      "max",
+      "sum",
+      "prod",
+      "from",
+      "to",
+      "diff",
+      "harmonic",
+      "geometric"
+     ],
+     "whole": false,
+     "default": "mean"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "table",
+     "kind": "table",
+     "label": "Cost between points",
+     "doc": "A row per point from: its number, then the cost to each point",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    }
+   ],
+   "flow": {
+    "nodes": {
+     "do": "cost.distance",
+     "steps": "cost.transition",
+     "corrected": "cost.geo_correction"
+    },
+    "wires": {
+     "corrected.transition": "steps.transition",
+     "do.transition": "corrected.transition"
+    },
+    "fixed": {
+     "steps.reciprocal": true,
+     "corrected.type": "c"
+    },
+    "inputs": {
+     "resistance": [
+      "steps.map"
+     ],
+     "from": [
+      "do.from"
+     ],
+     "to": [
+      "do.to"
+     ]
+    },
+    "settings": {
+     "directions": [
+      "steps.directions"
+     ],
+     "function": [
+      "steps.function"
+     ]
+    },
+    "results": {
+     "table": "do.table"
+    }
+   }
+  },
+  {
+   "op": "cost.commute_distance",
+   "name": "commute_distances",
+   "title": "Commute distances between points (random walk)",
+   "group": "Distance & restoration",
+   "group_id": "distance_restoration",
+   "help": "How long a walker that moves at random, more to cheaper cells, takes to go from each point to the other and back, as gdistance: the effective resistance times the graph's volume.",
+   "tags": [
+    "gdistance",
+    "commute time",
+    "random walk",
+    "isolation by resistance",
+    "gene flow"
+   ],
+   "url": "https://sacridini.github.io/terraflux/operators/grid-distances/#op-cost-commute-distance",
+   "inputs": [
+    {
+     "name": "resistance",
+     "kind": "raster",
+     "required": true,
+     "label": "Resistance map",
+     "doc": "The cost of crossing each cell, above 0. No value: impassable."
+    },
+    {
+     "name": "points",
+     "kind": "vector",
+     "required": true,
+     "label": "Points",
+     "doc": "The points",
+     "geometry": "any"
+    }
+   ],
+   "params": [
+    {
+     "name": "directions",
+     "kind": "choice",
+     "required": false,
+     "label": "Neighbours of a cell",
+     "doc": "4, 8 (default) or 16",
+     "advanced": false,
+     "choices": [
+      "4",
+      "8",
+      "16"
+     ],
+     "whole": true,
+     "default": "8"
+    },
+    {
+     "name": "function",
+     "kind": "choice",
+     "required": false,
+     "label": "Resistance between two cells",
+     "doc": "How the values of two neighbouring cells make the resistance of the step between them.",
+     "advanced": true,
+     "choices": [
+      "mean",
+      "min",
+      "max",
+      "sum",
+      "prod",
+      "from",
+      "to",
+      "diff",
+      "harmonic",
+      "geometric"
+     ],
+     "whole": false,
+     "default": "mean"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "table",
+     "kind": "table",
+     "label": "Commute distances",
+     "doc": "A row per point: its number, then the distance to each point",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    }
+   ],
+   "flow": {
+    "nodes": {
+     "do": "cost.commute_distance",
+     "steps": "cost.transition",
+     "corrected": "cost.geo_correction"
+    },
+    "wires": {
+     "corrected.transition": "steps.transition",
+     "do.transition": "corrected.transition"
+    },
+    "fixed": {
+     "steps.reciprocal": true,
+     "corrected.type": "r"
+    },
+    "inputs": {
+     "resistance": [
+      "steps.map"
+     ],
+     "points": [
+      "do.points"
+     ]
+    },
+    "settings": {
+     "directions": [
+      "steps.directions"
+     ],
+     "function": [
+      "steps.function"
+     ]
+    },
+    "results": {
+     "table": "do.table"
+    }
+   }
+  },
+  {
+   "op": "cost.rsp_distance",
+   "name": "randomised_path_distances",
+   "title": "Distances by randomised shortest paths",
+   "group": "Distance & restoration",
+   "group_id": "distance_restoration",
+   "help": "The expected cost of the walk between points, from a random walk (theta near 0) to the least-cost path (large theta), as gdistance's rSPDistance.",
+   "tags": [
+    "gdistance",
+    "randomised shortest paths",
+    "theta",
+    "random walk",
+    "distance matrix"
+   ],
+   "url": "https://sacridini.github.io/terraflux/operators/grid-distances/#op-cost-rsp-distance",
+   "inputs": [
+    {
+     "name": "resistance",
+     "kind": "raster",
+     "required": true,
+     "label": "Resistance map",
+     "doc": "The cost of crossing each cell, above 0. No value: impassable."
+    },
+    {
+     "name": "from",
+     "kind": "vector",
+     "required": true,
+     "label": "Points",
+     "doc": "The points",
+     "geometry": "point"
+    },
+    {
+     "name": "to",
+     "kind": "vector",
+     "required": false,
+     "label": "Other points (else the same)",
+     "doc": "Other points (default: the same)",
+     "geometry": "point"
+    }
+   ],
+   "params": [
+    {
+     "name": "theta",
+     "kind": "number",
+     "required": true,
+     "label": "Preference for cheap routes (theta)",
+     "doc": "From 0 to 20: the larger, the closer to the least-cost path.",
+     "advanced": false,
+     "default": 0.01,
+     "min": 0,
+     "max": 20
+    },
+    {
+     "name": "total_net",
+     "kind": "choice",
+     "required": false,
+     "label": "Passages counted",
+     "doc": "The cost of the net (default) or total passages",
+     "advanced": false,
+     "choices": [
+      "net",
+      "total"
+     ],
+     "whole": false,
+     "default": "net"
+    },
+    {
+     "name": "directions",
+     "kind": "choice",
+     "required": false,
+     "label": "Neighbours of a cell",
+     "doc": "4, 8 (default) or 16",
+     "advanced": true,
+     "choices": [
+      "4",
+      "8",
+      "16"
+     ],
+     "whole": true,
+     "default": "8"
+    },
+    {
+     "name": "function",
+     "kind": "choice",
+     "required": false,
+     "label": "Resistance between two cells",
+     "doc": "How the values of two neighbouring cells make the resistance of the step between them.",
+     "advanced": true,
+     "choices": [
+      "mean",
+      "min",
+      "max",
+      "sum",
+      "prod",
+      "from",
+      "to",
+      "diff",
+      "harmonic",
+      "geometric"
+     ],
+     "whole": false,
+     "default": "mean"
+    },
+    {
+     "name": "method",
+     "kind": "choice",
+     "required": false,
+     "label": "Method",
+     "doc": "1 (default): exp(-theta cost) P; 2: P^theta",
+     "advanced": true,
+     "choices": [
+      "1",
+      "2"
+     ],
+     "whole": true,
+     "default": "1"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "table",
+     "kind": "table",
+     "label": "Distances",
+     "doc": "A row per point from: its number, then the cost to each point",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    }
+   ],
+   "flow": {
+    "nodes": {
+     "do": "cost.rsp_distance",
+     "steps": "cost.transition",
+     "corrected": "cost.geo_correction"
+    },
+    "wires": {
+     "corrected.transition": "steps.transition",
+     "do.transition": "corrected.transition"
+    },
+    "fixed": {
+     "steps.reciprocal": true,
+     "corrected.type": "r"
+    },
+    "inputs": {
+     "resistance": [
+      "steps.map"
+     ],
+     "from": [
+      "do.from"
+     ],
+     "to": [
+      "do.to"
+     ]
+    },
+    "settings": {
+     "directions": [
+      "steps.directions"
+     ],
+     "function": [
+      "steps.function"
+     ],
+     "theta": [
+      "do.theta"
+     ],
+     "total_net": [
+      "do.total_net"
+     ],
+     "method": [
+      "do.method"
+     ]
+    },
+    "results": {
+     "table": "do.table"
+    }
+   }
+  },
+  {
+   "op": "cost.path_inc",
+   "name": "path_overlap",
+   "title": "Overlap of the routes from one origin",
+   "group": "Distance & restoration",
+   "group_id": "distance_restoration",
+   "help": "How much the routes of a walker from an origin to several places share and how much they differ, pair by pair (van Etten and Hijmans 2010), as gdistance's pathInc.",
+   "tags": [
+    "gdistance",
+    "overlap",
+    "routes",
+    "genetic distance",
+    "migration"
+   ],
+   "url": "https://sacridini.github.io/terraflux/operators/grid-distances/#op-cost-path-inc",
+   "inputs": [
+    {
+     "name": "resistance",
+     "kind": "raster",
+     "required": true,
+     "label": "Resistance map",
+     "doc": "The cost of crossing each cell, above 0. No value: impassable."
+    },
+    {
+     "name": "origin",
+     "kind": "vector",
+     "required": true,
+     "label": "Origin",
+     "doc": "Points. The paths leave from the first one.",
+     "geometry": "point"
+    },
+    {
+     "name": "from",
+     "kind": "vector",
+     "required": true,
+     "label": "Points",
+     "doc": "The locations",
+     "geometry": "point"
+    },
+    {
+     "name": "to",
+     "kind": "vector",
+     "required": false,
+     "label": "Other points (else the same)",
+     "doc": "Other locations (default: the pairs among from)",
+     "geometry": "point"
+    }
+   ],
+   "params": [
+    {
+     "name": "theta",
+     "kind": "number",
+     "required": false,
+     "label": "Preference for cheap routes (theta)",
+     "doc": "From 0 to 20: the larger, the closer to the least-cost path.",
+     "advanced": false,
+     "min": 0,
+     "max": 20
+    },
+    {
+     "name": "directions",
+     "kind": "choice",
+     "required": false,
+     "label": "Neighbours of a cell",
+     "doc": "4, 8 (default) or 16",
+     "advanced": true,
+     "choices": [
+      "4",
+      "8",
+      "16"
+     ],
+     "whole": true,
+     "default": "8"
+    },
+    {
+     "name": "function",
+     "kind": "choice",
+     "required": false,
+     "label": "Resistance between two cells",
+     "doc": "How the values of two neighbouring cells make the resistance of the step between them.",
+     "advanced": true,
+     "choices": [
+      "mean",
+      "min",
+      "max",
+      "sum",
+      "prod",
+      "from",
+      "to",
+      "diff",
+      "harmonic",
+      "geometric"
+     ],
+     "whole": false,
+     "default": "mean"
+    },
+    {
+     "name": "gdistance_compat",
+     "kind": "bool",
+     "required": false,
+     "label": "As gdistance (grounded cell)",
+     "doc": "Random walks: gdistance's grounded cell (default true)",
+     "advanced": true,
+     "default": true
+    }
+   ],
+   "outputs": [
+    {
+     "name": "overlap",
+     "kind": "table",
+     "label": "Overlap",
+     "doc": "A row per weight and location: its numbers, then each pair's",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "nonoverlap",
+     "kind": "table",
+     "label": "Non-overlap",
+     "doc": "The same, of the non-overlap",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    }
+   ],
+   "flow": {
+    "nodes": {
+     "do": "cost.path_inc",
+     "steps": "cost.transition",
+     "corrected": "cost.geo_correction"
+    },
+    "wires": {
+     "corrected.transition": "steps.transition",
+     "do.transition": "corrected.transition"
+    },
+    "fixed": {
+     "steps.reciprocal": true,
+     "corrected.type": "r"
+    },
+    "inputs": {
+     "resistance": [
+      "steps.map"
+     ],
+     "origin": [
+      "do.origin"
+     ],
+     "from": [
+      "do.from"
+     ],
+     "to": [
+      "do.to"
+     ],
+     "weights": [
+      "do.weights"
+     ]
+    },
+    "settings": {
+     "directions": [
+      "steps.directions"
+     ],
+     "function": [
+      "steps.function"
+     ],
+     "theta": [
+      "do.theta"
+     ],
+     "gdistance_compat": [
+      "do.gdistance_compat"
+     ]
+    },
+    "results": {
+     "overlap": "do.overlap",
+     "nonoverlap": "do.nonoverlap"
+    }
+   }
+  },
+  {
+   "op": "cost.barriers",
+   "name": "path_overlap_barriers",
+   "title": "Barriers crossed by the routes from one origin",
+   "group": "Distance & restoration",
+   "group_id": "distance_restoration",
+   "help": "For routes from an origin to several places, the overlap of the crossings of boundaries of a map (classes or breaks), pair by pair, as gdistance.",
+   "tags": [
+    "gdistance",
+    "barriers",
+    "overlap",
+    "routes",
+    "boundaries"
+   ],
+   "url": "https://sacridini.github.io/terraflux/operators/grid-distances/#op-cost-barriers",
+   "inputs": [
+    {
+     "name": "resistance",
+     "kind": "raster",
+     "required": true,
+     "label": "Resistance map",
+     "doc": "The cost of crossing each cell, above 0. No value: impassable."
+    },
+    {
+     "name": "cover",
+     "kind": "raster",
+     "required": true,
+     "label": "Map of boundaries",
+     "doc": "The boundaries: a map of classes, or continuous values with breaks."
+    },
+    {
+     "name": "origin",
+     "kind": "vector",
+     "required": true,
+     "label": "Origin",
+     "doc": "Points. The paths leave from the first one.",
+     "geometry": "point"
+    },
+    {
+     "name": "from",
+     "kind": "vector",
+     "required": true,
+     "label": "Points",
+     "doc": "The locations",
+     "geometry": "point"
+    },
+    {
+     "name": "to",
+     "kind": "vector",
+     "required": false,
+     "label": "Other points (else the same)",
+     "doc": "Other locations (default: the pairs among from)",
+     "geometry": "point"
+    }
+   ],
+   "params": [
+    {
+     "name": "breaks",
+     "kind": "list",
+     "required": false,
+     "label": "Breaks of continuous values",
+     "doc": "Values separated by commas. Empty: the map holds classes.",
+     "advanced": false
+    },
+    {
+     "name": "theta",
+     "kind": "number",
+     "required": false,
+     "label": "Preference for cheap routes (theta)",
+     "doc": "From 0 to 20: the larger, the closer to the least-cost path.",
+     "advanced": false,
+     "min": 0,
+     "max": 20
+    },
+    {
+     "name": "directions",
+     "kind": "choice",
+     "required": false,
+     "label": "Neighbours of a cell",
+     "doc": "4, 8 (default) or 16",
+     "advanced": true,
+     "choices": [
+      "4",
+      "8",
+      "16"
+     ],
+     "whole": true,
+     "default": "8"
+    },
+    {
+     "name": "function",
+     "kind": "choice",
+     "required": false,
+     "label": "Resistance between two cells",
+     "doc": "How the values of two neighbouring cells make the resistance of the step between them.",
+     "advanced": true,
+     "choices": [
+      "mean",
+      "min",
+      "max",
+      "sum",
+      "prod",
+      "from",
+      "to",
+      "diff",
+      "harmonic",
+      "geometric"
+     ],
+     "whole": false,
+     "default": "mean"
+    },
+    {
+     "name": "symmetric",
+     "kind": "bool",
+     "required": false,
+     "label": "Both ways in one",
+     "doc": "Categories: both ways in one (default true)",
+     "advanced": true,
+     "default": true
+    },
+    {
+     "name": "gdistance_compat",
+     "kind": "bool",
+     "required": false,
+     "label": "As gdistance (grounded cell)",
+     "doc": "Random walks: gdistance's grounded cell (default true)",
+     "advanced": true,
+     "default": true
+    }
+   ],
+   "outputs": [
+    {
+     "name": "overlap",
+     "kind": "table",
+     "label": "Overlap",
+     "doc": "A row per weight and location: its numbers, then each pair's",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "nonoverlap",
+     "kind": "table",
+     "label": "Non-overlap",
+     "doc": "The same, of the non-overlap",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    }
+   ],
+   "flow": {
+    "nodes": {
+     "bar": "cost.barriers",
+     "steps": "cost.transition",
+     "corrected": "cost.geo_correction",
+     "do": "cost.path_inc"
+    },
+    "wires": {
+     "corrected.transition": "steps.transition",
+     "do.transition": "corrected.transition",
+     "do.weights": "bar.transitions"
+    },
+    "fixed": {
+     "steps.reciprocal": true,
+     "corrected.type": "r"
+    },
+    "inputs": {
+     "resistance": [
+      "steps.map"
+     ],
+     "cover": [
+      "bar.map"
+     ],
+     "origin": [
+      "do.origin"
+     ],
+     "from": [
+      "do.from"
+     ],
+     "to": [
+      "do.to"
+     ]
+    },
+    "settings": {
+     "directions": [
+      "steps.directions",
+      "bar.directions"
+     ],
+     "function": [
+      "steps.function"
+     ],
+     "breaks": [
+      "bar.breaks"
+     ],
+     "symmetric": [
+      "bar.symmetric"
+     ],
+     "theta": [
+      "do.theta"
+     ],
+     "gdistance_compat": [
+      "do.gdistance_compat"
+     ]
+    },
+    "results": {
+     "overlap": "do.overlap",
+     "nonoverlap": "do.nonoverlap"
+    }
+   }
+  },
+  {
+   "op": "cost.areas",
+   "name": "path_overlap_classes",
+   "title": "Land cover crossed by the routes from one origin",
+   "group": "Distance & restoration",
+   "group_id": "distance_restoration",
+   "help": "For routes from an origin to several places, the overlap of their travel through each category of a map, pair by pair, as gdistance.",
+   "tags": [
+    "gdistance",
+    "land cover",
+    "overlap",
+    "routes",
+    "categories"
+   ],
+   "url": "https://sacridini.github.io/terraflux/operators/grid-distances/#op-cost-areas",
+   "inputs": [
+    {
+     "name": "resistance",
+     "kind": "raster",
+     "required": true,
+     "label": "Resistance map",
+     "doc": "The cost of crossing each cell, above 0. No value: impassable."
+    },
+    {
+     "name": "cover",
+     "kind": "raster",
+     "required": true,
+     "label": "Categories map (1, 2, 3...)",
+     "doc": "Categories numbered 1 to n."
+    },
+    {
+     "name": "origin",
+     "kind": "vector",
+     "required": true,
+     "label": "Origin",
+     "doc": "Points. The paths leave from the first one.",
+     "geometry": "point"
+    },
+    {
+     "name": "from",
+     "kind": "vector",
+     "required": true,
+     "label": "Points",
+     "doc": "The locations",
+     "geometry": "point"
+    },
+    {
+     "name": "to",
+     "kind": "vector",
+     "required": false,
+     "label": "Other points (else the same)",
+     "doc": "Other locations (default: the pairs among from)",
+     "geometry": "point"
+    }
+   ],
+   "params": [
+    {
+     "name": "theta",
+     "kind": "number",
+     "required": false,
+     "label": "Preference for cheap routes (theta)",
+     "doc": "From 0 to 20: the larger, the closer to the least-cost path.",
+     "advanced": false,
+     "min": 0,
+     "max": 20
+    },
+    {
+     "name": "directions",
+     "kind": "choice",
+     "required": false,
+     "label": "Neighbours of a cell",
+     "doc": "4, 8 (default) or 16",
+     "advanced": true,
+     "choices": [
+      "4",
+      "8",
+      "16"
+     ],
+     "whole": true,
+     "default": "8"
+    },
+    {
+     "name": "function",
+     "kind": "choice",
+     "required": false,
+     "label": "Resistance between two cells",
+     "doc": "How the values of two neighbouring cells make the resistance of the step between them.",
+     "advanced": true,
+     "choices": [
+      "mean",
+      "min",
+      "max",
+      "sum",
+      "prod",
+      "from",
+      "to",
+      "diff",
+      "harmonic",
+      "geometric"
+     ],
+     "whole": false,
+     "default": "mean"
+    },
+    {
+     "name": "gdistance_compat",
+     "kind": "bool",
+     "required": false,
+     "label": "As gdistance (grounded cell)",
+     "doc": "Random walks: gdistance's grounded cell (default true)",
+     "advanced": true,
+     "default": true
+    }
+   ],
+   "outputs": [
+    {
+     "name": "overlap",
+     "kind": "table",
+     "label": "Overlap",
+     "doc": "A row per weight and location: its numbers, then each pair's",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "nonoverlap",
+     "kind": "table",
+     "label": "Non-overlap",
+     "doc": "The same, of the non-overlap",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    }
+   ],
+   "flow": {
+    "nodes": {
+     "areas": "cost.areas",
+     "steps": "cost.transition",
+     "corrected": "cost.geo_correction",
+     "do": "cost.path_inc"
+    },
+    "wires": {
+     "corrected.transition": "steps.transition",
+     "do.transition": "corrected.transition",
+     "do.weights": "areas.transitions"
+    },
+    "fixed": {
+     "steps.reciprocal": true,
+     "corrected.type": "r"
+    },
+    "inputs": {
+     "resistance": [
+      "steps.map"
+     ],
+     "cover": [
+      "areas.map"
+     ],
+     "origin": [
+      "do.origin"
+     ],
+     "from": [
+      "do.from"
+     ],
+     "to": [
+      "do.to"
+     ]
+    },
+    "settings": {
+     "directions": [
+      "steps.directions",
+      "areas.directions"
+     ],
+     "function": [
+      "steps.function"
+     ],
+     "theta": [
+      "do.theta"
+     ],
+     "gdistance_compat": [
+      "do.gdistance_compat"
+     ]
+    },
+    "results": {
+     "overlap": "do.overlap",
+     "nonoverlap": "do.nonoverlap"
+    }
+   }
+  },
+  {
+   "op": "cost.mahal",
+   "name": "environmental_paths",
+   "title": "Least-cost paths through similar environments (Mahalanobis)",
+   "group": "Distance & restoration",
+   "group_id": "distance_restoration",
+   "help": "Routes where neighbouring cells are alike in several maps: the connections weighted by the Mahalanobis distance between their values, as gdistance.",
+   "tags": [
+    "gdistance",
+    "mahalanobis",
+    "environmental similarity",
+    "corridor",
+    "climate"
+   ],
+   "url": "https://sacridini.github.io/terraflux/operators/grid-distances/#op-cost-mahal",
+   "inputs": [
+    {
+     "name": "maps",
+     "kind": "layers",
+     "required": true,
+     "label": "Environmental maps",
+     "doc": "Two or more maps of the same grid. Each layer goes by its name.",
+     "named": "names"
+    },
+    {
+     "name": "origin",
+     "kind": "vector",
+     "required": true,
+     "label": "Origin",
+     "doc": "Points. The paths leave from the first one.",
+     "geometry": "point"
+    },
+    {
+     "name": "goals",
+     "kind": "vector",
+     "required": true,
+     "label": "Goals",
+     "doc": "Points.",
+     "geometry": "point"
+    }
+   ],
+   "params": [
+    {
+     "name": "directions",
+     "kind": "choice",
+     "required": false,
+     "label": "Neighbours of a cell",
+     "doc": "4, 8 (default) or 16",
+     "advanced": false,
+     "choices": [
+      "4",
+      "8",
+      "16"
+     ],
+     "whole": true,
+     "default": "8"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "similarity",
+     "kind": "raster",
+     "label": "Similarity of the neighbouring cells",
+     "doc": "A value per cell",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "lines",
+     "kind": "vector",
+     "label": "Paths",
+     "doc": "A line per goal (id 1..)",
+     "create": true,
+     "needs": [],
+     "sets": {},
+     "geometry": "line"
+    },
+    {
+     "name": "cost",
+     "kind": "raster",
+     "label": "Accumulated cost",
+     "doc": "The accumulated cost",
+     "create": false,
+     "needs": [],
+     "sets": {}
+    }
+   ],
+   "flow": {
+    "nodes": {
+     "do": "cost.mahal",
+     "corrected": "cost.geo_correction",
+     "path": "cost.shortest_path",
+     "reach": "cost.acc_cost",
+     "similar": "cost.to_map"
+    },
+    "wires": {
+     "corrected.transition": "do.transition",
+     "path.transition": "corrected.transition",
+     "reach.transition": "corrected.transition",
+     "similar.transition": "do.transition"
+    },
+    "fixed": {
+     "corrected.type": "c"
+    },
+    "inputs": {
+     "maps": [
+      "do.maps"
+     ],
+     "origin": [
+      "path.origin",
+      "reach.origins"
+     ],
+     "goals": [
+      "path.goals"
+     ]
+    },
+    "settings": {
+     "directions": [
+      "do.directions"
+     ]
+    },
+    "results": {
+     "similarity": "similar.map",
+     "lines": "path.lines",
+     "cost": "reach.map"
+    }
+   }
+  },
+  {
+   "op": "cost.sum_reciprocal",
+   "name": "series_resistance_paths",
+   "title": "Least-cost paths over two resistances in series",
+   "group": "Distance & restoration",
+   "group_id": "distance_restoration",
+   "help": "Routes where two costs add up: the resistances of two maps in series, as gdistance's sumReciprocal, then the cheapest path.",
+   "tags": [
+    "gdistance",
+    "series",
+    "combine resistance",
+    "corridor",
+    "least cost"
+   ],
+   "url": "https://sacridini.github.io/terraflux/operators/grid-distances/#op-cost-sum-reciprocal",
+   "inputs": [
+    {
+     "name": "resistance",
+     "kind": "raster",
+     "required": true,
+     "label": "Resistance map",
+     "doc": "The cost of crossing each cell, above 0. No value: impassable."
+    },
+    {
+     "name": "second",
+     "kind": "raster",
+     "required": true,
+     "label": "Second resistance map",
+     "doc": "A second cost of crossing each cell, above 0."
+    },
+    {
+     "name": "origin",
+     "kind": "vector",
+     "required": true,
+     "label": "Origin",
+     "doc": "Points. The paths leave from the first one.",
+     "geometry": "point"
+    },
+    {
+     "name": "goals",
+     "kind": "vector",
+     "required": true,
+     "label": "Goals",
+     "doc": "Points.",
+     "geometry": "point"
+    }
+   ],
+   "params": [
+    {
+     "name": "directions",
+     "kind": "choice",
+     "required": false,
+     "label": "Neighbours of a cell",
+     "doc": "4, 8 (default) or 16",
+     "advanced": false,
+     "choices": [
+      "4",
+      "8",
+      "16"
+     ],
+     "whole": true,
+     "default": "8"
+    },
+    {
+     "name": "function",
+     "kind": "choice",
+     "required": false,
+     "label": "Resistance between two cells",
+     "doc": "How the values of two neighbouring cells make the resistance of the step between them.",
+     "advanced": true,
+     "choices": [
+      "mean",
+      "min",
+      "max",
+      "sum",
+      "prod",
+      "from",
+      "to",
+      "diff",
+      "harmonic",
+      "geometric"
+     ],
+     "whole": false,
+     "default": "mean"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "lines",
+     "kind": "vector",
+     "label": "Paths",
+     "doc": "A line per goal (id 1..)",
+     "create": true,
+     "needs": [],
+     "sets": {},
+     "geometry": "line"
+    },
+    {
+     "name": "cost",
+     "kind": "raster",
+     "label": "Accumulated cost",
+     "doc": "The accumulated cost",
+     "create": false,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "transition",
+     "kind": "raster",
+     "label": "Transition",
+     "doc": "The result",
+     "create": false,
+     "needs": [],
+     "sets": {}
+    }
+   ],
+   "flow": {
+    "nodes": {
+     "do": "cost.sum_reciprocal",
+     "first": "cost.transition",
+     "second": "cost.transition",
+     "corrected": "cost.geo_correction",
+     "path": "cost.shortest_path",
+     "reach": "cost.acc_cost"
+    },
+    "wires": {
+     "do.a": "first.transition",
+     "do.b": "second.transition",
+     "corrected.transition": "do.transition",
+     "path.transition": "corrected.transition",
+     "reach.transition": "corrected.transition"
+    },
+    "fixed": {
+     "first.reciprocal": true,
+     "second.reciprocal": true
+    },
+    "inputs": {
+     "resistance": [
+      "first.map"
+     ],
+     "second": [
+      "second.map"
+     ],
+     "origin": [
+      "path.origin",
+      "reach.origins"
+     ],
+     "goals": [
+      "path.goals"
+     ]
+    },
+    "settings": {
+     "directions": [
+      "first.directions",
+      "second.directions"
+     ],
+     "function": [
+      "first.function",
+      "second.function"
+     ]
+    },
+    "results": {
+     "lines": "path.lines",
+     "cost": "reach.map",
+     "transition": "do.transition"
+    }
+   }
+  },
+  {
+   "op": "cost.combine",
+   "name": "combined_conductance",
+   "title": "Conductance of two resistance maps combined",
+   "group": "Distance & restoration",
+   "group_id": "distance_restoration",
+   "help": "The conductances between neighbouring cells of two resistance maps added, subtracted or multiplied, shown as a value per cell, as gdistance.",
+   "tags": [
+    "gdistance",
+    "conductance",
+    "combine",
+    "arithmetic",
+    "resistance"
+   ],
+   "url": "https://sacridini.github.io/terraflux/operators/grid-distances/#op-cost-combine",
+   "inputs": [
+    {
+     "name": "resistance",
+     "kind": "raster",
+     "required": true,
+     "label": "Resistance map",
+     "doc": "The cost of crossing each cell, above 0. No value: impassable."
+    },
+    {
+     "name": "second",
+     "kind": "raster",
+     "required": true,
+     "label": "Second resistance map",
+     "doc": "A second cost of crossing each cell, above 0."
+    }
+   ],
+   "params": [
+    {
+     "name": "operation",
+     "kind": "choice",
+     "required": false,
+     "label": "Operation",
+     "doc": "Sum (default), difference or product",
+     "advanced": false,
+     "choices": [
+      "sum",
+      "difference",
+      "product"
+     ],
+     "whole": false,
+     "default": "sum"
+    },
+    {
+     "name": "directions",
+     "kind": "choice",
+     "required": false,
+     "label": "Neighbours of a cell",
+     "doc": "4, 8 (default) or 16",
+     "advanced": true,
+     "choices": [
+      "4",
+      "8",
+      "16"
+     ],
+     "whole": true,
+     "default": "8"
+    },
+    {
+     "name": "function",
+     "kind": "choice",
+     "required": false,
+     "label": "Resistance between two cells",
+     "doc": "How the values of two neighbouring cells make the resistance of the step between them.",
+     "advanced": true,
+     "choices": [
+      "mean",
+      "min",
+      "max",
+      "sum",
+      "prod",
+      "from",
+      "to",
+      "diff",
+      "harmonic",
+      "geometric"
+     ],
+     "whole": false,
+     "default": "mean"
+    },
+    {
+     "name": "reduce",
+     "kind": "choice",
+     "required": false,
+     "label": "Value of a cell from its connections",
+     "doc": "NZ: the mean over the connections; the col forms: the connections into the cell; the row forms: those out of it.",
+     "advanced": true,
+     "choices": [
+      "NZcolMeans",
+      "NZrowMeans",
+      "colSums",
+      "rowSums",
+      "colMeans",
+      "rowMeans"
+     ],
+     "whole": false,
+     "default": "NZcolMeans"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "map",
+     "kind": "raster",
+     "label": "Combined conductance",
+     "doc": "A value per cell",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "transition",
+     "kind": "raster",
+     "label": "Transition",
+     "doc": "The result",
+     "create": false,
+     "needs": [],
+     "sets": {}
+    }
+   ],
+   "flow": {
+    "nodes": {
+     "do": "cost.combine",
+     "first": "cost.transition",
+     "second": "cost.transition",
+     "value": "cost.to_map"
+    },
+    "wires": {
+     "do.a": "first.transition",
+     "do.b": "second.transition",
+     "value.transition": "do.transition"
+    },
+    "fixed": {
+     "first.reciprocal": true,
+     "second.reciprocal": true
+    },
+    "inputs": {
+     "resistance": [
+      "first.map"
+     ],
+     "second": [
+      "second.map"
+     ]
+    },
+    "settings": {
+     "directions": [
+      "first.directions",
+      "second.directions"
+     ],
+     "function": [
+      "first.function",
+      "second.function"
+     ],
+     "reduce": [
+      "value.reduce"
+     ],
+     "operation": [
+      "do.operation"
+     ]
+    },
+    "results": {
+     "map": "value.map",
+     "transition": "do.transition"
+    }
+   }
+  },
+  {
+   "op": "cost.to_map",
+   "name": "conductance_map",
+   "title": "Conductance of each cell from its connections",
+   "group": "Distance & restoration",
+   "group_id": "distance_restoration",
+   "help": "The connections between neighbouring cells of a resistance map, transformed by a function, summarised as a value per cell, as gdistance.",
+   "tags": [
+    "gdistance",
+    "conductance",
+    "transition",
+    "connections"
+   ],
+   "url": "https://sacridini.github.io/terraflux/operators/grid-distances/#op-cost-to-map",
+   "inputs": [
+    {
+     "name": "resistance",
+     "kind": "raster",
+     "required": true,
+     "label": "Resistance map",
+     "doc": "The cost of crossing each cell, above 0. No value: impassable."
+    }
+   ],
+   "params": [
+    {
+     "name": "function_applied",
+     "kind": "choice",
+     "required": true,
+     "label": "Function applied to the conductances",
+     "doc": "Sqrt, exp, log, pow, multiply or divide",
+     "advanced": false,
+     "choices": [
+      "sqrt",
+      "exp",
+      "log",
+      "pow",
+      "multiply",
+      "divide"
+     ],
+     "whole": false,
+     "default": "multiply"
+    },
+    {
+     "name": "value",
+     "kind": "number",
+     "required": false,
+     "label": "Power, factor or dividend",
+     "doc": "The power, the factor or the dividend (default 1)",
+     "advanced": false,
+     "default": 1
+    },
+    {
+     "name": "reduce",
+     "kind": "choice",
+     "required": false,
+     "label": "Value of a cell from its connections",
+     "doc": "NZ: the mean over the connections; the col forms: the connections into the cell; the row forms: those out of it.",
+     "advanced": false,
+     "choices": [
+      "NZcolMeans",
+      "NZrowMeans",
+      "colSums",
+      "rowSums",
+      "colMeans",
+      "rowMeans"
+     ],
+     "whole": false,
+     "default": "NZcolMeans"
+    },
+    {
+     "name": "directions",
+     "kind": "choice",
+     "required": false,
+     "label": "Neighbours of a cell",
+     "doc": "4, 8 (default) or 16",
+     "advanced": true,
+     "choices": [
+      "4",
+      "8",
+      "16"
+     ],
+     "whole": true,
+     "default": "8"
+    },
+    {
+     "name": "function",
+     "kind": "choice",
+     "required": false,
+     "label": "Resistance between two cells",
+     "doc": "How the values of two neighbouring cells make the resistance of the step between them.",
+     "advanced": true,
+     "choices": [
+      "mean",
+      "min",
+      "max",
+      "sum",
+      "prod",
+      "from",
+      "to",
+      "diff",
+      "harmonic",
+      "geometric"
+     ],
+     "whole": false,
+     "default": "mean"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "map",
+     "kind": "raster",
+     "label": "Conductance per cell",
+     "doc": "A value per cell",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    }
+   ],
+   "flow": {
+    "nodes": {
+     "steps": "cost.transition",
+     "change": "cost.math",
+     "do": "cost.to_map"
+    },
+    "wires": {
+     "change.transition": "steps.transition",
+     "do.transition": "change.transition"
+    },
+    "fixed": {
+     "steps.reciprocal": true
+    },
+    "inputs": {
+     "resistance": [
+      "steps.map"
+     ]
+    },
+    "settings": {
+     "directions": [
+      "steps.directions"
+     ],
+     "function": [
+      "steps.function"
+     ],
+     "function_applied": [
+      "change.function"
+     ],
+     "value": [
+      "change.value"
+     ],
+     "reduce": [
+      "do.reduce"
+     ]
+    },
+    "results": {
+     "map": "do.map"
+    }
+   }
+  },
+  {
+   "op": "cost.normalize",
+   "name": "walk_probability_map",
+   "title": "Where a random walk tends to step",
+   "group": "Distance & restoration",
+   "group_id": "distance_restoration",
+   "help": "The conductances of a resistance map turned into the probabilities of a random walk's steps, summarised as a value per cell, as gdistance.",
+   "tags": [
+    "gdistance",
+    "normalize",
+    "random walk",
+    "transition probabilities"
+   ],
+   "url": "https://sacridini.github.io/terraflux/operators/grid-distances/#op-cost-normalize",
+   "inputs": [
+    {
+     "name": "resistance",
+     "kind": "raster",
+     "required": true,
+     "label": "Resistance map",
+     "doc": "The cost of crossing each cell, above 0. No value: impassable."
+    }
+   ],
+   "params": [
+    {
+     "name": "method",
+     "kind": "choice",
+     "required": false,
+     "label": "Normalised by",
+     "doc": "Row (default), col or symm",
+     "advanced": false,
+     "choices": [
+      "row",
+      "col",
+      "symm"
+     ],
+     "whole": false,
+     "default": "row"
+    },
+    {
+     "name": "reduce",
+     "kind": "choice",
+     "required": false,
+     "label": "Value of a cell from its connections",
+     "doc": "NZ: the mean over the connections; the col forms: the connections into the cell; the row forms: those out of it.",
+     "advanced": false,
+     "choices": [
+      "NZcolMeans",
+      "NZrowMeans",
+      "colSums",
+      "rowSums",
+      "colMeans",
+      "rowMeans"
+     ],
+     "whole": false,
+     "default": "NZcolMeans"
+    },
+    {
+     "name": "directions",
+     "kind": "choice",
+     "required": false,
+     "label": "Neighbours of a cell",
+     "doc": "4, 8 (default) or 16",
+     "advanced": true,
+     "choices": [
+      "4",
+      "8",
+      "16"
+     ],
+     "whole": true,
+     "default": "8"
+    },
+    {
+     "name": "function",
+     "kind": "choice",
+     "required": false,
+     "label": "Resistance between two cells",
+     "doc": "How the values of two neighbouring cells make the resistance of the step between them.",
+     "advanced": true,
+     "choices": [
+      "mean",
+      "min",
+      "max",
+      "sum",
+      "prod",
+      "from",
+      "to",
+      "diff",
+      "harmonic",
+      "geometric"
+     ],
+     "whole": false,
+     "default": "mean"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "map",
+     "kind": "raster",
+     "label": "Probability of arriving",
+     "doc": "A value per cell",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    }
+   ],
+   "flow": {
+    "nodes": {
+     "steps": "cost.transition",
+     "do": "cost.normalize",
+     "value": "cost.to_map"
+    },
+    "wires": {
+     "do.transition": "steps.transition",
+     "value.transition": "do.transition"
+    },
+    "fixed": {
+     "steps.reciprocal": true
+    },
+    "inputs": {
+     "resistance": [
+      "steps.map"
+     ]
+    },
+    "settings": {
+     "directions": [
+      "steps.directions"
+     ],
+     "function": [
+      "steps.function"
+     ],
+     "method": [
+      "do.method"
+     ],
+     "reduce": [
+      "value.reduce"
+     ]
+    },
+    "results": {
+     "map": "value.map"
+    }
+   }
+  },
+  {
+   "op": "cost.energy_landscape",
+   "name": "cost_energy_landscape",
+   "title": "Energy cost of walking over a terrain",
+   "group": "Distance & restoration",
+   "group_id": "distance_restoration",
+   "help": "The energy an animal or a person spends walking onto each cell of an elevation map (in metres, projected), as the R package enerscape: a resistance for paths and circuits.",
+   "tags": [
+    "enerscape",
+    "energy",
+    "walking",
+    "slope",
+    "movement",
+    "resistance"
+   ],
+   "url": "https://sacridini.github.io/terraflux/operators/grid-distances/#op-cost-energy-landscape",
+   "inputs": [
+    {
+     "name": "dem",
+     "kind": "raster",
+     "required": true,
+     "label": "Elevation (metres)",
+     "doc": "The elevation, in metres"
+    }
+   ],
+   "params": [
+    {
+     "name": "mass",
+     "kind": "number",
+     "required": true,
+     "label": "Body mass (kg)",
+     "doc": "The body mass, in kg (above 0)",
+     "advanced": false,
+     "default": 70,
+     "min": 0.001,
+     "max": 100000
+    },
+    {
+     "name": "model",
+     "kind": "choice",
+     "required": false,
+     "label": "Animal or human",
+     "doc": "Animal (Pontzer 2016, default) or human (Looney et al. 2019)",
+     "advanced": false,
+     "choices": [
+      "animal",
+      "human"
+     ],
+     "whole": false
+    },
+    {
+     "name": "unit",
+     "kind": "choice",
+     "required": false,
+     "label": "Unit of energy",
+     "doc": "Joule (default) or kcal",
+     "advanced": false,
+     "choices": [
+      "joule",
+      "kcal"
+     ],
+     "whole": false,
+     "default": "joule"
+    },
+    {
+     "name": "neigh",
+     "kind": "choice",
+     "required": false,
+     "label": "Neighbours of a cell",
+     "doc": "The neighbours of a cell: 4 or 8 (default)",
+     "advanced": true,
+     "choices": [
+      "4",
+      "8"
+     ],
+     "whole": true,
+     "default": "8"
+    },
+    {
+     "name": "v",
+     "kind": "number",
+     "required": false,
+     "label": "Walking speed, human (m/s)",
+     "doc": "Model human: the walking speed in m/s (default 1.39)",
+     "advanced": true
+    }
+   ],
+   "outputs": [
+    {
+     "name": "energy",
+     "kind": "raster",
+     "label": "Energy to walk onto each cell",
+     "doc": "The energy of walking onto each cell, in J or kcal",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "conductance",
+     "kind": "raster",
+     "label": "Conductance (1 / energy)",
+     "doc": "1 / energy (no value where the energy has none or is 0)",
+     "create": false,
+     "needs": [],
+     "sets": {}
+    }
+   ]
+  },
+  {
+   "op": "conn.centrality",
+   "name": "habitat_centrality",
+   "title": "Habitat network (centrality of patches, from a map)",
+   "group": "Habitat networks",
+   "group_id": "habitat_networks",
+   "help": "Which patches are central in the network of habitat: degree, eigenvector, closeness and betweenness of each patch and its group, as Makurhini.",
+   "tags": [
+    "centrality",
+    "betweenness",
+    "stepping stone",
+    "degree",
+    "graph",
+    "patches"
+   ],
+   "url": "https://sacridini.github.io/terraflux/operators/habitat-networks/#op-conn-centrality",
+   "inputs": [
+    {
+     "name": "map",
+     "kind": "raster",
+     "required": false,
+     "label": "Land cover or patches map",
+     "doc": "The patches: a patch id per cell, or classes with `habitat`"
+    },
+    {
+     "name": "resistance",
+     "kind": "raster",
+     "required": false,
+     "label": "Resistance map",
+     "doc": "For the least-cost and commute-time distances."
+    }
+   ],
+   "params": [
+    {
+     "name": "habitat",
+     "kind": "list",
+     "required": false,
+     "label": "Habitat classes",
+     "doc": "The classes that are habitat, separated by commas (3 or 3, 4): each of their patches is a node. Empty: the map holds the patches' ids.",
+     "advanced": false
+    },
+    {
+     "name": "dispersal",
+     "kind": "number",
+     "required": false,
+     "label": "Median dispersal distance (m)",
+     "doc": "Patches nearer than this are linked.",
+     "advanced": false,
+     "default": 1000
+    },
+    {
+     "name": "binary",
+     "kind": "bool",
+     "required": false,
+     "label": "Links (no: probabilities)",
+     "doc": "Links (default true), else probabilities exp(-d / distance)",
+     "advanced": false,
+     "default": true
+    },
+    {
+     "name": "column",
+     "kind": "text",
+     "required": true,
+     "label": "Measure drawn on the map",
+     "doc": "BWC (betweenness), degree (strength, with probabilities), eigen, close or cluster.",
+     "advanced": false,
+     "default": "BWC"
+    },
+    {
+     "name": "directions",
+     "kind": "choice",
+     "required": false,
+     "label": "Neighbours that join a patch",
+     "doc": "The patches' neighbours with `habitat`: 8 (default) or 4",
+     "advanced": true,
+     "choices": [
+      "4",
+      "8"
+     ],
+     "whole": true,
+     "default": "8"
+    },
+    {
+     "name": "between",
+     "kind": "choice",
+     "required": false,
+     "label": "Distance between patches",
+     "doc": "centroid, edge, or over the resistance map: least-cost or commute-time.",
+     "advanced": true,
+     "choices": [
+      "centroid",
+      "edge",
+      "least-cost",
+      "commute-time"
+     ],
+     "whole": false,
+     "default": "centroid"
+    },
+    {
+     "name": "area_unit",
+     "kind": "text",
+     "required": false,
+     "label": "Unit of area",
+     "doc": "M2 (default), km2, ha, Dam2, inch2, foot2, yard2 or mile2",
+     "advanced": true,
+     "default": "ha"
+    },
+    {
+     "name": "cost_function",
+     "kind": "choice",
+     "required": false,
+     "label": "Cost of a step",
+     "doc": "The conductance between cells: makurhini (default, 1 / the destination's resistance) or mean",
+     "advanced": true,
+     "choices": [
+      "makurhini",
+      "mean"
+     ],
+     "whole": false,
+     "default": "makurhini"
+    },
+    {
+     "name": "probability",
+     "kind": "number",
+     "required": false,
+     "label": "Probability at that distance (probabilities)",
+     "doc": "The probability at that distance: centralities on probabilities",
+     "advanced": true,
+     "min": 0,
+     "max": 1
+    }
+   ],
+   "outputs": [
+    {
+     "name": "map",
+     "kind": "raster",
+     "label": "Centrality of each patch",
+     "doc": "The values on the patches",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "table",
+     "kind": "table",
+     "label": "Centralities (table)",
+     "doc": "The centralities",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    }
+   ],
+   "flow": {
+    "nodes": {
+     "do": "conn.centrality",
+     "graph": "conn.graph_from_raster",
+     "map": "conn.to_map"
+    },
+    "wires": {
+     "do.graph": "graph.graph",
+     "map.graph": "graph.graph",
+     "map.table": "do.table"
+    },
+    "fixed": {},
+    "inputs": {
+     "map": [
+      "graph.map"
+     ],
+     "resistance": [
+      "graph.resistance"
+     ]
+    },
+    "settings": {
+     "habitat": [
+      "graph.habitat"
+     ],
+     "directions": [
+      "graph.directions"
+     ],
+     "between": [
+      "graph.distance"
+     ],
+     "area_unit": [
+      "graph.area_unit"
+     ],
+     "cost_function": [
+      "graph.cost_function"
+     ],
+     "dispersal": [
+      "do.distance"
+     ],
+     "probability": [
+      "do.probability"
+     ],
+     "column": [
+      "map.column"
+     ],
+     "binary": [
+      "do.binary"
+     ]
+    },
+    "results": {
+     "map": "map.map",
+     "table": "do.table"
+    }
+   }
+  },
+  {
+   "op": "conn.centrality",
+   "name": "habitat_centrality_polygons",
+   "title": "Habitat network (centrality of patches, from polygons)",
+   "group": "Habitat networks",
+   "group_id": "habitat_networks",
+   "help": "Which habitat polygons are central in their network: degree, eigenvector, closeness and betweenness of each polygon and its group, as Makurhini.",
+   "tags": [
+    "centrality",
+    "betweenness",
+    "stepping stone",
+    "degree",
+    "graph",
+    "polygons"
+   ],
+   "url": "https://sacridini.github.io/terraflux/operators/habitat-networks/#op-conn-centrality",
+   "inputs": [
+    {
+     "name": "patches",
+     "kind": "vector",
+     "required": true,
+     "label": "Habitat patches",
+     "doc": "Or the nodes as features (polygons)",
+     "geometry": "polygon"
+    },
+    {
+     "name": "resistance",
+     "kind": "raster",
+     "required": false,
+     "label": "Resistance map",
+     "doc": "For the least-cost and commute-time distances."
+    }
+   ],
+   "params": [
+    {
+     "name": "id",
+     "kind": "field",
+     "required": false,
+     "label": "Field with the patches' ids",
+     "doc": "The features' id column (default 1, 2...)",
+     "advanced": false,
+     "of": "patches"
+    },
+    {
+     "name": "dispersal",
+     "kind": "number",
+     "required": false,
+     "label": "Median dispersal distance (m)",
+     "doc": "Patches nearer than this are linked.",
+     "advanced": false,
+     "default": 1000
+    },
+    {
+     "name": "binary",
+     "kind": "bool",
+     "required": false,
+     "label": "Links (no: probabilities)",
+     "doc": "Links (default true), else probabilities exp(-d / distance)",
+     "advanced": false,
+     "default": true
+    },
+    {
+     "name": "between",
+     "kind": "choice",
+     "required": false,
+     "label": "Distance between patches",
+     "doc": "centroid, edge, or over the resistance map: least-cost or commute-time.",
+     "advanced": true,
+     "choices": [
+      "centroid",
+      "edge",
+      "least-cost",
+      "commute-time"
+     ],
+     "whole": false,
+     "default": "centroid"
+    },
+    {
+     "name": "area_unit",
+     "kind": "text",
+     "required": false,
+     "label": "Unit of area",
+     "doc": "M2 (default), km2, ha, Dam2, inch2, foot2, yard2 or mile2",
+     "advanced": true,
+     "default": "ha"
+    },
+    {
+     "name": "cost_function",
+     "kind": "choice",
+     "required": false,
+     "label": "Cost of a step",
+     "doc": "The conductance between cells: makurhini (default, 1 / the destination's resistance) or mean",
+     "advanced": true,
+     "choices": [
+      "makurhini",
+      "mean"
+     ],
+     "whole": false,
+     "default": "makurhini"
+    },
+    {
+     "name": "probability",
+     "kind": "number",
+     "required": false,
+     "label": "Probability at that distance (probabilities)",
+     "doc": "The probability at that distance: centralities on probabilities",
+     "advanced": true,
+     "min": 0,
+     "max": 1
+    }
+   ],
+   "outputs": [
+    {
+     "name": "polygons",
+     "kind": "vector",
+     "label": "Centrality of each patch",
+     "doc": "The features with the table's columns",
+     "create": true,
+     "needs": [],
+     "sets": {},
+     "geometry": "polygon"
+    },
+    {
+     "name": "table",
+     "kind": "table",
+     "label": "Centralities (table)",
+     "doc": "The centralities",
+     "create": false,
+     "needs": [],
+     "sets": {}
+    }
+   ],
+   "flow": {
+    "nodes": {
+     "do": "conn.centrality",
+     "graph": "conn.graph_from_vector",
+     "join": "conn.to_vector"
+    },
+    "wires": {
+     "do.graph": "graph.graph",
+     "join.graph": "graph.graph",
+     "join.table": "do.table"
+    },
+    "fixed": {},
+    "inputs": {
+     "patches": [
+      "graph.vector"
+     ],
+     "resistance": [
+      "graph.resistance"
+     ]
+    },
+    "settings": {
+     "id": [
+      "graph.id"
+     ],
+     "between": [
+      "graph.distance"
+     ],
+     "area_unit": [
+      "graph.area_unit"
+     ],
+     "cost_function": [
+      "graph.cost_function"
+     ],
+     "dispersal": [
+      "do.distance"
+     ],
+     "probability": [
+      "do.probability"
+     ],
+     "binary": [
+      "do.binary"
+     ]
+    },
+    "results": {
+     "polygons": "join.vector",
+     "table": "do.table"
+    }
+   }
+  },
+  {
+   "op": "conn.link_importance",
+   "name": "habitat_link_importance",
+   "title": "Habitat network (importance of links)",
+   "group": "Habitat networks",
+   "group_id": "habitat_networks",
+   "help": "How much connectivity (PC or IIC) is lost without each link between two patches, as Conefor: the links worth protecting. The patches' ids are mapped to read the table.",
+   "tags": [
+    "conefor",
+    "link removal",
+    "corridor",
+    "pc",
+    "iic",
+    "graph"
+   ],
+   "url": "https://sacridini.github.io/terraflux/operators/habitat-networks/#op-conn-link-importance",
+   "inputs": [
+    {
+     "name": "map",
+     "kind": "raster",
+     "required": false,
+     "label": "Land cover or patches map",
+     "doc": "The patches: a patch id per cell, or classes with `habitat`"
+    },
+    {
+     "name": "resistance",
+     "kind": "raster",
+     "required": false,
+     "label": "Resistance map",
+     "doc": "For the least-cost and commute-time distances."
+    }
+   ],
+   "params": [
+    {
+     "name": "habitat",
+     "kind": "list",
+     "required": false,
+     "label": "Habitat classes",
+     "doc": "The classes that are habitat, separated by commas (3 or 3, 4): each of their patches is a node. Empty: the map holds the patches' ids.",
+     "advanced": false
+    },
+    {
+     "name": "dispersal",
+     "kind": "number",
+     "required": false,
+     "label": "Median dispersal distance (m)",
+     "doc": "The distance the species covers with the probability below.",
+     "advanced": false,
+     "default": 1000
+    },
+    {
+     "name": "probability",
+     "kind": "number",
+     "required": false,
+     "label": "Probability at that distance",
+     "doc": "The probability at that distance (default 0.5)",
+     "advanced": false,
+     "default": 0.5,
+     "min": 0,
+     "max": 1
+    },
+    {
+     "name": "metric",
+     "kind": "choice",
+     "required": false,
+     "label": "Index",
+     "doc": "IIC or PC (default)",
+     "advanced": false,
+     "choices": [
+      "IIC",
+      "PC"
+     ],
+     "whole": false,
+     "default": "PC"
+    },
+    {
+     "name": "directions",
+     "kind": "choice",
+     "required": false,
+     "label": "Neighbours that join a patch",
+     "doc": "The patches' neighbours with `habitat`: 8 (default) or 4",
+     "advanced": true,
+     "choices": [
+      "4",
+      "8"
+     ],
+     "whole": true,
+     "default": "8"
+    },
+    {
+     "name": "between",
+     "kind": "choice",
+     "required": false,
+     "label": "Distance between patches",
+     "doc": "centroid, edge, or over the resistance map: least-cost or commute-time.",
+     "advanced": true,
+     "choices": [
+      "centroid",
+      "edge",
+      "least-cost",
+      "commute-time"
+     ],
+     "whole": false,
+     "default": "centroid"
+    },
+    {
+     "name": "area_unit",
+     "kind": "text",
+     "required": false,
+     "label": "Unit of area",
+     "doc": "M2 (default), km2, ha, Dam2, inch2, foot2, yard2 or mile2",
+     "advanced": true,
+     "default": "ha"
+    },
+    {
+     "name": "cost_function",
+     "kind": "choice",
+     "required": false,
+     "label": "Cost of a step",
+     "doc": "The conductance between cells: makurhini (default, 1 / the destination's resistance) or mean",
+     "advanced": true,
+     "choices": [
+      "makurhini",
+      "mean"
+     ],
+     "whole": false,
+     "default": "makurhini"
+    },
+    {
+     "name": "pij_min",
+     "kind": "number",
+     "required": false,
+     "label": "Smallest probability of a link",
+     "doc": "Pairs less probable than this are not linked.",
+     "advanced": true,
+     "default": 0.01
+    }
+   ],
+   "outputs": [
+    {
+     "name": "patches",
+     "kind": "raster",
+     "label": "Patches (ids)",
+     "doc": "The values on the patches",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "table",
+     "kind": "table",
+     "label": "Importance of each link",
+     "doc": "From, to, distance and the share lost",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    }
+   ],
+   "flow": {
+    "nodes": {
+     "do": "conn.link_importance",
+     "graph": "conn.graph_from_raster",
+     "patch": "conn.nodes",
+     "ids": "conn.to_map"
+    },
+    "wires": {
+     "do.graph": "graph.graph",
+     "ids.graph": "graph.graph",
+     "ids.table": "patch.table"
+    },
+    "fixed": {
+     "ids.column": "id"
+    },
+    "inputs": {
+     "map": [
+      "graph.map",
+      "patch.map"
+     ],
+     "resistance": [
+      "graph.resistance"
+     ]
+    },
+    "settings": {
+     "habitat": [
+      "graph.habitat",
+      "patch.habitat"
+     ],
+     "directions": [
+      "graph.directions",
+      "patch.directions"
+     ],
+     "between": [
+      "graph.distance"
+     ],
+     "area_unit": [
+      "graph.area_unit",
+      "patch.area_unit"
+     ],
+     "cost_function": [
+      "graph.cost_function"
+     ],
+     "dispersal": [
+      "do.distance"
+     ],
+     "probability": [
+      "do.probability"
+     ],
+     "pij_min": [
+      "do.pij_min"
+     ],
+     "metric": [
+      "do.metric"
+     ]
+    },
+    "results": {
+     "patches": "ids.map",
+     "table": "do.table"
+    }
+   }
+  },
+  {
+   "op": "conn.link_change",
+   "name": "habitat_link_change",
+   "title": "Habitat network (effect of new or lost links)",
+   "group": "Habitat networks",
+   "group_id": "habitat_networks",
+   "help": "How much connectivity (PC or IIC) changes when links between patches change, as Conefor: the new value of each pair in a table (from, to, value), by the ids of the patches.",
+   "tags": [
+    "conefor",
+    "link change",
+    "corridor",
+    "road",
+    "scenario",
+    "graph"
+   ],
+   "url": "https://sacridini.github.io/terraflux/operators/habitat-networks/#op-conn-link-change",
+   "inputs": [
+    {
+     "name": "map",
+     "kind": "raster",
+     "required": false,
+     "label": "Land cover or patches map",
+     "doc": "The patches: a patch id per cell, or classes with `habitat`"
+    },
+    {
+     "name": "resistance",
+     "kind": "raster",
+     "required": false,
+     "label": "Resistance map",
+     "doc": "For the least-cost and commute-time distances."
+    },
+    {
+     "name": "changes",
+     "kind": "table",
+     "required": true,
+     "label": "Changed pairs (from, to, new value)",
+     "doc": "A table of pairs of patch ids and their new distance (or probability)."
+    }
+   ],
+   "params": [
+    {
+     "name": "habitat",
+     "kind": "list",
+     "required": false,
+     "label": "Habitat classes",
+     "doc": "The classes that are habitat, separated by commas (3 or 3, 4): each of their patches is a node. Empty: the map holds the patches' ids.",
+     "advanced": false
+    },
+    {
+     "name": "dispersal",
+     "kind": "number",
+     "required": false,
+     "label": "Median dispersal distance (m)",
+     "doc": "The distance the species covers with the probability below.",
+     "advanced": false,
+     "default": 1000
+    },
+    {
+     "name": "probability",
+     "kind": "number",
+     "required": false,
+     "label": "Probability at that distance",
+     "doc": "The probability at that distance (default 0.5)",
+     "advanced": false,
+     "default": 0.5,
+     "min": 0,
+     "max": 1
+    },
+    {
+     "name": "metric",
+     "kind": "choice",
+     "required": false,
+     "label": "Index",
+     "doc": "IIC or PC (default)",
+     "advanced": false,
+     "choices": [
+      "IIC",
+      "PC"
+     ],
+     "whole": false,
+     "default": "PC"
+    },
+    {
+     "name": "directions",
+     "kind": "choice",
+     "required": false,
+     "label": "Neighbours that join a patch",
+     "doc": "The patches' neighbours with `habitat`: 8 (default) or 4",
+     "advanced": true,
+     "choices": [
+      "4",
+      "8"
+     ],
+     "whole": true,
+     "default": "8"
+    },
+    {
+     "name": "between",
+     "kind": "choice",
+     "required": false,
+     "label": "Distance between patches",
+     "doc": "centroid, edge, or over the resistance map: least-cost or commute-time.",
+     "advanced": true,
+     "choices": [
+      "centroid",
+      "edge",
+      "least-cost",
+      "commute-time"
+     ],
+     "whole": false,
+     "default": "centroid"
+    },
+    {
+     "name": "area_unit",
+     "kind": "text",
+     "required": false,
+     "label": "Unit of area",
+     "doc": "M2 (default), km2, ha, Dam2, inch2, foot2, yard2 or mile2",
+     "advanced": true,
+     "default": "ha"
+    },
+    {
+     "name": "cost_function",
+     "kind": "choice",
+     "required": false,
+     "label": "Cost of a step",
+     "doc": "The conductance between cells: makurhini (default, 1 / the destination's resistance) or mean",
+     "advanced": true,
+     "choices": [
+      "makurhini",
+      "mean"
+     ],
+     "whole": false,
+     "default": "makurhini"
+    },
+    {
+     "name": "pij_min",
+     "kind": "number",
+     "required": false,
+     "label": "Smallest probability of a link",
+     "doc": "Pairs less probable than this are not linked.",
+     "advanced": true,
+     "default": 0.01
+    }
+   ],
+   "outputs": [
+    {
+     "name": "patches",
+     "kind": "raster",
+     "label": "Patches (ids)",
+     "doc": "The values on the patches",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "table",
+     "kind": "table",
+     "label": "Change of connectivity",
+     "doc": "From, to, distance and the change (%)",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    }
+   ],
+   "flow": {
+    "nodes": {
+     "do": "conn.link_change",
+     "graph": "conn.graph_from_raster",
+     "patch": "conn.nodes",
+     "ids": "conn.to_map"
+    },
+    "wires": {
+     "do.graph": "graph.graph",
+     "ids.graph": "graph.graph",
+     "ids.table": "patch.table"
+    },
+    "fixed": {
+     "ids.column": "id"
+    },
+    "inputs": {
+     "map": [
+      "graph.map",
+      "patch.map"
+     ],
+     "resistance": [
+      "graph.resistance"
+     ],
+     "changes": [
+      "do.changes"
+     ]
+    },
+    "settings": {
+     "habitat": [
+      "graph.habitat",
+      "patch.habitat"
+     ],
+     "directions": [
+      "graph.directions",
+      "patch.directions"
+     ],
+     "between": [
+      "graph.distance"
+     ],
+     "area_unit": [
+      "graph.area_unit",
+      "patch.area_unit"
+     ],
+     "cost_function": [
+      "graph.cost_function"
+     ],
+     "dispersal": [
+      "do.distance"
+     ],
+     "probability": [
+      "do.probability"
+     ],
+     "pij_min": [
+      "do.pij_min"
+     ],
+     "metric": [
+      "do.metric"
+     ]
+    },
+    "results": {
+     "patches": "ids.map",
+     "table": "do.table"
+    }
+   }
+  },
+  {
+   "op": "conn.eca_change",
+   "name": "habitat_eca_change",
+   "title": "Change of connected habitat over time (ECA, from maps)",
+   "group": "Habitat networks",
+   "group_id": "habitat_networks",
+   "help": "The equivalent connected area (ECA) of each map of a series and how it changed with the habitat area, as Makurhini: whether connectivity was lost faster than habitat.",
+   "tags": [
+    "eca",
+    "makurhini",
+    "change",
+    "connectivity loss",
+    "time series",
+    "pc"
+   ],
+   "url": "https://sacridini.github.io/terraflux/operators/habitat-networks/#op-conn-eca-change",
+   "inputs": [
+    {
+     "name": "maps",
+     "kind": "layers",
+     "required": true,
+     "label": "Habitat maps of each time",
+     "doc": "Land cover or patch maps of two or more times. The year in each layer's name is its date (land_2010); without one, the order of the list counts.",
+     "named": "dates"
+    },
+    {
+     "name": "resistance",
+     "kind": "raster",
+     "required": false,
+     "label": "Resistance map",
+     "doc": "For the least-cost and commute-time distances."
+    }
+   ],
+   "params": [
+    {
+     "name": "habitat",
+     "kind": "list",
+     "required": false,
+     "label": "Habitat classes",
+     "doc": "The classes that are habitat, separated by commas (3 or 3, 4): each of their patches is a node. Empty: the map holds the patches' ids.",
+     "advanced": false
+    },
+    {
+     "name": "landscape_area",
+     "kind": "number",
+     "required": true,
+     "label": "Area of the landscape",
+     "doc": "In the unit of area of the patches.",
+     "advanced": false
+    },
+    {
+     "name": "dispersal",
+     "kind": "number",
+     "required": false,
+     "label": "Median dispersal distance (m)",
+     "doc": "The distance the species covers with the probability below.",
+     "advanced": false,
+     "default": 1000
+    },
+    {
+     "name": "probability",
+     "kind": "number",
+     "required": false,
+     "label": "Probability at that distance",
+     "doc": "The probability at that distance (default 0.5)",
+     "advanced": false,
+     "default": 0.5,
+     "min": 0,
+     "max": 1
+    },
+    {
+     "name": "directions",
+     "kind": "choice",
+     "required": false,
+     "label": "Neighbours that join a patch",
+     "doc": "The patches' neighbours with `habitat`: 8 (default) or 4",
+     "advanced": true,
+     "choices": [
+      "4",
+      "8"
+     ],
+     "whole": true,
+     "default": "8"
+    },
+    {
+     "name": "between",
+     "kind": "choice",
+     "required": false,
+     "label": "Distance between patches",
+     "doc": "centroid, edge, or over the resistance map: least-cost or commute-time.",
+     "advanced": true,
+     "choices": [
+      "centroid",
+      "edge",
+      "least-cost",
+      "commute-time"
+     ],
+     "whole": false,
+     "default": "centroid"
+    },
+    {
+     "name": "area_unit",
+     "kind": "text",
+     "required": false,
+     "label": "Unit of area",
+     "doc": "M2 (default), km2, ha, Dam2, inch2, foot2, yard2 or mile2",
+     "advanced": true,
+     "default": "ha"
+    },
+    {
+     "name": "cost_function",
+     "kind": "choice",
+     "required": false,
+     "label": "Cost of a step",
+     "doc": "The conductance between cells: makurhini (default, 1 / the destination's resistance) or mean",
+     "advanced": true,
+     "choices": [
+      "makurhini",
+      "mean"
+     ],
+     "whole": false,
+     "default": "makurhini"
+    },
+    {
+     "name": "metric",
+     "kind": "choice",
+     "required": false,
+     "label": "Index",
+     "doc": "PC (default) or IIC",
+     "advanced": true,
+     "choices": [
+      "PC",
+      "IIC"
+     ],
+     "whole": false,
+     "default": "PC"
+    },
+    {
+     "name": "pij_min",
+     "kind": "number",
+     "required": false,
+     "label": "Smallest probability of a link",
+     "doc": "Pairs less probable than this are not linked.",
+     "advanced": true
+    }
+   ],
+   "outputs": [
+    {
+     "name": "table",
+     "kind": "table",
+     "label": "ECA of each time",
+     "doc": "Time (1, 2...), LA, area, distance, ECA, ECA_LA, ECA_area, dA, dECA, rECA",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    }
+   ],
+   "flow": {
+    "nodes": {
+     "graph": "conn.graph_from_raster",
+     "do": "conn.eca_change"
+    },
+    "wires": {
+     "do.graphs": "graph.graph"
+    },
+    "fixed": {},
+    "inputs": {
+     "maps": [
+      "graph.map"
+     ],
+     "resistance": [
+      "graph.resistance"
+     ]
+    },
+    "settings": {
+     "habitat": [
+      "graph.habitat"
+     ],
+     "directions": [
+      "graph.directions"
+     ],
+     "between": [
+      "graph.distance"
+     ],
+     "area_unit": [
+      "graph.area_unit"
+     ],
+     "cost_function": [
+      "graph.cost_function"
+     ],
+     "landscape_area": [
+      "do.landscape_area"
+     ],
+     "metric": [
+      "do.metric"
+     ],
+     "dispersal": [
+      "do.distance"
+     ],
+     "probability": [
+      "do.probability"
+     ],
+     "pij_min": [
+      "do.pij_min"
+     ]
+    },
+    "results": {
+     "table": "do.table"
+    }
+   }
+  },
+  {
+   "op": "conn.eca_change_grid",
+   "name": "habitat_eca_change_grid",
+   "title": "Change of connected habitat on a grid (ECA)",
+   "group": "Habitat networks",
+   "group_id": "habitat_networks",
+   "help": "The change of the equivalent connected area of the habitat in every cell of a grid between consecutive times, as Makurhini: where connectivity was lost or gained.",
+   "tags": [
+    "eca",
+    "makurhini",
+    "change",
+    "hexagons",
+    "grid",
+    "connectivity loss"
+   ],
+   "url": "https://sacridini.github.io/terraflux/operators/habitat-networks/#op-conn-eca-change-grid",
+   "inputs": [
+    {
+     "name": "maps",
+     "kind": "layers",
+     "required": true,
+     "label": "Habitat maps of each time",
+     "doc": "Land cover maps of two or more times. The year in each layer's name is its date (land_2010); without one, the order of the list counts.",
+     "named": "dates"
+    },
+    {
+     "name": "habitat",
+     "kind": "number",
+     "required": false,
+     "label": "Habitat class (value)",
+     "doc": "The value of the cells that are habitat."
+    },
+    {
+     "name": "region",
+     "kind": "vector",
+     "required": true,
+     "label": "Region",
+     "doc": "The region",
+     "geometry": "polygon"
+    },
+    {
+     "name": "grid",
+     "kind": "vector",
+     "required": false,
+     "label": "Cells (else made by their area)",
+     "doc": "The cells (else made with cell_area)",
+     "geometry": "polygon"
+    }
+   ],
+   "params": [
+    {
+     "name": "cell_area",
+     "kind": "number",
+     "required": false,
+     "label": "Area of a cell (map units squared)",
+     "doc": "The cells' area, in the region's units squared",
+     "advanced": false
+    },
+    {
+     "name": "distance",
+     "kind": "number",
+     "required": true,
+     "label": "Median dispersal distance (m)",
+     "doc": "The link distance",
+     "advanced": false,
+     "default": 1000
+    },
+    {
+     "name": "neighbours",
+     "kind": "integer",
+     "required": false,
+     "label": "Neighbours that join a patch",
+     "doc": "4 (default, as GDAL's) or 8",
+     "advanced": true,
+     "default": 8
+    },
+    {
+     "name": "hexagonal",
+     "kind": "bool",
+     "required": false,
+     "label": "Hexagons (no: squares)",
+     "doc": "Hexagons (default) or squares",
+     "advanced": true,
+     "default": true
+    },
+    {
+     "name": "metric",
+     "kind": "choice",
+     "required": false,
+     "label": "Index",
+     "doc": "IIC (default) or PC",
+     "advanced": true,
+     "choices": [
+      "IIC",
+      "PC"
+     ],
+     "whole": false,
+     "default": "IIC"
+    },
+    {
+     "name": "probability",
+     "kind": "number",
+     "required": false,
+     "label": "Probability at that distance",
+     "doc": "The probability at that distance (PC: 0.5)",
+     "advanced": true,
+     "min": 0,
+     "max": 1
+    },
+    {
+     "name": "pij_min",
+     "kind": "number",
+     "required": false,
+     "label": "Smallest probability of a link",
+     "doc": "Probabilities below it make no edge",
+     "advanced": true
+    },
+    {
+     "name": "names",
+     "kind": "list",
+     "required": false,
+     "label": "Names of the times",
+     "doc": "One name for each map, separated by commas. Empty: T1, T2...",
+     "advanced": true
+    },
+    {
+     "name": "area_unit",
+     "kind": "text",
+     "required": false,
+     "label": "Unit of area",
+     "doc": "M2 (default), km2, ha...",
+     "advanced": true
+    }
+   ],
+   "outputs": [
+    {
+     "name": "grid",
+     "kind": "vector",
+     "label": "Change of connectivity by cell",
+     "doc": "A cell per pair of times, with the changes",
+     "create": true,
+     "needs": [],
+     "sets": {},
+     "geometry": "polygon"
+    }
+   ],
+   "flow": {
+    "nodes": {
+     "calc": "raster.calc",
+     "polys": "vector.polygonize",
+     "do": "conn.eca_change_grid"
+    },
+    "wires": {
+     "polys.map": "calc.map",
+     "do.times": "polys.vector"
+    },
+    "fixed": {
+     "calc.expression": "out map = 1 if a == h else None"
+    },
+    "inputs": {
+     "maps": [
+      "calc.a"
+     ],
+     "habitat": [
+      "calc.h"
+     ],
+     "region": [
+      "do.region"
+     ],
+     "grid": [
+      "do.grid"
+     ]
+    },
+    "settings": {
+     "neighbours": [
+      "polys.neighbours"
+     ],
+     "cell_area": [
+      "do.cell_area"
+     ],
+     "hexagonal": [
+      "do.hexagonal"
+     ],
+     "distance": [
+      "do.distance"
+     ],
+     "metric": [
+      "do.metric"
+     ],
+     "probability": [
+      "do.probability"
+     ],
+     "pij_min": [
+      "do.pij_min"
+     ],
+     "names": [
+      "do.names"
+     ],
+     "area_unit": [
+      "do.area_unit"
+     ]
+    },
+    "results": {
+     "grid": "do.grid"
+    }
+   }
+  },
+  {
+   "op": "conn.graph",
+   "name": "habitat_network_tables",
+   "title": "Habitat network (from tables of nodes and distances)",
+   "group": "Habitat networks",
+   "group_id": "habitat_networks",
+   "help": "The connectivity indices and the importance of each node of a network given by a table of nodes and a table of distances, probabilities or links between them, as Conefor and Makurhini.",
+   "tags": [
+    "conefor",
+    "graph",
+    "table",
+    "distances",
+    "pc",
+    "iic",
+    "dpc",
+    "restoration"
+   ],
+   "url": "https://sacridini.github.io/terraflux/operators/habitat-networks/#op-conn-graph",
+   "inputs": [
+    {
+     "name": "nodes",
+     "kind": "table",
+     "required": true,
+     "label": "Nodes (id, attribute)",
+     "doc": "A row per node: its id and attribute"
+    },
+    {
+     "name": "pairs",
+     "kind": "table",
+     "required": true,
+     "label": "Pairs (from, to, value) or a matrix",
+     "doc": "(from, to, value) rows, or an n x n matrix"
+    }
+   ],
+   "params": [
+    {
+     "name": "kind",
+     "kind": "choice",
+     "required": false,
+     "label": "What the values are",
+     "doc": "What the pairs' values are: distance (default), probability or link (0/1)",
+     "advanced": false,
+     "choices": [
+      "distance",
+      "probability",
+      "link"
+     ],
+     "whole": false,
+     "default": "distance"
+    },
+    {
+     "name": "dispersal",
+     "kind": "number",
+     "required": false,
+     "label": "Median dispersal distance (m)",
+     "doc": "The link distance, or the distance of the probability above.",
+     "advanced": false,
+     "default": 1000
+    },
+    {
+     "name": "probability",
+     "kind": "number",
+     "required": false,
+     "label": "Probability at that distance",
+     "doc": "The probability at that distance (default 0.5)",
+     "advanced": false,
+     "default": 0.5,
+     "min": 0,
+     "max": 1
+    },
+    {
+     "name": "convention",
+     "kind": "choice",
+     "required": false,
+     "label": "Rules of the indices",
+     "doc": "Makurhini (default) or conefor: the rules of the indices",
+     "advanced": false,
+     "choices": [
+      "makurhini",
+      "conefor"
+     ],
+     "whole": false,
+     "default": "makurhini"
+    },
+    {
+     "name": "landscape_area",
+     "kind": "number",
+     "required": false,
+     "label": "Area of the landscape",
+     "doc": "The landscape's area, for LCP, IIC and PC (Conefor's default 1; Makurhini's none)",
+     "advanced": true
+    },
+    {
+     "name": "id",
+     "kind": "field",
+     "required": false,
+     "label": "Column of the nodes' ids",
+     "doc": "The nodes' id column (default id; else 1, 2...)",
+     "advanced": true,
+     "of": "nodes"
+    },
+    {
+     "name": "attribute",
+     "kind": "field",
+     "required": false,
+     "label": "Column of the nodes' attribute",
+     "doc": "The nodes' attribute column (default attribute)",
+     "advanced": true,
+     "of": "nodes"
+    },
+    {
+     "name": "restoration",
+     "kind": "field",
+     "required": false,
+     "label": "Column of existing (1) or to add (0)",
+     "doc": "A column of 1 (existing node) or 0 (node to add): the importances of nodes to restore",
+     "advanced": true,
+     "of": "nodes"
+    },
+    {
+     "name": "from",
+     "kind": "field",
+     "required": false,
+     "label": "Column of the first node",
+     "doc": "The pairs' columns (default from, to, value)",
+     "advanced": true,
+     "of": "pairs"
+    },
+    {
+     "name": "to",
+     "kind": "field",
+     "required": false,
+     "label": "Column of the second node",
+     "doc": "The pairs' second node column",
+     "advanced": true,
+     "of": "pairs"
+    },
+    {
+     "name": "value",
+     "kind": "field",
+     "required": false,
+     "label": "Column of the value",
+     "doc": "The pairs' value column",
+     "advanced": true,
+     "of": "pairs"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "indices",
+     "kind": "table",
+     "label": "Connectivity of the network",
+     "doc": "The indices",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "importance",
+     "kind": "table",
+     "label": "Importance of each node",
+     "doc": "The importances",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    }
+   ],
+   "flow": {
+    "nodes": {
+     "do": "conn.graph",
+     "overall": "conn.overall",
+     "importance": "conn.node_importance"
+    },
+    "wires": {
+     "overall.graph": "do.graph",
+     "importance.graph": "do.graph"
+    },
+    "fixed": {},
+    "inputs": {
+     "nodes": [
+      "do.nodes"
+     ],
+     "pairs": [
+      "do.pairs"
+     ]
+    },
+    "settings": {
+     "kind": [
+      "do.kind"
+     ],
+     "convention": [
+      "do.convention"
+     ],
+     "landscape_area": [
+      "do.landscape_area"
+     ],
+     "id": [
+      "do.id"
+     ],
+     "attribute": [
+      "do.attribute"
+     ],
+     "restoration": [
+      "do.restoration"
+     ],
+     "from": [
+      "do.from"
+     ],
+     "to": [
+      "do.to"
+     ],
+     "value": [
+      "do.value"
+     ],
+     "dispersal": [
+      "overall.distance",
+      "importance.distance"
+     ],
+     "probability": [
+      "overall.probability",
+      "importance.probability"
+     ]
+    },
+    "results": {
+     "indices": "overall.table",
+     "importance": "importance.table"
+    }
+   }
+  },
+  {
+   "op": "conn.read_conefor",
+   "name": "conefor_read",
+   "title": "Connectivity indices from Conefor files",
+   "group": "Habitat networks",
+   "group_id": "habitat_networks",
+   "help": "The connectivity indices and the importance of each node of the network written in Conefor Sensinode's node and connection files.",
+   "tags": [
+    "conefor",
+    "files",
+    "graph",
+    "pc",
+    "iic",
+    "dpc"
+   ],
+   "url": "https://sacridini.github.io/terraflux/operators/habitat-networks/#op-conn-read-conefor",
+   "inputs": [],
+   "params": [
+    {
+     "name": "nodes",
+     "kind": "text",
+     "required": true,
+     "label": "Node file (path)",
+     "doc": "The path of Conefor's node file (an id and an attribute per line).",
+     "advanced": false
+    },
+    {
+     "name": "connections",
+     "kind": "text",
+     "required": true,
+     "label": "Connection file (path)",
+     "doc": "The path of Conefor's connection file (id, id and value per line).",
+     "advanced": false
+    },
+    {
+     "name": "kind",
+     "kind": "choice",
+     "required": false,
+     "label": "What the values are",
+     "doc": "What the pairs' values are: distance (default), probability or link (0/1)",
+     "advanced": false,
+     "choices": [
+      "distance",
+      "probability",
+      "link"
+     ],
+     "whole": false,
+     "default": "distance"
+    },
+    {
+     "name": "dispersal",
+     "kind": "number",
+     "required": false,
+     "label": "Median dispersal distance (m)",
+     "doc": "The link distance, or the distance of the probability.",
+     "advanced": false,
+     "default": 1000
+    },
+    {
+     "name": "convention",
+     "kind": "choice",
+     "required": false,
+     "label": "Rules of the indices",
+     "doc": "Makurhini (default) or conefor: the rules of the indices",
+     "advanced": true,
+     "choices": [
+      "makurhini",
+      "conefor"
+     ],
+     "whole": false,
+     "default": "makurhini"
+    },
+    {
+     "name": "landscape_area",
+     "kind": "number",
+     "required": false,
+     "label": "Area of the landscape",
+     "doc": "The landscape's area, for LCP, IIC and PC (Conefor's default 1; Makurhini's none)",
+     "advanced": true
+    },
+    {
+     "name": "probability",
+     "kind": "number",
+     "required": false,
+     "label": "Probability at that distance",
+     "doc": "The probability at that distance (default 0.5)",
+     "advanced": true,
+     "default": 0.5,
+     "min": 0,
+     "max": 1
+    }
+   ],
+   "outputs": [
+    {
+     "name": "indices",
+     "kind": "table",
+     "label": "Connectivity of the network",
+     "doc": "The indices",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "importance",
+     "kind": "table",
+     "label": "Importance of each node",
+     "doc": "The importances",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    }
+   ],
+   "flow": {
+    "nodes": {
+     "do": "conn.read_conefor",
+     "overall": "conn.overall",
+     "importance": "conn.node_importance"
+    },
+    "wires": {
+     "overall.graph": "do.graph",
+     "importance.graph": "do.graph"
+    },
+    "fixed": {},
+    "inputs": {},
+    "settings": {
+     "nodes": [
+      "do.nodes"
+     ],
+     "connections": [
+      "do.connections"
+     ],
+     "kind": [
+      "do.kind"
+     ],
+     "convention": [
+      "do.convention"
+     ],
+     "landscape_area": [
+      "do.landscape_area"
+     ],
+     "dispersal": [
+      "overall.distance",
+      "importance.distance"
+     ],
+     "probability": [
+      "overall.probability",
+      "importance.probability"
+     ]
+    },
+    "results": {
+     "indices": "overall.table",
+     "importance": "importance.table"
+    }
+   }
+  },
+  {
+   "op": "conn.write_conefor",
+   "name": "conefor_write",
+   "title": "Write Conefor's files (from a map)",
+   "group": "Habitat networks",
+   "group_id": "habitat_networks",
+   "help": "The patches of a habitat map as Conefor Sensinode's node and connection files, to run in Conefor.",
+   "tags": [
+    "conefor",
+    "export",
+    "nodes",
+    "connections",
+    "files"
+   ],
+   "url": "https://sacridini.github.io/terraflux/operators/habitat-networks/#op-conn-write-conefor",
+   "inputs": [
+    {
+     "name": "map",
+     "kind": "raster",
+     "required": false,
+     "label": "Land cover or patches map",
+     "doc": "The patches: a patch id per cell, or classes with `habitat`"
+    },
+    {
+     "name": "resistance",
+     "kind": "raster",
+     "required": false,
+     "label": "Resistance map",
+     "doc": "For the least-cost and commute-time distances."
+    }
+   ],
+   "params": [
+    {
+     "name": "habitat",
+     "kind": "list",
+     "required": false,
+     "label": "Habitat classes",
+     "doc": "The classes that are habitat, separated by commas (3 or 3, 4): each of their patches is a node. Empty: the map holds the patches' ids.",
+     "advanced": false
+    },
+    {
+     "name": "between",
+     "kind": "choice",
+     "required": false,
+     "label": "Distance between patches",
+     "doc": "centroid, edge, or over the resistance map: least-cost or commute-time.",
+     "advanced": false,
+     "choices": [
+      "centroid",
+      "edge",
+      "least-cost",
+      "commute-time"
+     ],
+     "whole": false,
+     "default": "centroid"
+    },
+    {
+     "name": "nodes",
+     "kind": "text",
+     "required": true,
+     "label": "Node file to write (path)",
+     "doc": "The full path of the node file.",
+     "advanced": false
+    },
+    {
+     "name": "connections",
+     "kind": "text",
+     "required": true,
+     "label": "Connection file to write (path)",
+     "doc": "The full path of the connection file.",
+     "advanced": false
+    },
+    {
+     "name": "directions",
+     "kind": "choice",
+     "required": false,
+     "label": "Neighbours that join a patch",
+     "doc": "The patches' neighbours with `habitat`: 8 (default) or 4",
+     "advanced": true,
+     "choices": [
+      "4",
+      "8"
+     ],
+     "whole": true,
+     "default": "8"
+    },
+    {
+     "name": "max_distance",
+     "kind": "number",
+     "required": false,
+     "label": "Largest distance of the pairs written",
+     "doc": "The pairs up to it (default all)",
+     "advanced": true
+    },
+    {
+     "name": "area_unit",
+     "kind": "text",
+     "required": false,
+     "label": "Unit of area",
+     "doc": "M2 (default), km2, ha, Dam2, inch2, foot2, yard2 or mile2",
+     "advanced": true,
+     "default": "ha"
+    },
+    {
+     "name": "cost_function",
+     "kind": "choice",
+     "required": false,
+     "label": "Cost of a step",
+     "doc": "The conductance between cells: makurhini (default, 1 / the destination's resistance) or mean",
+     "advanced": true,
+     "choices": [
+      "makurhini",
+      "mean"
+     ],
+     "whole": false,
+     "default": "makurhini"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "nodes",
+     "kind": "text",
+     "label": "Node file written",
+     "doc": "The node file written",
+     "create": false,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "connections",
+     "kind": "text",
+     "label": "Connection file written",
+     "doc": "The connection file written",
+     "create": false,
+     "needs": [],
+     "sets": {}
+    }
+   ],
+   "flow": {
+    "nodes": {
+     "graph": "conn.graph_from_raster",
+     "do": "conn.write_conefor"
+    },
+    "wires": {
+     "do.graph": "graph.graph"
+    },
+    "fixed": {},
+    "inputs": {
+     "map": [
+      "graph.map"
+     ],
+     "resistance": [
+      "graph.resistance"
+     ]
+    },
+    "settings": {
+     "habitat": [
+      "graph.habitat"
+     ],
+     "directions": [
+      "graph.directions"
+     ],
+     "between": [
+      "graph.distance"
+     ],
+     "max_distance": [
+      "graph.max_distance"
+     ],
+     "area_unit": [
+      "graph.area_unit"
+     ],
+     "cost_function": [
+      "graph.cost_function"
+     ],
+     "nodes": [
+      "do.nodes"
+     ],
+     "connections": [
+      "do.connections"
+     ]
+    },
+    "results": {
+     "nodes": "do.nodes",
+     "connections": "do.connections"
+    }
+   }
+  },
+  {
+   "op": "conn.write_conefor",
+   "name": "conefor_write_polygons",
+   "title": "Write Conefor's files (from polygons)",
+   "group": "Habitat networks",
+   "group_id": "habitat_networks",
+   "help": "Habitat polygons as Conefor Sensinode's node and connection files, to run in Conefor.",
+   "tags": [
+    "conefor",
+    "export",
+    "nodes",
+    "connections",
+    "files",
+    "polygons"
+   ],
+   "url": "https://sacridini.github.io/terraflux/operators/habitat-networks/#op-conn-write-conefor",
+   "inputs": [
+    {
+     "name": "patches",
+     "kind": "vector",
+     "required": true,
+     "label": "Habitat patches",
+     "doc": "Or the nodes as features (polygons)",
+     "geometry": "polygon"
+    },
+    {
+     "name": "resistance",
+     "kind": "raster",
+     "required": false,
+     "label": "Resistance map",
+     "doc": "For the least-cost and commute-time distances."
+    }
+   ],
+   "params": [
+    {
+     "name": "id",
+     "kind": "field",
+     "required": false,
+     "label": "Field with the patches' ids",
+     "doc": "The features' id column (default 1, 2...)",
+     "advanced": false,
+     "of": "patches"
+    },
+    {
+     "name": "between",
+     "kind": "choice",
+     "required": false,
+     "label": "Distance between patches",
+     "doc": "centroid, edge, or over the resistance map: least-cost or commute-time.",
+     "advanced": false,
+     "choices": [
+      "centroid",
+      "edge",
+      "least-cost",
+      "commute-time"
+     ],
+     "whole": false,
+     "default": "centroid"
+    },
+    {
+     "name": "nodes",
+     "kind": "text",
+     "required": true,
+     "label": "Node file to write (path)",
+     "doc": "The full path of the node file.",
+     "advanced": false
+    },
+    {
+     "name": "connections",
+     "kind": "text",
+     "required": true,
+     "label": "Connection file to write (path)",
+     "doc": "The full path of the connection file.",
+     "advanced": false
+    },
+    {
+     "name": "max_distance",
+     "kind": "number",
+     "required": false,
+     "label": "Largest distance of the pairs written",
+     "doc": "The pairs up to it (default all)",
+     "advanced": true
+    },
+    {
+     "name": "area_unit",
+     "kind": "text",
+     "required": false,
+     "label": "Unit of area",
+     "doc": "M2 (default), km2, ha, Dam2, inch2, foot2, yard2 or mile2",
+     "advanced": true,
+     "default": "ha"
+    },
+    {
+     "name": "cost_function",
+     "kind": "choice",
+     "required": false,
+     "label": "Cost of a step",
+     "doc": "The conductance between cells: makurhini (default, 1 / the destination's resistance) or mean",
+     "advanced": true,
+     "choices": [
+      "makurhini",
+      "mean"
+     ],
+     "whole": false,
+     "default": "makurhini"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "nodes",
+     "kind": "text",
+     "label": "Node file written",
+     "doc": "The node file written",
+     "create": false,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "connections",
+     "kind": "text",
+     "label": "Connection file written",
+     "doc": "The connection file written",
+     "create": false,
+     "needs": [],
+     "sets": {}
+    }
+   ],
+   "flow": {
+    "nodes": {
+     "graph": "conn.graph_from_vector",
+     "do": "conn.write_conefor"
+    },
+    "wires": {
+     "do.graph": "graph.graph"
+    },
+    "fixed": {},
+    "inputs": {
+     "patches": [
+      "graph.vector"
+     ],
+     "resistance": [
+      "graph.resistance"
+     ]
+    },
+    "settings": {
+     "id": [
+      "graph.id"
+     ],
+     "between": [
+      "graph.distance"
+     ],
+     "max_distance": [
+      "graph.max_distance"
+     ],
+     "area_unit": [
+      "graph.area_unit"
+     ],
+     "cost_function": [
+      "graph.cost_function"
+     ],
+     "nodes": [
+      "do.nodes"
+     ],
+     "connections": [
+      "do.connections"
+     ]
+    },
+    "results": {
+     "nodes": "do.nodes",
+     "connections": "do.connections"
+    }
+   }
+  },
+  {
+   "op": "conn.graph_from_samc",
+   "name": "habitat_network_walks",
+   "title": "Habitat network by random walks",
+   "group": "Habitat networks",
+   "group_id": "habitat_networks",
+   "help": "A network of habitat polygons linked by the probability that a walker leaving one settles in another over a resistance map (samc), with its connectivity indices and the importance of each polygon.",
+   "tags": [
+    "samc",
+    "random walk",
+    "makurhini",
+    "resistance",
+    "pc",
+    "dpc"
+   ],
+   "url": "https://sacridini.github.io/terraflux/operators/habitat-networks/#op-conn-graph-from-samc",
+   "inputs": [
+    {
+     "name": "patches",
+     "kind": "vector",
+     "required": true,
+     "label": "Habitat polygons",
+     "doc": "Polygons of habitat.",
+     "geometry": "polygon"
+    },
+    {
+     "name": "resistance",
+     "kind": "raster",
+     "required": true,
+     "label": "Resistance map",
+     "doc": "The cost of crossing each cell, above 0. No value: impassable."
+    },
+    {
+     "name": "absorption",
+     "kind": "raster",
+     "required": false,
+     "label": "Absorption map (0 to 1)",
+     "doc": "Every cell's absorption, 0 to 1"
+    }
+   ],
+   "params": [
+    {
+     "name": "id",
+     "kind": "field",
+     "required": false,
+     "label": "Field with the patches' ids",
+     "doc": "The features' id column (default 1, 2...)",
+     "advanced": false,
+     "of": "patches"
+    },
+    {
+     "name": "dispersal_distance",
+     "kind": "number",
+     "required": false,
+     "label": "Median dispersal distance (map units)",
+     "doc": "The distance that sets how often a walker dies, when no absorption map is given.",
+     "advanced": false,
+     "default": 1000
+    },
+    {
+     "name": "min_link",
+     "kind": "number",
+     "required": false,
+     "label": "Smallest probability that makes a link",
+     "doc": "For the links (IIC, components): pairs less probable than this are not linked.",
+     "advanced": false,
+     "default": 0.01,
+     "min": 0,
+     "max": 1
+    },
+    {
+     "name": "settle",
+     "kind": "choice",
+     "required": false,
+     "label": "Probability over the cells",
+     "doc": "Sum (default) or mean over the cells",
+     "advanced": false,
+     "choices": [
+      "sum",
+      "mean"
+     ],
+     "whole": false,
+     "default": "sum"
+    },
+    {
+     "name": "directions",
+     "kind": "choice",
+     "required": false,
+     "label": "Neighbours of a cell",
+     "doc": "4 or 8 (default)",
+     "advanced": true,
+     "choices": [
+      "4",
+      "8"
+     ],
+     "whole": true,
+     "default": "8"
+    },
+    {
+     "name": "cost_function",
+     "kind": "choice",
+     "required": false,
+     "label": "Conductance between cells",
+     "doc": "Mean (default) or makurhini",
+     "advanced": true,
+     "choices": [
+      "mean",
+      "makurhini"
+     ],
+     "whole": false,
+     "default": "mean"
+    },
+    {
+     "name": "vertices",
+     "kind": "integer",
+     "required": false,
+     "label": "Boundary cells per patch",
+     "doc": "Boundary vertices per node (default 10)",
+     "advanced": true,
+     "default": 10
+    },
+    {
+     "name": "vertex_fraction",
+     "kind": "number",
+     "required": false,
+     "label": "Or share of the boundary cells",
+     "doc": "Or their share of the node's vertices",
+     "advanced": true
+    },
+    {
+     "name": "weighted",
+     "kind": "bool",
+     "required": false,
+     "label": "Attribute times the area",
+     "doc": "The attribute times the area (default false)",
+     "advanced": true,
+     "default": false
+    },
+    {
+     "name": "area_unit",
+     "kind": "text",
+     "required": false,
+     "label": "Unit of area",
+     "doc": "M2 (default), km2, ha, Dam2, inch2, foot2, yard2 or mile2",
+     "advanced": true,
+     "default": "ha"
+    },
+    {
+     "name": "attribute",
+     "kind": "list",
+     "required": false,
+     "label": "Value of each patch",
+     "doc": "One value for each patch in the order of their ids. Empty: its area.",
+     "advanced": true
+    },
+    {
+     "name": "landscape_area",
+     "kind": "number",
+     "required": false,
+     "label": "Area of the landscape",
+     "doc": "The landscape's area, for LCP, IIC and PC (Conefor's default 1; Makurhini's none)",
+     "advanced": true
+    }
+   ],
+   "outputs": [
+    {
+     "name": "polygons",
+     "kind": "vector",
+     "label": "Importance of each patch",
+     "doc": "The features with the table's columns",
+     "create": true,
+     "needs": [],
+     "sets": {},
+     "geometry": "polygon"
+    },
+    {
+     "name": "indices",
+     "kind": "table",
+     "label": "Connectivity of the landscape",
+     "doc": "The indices",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "importance",
+     "kind": "table",
+     "label": "Importance of each patch (table)",
+     "doc": "The importances",
+     "create": false,
+     "needs": [],
+     "sets": {}
+    }
+   ],
+   "flow": {
+    "nodes": {
+     "do": "conn.graph_from_samc",
+     "overall": "conn.overall",
+     "importance": "conn.node_importance",
+     "join": "conn.to_vector",
+     "shape": "conn.graph_from_vector"
+    },
+    "wires": {
+     "overall.graph": "do.graph",
+     "importance.graph": "do.graph",
+     "join.graph": "shape.graph",
+     "join.table": "importance.table"
+    },
+    "fixed": {},
+    "inputs": {
+     "patches": [
+      "do.vector",
+      "shape.vector"
+     ],
+     "resistance": [
+      "do.resistance"
+     ],
+     "absorption": [
+      "do.absorption"
+     ]
+    },
+    "settings": {
+     "id": [
+      "do.id",
+      "shape.id"
+     ],
+     "dispersal_distance": [
+      "do.dispersal_distance"
+     ],
+     "settle": [
+      "do.settle"
+     ],
+     "directions": [
+      "do.directions"
+     ],
+     "cost_function": [
+      "do.cost_function"
+     ],
+     "vertices": [
+      "do.vertices"
+     ],
+     "vertex_fraction": [
+      "do.vertex_fraction"
+     ],
+     "weighted": [
+      "do.weighted"
+     ],
+     "area_unit": [
+      "do.area_unit"
+     ],
+     "attribute": [
+      "do.attribute"
+     ],
+     "landscape_area": [
+      "do.landscape_area"
+     ],
+     "min_link": [
+      "overall.distance",
+      "importance.distance"
+     ]
+    },
+    "results": {
+     "polygons": "join.vector",
+     "indices": "overall.table",
+     "importance": "importance.table"
+    }
+   }
+  },
+  {
+   "op": "conn.settlement_probabilities",
+   "name": "conn_settlement_probabilities",
+   "title": "Probabilities of settling between patches",
+   "group": "Habitat networks",
+   "group_id": "habitat_networks",
+   "help": "The probability that a walker leaving one habitat polygon settles in another, walking at random over a resistance map and absorbed on the way, as the R package samc.",
+   "tags": [
+    "samc",
+    "random walk",
+    "dispersal",
+    "resistance",
+    "gene flow"
+   ],
+   "url": "https://sacridini.github.io/terraflux/operators/habitat-networks/#op-conn-settlement-probabilities",
+   "inputs": [
+    {
+     "name": "vector",
+     "kind": "vector",
+     "required": true,
+     "label": "Habitat polygons",
+     "doc": "The nodes (polygons)",
+     "geometry": "polygon"
+    },
+    {
+     "name": "resistance",
+     "kind": "raster",
+     "required": true,
+     "label": "Resistance map",
+     "doc": "The cost of crossing each cell, above 0. No value: impassable."
+    },
+    {
+     "name": "absorption",
+     "kind": "raster",
+     "required": false,
+     "label": "Absorption map (0 to 1)",
+     "doc": "Every cell's absorption, 0 to 1"
+    }
+   ],
+   "params": [
+    {
+     "name": "dispersal_distance",
+     "kind": "number",
+     "required": false,
+     "label": "Median dispersal distance (map units)",
+     "doc": "The distance that sets how often a walker dies, when no absorption map is given.",
+     "advanced": false,
+     "default": 1000
+    },
+    {
+     "name": "settle",
+     "kind": "choice",
+     "required": false,
+     "label": "Probability over the cells",
+     "doc": "Sum (default) or mean over the cells",
+     "advanced": false,
+     "choices": [
+      "sum",
+      "mean"
+     ],
+     "whole": false,
+     "default": "sum"
+    },
+    {
+     "name": "directions",
+     "kind": "choice",
+     "required": false,
+     "label": "Neighbours of a cell",
+     "doc": "4 or 8 (default)",
+     "advanced": true,
+     "choices": [
+      "4",
+      "8"
+     ],
+     "whole": true,
+     "default": "8"
+    },
+    {
+     "name": "cost_function",
+     "kind": "choice",
+     "required": false,
+     "label": "Conductance between cells",
+     "doc": "Mean (default) or makurhini",
+     "advanced": true,
+     "choices": [
+      "mean",
+      "makurhini"
+     ],
+     "whole": false,
+     "default": "mean"
+    },
+    {
+     "name": "vertices",
+     "kind": "integer",
+     "required": false,
+     "label": "Boundary cells per patch",
+     "doc": "Boundary vertices per node (default 10)",
+     "advanced": true,
+     "default": 10
+    },
+    {
+     "name": "vertex_fraction",
+     "kind": "number",
+     "required": false,
+     "label": "Or share of the boundary cells",
+     "doc": "Or their share of the node's vertices",
+     "advanced": true
+    },
+    {
+     "name": "id",
+     "kind": "field",
+     "required": false,
+     "label": "Field with the patches' ids",
+     "doc": "The features' id column (default 1, 2...)",
+     "advanced": true,
+     "of": "vector"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "table",
+     "kind": "table",
+     "label": "Probabilities between patches",
+     "doc": "Id and a column per node: the probabilities (1 on the diagonal)",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    }
+   ]
+  },
+  {
+   "op": "conn.distances",
+   "name": "conn_distances",
+   "title": "Distances between habitat patches",
+   "group": "Habitat networks",
+   "group_id": "habitat_networks",
+   "help": "The distances between every two patches of a map or polygons: between centroids or edges, least cost or commute time over a resistance map, as Makurhini.",
+   "tags": [
+    "distance",
+    "least cost",
+    "patches",
+    "makurhini",
+    "matrix"
+   ],
+   "url": "https://sacridini.github.io/terraflux/operators/habitat-networks/#op-conn-distances",
+   "inputs": [
+    {
+     "name": "map",
+     "kind": "raster",
+     "required": false,
+     "label": "Land cover or patches map",
+     "doc": "The patches: a patch id per cell, or classes with `habitat`"
+    },
+    {
+     "name": "vector",
+     "kind": "vector",
+     "required": false,
+     "label": "Or habitat polygons",
+     "doc": "Or the nodes as features (polygons)",
+     "geometry": "polygon"
+    },
+    {
+     "name": "resistance",
+     "kind": "raster",
+     "required": false,
+     "label": "Resistance map",
+     "doc": "For the least-cost and commute-time distances."
+    }
+   ],
+   "params": [
+    {
+     "name": "habitat",
+     "kind": "list",
+     "required": false,
+     "label": "Habitat classes",
+     "doc": "The classes that are habitat, separated by commas (3 or 3, 4): each of their patches is a node. Empty: the map holds the patches' ids.",
+     "advanced": false
+    },
+    {
+     "name": "distance",
+     "kind": "choice",
+     "required": false,
+     "label": "Distance between patches",
+     "doc": "Centroid (default), edge, least-cost (gdistance's, over the resistance) or commute-time; the least-cost and commute-time distances join the patches' centroids, as Makurhini's",
+     "advanced": false,
+     "choices": [
+      "centroid",
+      "edge",
+      "least-cost",
+      "commute-time"
+     ],
+     "whole": false,
+     "default": "centroid"
+    },
+    {
+     "name": "max_distance",
+     "kind": "number",
+     "required": false,
+     "label": "Longest distance kept",
+     "doc": "The pairs up to it (default all)",
+     "advanced": false
+    },
+    {
+     "name": "directions",
+     "kind": "choice",
+     "required": false,
+     "label": "Neighbours that join a patch",
+     "doc": "The patches' neighbours with `habitat`: 8 (default) or 4",
+     "advanced": true,
+     "choices": [
+      "4",
+      "8"
+     ],
+     "whole": true,
+     "default": "8"
+    },
+    {
+     "name": "id",
+     "kind": "field",
+     "required": false,
+     "label": "Field with the patches' ids",
+     "doc": "The features' id column (default 1, 2...)",
+     "advanced": true,
+     "of": "vector"
+    },
+    {
+     "name": "distance_unit",
+     "kind": "text",
+     "required": false,
+     "label": "Unit of the distances",
+     "doc": "Of centroid and edge distances: m (default), km, inch, foot, yard or mile",
+     "advanced": true
+    },
+    {
+     "name": "cost_directions",
+     "kind": "choice",
+     "required": false,
+     "label": "Neighbours of the least-cost distance",
+     "doc": "Of the costs: 8 (default) or 4",
+     "advanced": true,
+     "choices": [
+      "4",
+      "8"
+     ],
+     "whole": true,
+     "default": "8"
+    },
+    {
+     "name": "cost_function",
+     "kind": "choice",
+     "required": false,
+     "label": "Cost of a step",
+     "doc": "The conductance between cells: makurhini (default, 1 / the destination's resistance) or mean",
+     "advanced": true,
+     "choices": [
+      "makurhini",
+      "mean"
+     ],
+     "whole": false,
+     "default": "makurhini"
+    },
+    {
+     "name": "unreachable",
+     "kind": "choice",
+     "required": false,
+     "label": "Pairs the resistance does not join",
+     "doc": "Pairs the resistance does not join: euclidean (default, the straight distance) or drop",
+     "advanced": true,
+     "choices": [
+      "euclidean",
+      "drop"
+     ],
+     "whole": false,
+     "default": "euclidean"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "table",
+     "kind": "table",
+     "label": "Distances",
+     "doc": "From, to and distance",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    }
+   ]
+  },
+  {
+   "op": "conn.focal_nodes",
+   "name": "conn_focal_nodes",
+   "title": "Importance of patches in their neighbourhood",
+   "group": "Habitat networks",
+   "group_id": "habitat_networks",
+   "help": "The share of connectivity each habitat polygon gives to the network around it, within a search buffer, as Makurhini: local importance rather than over the whole landscape.",
+   "tags": [
+    "makurhini",
+    "local connectivity",
+    "dpc",
+    "buffer",
+    "patches"
+   ],
+   "url": "https://sacridini.github.io/terraflux/operators/habitat-networks/#op-conn-focal-nodes",
+   "inputs": [
+    {
+     "name": "vector",
+     "kind": "vector",
+     "required": true,
+     "label": "Habitat polygons",
+     "doc": "The nodes as features (polygons)",
+     "geometry": "polygon"
+    }
+   ],
+   "params": [
+    {
+     "name": "distance",
+     "kind": "list",
+     "required": true,
+     "label": "Median dispersal distances (m)",
+     "doc": "One distance or several, separated by commas.",
+     "advanced": false,
+     "default": "1000"
+    },
+    {
+     "name": "search_buffer",
+     "kind": "list",
+     "required": true,
+     "label": "Search buffer around each patch (map units)",
+     "doc": "One buffer, or one for each distance.",
+     "advanced": false,
+     "default": "2000"
+    },
+    {
+     "name": "metric",
+     "kind": "choice",
+     "required": false,
+     "label": "Index",
+     "doc": "IIC (default) or PC",
+     "advanced": false,
+     "choices": [
+      "IIC",
+      "PC"
+     ],
+     "whole": false,
+     "default": "IIC"
+    },
+    {
+     "name": "probability",
+     "kind": "number",
+     "required": false,
+     "label": "Probability at that distance",
+     "doc": "The probability at that distance (PC: 0.5)",
+     "advanced": true,
+     "min": 0,
+     "max": 1
+    },
+    {
+     "name": "pij_min",
+     "kind": "number",
+     "required": false,
+     "label": "Smallest probability of a link",
+     "doc": "Probabilities below it make no edge (default 0.01)",
+     "advanced": true,
+     "default": 0.01
+    },
+    {
+     "name": "id",
+     "kind": "field",
+     "required": false,
+     "label": "Field with the patches' ids",
+     "doc": "The features' id column (default 1, 2...)",
+     "advanced": true,
+     "of": "vector"
+    },
+    {
+     "name": "attribute",
+     "kind": "list",
+     "required": false,
+     "label": "Value of each patch",
+     "doc": "A numeric field or values separated by commas. Empty: the area.",
+     "advanced": true
+    },
+    {
+     "name": "area_unit",
+     "kind": "text",
+     "required": false,
+     "label": "Unit of area",
+     "doc": "Ha (default), m2, km2, Dam2, inch2, foot2, yard2 or mile2",
+     "advanced": true
+    },
+    {
+     "name": "threshold",
+     "kind": "number",
+     "required": false,
+     "label": "Longest link (map units)",
+     "doc": "Nodes farther apart are not joined",
+     "advanced": true
+    }
+   ],
+   "outputs": [
+    {
+     "name": "table",
+     "kind": "table",
+     "label": "Local importance of each patch",
+     "doc": "The focal importances",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    }
+   ]
+  },
+  {
+   "op": "conn.make_grid",
+   "name": "conn_make_grid",
+   "title": "Grid of hexagons or squares over a region",
+   "group": "Habitat networks",
+   "group_id": "habitat_networks",
+   "help": "Hexagons or squares of a given area over a region, clipped to it or not, as Makurhini.",
+   "tags": [
+    "hexagons",
+    "grid",
+    "fishnet",
+    "tessellation",
+    "sampling"
+   ],
+   "url": "https://sacridini.github.io/terraflux/operators/habitat-networks/#op-conn-make-grid",
+   "inputs": [
+    {
+     "name": "region",
+     "kind": "vector",
+     "required": true,
+     "label": "Region",
+     "doc": "The region",
+     "geometry": "polygon"
+    }
+   ],
+   "params": [
+    {
+     "name": "cell_area",
+     "kind": "number",
+     "required": false,
+     "label": "Area of a cell (map units squared)",
+     "doc": "The cells' area, in the region's units squared",
+     "advanced": false,
+     "default": 1000000
+    },
+    {
+     "name": "hexagonal",
+     "kind": "bool",
+     "required": false,
+     "label": "Hexagons (no: squares)",
+     "doc": "Hexagons (default) or squares",
+     "advanced": false,
+     "default": true
+    },
+    {
+     "name": "clip",
+     "kind": "bool",
+     "required": false,
+     "label": "Clip the cells to the region",
+     "doc": "The cells clipped to the region (default false)",
+     "advanced": false,
+     "default": false
+    },
+    {
+     "name": "grid_boundary",
+     "kind": "bool",
+     "required": false,
+     "label": "Only the cells wholly inside",
+     "doc": "Only the cells wholly inside the region",
+     "advanced": true,
+     "default": false
+    }
+   ],
+   "outputs": [
+    {
+     "name": "grid",
+     "kind": "vector",
+     "label": "Grid",
+     "doc": "The cells, OBJECTID 1, 2...",
+     "create": true,
+     "needs": [],
+     "sets": {},
+     "geometry": "polygon"
+    }
+   ]
+  },
+  {
+   "op": "conn.protconn_raster",
+   "name": "conn_protconn_raster",
+   "title": "ProtConn of a map of protected areas",
+   "group": "Habitat networks",
+   "group_id": "habitat_networks",
+   "help": "The share of a region that is protected and connected (Saura et al. 2017) from a map of protected areas, for one or more dispersal distances.",
+   "tags": [
+    "protected areas",
+    "connectivity",
+    "protconn",
+    "dispersal",
+    "makurhini"
+   ],
+   "url": "https://sacridini.github.io/terraflux/operators/habitat-networks/#op-conn-protconn-raster",
+   "inputs": [
+    {
+     "name": "protected",
+     "kind": "raster",
+     "required": true,
+     "label": "Protected areas (ids)",
+     "doc": "The protected areas: a patch id per cell"
+    },
+    {
+     "name": "region",
+     "kind": "vector",
+     "required": false,
+     "label": "Region",
+     "doc": "The region as features",
+     "geometry": "polygon"
+    },
+    {
+     "name": "region_map",
+     "kind": "raster",
+     "required": false,
+     "label": "Or the region as a map",
+     "doc": "Or as a raster (its cells with a value)"
+    }
+   ],
+   "params": [
+    {
+     "name": "distance",
+     "kind": "list",
+     "required": true,
+     "label": "Median dispersal distances (m)",
+     "doc": "One distance or several, separated by commas (1000, 10000).",
+     "advanced": false,
+     "default": "10000"
+    },
+    {
+     "name": "probability",
+     "kind": "number",
+     "required": false,
+     "label": "Probability at that distance",
+     "doc": "The probability at that distance (default 0.5; null: exp(-1))",
+     "advanced": false,
+     "default": 0.5,
+     "min": 0,
+     "max": 1
+    },
+    {
+     "name": "transboundary",
+     "kind": "number",
+     "required": false,
+     "label": "Distance of the protected areas around the region (m)",
+     "doc": "The distance of the transboundary nodes",
+     "advanced": false
+    },
+    {
+     "name": "transboundary_type",
+     "kind": "choice",
+     "required": false,
+     "label": "Measured around",
+     "doc": "Around the nodes (default) or the region",
+     "advanced": true,
+     "choices": [
+      "nodes",
+      "region"
+     ],
+     "whole": false,
+     "default": "nodes"
+    },
+    {
+     "name": "bound",
+     "kind": "bool",
+     "required": false,
+     "label": "The region's parts as nodes",
+     "doc": "The region's parts as nodes",
+     "advanced": true,
+     "default": false
+    },
+    {
+     "name": "area_unit",
+     "kind": "text",
+     "required": false,
+     "label": "Unit of area",
+     "doc": "M2 (default), km2, ha...",
+     "advanced": true
+    },
+    {
+     "name": "pij_min",
+     "kind": "number",
+     "required": false,
+     "label": "Smallest probability of a link",
+     "doc": "Probabilities below it make no edge (default 0)",
+     "advanced": true,
+     "default": 0.0
+    }
+   ],
+   "outputs": [
+    {
+     "name": "table",
+     "kind": "table",
+     "label": "ProtConn by distance",
+     "doc": "The indicators per distance",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    }
+   ]
+  },
+  {
+   "op": "conn.metapopulation",
+   "name": "conn_metapopulation",
+   "title": "Metapopulation over time (Hanski)",
+   "group": "Habitat networks",
+   "group_id": "habitat_networks",
+   "help": "Which habitat patches stay occupied as colonisations and extinctions happen step after step, by Hanski's incidence function model as the R package MetaLandSim.",
+   "tags": [
+    "metapopulation",
+    "hanski",
+    "occupancy",
+    "extinction",
+    "colonisation",
+    "simulation"
+   ],
+   "url": "https://sacridini.github.io/terraflux/operators/habitat-networks/#op-conn-metapopulation",
+   "inputs": [
+    {
+     "name": "patches",
+     "kind": "vector",
+     "required": true,
+     "label": "Patches (points)",
+     "doc": "Points, a patch each, with its area and whether it is occupied.",
+     "geometry": "point"
+    }
+   ],
+   "params": [
+    {
+     "name": "alpha",
+     "kind": "number",
+     "required": true,
+     "label": "Kernel alpha (1 / mean dispersal distance)",
+     "doc": "The kernel's α: 1 / the mean dispersal distance",
+     "advanced": false,
+     "default": 0.002
+    },
+    {
+     "name": "x",
+     "kind": "number",
+     "required": true,
+     "label": "Extinction: scaling with area (x)",
+     "doc": "Extinction's scaling with area (x)",
+     "advanced": false,
+     "default": 0.5
+    },
+    {
+     "name": "y",
+     "kind": "number",
+     "required": true,
+     "label": "Colonisation: y",
+     "doc": "Colonisation's y",
+     "advanced": false,
+     "default": 1
+    },
+    {
+     "name": "e",
+     "kind": "number",
+     "required": true,
+     "label": "Extinction probability of a patch of area 1 (e)",
+     "doc": "Extinction's e: the probability of a patch of area 1",
+     "advanced": false,
+     "default": 0.04
+    },
+    {
+     "name": "steps",
+     "kind": "integer",
+     "required": false,
+     "label": "Time steps",
+     "doc": "The steps (default 100)",
+     "advanced": false,
+     "default": 100
+    },
+    {
+     "name": "b",
+     "kind": "number",
+     "required": false,
+     "label": "Exponent of the sources' areas (b)",
+     "doc": "The sources' areas' exponent in the connectivity (default 1)",
+     "advanced": true,
+     "default": 1.0
+    },
+    {
+     "name": "kernel",
+     "kind": "choice",
+     "required": false,
+     "label": "Kernel",
+     "doc": "Exponential (default) or power: 1 / (1 + α d^beta)",
+     "advanced": true,
+     "choices": [
+      "exponential",
+      "power"
+     ],
+     "whole": false,
+     "default": "exponential"
+    },
+    {
+     "name": "beta",
+     "kind": "number",
+     "required": false,
+     "label": "Power of the power kernel",
+     "doc": "The power kernel's beta (default 1)",
+     "advanced": true,
+     "default": 1.0
+    },
+    {
+     "name": "connectivity",
+     "kind": "choice",
+     "required": false,
+     "label": "Connectivity",
+     "doc": "Plain (default) or area: times the patch's area^c1",
+     "advanced": true,
+     "choices": [
+      "plain",
+      "area"
+     ],
+     "whole": false,
+     "default": "plain"
+    },
+    {
+     "name": "c1",
+     "kind": "number",
+     "required": false,
+     "label": "Exponent of the area connectivity",
+     "doc": "With area connectivity: the exponent",
+     "advanced": true
+    },
+    {
+     "name": "colonisation",
+     "kind": "choice",
+     "required": false,
+     "label": "Colonisation function",
+     "doc": "Logistic (default, S²/(S²+y²)), exponential (1 - exp(-y S)) or power (S^z/(S^z + 1/c2))",
+     "advanced": true,
+     "choices": [
+      "logistic",
+      "exponential",
+      "power"
+     ],
+     "whole": false,
+     "default": "logistic"
+    },
+    {
+     "name": "c2",
+     "kind": "number",
+     "required": false,
+     "label": "Colonisation: c2",
+     "doc": "With power colonisation: c2",
+     "advanced": true
+    },
+    {
+     "name": "z",
+     "kind": "number",
+     "required": false,
+     "label": "Colonisation: z",
+     "doc": "With power colonisation: z",
+     "advanced": true
+    },
+    {
+     "name": "extinction",
+     "kind": "choice",
+     "required": false,
+     "label": "Extinction function",
+     "doc": "Area (default, min(1, e/A^x)), exponential (1 - exp(-e/A^x)) or rescue (e/A^x (1 - C)^r)",
+     "advanced": true,
+     "choices": [
+      "area",
+      "exponential",
+      "rescue"
+     ],
+     "whole": false,
+     "default": "area"
+    },
+    {
+     "name": "r",
+     "kind": "number",
+     "required": false,
+     "label": "Rescue effect: r",
+     "doc": "With the rescue effect: its exponent",
+     "advanced": true
+    },
+    {
+     "name": "area",
+     "kind": "field",
+     "required": false,
+     "label": "Field with the patches' area",
+     "doc": "The patches' area column or attribute (default area)",
+     "advanced": true,
+     "of": "patches"
+    },
+    {
+     "name": "occupied",
+     "kind": "field",
+     "required": false,
+     "label": "Field with the occupancy (1 or 0)",
+     "doc": "The occupancy column or attribute (default occupied)",
+     "advanced": true,
+     "of": "patches"
+    },
+    {
+     "name": "seed",
+     "kind": "integer",
+     "required": false,
+     "label": "Seed",
+     "doc": "R's set.seed (default 1)",
+     "advanced": true,
+     "default": 1
+    }
+   ],
+   "outputs": [
+    {
+     "name": "patches",
+     "kind": "table",
+     "label": "Patches: final occupancy and incidence",
+     "doc": "Per patch: patch, x, y, area, occupied (at the end), incidence (the share of steps occupied)",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "table",
+     "kind": "table",
+     "label": "Occupancy by step",
+     "doc": "Per step (0 the start): step, occupied, occupied_area, colonised, extinct",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    }
+   ]
+  },
+  {
+   "op": "circuit.circuitscape_ini",
+   "name": "circuitscape_project_pairwise",
+   "title": "Run a Circuitscape project (pairs of points)",
+   "group": "Circuit connectivity",
+   "group_id": "circuit_connectivity",
+   "help": "Runs a Circuitscape .ini file in pairwise, one-to-all or all-to-one mode: the resistances between the points and the current maps.",
+   "tags": [
+    "circuitscape",
+    "ini",
+    "pairwise",
+    "one to all",
+    "current"
+   ],
+   "url": "https://sacridini.github.io/terraflux/operators/circuit-connectivity/#op-circuit-circuitscape-ini",
+   "inputs": [],
+   "params": [
+    {
+     "name": "path",
+     "kind": "text",
+     "required": true,
+     "label": "Circuitscape .ini file (path)",
+     "doc": "The INI file",
+     "advanced": false
+    },
+    {
+     "name": "write_outputs",
+     "kind": "bool",
+     "required": false,
+     "label": "Also write the files of the project",
+     "doc": "Write the output files as Circuitscape (default true)",
+     "advanced": true,
+     "default": true
+    }
+   ],
+   "outputs": [
+    {
+     "name": "resistances",
+     "kind": "table",
+     "label": "Resistances",
+     "doc": "Pairwise: a row per point and its resistances; one-to-all: id, value",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "cum",
+     "kind": "raster",
+     "label": "Cumulative current",
+     "doc": "The cumulative current",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "max",
+     "kind": "raster",
+     "label": "Largest current",
+     "doc": "The largest current",
+     "create": false,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "maps",
+     "kind": "raster",
+     "label": "Maps of each pair",
+     "doc": "The pairs' (or points') voltage and current maps",
+     "create": false,
+     "needs": [],
+     "sets": {}
+    }
+   ]
+  },
+  {
+   "op": "circuit.circuitscape_ini",
+   "name": "circuitscape_project_advanced",
+   "title": "Run a Circuitscape project (sources and grounds)",
+   "group": "Circuit connectivity",
+   "group_id": "circuit_connectivity",
+   "help": "Runs a Circuitscape .ini file in advanced mode: the currents and voltages of the sources and grounds it names.",
+   "tags": [
+    "circuitscape",
+    "ini",
+    "advanced",
+    "current",
+    "voltage"
+   ],
+   "url": "https://sacridini.github.io/terraflux/operators/circuit-connectivity/#op-circuit-circuitscape-ini",
+   "inputs": [],
+   "params": [
+    {
+     "name": "path",
+     "kind": "text",
+     "required": true,
+     "label": "Circuitscape .ini file (path)",
+     "doc": "The INI file",
+     "advanced": false
+    },
+    {
+     "name": "write_outputs",
+     "kind": "bool",
+     "required": false,
+     "label": "Also write the files of the project",
+     "doc": "Write the output files as Circuitscape (default true)",
+     "advanced": true,
+     "default": true
+    }
+   ],
+   "outputs": [
+    {
+     "name": "voltage",
+     "kind": "raster",
+     "label": "Voltage",
+     "doc": "Advanced: the voltages",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "current",
+     "kind": "raster",
+     "label": "Current",
+     "doc": "Advanced: the currents",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    }
+   ]
+  },
+  {
+   "op": "circuit.omniscape_ini",
+   "name": "circuit_omniscape_ini",
+   "title": "Run an Omniscape project",
+   "group": "Circuit connectivity",
+   "group_id": "circuit_connectivity",
+   "help": "Runs an Omniscape .ini file with every option of Omniscape: the cumulative current, flow potential and normalised current.",
+   "tags": [
+    "omniscape",
+    "ini",
+    "moving window",
+    "current"
+   ],
+   "url": "https://sacridini.github.io/terraflux/operators/circuit-connectivity/#op-circuit-omniscape-ini",
+   "inputs": [],
+   "params": [
+    {
+     "name": "path",
+     "kind": "text",
+     "required": true,
+     "label": "Omniscape .ini file (path)",
+     "doc": "The INI file",
+     "advanced": false
+    },
+    {
+     "name": "write_outputs",
+     "kind": "bool",
+     "required": false,
+     "label": "Also write the files of the project",
+     "doc": "Write the outputs to the project folder (default true)",
+     "advanced": true,
+     "default": true
+    }
+   ],
+   "outputs": [
+    {
+     "name": "current",
+     "kind": "raster",
+     "label": "Cumulative current",
+     "doc": "The cumulative current (cum_currmap)",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "flow_potential",
+     "kind": "raster",
+     "label": "Flow potential",
+     "doc": "With calc_flow_potential",
+     "create": false,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "normalized",
+     "kind": "raster",
+     "label": "Normalised current",
+     "doc": "With calc_normalized_current",
+     "create": false,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "classified_resistance",
+     "kind": "raster",
+     "label": "Reclassified resistance",
+     "doc": "With reclassify_resistance",
+     "create": false,
+     "needs": [],
+     "sets": {}
+    }
+   ]
+  },
+  {
+   "op": "circuit.network_pairwise",
+   "name": "circuit_network_pairwise",
+   "title": "Circuit resistance between nodes of a network",
+   "group": "Circuit connectivity",
+   "group_id": "circuit_connectivity",
+   "help": "Circuitscape's pairwise mode on a network: the effective resistance between every pair of focal nodes of a graph of edges, and the current on its nodes and edges.",
+   "tags": [
+    "circuitscape",
+    "network",
+    "graph",
+    "resistance",
+    "current"
+   ],
+   "url": "https://sacridini.github.io/terraflux/operators/circuit-connectivity/#op-circuit-network-pairwise",
+   "inputs": [
+    {
+     "name": "graph",
+     "kind": "table",
+     "required": true,
+     "label": "Edges (node, node, resistance)",
+     "doc": "The edges: node, node, resistance (or conductance)"
+    }
+   ],
+   "params": [
+    {
+     "name": "focal_nodes",
+     "kind": "list",
+     "required": true,
+     "label": "Focal node numbers",
+     "doc": "The numbers of the nodes, separated by commas (1, 4, 7).",
+     "advanced": false,
+     "default": "1, 2"
+    },
+    {
+     "name": "graph_is_resistance",
+     "kind": "bool",
+     "required": false,
+     "label": "Edge values are resistances (no: conductances)",
+     "doc": "The edge values are resistances (default true)",
+     "advanced": true,
+     "default": true
+    }
+   ],
+   "outputs": [
+    {
+     "name": "resistances",
+     "kind": "table",
+     "label": "Effective resistances",
+     "doc": "A row per focal node: its id, then its resistances",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "cum_node_currents",
+     "kind": "table",
+     "label": "Current on the nodes",
+     "doc": "With current_maps: node, current summed over the pairs",
+     "create": false,
+     "needs": [],
+     "sets": {
+      "current_maps": true
+     }
+    },
+    {
+     "name": "cum_branch_currents",
+     "kind": "table",
+     "label": "Current on the edges",
+     "doc": "With current_maps: from, to, current",
+     "create": false,
+     "needs": [],
+     "sets": {
+      "current_maps": true
+     }
+    }
+   ]
+  },
+  {
+   "op": "circuit.network_advanced",
+   "name": "circuit_network_advanced",
+   "title": "Circuit sources and grounds on a network",
+   "group": "Circuit connectivity",
+   "group_id": "circuit_connectivity",
+   "help": "Circuitscape's advanced mode on a network: the voltage of each node and the currents on nodes and edges, from the sources and grounds you give.",
+   "tags": [
+    "circuitscape",
+    "network",
+    "graph",
+    "current",
+    "voltage"
+   ],
+   "url": "https://sacridini.github.io/terraflux/operators/circuit-connectivity/#op-circuit-network-advanced",
+   "inputs": [
+    {
+     "name": "graph",
+     "kind": "table",
+     "required": true,
+     "label": "Edges (node, node, resistance)",
+     "doc": "The edges: node, node, resistance (or conductance)"
+    },
+    {
+     "name": "sources",
+     "kind": "table",
+     "required": true,
+     "label": "Sources (node, current)",
+     "doc": "Node, current"
+    },
+    {
+     "name": "grounds",
+     "kind": "table",
+     "required": true,
+     "label": "Grounds (node, resistance to ground)",
+     "doc": "Node, resistance (or conductance) to ground"
+    }
+   ],
+   "params": [
+    {
+     "name": "remove_src_or_gnd",
+     "kind": "choice",
+     "required": false,
+     "label": "Nodes that are both source and ground",
+     "doc": "Nodes that are both: keepall (default)...",
+     "advanced": false,
+     "choices": [
+      "keepall",
+      "rmvsrc",
+      "rmvgnd",
+      "rmvall"
+     ],
+     "whole": false,
+     "default": "keepall"
+    },
+    {
+     "name": "graph_is_resistance",
+     "kind": "bool",
+     "required": false,
+     "label": "Edge values are resistances",
+     "doc": "The edge values are resistances (default true)",
+     "advanced": true,
+     "default": true
+    },
+    {
+     "name": "ground_is_resistance",
+     "kind": "bool",
+     "required": false,
+     "label": "Ground values are resistances",
+     "doc": "The ground values are resistances (default true)",
+     "advanced": true,
+     "default": true
+    }
+   ],
+   "outputs": [
+    {
+     "name": "voltages",
+     "kind": "table",
+     "label": "Voltage of each node",
+     "doc": "Node, voltage (0 where not solved)",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "node_currents",
+     "kind": "table",
+     "label": "Current on the nodes",
+     "doc": "Node, current",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "branch_currents",
+     "kind": "table",
+     "label": "Current on the edges",
+     "doc": "From, to, current",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    }
+   ]
+  },
+  {
    "op": "dinamica.step",
    "name": "simulate_dinamica",
    "title": "Simulate land change (Dinamica EGO)",
@@ -27020,6 +32380,27 @@
      "required": false,
      "label": "Cells never chosen",
      "doc": "The units that may not be selected (not 0)"
+    },
+    {
+     "name": "boundary_data",
+     "kind": "table",
+     "required": false,
+     "label": "Boundary matrix (i, j, x)",
+     "doc": "Made by the tool of shared boundaries."
+    },
+    {
+     "name": "connectivity_data",
+     "kind": "table",
+     "required": false,
+     "label": "Connectivity matrix (i, j, x)",
+     "doc": "Made by the tools of connectivity between units."
+    },
+    {
+     "name": "adjacency_data",
+     "kind": "table",
+     "required": false,
+     "label": "Adjacency matrix (i, j, x)",
+     "doc": "Made by the tool of adjacent units, for contiguity."
     }
    ],
    "params": [
@@ -27056,7 +32437,7 @@
     },
     {
      "name": "budget",
-     "kind": "list",
+     "kind": "number",
      "required": false,
      "label": "Budget",
      "doc": "The most the solution may cost, for the objectives with a budget.",
@@ -27111,11 +32492,28 @@
      "default": 0.5
     },
     {
-     "name": "features",
-     "kind": "list",
+     "name": "connectivity_penalty",
+     "kind": "number",
      "required": false,
-     "label": "Features (species, habitats...)",
-     "doc": "A map for each species, habitat or service: where it is, or how much.",
+     "label": "Weight of the connectivity",
+     "doc": "Connectivity penalties' weight",
+     "advanced": true
+    },
+    {
+     "name": "contiguity",
+     "kind": "bool",
+     "required": false,
+     "label": "Chosen units in one patch",
+     "doc": "The selected units form one patch (adjacent: the raster's 4 neighbours, or adjacency_data)",
+     "advanced": true,
+     "default": false
+    },
+    {
+     "name": "neighbors",
+     "kind": "number",
+     "required": false,
+     "label": "Chosen neighbours each unit needs",
+     "doc": "Every selected unit has this many selected neighbours",
      "advanced": true
     },
     {
@@ -27164,7 +32562,318 @@
      "needs": [],
      "sets": {}
     }
-   ]
+   ],
+   "flow": {
+    "nodes": {
+     "do": "prioritize.optimize"
+    },
+    "wires": {},
+    "fixed": {},
+    "inputs": {
+     "features": [
+      "do.features"
+     ],
+     "cost": [
+      "do.cost"
+     ],
+     "locked_in": [
+      "do.locked_in"
+     ],
+     "locked_out": [
+      "do.locked_out"
+     ],
+     "boundary_data": [
+      "do.boundary_data"
+     ],
+     "connectivity_data": [
+      "do.connectivity_data"
+     ],
+     "adjacency_data": [
+      "do.adjacency_data"
+     ]
+    },
+    "settings": {
+     "objective": [
+      "do.objective"
+     ],
+     "relative_targets": [
+      "do.relative_targets"
+     ],
+     "absolute_targets": [
+      "do.absolute_targets"
+     ],
+     "budget": [
+      "do.budget"
+     ],
+     "feature_weights": [
+      "do.feature_weights"
+     ],
+     "decisions": [
+      "do.decisions"
+     ],
+     "boundary_penalty": [
+      "do.boundary_penalty"
+     ],
+     "edge_factor": [
+      "do.edge_factor"
+     ],
+     "connectivity_penalty": [
+      "do.connectivity_penalty"
+     ],
+     "contiguity": [
+      "do.contiguity"
+     ],
+     "neighbors": [
+      "do.neighbors"
+     ],
+     "gap": [
+      "do.gap"
+     ],
+     "time_limit": [
+      "do.time_limit"
+     ]
+    },
+    "results": {
+     "solution": "do.solution",
+     "summary": "do.summary",
+     "coverage": "do.coverage"
+    }
+   }
+  },
+  {
+   "op": "prioritize.optimize",
+   "name": "prioritize_optimize_polygons",
+   "title": "Conservation planning with polygons as units",
+   "group": "Spatial prioritization",
+   "group_id": "spatial_prioritization",
+   "help": "The polygons (hexagons, properties, catchments) that meet the targets of every species or habitat at the least cost, by integer programming as prioritizr; the amounts are summed over each polygon.",
+   "tags": [
+    "prioritizr",
+    "planning units",
+    "hexagons",
+    "ilp",
+    "targets",
+    "polygons"
+   ],
+   "url": "https://sacridini.github.io/terraflux/operators/spatial-prioritization/#op-prioritize-optimize",
+   "inputs": [
+    {
+     "name": "polygons",
+     "kind": "vector",
+     "required": true,
+     "label": "Planning units (polygons)",
+     "doc": "Planning units of polygons (with cost_column; with zones, one per zone): the features' amounts summed over them exactly (exactextract), their shared boundaries and adjacency from the geometries",
+     "geometry": "polygon"
+    },
+    {
+     "name": "features",
+     "kind": "layers",
+     "required": true,
+     "label": "Features (species, habitats...)",
+     "doc": "A map for each species, habitat or service: where it is, or how much. Each layer goes by its name.",
+     "named": "names"
+    }
+   ],
+   "params": [
+    {
+     "name": "cost_column",
+     "kind": "field",
+     "required": false,
+     "label": "Field with the cost",
+     "doc": "Tables: pu's cost column (default cost)",
+     "advanced": false,
+     "of": "polygons",
+     "default": "cost"
+    },
+    {
+     "name": "objective",
+     "kind": "choice",
+     "required": false,
+     "label": "Objective",
+     "doc": "min_set: every target at the least cost. min_shortfall, max_features and max_cover: the most with a budget.",
+     "advanced": false,
+     "choices": [
+      "min_set",
+      "min_shortfall",
+      "min_largest_shortfall",
+      "max_utility",
+      "max_features",
+      "max_cover",
+      "min_penalties",
+      "max_phylo_div",
+      "max_phylo_end",
+      "min_extinction_risk"
+     ],
+     "whole": false,
+     "default": "min_set"
+    },
+    {
+     "name": "relative_targets",
+     "kind": "value",
+     "required": false,
+     "label": "Targets (share of each feature)",
+     "doc": "One share for all (0.3) or one for each, in the order of the maps (0.3, 0.1).",
+     "advanced": false,
+     "default": "0.3"
+    },
+    {
+     "name": "boundary_penalty",
+     "kind": "number",
+     "required": false,
+     "label": "Penalty of the boundary (compact solutions)",
+     "doc": "Boundary penalties: the weight of the selection's boundary (its exposed edges times edge_factor)",
+     "advanced": false
+    },
+    {
+     "name": "absolute_targets",
+     "kind": "value",
+     "required": false,
+     "label": "Targets (amount of each feature)",
+     "doc": "An amount per feature",
+     "advanced": true
+    },
+    {
+     "name": "budget",
+     "kind": "number",
+     "required": false,
+     "label": "Budget",
+     "doc": "The most the solution may cost, for the objectives with a budget.",
+     "advanced": true
+    },
+    {
+     "name": "feature_weights",
+     "kind": "list",
+     "required": false,
+     "label": "Weight of each feature",
+     "doc": "A weight per feature",
+     "advanced": true
+    },
+    {
+     "name": "decisions",
+     "kind": "choice",
+     "required": false,
+     "label": "Decisions",
+     "doc": "Binary (default), proportion or semicontinuous",
+     "advanced": true,
+     "choices": [
+      "binary",
+      "proportion",
+      "semicontinuous"
+     ],
+     "whole": false,
+     "default": "binary"
+    },
+    {
+     "name": "edge_factor",
+     "kind": "number",
+     "required": false,
+     "label": "Weight of the outer edges",
+     "doc": "Boundary penalties: the weight of edges to no unit (0.5)",
+     "advanced": true,
+     "default": 0.5
+    },
+    {
+     "name": "gap",
+     "kind": "number",
+     "required": false,
+     "label": "Largest gap to the best solution",
+     "doc": "The relative optimality gap (default 0.1)",
+     "advanced": true,
+     "default": 0.1
+    },
+    {
+     "name": "time_limit",
+     "kind": "number",
+     "required": false,
+     "label": "Time limit (seconds)",
+     "doc": "Seconds (default none)",
+     "advanced": true
+    }
+   ],
+   "outputs": [
+    {
+     "name": "selection",
+     "kind": "table",
+     "label": "Units chosen (table)",
+     "doc": "Per unit: its cell or row (1..) and the share selected (a portfolio: solution_1.., frequency)",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "summary",
+     "kind": "table",
+     "label": "The solution",
+     "doc": "The solution's objective, cost, units selected, the solver's gap and status (1 optimal); a row per solution of a portfolio",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "coverage",
+     "kind": "table",
+     "label": "Targets met",
+     "doc": "Per target: its feature, the amount held, the target, the feature's total, and whether it is met (of the first solution)",
+     "create": false,
+     "needs": [],
+     "sets": {}
+    }
+   ],
+   "flow": {
+    "nodes": {
+     "do": "prioritize.optimize"
+    },
+    "wires": {},
+    "fixed": {},
+    "inputs": {
+     "polygons": [
+      "do.polygons"
+     ],
+     "features": [
+      "do.features"
+     ]
+    },
+    "settings": {
+     "cost_column": [
+      "do.cost_column"
+     ],
+     "objective": [
+      "do.objective"
+     ],
+     "relative_targets": [
+      "do.relative_targets"
+     ],
+     "absolute_targets": [
+      "do.absolute_targets"
+     ],
+     "budget": [
+      "do.budget"
+     ],
+     "feature_weights": [
+      "do.feature_weights"
+     ],
+     "decisions": [
+      "do.decisions"
+     ],
+     "boundary_penalty": [
+      "do.boundary_penalty"
+     ],
+     "edge_factor": [
+      "do.edge_factor"
+     ],
+     "gap": [
+      "do.gap"
+     ],
+     "time_limit": [
+      "do.time_limit"
+     ]
+    },
+    "results": {
+     "selection": "do.selection",
+     "summary": "do.summary",
+     "coverage": "do.coverage"
+    }
+   }
   },
   {
    "op": "prioritize.zonation",
@@ -27492,6 +33201,1903 @@
      "kind": "raster",
      "label": "Irreplaceability (gamma)",
      "doc": "Maps: each cell's gamma",
+     "create": false,
+     "needs": [],
+     "sets": {}
+    }
+   ]
+  },
+  {
+   "op": "prioritize.boundary_matrix",
+   "name": "prioritize_boundary_matrix",
+   "title": "Shared boundaries of planning units",
+   "group": "Spatial prioritization",
+   "group_id": "spatial_prioritization",
+   "help": "The length of the boundary every two planning units share, and each unit's perimeter, as a table (i, j, x) for conservation planning.",
+   "tags": [
+    "boundary",
+    "compactness",
+    "planning units",
+    "matrix",
+    "prioritizr"
+   ],
+   "url": "https://sacridini.github.io/terraflux/operators/spatial-prioritization/#op-prioritize-boundary-matrix",
+   "inputs": [
+    {
+     "name": "units",
+     "kind": "raster",
+     "required": true,
+     "label": "Planning units (a map)",
+     "doc": "The cells with a value are the planning units (the cost map)."
+    }
+   ],
+   "params": [],
+   "outputs": [
+    {
+     "name": "table",
+     "kind": "table",
+     "label": "Boundary matrix",
+     "doc": "I, j, x: the units (1..) and their value",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    }
+   ]
+  },
+  {
+   "op": "prioritize.adjacency_matrix",
+   "name": "prioritize_adjacency_matrix",
+   "title": "Adjacent planning units",
+   "group": "Spatial prioritization",
+   "group_id": "spatial_prioritization",
+   "help": "Which planning units touch each other, as a table (i, j, x) for the contiguity of a conservation plan.",
+   "tags": [
+    "adjacency",
+    "contiguity",
+    "planning units",
+    "matrix"
+   ],
+   "url": "https://sacridini.github.io/terraflux/operators/spatial-prioritization/#op-prioritize-adjacency-matrix",
+   "inputs": [
+    {
+     "name": "units",
+     "kind": "raster",
+     "required": true,
+     "label": "Planning units (a map)",
+     "doc": "The cells with a value are the planning units (the cost map)."
+    }
+   ],
+   "params": [
+    {
+     "name": "directions",
+     "kind": "integer",
+     "required": false,
+     "label": "Neighbours of a cell",
+     "doc": "4 (default) or 8, for rasters",
+     "advanced": false,
+     "default": 4
+    }
+   ],
+   "outputs": [
+    {
+     "name": "table",
+     "kind": "table",
+     "label": "Adjacency matrix",
+     "doc": "I, j, x: the units (1..) and their value",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    }
+   ]
+  },
+  {
+   "op": "prioritize.proximity_matrix",
+   "name": "prioritize_proximity_matrix",
+   "title": "Planning units within a distance",
+   "group": "Spatial prioritization",
+   "group_id": "spatial_prioritization",
+   "help": "Which planning units are within a distance of each other, as a table (i, j, x) for conservation planning.",
+   "tags": [
+    "proximity",
+    "neighbourhood",
+    "planning units",
+    "matrix"
+   ],
+   "url": "https://sacridini.github.io/terraflux/operators/spatial-prioritization/#op-prioritize-proximity-matrix",
+   "inputs": [
+    {
+     "name": "units",
+     "kind": "raster",
+     "required": true,
+     "label": "Planning units (a map)",
+     "doc": "The cells with a value are the planning units (the cost map)."
+    }
+   ],
+   "params": [
+    {
+     "name": "distance",
+     "kind": "number",
+     "required": true,
+     "label": "Distance (map units)",
+     "doc": "The distance, in the units' coordinates",
+     "advanced": false,
+     "default": 200
+    }
+   ],
+   "outputs": [
+    {
+     "name": "table",
+     "kind": "table",
+     "label": "Proximity matrix",
+     "doc": "I, j, x: the units (1..) and their value",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    }
+   ]
+  },
+  {
+   "op": "prioritize.connectivity_matrix",
+   "name": "prioritize_connectivity_matrix",
+   "title": "Connectivity of adjacent planning units",
+   "group": "Spatial prioritization",
+   "group_id": "spatial_prioritization",
+   "help": "The connectivity between adjacent planning units, their shared boundary times the mean of a map in both, as a table (i, j, x).",
+   "tags": [
+    "connectivity",
+    "planning units",
+    "matrix",
+    "boundary"
+   ],
+   "url": "https://sacridini.github.io/terraflux/operators/spatial-prioritization/#op-prioritize-connectivity-matrix",
+   "inputs": [
+    {
+     "name": "units",
+     "kind": "raster",
+     "required": true,
+     "label": "Planning units (a map)",
+     "doc": "The cells with a value are the planning units (the cost map)."
+    },
+    {
+     "name": "y",
+     "kind": "raster",
+     "required": true,
+     "label": "Map that weighs the connections",
+     "doc": "Such as habitat quality or a current, on the units' grid."
+    }
+   ],
+   "params": [],
+   "outputs": [
+    {
+     "name": "table",
+     "kind": "table",
+     "label": "Connectivity matrix",
+     "doc": "I, j, x: the units (1..) and their value",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    }
+   ]
+  },
+  {
+   "op": "prioritize.decay_connectivity",
+   "name": "prioritize_decay_connectivity",
+   "title": "Connectivity from distances between units",
+   "group": "Spatial prioritization",
+   "group_id": "spatial_prioritization",
+   "help": "Turns a table of distances between planning units (or points) into dispersal probabilities, exp(-ln 2 d / median distance), as Conefor.",
+   "tags": [
+    "dispersal",
+    "connectivity",
+    "distances",
+    "probability",
+    "conefor"
+   ],
+   "url": "https://sacridini.github.io/terraflux/operators/spatial-prioritization/#op-prioritize-decay-connectivity",
+   "inputs": [
+    {
+     "name": "distances",
+     "kind": "table",
+     "required": true,
+     "label": "Distances (a row and a column per unit)",
+     "doc": "As made by the least-cost or commute distances tools."
+    }
+   ],
+   "params": [
+    {
+     "name": "median",
+     "kind": "number",
+     "required": true,
+     "label": "Median dispersal distance",
+     "doc": "The median dispersal distance",
+     "advanced": false,
+     "default": 1000
+    },
+    {
+     "name": "min_probability",
+     "kind": "number",
+     "required": false,
+     "label": "Smallest probability kept",
+     "doc": "The least kept (default 0.001)",
+     "advanced": true,
+     "default": 0.001
+    }
+   ],
+   "outputs": [
+    {
+     "name": "table",
+     "kind": "table",
+     "label": "Connectivity matrix",
+     "doc": "I, j, x: the probabilities kept (connectivity_data)",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    }
+   ]
+  },
+  {
+   "op": "prioritize.decay_connectivity",
+   "name": "dispersal_connectivity",
+   "title": "Connectivity of planning units by dispersal over a resistance",
+   "group": "Spatial prioritization",
+   "group_id": "spatial_prioritization",
+   "help": "The probability that a species disperses between every two planning units, from the least-cost distance over a resistance map: a connectivity matrix (i, j, x) for conservation planning. Small numbers of units only (a distance for every pair).",
+   "tags": [
+    "connectivity",
+    "planning units",
+    "dispersal",
+    "least cost",
+    "resistance"
+   ],
+   "url": "https://sacridini.github.io/terraflux/operators/spatial-prioritization/#op-prioritize-decay-connectivity",
+   "inputs": [
+    {
+     "name": "units",
+     "kind": "raster",
+     "required": true,
+     "label": "Planning units (a map)",
+     "doc": "The cells with a value are the planning units (the cost map)."
+    },
+    {
+     "name": "resistance",
+     "kind": "raster",
+     "required": true,
+     "label": "Resistance map",
+     "doc": "The cost of crossing each cell, above 0."
+    }
+   ],
+   "params": [
+    {
+     "name": "median",
+     "kind": "number",
+     "required": true,
+     "label": "Median dispersal distance (cost units)",
+     "doc": "The median dispersal distance",
+     "advanced": false,
+     "default": 1000
+    },
+    {
+     "name": "min_probability",
+     "kind": "number",
+     "required": false,
+     "label": "Smallest probability kept",
+     "doc": "The least kept (default 0.001)",
+     "advanced": true,
+     "default": 0.001
+    },
+    {
+     "name": "directions",
+     "kind": "choice",
+     "required": false,
+     "label": "Neighbours of a cell",
+     "doc": "4, 8 (default) or 16",
+     "advanced": true,
+     "choices": [
+      "4",
+      "8",
+      "16"
+     ],
+     "whole": true,
+     "default": "8"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "table",
+     "kind": "table",
+     "label": "Connectivity matrix",
+     "doc": "I, j, x: the probabilities kept (connectivity_data)",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    }
+   ],
+   "flow": {
+    "nodes": {
+     "points": "prioritize.unit_points",
+     "steps": "cost.transition",
+     "corrected": "cost.geo_correction",
+     "distances": "cost.distance",
+     "do": "prioritize.decay_connectivity"
+    },
+    "wires": {
+     "corrected.transition": "steps.transition",
+     "distances.transition": "corrected.transition",
+     "distances.from": "points.points",
+     "do.distances": "distances.table"
+    },
+    "fixed": {
+     "steps.reciprocal": true
+    },
+    "inputs": {
+     "units": [
+      "points.units"
+     ],
+     "resistance": [
+      "steps.map"
+     ]
+    },
+    "settings": {
+     "median": [
+      "do.median"
+     ],
+     "min_probability": [
+      "do.min_probability"
+     ],
+     "directions": [
+      "steps.directions"
+     ]
+    },
+    "results": {
+     "table": "do.table"
+    }
+   }
+  },
+  {
+   "op": "prioritize.unit_points",
+   "name": "prioritize_unit_points",
+   "title": "A point for each planning unit",
+   "group": "Spatial prioritization",
+   "group_id": "spatial_prioritization",
+   "help": "The centre of each cell of a map of planning units, numbered as the planning tools number them: to measure distances between units.",
+   "tags": [
+    "planning units",
+    "centroids",
+    "points",
+    "distances"
+   ],
+   "url": "https://sacridini.github.io/terraflux/operators/spatial-prioritization/#op-prioritize-unit-points",
+   "inputs": [
+    {
+     "name": "units",
+     "kind": "raster",
+     "required": true,
+     "label": "Planning units (a map)",
+     "doc": "The cells with a value are the planning units (the cost map)."
+    }
+   ],
+   "params": [],
+   "outputs": [
+    {
+     "name": "points",
+     "kind": "vector",
+     "label": "Unit points",
+     "doc": "A point per unit, with its number",
+     "create": true,
+     "needs": [],
+     "sets": {},
+     "geometry": "point"
+    }
+   ]
+  },
+  {
+   "op": "prioritize.h3_units",
+   "name": "prioritize_h3_units",
+   "title": "Hexagons (H3) as planning units",
+   "group": "Spatial prioritization",
+   "group_id": "spatial_prioritization",
+   "help": "H3 hexagons of a resolution over a cost map, each with the cost of the cells it covers: planning units for conservation planning.",
+   "tags": [
+    "h3",
+    "hexagons",
+    "planning units",
+    "grid"
+   ],
+   "url": "https://sacridini.github.io/terraflux/operators/spatial-prioritization/#op-prioritize-h3-units",
+   "inputs": [
+    {
+     "name": "cost",
+     "kind": "raster",
+     "required": true,
+     "label": "Cost map",
+     "doc": "The cost map (with a coordinate system)"
+    }
+   ],
+   "params": [
+    {
+     "name": "resolution",
+     "kind": "integer",
+     "required": true,
+     "label": "H3 resolution (0 to 15)",
+     "doc": "7 is about 5 km2, 8 about 0.7 km2, 9 about 0.1 km2.",
+     "advanced": false,
+     "default": 8,
+     "min": 0,
+     "max": 15
+    }
+   ],
+   "outputs": [
+    {
+     "name": "units",
+     "kind": "vector",
+     "label": "Hexagons",
+     "doc": "The hexagons: h3 (the cell's index) and cost",
+     "create": true,
+     "needs": [],
+     "sets": {},
+     "geometry": "polygon"
+    },
+    {
+     "name": "table",
+     "kind": "table",
+     "label": "Cost of each hexagon",
+     "doc": "Per hexagon (unit 1..): its cost",
+     "create": false,
+     "needs": [],
+     "sets": {}
+    }
+   ]
+  },
+  {
+   "op": "prioritize.binary_stack",
+   "name": "prioritize_binary_stack",
+   "title": "A layer for each zone of a plan",
+   "group": "Spatial prioritization",
+   "group_id": "spatial_prioritization",
+   "help": "A 0/1 layer for each zone of a map of zone numbers, such as an existing zoning, to lock units into zones.",
+   "tags": [
+    "zones",
+    "zoning",
+    "locked in",
+    "layers"
+   ],
+   "url": "https://sacridini.github.io/terraflux/operators/spatial-prioritization/#op-prioritize-binary-stack",
+   "inputs": [
+    {
+     "name": "zones",
+     "kind": "raster",
+     "required": true,
+     "label": "Zones map (1, 2, 3...)",
+     "doc": "Zone numbers 1, 2... (0: none)"
+    }
+   ],
+   "params": [
+    {
+     "name": "names",
+     "kind": "list",
+     "required": false,
+     "label": "Names of the zones",
+     "doc": "In the order of the numbers, separated by commas. Empty: 1, 2...",
+     "advanced": false
+    }
+   ],
+   "outputs": [
+    {
+     "name": "stack",
+     "kind": "raster",
+     "label": "Layers of the zones",
+     "doc": "A layer per zone, by name",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    }
+   ]
+  },
+  {
+   "op": "prioritize.coarsen",
+   "name": "prioritize_coarsen",
+   "title": "Coarsen a planning problem",
+   "group": "Spatial prioritization",
+   "group_id": "spatial_prioritization",
+   "help": "The cost and the amounts of the features summed over blocks of cells, to solve a very large problem coarse first; then bring the solution back with the tool that refines it.",
+   "tags": [
+    "coarsen",
+    "aggregate",
+    "large problem",
+    "planning units"
+   ],
+   "url": "https://sacridini.github.io/terraflux/operators/spatial-prioritization/#op-prioritize-coarsen",
+   "inputs": [
+    {
+     "name": "cost",
+     "kind": "raster",
+     "required": true,
+     "label": "Cost map",
+     "doc": "The cost of each cell. A cell with no value is not a planning unit."
+    },
+    {
+     "name": "features",
+     "kind": "layers",
+     "required": true,
+     "label": "Features (species, habitats...)",
+     "doc": "A map for each species, habitat or service: where it is, or how much. Each layer goes by its name.",
+     "named": "names"
+    }
+   ],
+   "params": [
+    {
+     "name": "factor",
+     "kind": "integer",
+     "required": true,
+     "label": "Cells per side of a block",
+     "doc": "Cells per side of a block",
+     "advanced": false,
+     "default": 4,
+     "min": 2,
+     "max": 1000
+    }
+   ],
+   "outputs": [
+    {
+     "name": "cost",
+     "kind": "raster",
+     "label": "Cost of the blocks",
+     "doc": "The cost of the blocks",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "features",
+     "kind": "raster",
+     "label": "Amounts of the blocks",
+     "doc": "The amounts of the blocks",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    }
+   ]
+  },
+  {
+   "op": "prioritize.refine",
+   "name": "prioritize_refine",
+   "title": "Bring a coarse solution back to the fine grid",
+   "group": "Spatial prioritization",
+   "group_id": "spatial_prioritization",
+   "help": "The solution of a coarsened planning problem on the fine grid: each cell takes its block's value.",
+   "tags": [
+    "coarsen",
+    "refine",
+    "solution",
+    "resample"
+   ],
+   "url": "https://sacridini.github.io/terraflux/operators/spatial-prioritization/#op-prioritize-refine",
+   "inputs": [
+    {
+     "name": "selection",
+     "kind": "raster",
+     "required": true,
+     "label": "Coarse solution",
+     "doc": "The coarse selection"
+    },
+    {
+     "name": "like",
+     "kind": "raster",
+     "required": true,
+     "label": "Fine cost map",
+     "doc": "The fine cost map"
+    }
+   ],
+   "params": [],
+   "outputs": [
+    {
+     "name": "map",
+     "kind": "raster",
+     "label": "Solution on the fine grid",
+     "doc": "The selection on the fine grid",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    }
+   ]
+  },
+  {
+   "op": "prioritize.protected_cells",
+   "name": "prioritize_protected_cells",
+   "title": "Protected cells of a solution",
+   "group": "Spatial prioritization",
+   "group_id": "spatial_prioritization",
+   "help": "The cells of a solution chosen for more than half, as a 0/1 map of protected areas for a simulation of land change.",
+   "tags": [
+    "protected areas",
+    "solution",
+    "restriction",
+    "land change"
+   ],
+   "url": "https://sacridini.github.io/terraflux/operators/spatial-prioritization/#op-prioritize-protected-cells",
+   "inputs": [
+    {
+     "name": "solution",
+     "kind": "raster",
+     "required": true,
+     "label": "Solution map",
+     "doc": "A solution (prioritize.optimize's)"
+    }
+   ],
+   "params": [],
+   "outputs": [
+    {
+     "name": "map",
+     "kind": "raster",
+     "label": "Protected cells",
+     "doc": "1 protected, 0 not",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    }
+   ]
+  },
+  {
+   "op": "prioritize.calibrate",
+   "name": "prioritize_calibrate",
+   "title": "Trade-offs between cost and compactness or connectivity",
+   "group": "Spatial prioritization",
+   "group_id": "spatial_prioritization",
+   "help": "Solves a conservation plan for a range of penalties (or cost limits), to see what compactness or connectivity cost, and suggests a balance (Hanson et al. 2025).",
+   "tags": [
+    "calibration",
+    "trade-off",
+    "boundary penalty",
+    "pareto",
+    "prioritizr"
+   ],
+   "url": "https://sacridini.github.io/terraflux/operators/spatial-prioritization/#op-prioritize-calibrate",
+   "inputs": [
+    {
+     "name": "features",
+     "kind": "layers",
+     "required": true,
+     "label": "Features (species, habitats...)",
+     "doc": "A map for each species, habitat or service: where it is, or how much. Each layer goes by its name.",
+     "named": "names"
+    },
+    {
+     "name": "cost",
+     "kind": "raster",
+     "required": true,
+     "label": "Cost map",
+     "doc": "The cost of each cell. A cell with no value is not a planning unit."
+    },
+    {
+     "name": "locked_in",
+     "kind": "raster",
+     "required": false,
+     "label": "Cells always chosen",
+     "doc": "The units that must be selected (not 0)"
+    },
+    {
+     "name": "locked_out",
+     "kind": "raster",
+     "required": false,
+     "label": "Cells never chosen",
+     "doc": "The units that may not be selected (not 0)"
+    },
+    {
+     "name": "boundary_data",
+     "kind": "table",
+     "required": false,
+     "label": "Boundary matrix (i, j, x)",
+     "doc": "Made by the tool of shared boundaries."
+    },
+    {
+     "name": "connectivity_data",
+     "kind": "table",
+     "required": false,
+     "label": "Connectivity matrix (i, j, x)",
+     "doc": "Made by the tools of connectivity between units."
+    }
+   ],
+   "params": [
+    {
+     "name": "approach",
+     "kind": "choice",
+     "required": false,
+     "label": "Approach",
+     "doc": "Blended (default), hierarchical, pareto or cohon",
+     "advanced": false,
+     "choices": [
+      "blended",
+      "hierarchical",
+      "pareto",
+      "cohon"
+     ],
+     "whole": false,
+     "default": "blended"
+    },
+    {
+     "name": "penalty",
+     "kind": "choice",
+     "required": false,
+     "label": "Penalty traded off",
+     "doc": "The penalty traded off against the cost: boundary (default), connectivity, asym_connectivity, linear",
+     "advanced": false,
+     "choices": [
+      "boundary",
+      "connectivity",
+      "asym_connectivity",
+      "linear"
+     ],
+     "whole": false,
+     "default": "boundary"
+    },
+    {
+     "name": "relative_targets",
+     "kind": "value",
+     "required": false,
+     "label": "Targets (share of each feature)",
+     "doc": "One share for all (0.3) or one for each, in the order of the maps (0.3, 0.1).",
+     "advanced": false,
+     "default": "0.3"
+    },
+    {
+     "name": "values",
+     "kind": "list",
+     "required": false,
+     "label": "Values tried",
+     "doc": "Penalties, cost thresholds or budgets, separated by commas. Empty: chosen for you.",
+     "advanced": false
+    },
+    {
+     "name": "n",
+     "kind": "integer",
+     "required": false,
+     "label": "Number of values tried",
+     "doc": "The candidates without values (blended 9, pareto 10)",
+     "advanced": true
+    },
+    {
+     "name": "inflation",
+     "kind": "list",
+     "required": false,
+     "label": "Cost thresholds above the least (hierarchical)",
+     "doc": "Hierarchical without values: the thresholds the least cost x (1 + these), rounded up (1e-5 to 4)",
+     "advanced": true
+    },
+    {
+     "name": "objective",
+     "kind": "choice",
+     "required": false,
+     "label": "Objective",
+     "doc": "min_set: every target at the least cost. min_shortfall, max_features and max_cover: the most with a budget.",
+     "advanced": true,
+     "choices": [
+      "min_set",
+      "min_shortfall",
+      "min_largest_shortfall",
+      "max_utility",
+      "max_features",
+      "max_cover",
+      "min_penalties",
+      "max_phylo_div",
+      "max_phylo_end",
+      "min_extinction_risk"
+     ],
+     "whole": false
+    },
+    {
+     "name": "absolute_targets",
+     "kind": "value",
+     "required": false,
+     "label": "Targets (amount of each feature)",
+     "doc": "As prioritize.optimize's",
+     "advanced": true
+    },
+    {
+     "name": "feature_weights",
+     "kind": "list",
+     "required": false,
+     "label": "Weight of each feature",
+     "doc": "As prioritize.optimize's",
+     "advanced": true
+    },
+    {
+     "name": "decisions",
+     "kind": "choice",
+     "required": false,
+     "label": "Decisions",
+     "doc": "As prioritize.optimize's",
+     "advanced": true,
+     "choices": [
+      "binary",
+      "proportion",
+      "semicontinuous"
+     ],
+     "whole": false
+    },
+    {
+     "name": "edge_factor",
+     "kind": "number",
+     "required": false,
+     "label": "Weight of the outer edges",
+     "doc": "The boundary: the weight of edges to no unit (0.5)",
+     "advanced": true,
+     "default": 0.5
+    },
+    {
+     "name": "gap",
+     "kind": "number",
+     "required": false,
+     "label": "Largest gap to the best solution",
+     "doc": "The candidates' optimality gap (default 0.1)",
+     "advanced": true,
+     "default": 0.1
+    },
+    {
+     "name": "ideal_gap",
+     "kind": "number",
+     "required": false,
+     "label": "Gap of the ideal solutions",
+     "doc": "The least cost and Cohon's ideal solutions' gap (0)",
+     "advanced": true,
+     "default": 0.0
+    },
+    {
+     "name": "time_limit",
+     "kind": "number",
+     "required": false,
+     "label": "Time limit (seconds)",
+     "doc": "Seconds per solve (default none: a strong penalty can make a solve take hours; the candidates stopped by it are marked not optimal, with their gap)",
+     "advanced": true
+    }
+   ],
+   "outputs": [
+    {
+     "name": "table",
+     "kind": "table",
+     "label": "Candidates",
+     "doc": "Per candidate: value (the penalty, cost threshold or budget), cost, the criterion (boundary, connectivity, asym_connectivity, linear or shortfall; pareto: met, the targets met), objective, optimal (1), gap, topsis_score, topsis and knee (1: chosen; pareto: efficient). cohon: the two ideal solutions' cost and criterion and the penalty",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "selection",
+     "kind": "table",
+     "label": "Choices of each candidate",
+     "doc": "Per unit: its cell or row (1..) and every candidate's share",
+     "create": false,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "solutions",
+     "kind": "raster",
+     "label": "Maps of the candidates",
+     "doc": "Maps: every candidate, a layer each",
+     "create": false,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "best",
+     "kind": "raster",
+     "label": "Best trade-off",
+     "doc": "Maps: the candidate TOPSIS chooses",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    }
+   ],
+   "flow": {
+    "nodes": {
+     "do": "prioritize.calibrate"
+    },
+    "wires": {},
+    "fixed": {},
+    "inputs": {
+     "features": [
+      "do.features"
+     ],
+     "cost": [
+      "do.cost"
+     ],
+     "locked_in": [
+      "do.locked_in"
+     ],
+     "locked_out": [
+      "do.locked_out"
+     ],
+     "boundary_data": [
+      "do.boundary_data"
+     ],
+     "connectivity_data": [
+      "do.connectivity_data"
+     ]
+    },
+    "settings": {
+     "approach": [
+      "do.approach"
+     ],
+     "penalty": [
+      "do.penalty"
+     ],
+     "values": [
+      "do.values"
+     ],
+     "n": [
+      "do.n"
+     ],
+     "inflation": [
+      "do.inflation"
+     ],
+     "objective": [
+      "do.objective"
+     ],
+     "relative_targets": [
+      "do.relative_targets"
+     ],
+     "absolute_targets": [
+      "do.absolute_targets"
+     ],
+     "feature_weights": [
+      "do.feature_weights"
+     ],
+     "decisions": [
+      "do.decisions"
+     ],
+     "edge_factor": [
+      "do.edge_factor"
+     ],
+     "gap": [
+      "do.gap"
+     ],
+     "ideal_gap": [
+      "do.ideal_gap"
+     ],
+     "time_limit": [
+      "do.time_limit"
+     ]
+    },
+    "results": {
+     "table": "do.table",
+     "selection": "do.selection",
+     "solutions": "do.solutions",
+     "best": "do.best"
+    }
+   }
+  },
+  {
+   "op": "prioritize.evaluate",
+   "name": "prioritize_evaluate",
+   "title": "Evaluate a conservation solution",
+   "group": "Spatial prioritization",
+   "group_id": "spatial_prioritization",
+   "help": "What a solution holds of each species or habitat, its cost and boundary, whether the targets are met, and how irreplaceable each chosen unit is (Hanson et al. 2025).",
+   "tags": [
+    "evaluation",
+    "representation",
+    "irreplaceability",
+    "targets",
+    "cost"
+   ],
+   "url": "https://sacridini.github.io/terraflux/operators/spatial-prioritization/#op-prioritize-evaluate",
+   "inputs": [
+    {
+     "name": "features",
+     "kind": "layers",
+     "required": true,
+     "label": "Features (species, habitats...)",
+     "doc": "A map for each species, habitat or service: where it is, or how much. Each layer goes by its name.",
+     "named": "names"
+    },
+    {
+     "name": "cost",
+     "kind": "raster",
+     "required": true,
+     "label": "Cost map",
+     "doc": "The cost of each cell. A cell with no value is not a planning unit."
+    },
+    {
+     "name": "solution",
+     "kind": "raster",
+     "required": false,
+     "label": "Solution map",
+     "doc": "The share of each unit selected"
+    },
+    {
+     "name": "selection",
+     "kind": "table",
+     "required": false,
+     "label": "Or the solution as a table",
+     "doc": "The table of chosen units of the planning tool."
+    },
+    {
+     "name": "boundary_data",
+     "kind": "table",
+     "required": false,
+     "label": "Boundary matrix (i, j, x)",
+     "doc": "Made by the tool of shared boundaries."
+    },
+    {
+     "name": "connectivity_data",
+     "kind": "table",
+     "required": false,
+     "label": "Connectivity matrix (i, j, x)",
+     "doc": "Made by the tools of connectivity between units."
+    }
+   ],
+   "params": [
+    {
+     "name": "relative_targets",
+     "kind": "value",
+     "required": false,
+     "label": "Targets (share of each feature)",
+     "doc": "One share for all (0.3) or one for each, in the order of the maps (0.3, 0.1).",
+     "advanced": false,
+     "default": "0.3"
+    },
+    {
+     "name": "replacement",
+     "kind": "bool",
+     "required": false,
+     "label": "Replacement cost of each unit",
+     "doc": "The replacement cost of every unit selected (a solve without each)",
+     "advanced": false,
+     "default": false
+    },
+    {
+     "name": "rank",
+     "kind": "integer",
+     "required": false,
+     "label": "Budgets of the rank importance",
+     "doc": "Number of budgets. Empty: no rank importance.",
+     "advanced": false
+    },
+    {
+     "name": "absolute_targets",
+     "kind": "value",
+     "required": false,
+     "label": "Targets (amount of each feature)",
+     "doc": "An amount per feature",
+     "advanced": true
+    },
+    {
+     "name": "edge_factor",
+     "kind": "number",
+     "required": false,
+     "label": "Weight of the outer edges",
+     "doc": "The boundary: the weight of edges to no unit (0.5; zones: one or one per zone)",
+     "advanced": true
+    },
+    {
+     "name": "rescale",
+     "kind": "bool",
+     "required": false,
+     "label": "Importances rescaled to 0.01 to 1",
+     "doc": "The importances rescaled to 0.01-1 (default true)",
+     "advanced": true,
+     "default": true
+    },
+    {
+     "name": "objective",
+     "kind": "choice",
+     "required": false,
+     "label": "Objective",
+     "doc": "min_set: every target at the least cost. min_shortfall, max_features and max_cover: the most with a budget.",
+     "advanced": true,
+     "choices": [
+      "min_set",
+      "min_shortfall",
+      "min_largest_shortfall",
+      "max_utility",
+      "max_features",
+      "max_cover",
+      "min_penalties",
+      "max_phylo_div",
+      "max_phylo_end",
+      "min_extinction_risk"
+     ],
+     "whole": false
+    },
+    {
+     "name": "budget",
+     "kind": "number",
+     "required": false,
+     "label": "Budget of the objective",
+     "doc": "The most the solution may cost, for the objectives with a budget.",
+     "advanced": true
+    },
+    {
+     "name": "extinction_z",
+     "kind": "value",
+     "required": false,
+     "label": "Species-area exponent (extinction risk)",
+     "doc": "Such as 0.25. Empty: no extinction risk.",
+     "advanced": true
+    }
+   ],
+   "outputs": [
+    {
+     "name": "summary",
+     "kind": "table",
+     "label": "Cost and size",
+     "doc": "The units selected (n), their cost and boundary (no value: tables without a boundary matrix), and with the matrices their connectivity and asym_connectivity",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "representation",
+     "kind": "table",
+     "label": "Representation of each feature",
+     "doc": "Per feature: its total, the amount held and its share",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "coverage",
+     "kind": "table",
+     "label": "Targets met",
+     "doc": "Per target: its feature, met (1), the total, the target, the amount held and the shortfall, and these relative to the total",
+     "create": true,
+     "needs": [
+      "relative_targets"
+     ],
+     "sets": {}
+    },
+    {
+     "name": "units",
+     "kind": "table",
+     "label": "Each unit chosen",
+     "doc": "Per unit: its cell or row (1..), the solution, the rarity-weighted richness, Ferrier's (ferrier_<feature>, ferrier_total), the replacement cost and the rank importance when asked",
+     "create": false,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "ferrier",
+     "kind": "raster",
+     "label": "Irreplaceability maps",
+     "doc": "Maps: Ferrier's irreplaceability per feature and in total",
+     "create": false,
+     "needs": [
+      "relative_targets"
+     ],
+     "sets": {}
+    },
+    {
+     "name": "rarity",
+     "kind": "raster",
+     "label": "Rarity-weighted richness",
+     "doc": "Maps: the rarity-weighted richness of the units selected",
+     "create": false,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "replacement",
+     "kind": "raster",
+     "label": "Replacement cost",
+     "doc": "Maps: each selected unit's replacement cost",
+     "create": false,
+     "needs": [
+      "replacement"
+     ],
+     "sets": {}
+    },
+    {
+     "name": "rank",
+     "kind": "raster",
+     "label": "Rank importance",
+     "doc": "Maps: each selected unit's rank importance",
+     "create": false,
+     "needs": [
+      "rank"
+     ],
+     "sets": {}
+    },
+    {
+     "name": "rank_budgets",
+     "kind": "table",
+     "label": "Rank budgets",
+     "doc": "Rank: the budgets and the objective at each",
+     "create": false,
+     "needs": [
+      "rank"
+     ],
+     "sets": {}
+    },
+    {
+     "name": "extinction_risk",
+     "kind": "table",
+     "label": "Extinction risk",
+     "doc": "With extinction_z: per feature its share held, z and risk 1 - share^z; their sum last",
+     "create": false,
+     "needs": [
+      "extinction_z"
+     ],
+     "sets": {}
+    }
+   ]
+  },
+  {
+   "op": "prioritize.actions",
+   "name": "prioritize_actions",
+   "title": "Actions against threats (from tables)",
+   "group": "Spatial prioritization",
+   "group_id": "spatial_prioritization",
+   "help": "Which planning units to monitor and which actions against which threats to take, so that the species recover at the least cost or the most within a budget (Salgado-Rojas et al. 2020).",
+   "tags": [
+    "threats",
+    "actions",
+    "restoration",
+    "recovery",
+    "prioritizr",
+    "management"
+   ],
+   "url": "https://sacridini.github.io/terraflux/operators/spatial-prioritization/#op-prioritize-actions",
+   "inputs": [
+    {
+     "name": "pu",
+     "kind": "table",
+     "required": true,
+     "label": "Planning units (id, monitoring_cost, status)",
+     "doc": "Planning units: id, monitoring_cost, status (0, 2 locked in, 3 out)"
+    },
+    {
+     "name": "features",
+     "kind": "table",
+     "required": true,
+     "label": "Features (id, target_recovery)",
+     "doc": "Id, target_recovery, target_conservation (0)"
+    },
+    {
+     "name": "dist_features",
+     "kind": "table",
+     "required": true,
+     "label": "Amounts (pu, feature, amount)",
+     "doc": "The features' amounts: pu, feature, amount"
+    },
+    {
+     "name": "threats",
+     "kind": "table",
+     "required": true,
+     "label": "Threats (id, blm_actions)",
+     "doc": "Id, blm_actions (the weight of its actions' boundary; 0)"
+    },
+    {
+     "name": "dist_threats",
+     "kind": "table",
+     "required": true,
+     "label": "Threats in the units (pu, threat, amount, action_cost)",
+     "doc": "The threats in the units and the actions against them: pu, threat, amount, action_cost, status"
+    },
+    {
+     "name": "sensitivity",
+     "kind": "table",
+     "required": false,
+     "label": "Sensitivity (feature, threat)",
+     "doc": "Which features each threat harms: feature, threat, delta1-delta4 (default every feature to every threat)"
+    },
+    {
+     "name": "boundary",
+     "kind": "table",
+     "required": false,
+     "label": "Boundary (id1, id2, boundary)",
+     "doc": "Id1, id2, boundary (shared lengths)"
+    }
+   ],
+   "params": [
+    {
+     "name": "model",
+     "kind": "choice",
+     "required": false,
+     "label": "Problem",
+     "doc": "minimizeCosts: meet the targets at the least cost. maximizeBenefits: the most recovery within the budget.",
+     "advanced": false,
+     "choices": [
+      "minimizeCosts",
+      "maximizeBenefits"
+     ],
+     "whole": false,
+     "default": "minimizeCosts"
+    },
+    {
+     "name": "budget",
+     "kind": "number",
+     "required": false,
+     "label": "Budget",
+     "doc": "MaximizeBenefits: the most the units and actions may cost",
+     "advanced": false
+    },
+    {
+     "name": "blm",
+     "kind": "number",
+     "required": false,
+     "label": "Boundary weight of the monitored units",
+     "doc": "The weight of the monitored units' boundary (0)",
+     "advanced": true,
+     "default": 0.0
+    },
+    {
+     "name": "curve",
+     "kind": "choice",
+     "required": false,
+     "label": "Response of the features (1 linear)",
+     "doc": "The features' response: 1 linear (default), 2, 3",
+     "advanced": true,
+     "choices": [
+      "1",
+      "2",
+      "3"
+     ],
+     "whole": true
+    },
+    {
+     "name": "segments",
+     "kind": "integer",
+     "required": false,
+     "label": "Pieces of the curve",
+     "doc": "Curve 2, 3: pieces of its linear approximation (3)",
+     "advanced": true,
+     "default": 3
+    },
+    {
+     "name": "gap",
+     "kind": "number",
+     "required": false,
+     "label": "Largest gap to the best solution",
+     "doc": "The relative optimality gap (default 0)",
+     "advanced": true,
+     "default": 0.0
+    },
+    {
+     "name": "time_limit",
+     "kind": "number",
+     "required": false,
+     "label": "Time limit (seconds)",
+     "doc": "Seconds (default none)",
+     "advanced": true
+    },
+    {
+     "name": "solver",
+     "kind": "choice",
+     "required": false,
+     "label": "Solver",
+     "doc": "Highs (default: the Python library's closure engine, then HiGHS) or gurobi: Gurobi when it is installed and licensed, else HiGHS with a warning",
+     "advanced": true,
+     "choices": [
+      "highs",
+      "gurobi"
+     ],
+     "whole": false,
+     "default": "highs"
+    },
+    {
+     "name": "threads",
+     "kind": "number",
+     "required": false,
+     "label": "Gurobi threads",
+     "doc": "Gurobi: its threads (default and most: Terraflux's threads, never every core)",
+     "advanced": true,
+     "min": 1,
+     "max": 8
+    }
+   ],
+   "outputs": [
+    {
+     "name": "monitoring",
+     "kind": "table",
+     "label": "Units monitored",
+     "doc": "Id and solution of every planning unit",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "actions",
+     "kind": "table",
+     "label": "Actions taken",
+     "doc": "Pu, threat and solution of every action",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "summary",
+     "kind": "table",
+     "label": "Summary by unit",
+     "doc": "Per unit: its actions by threat, conservation (a feature kept without actions), connectivity (monitored for neither): getActions()",
+     "create": false,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "result",
+     "kind": "table",
+     "label": "Solution",
+     "doc": "The objective, the solver's gap and status (1 optimal)",
+     "create": false,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "cost",
+     "kind": "table",
+     "label": "Costs",
+     "doc": "The monitoring cost and every threat's actions' cost",
+     "create": false,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "benefit",
+     "kind": "table",
+     "label": "Benefit of each feature",
+     "doc": "Every feature's benefit: conservation, recovery, total",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "local",
+     "kind": "table",
+     "label": "Benefit in each unit",
+     "doc": "Every (unit, feature)'s benefit",
+     "create": false,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "potential",
+     "kind": "table",
+     "label": "Potential of each feature",
+     "doc": "Every feature's distribution and the most benefit",
+     "create": false,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "connectivity",
+     "kind": "table",
+     "label": "Boundaries of the actions",
+     "doc": "With boundary data: the boundary of the monitored units and of every threat's actions",
+     "create": false,
+     "needs": [
+      "boundary"
+     ],
+     "sets": {}
+    }
+   ]
+  },
+  {
+   "op": "prioritize.actions_raster",
+   "name": "prioritize_actions_raster",
+   "title": "Actions against threats (from maps)",
+   "group": "Spatial prioritization",
+   "group_id": "spatial_prioritization",
+   "help": "Which cells to monitor and where to act against each threat, so that the species recover at the least cost or the most within a budget (Salgado-Rojas et al. 2020), from maps.",
+   "tags": [
+    "threats",
+    "actions",
+    "restoration",
+    "recovery",
+    "management",
+    "maps"
+   ],
+   "url": "https://sacridini.github.io/terraflux/operators/spatial-prioritization/#op-prioritize-actions-raster",
+   "inputs": [
+    {
+     "name": "monitoring_cost",
+     "kind": "raster",
+     "required": true,
+     "label": "Cost of monitoring",
+     "doc": "The cost of monitoring every cell (no value: not a unit)"
+    },
+    {
+     "name": "features",
+     "kind": "layers",
+     "required": true,
+     "label": "Features (species, habitats...)",
+     "doc": "The features' amounts, a layer each (no value 0). Each layer goes by its name.",
+     "named": "names"
+    },
+    {
+     "name": "threats",
+     "kind": "layers",
+     "required": true,
+     "label": "Threats",
+     "doc": "The threats' intensities, a layer each (> 0 where it occurs). Each layer goes by its name.",
+     "named": "names"
+    },
+    {
+     "name": "maps",
+     "kind": "layers",
+     "required": false,
+     "label": "Maps of action costs",
+     "doc": "The maps of the actions' costs, named in action_cost. Each layer goes by its name.",
+     "named": "names"
+    },
+    {
+     "name": "locked_in",
+     "kind": "raster",
+     "required": false,
+     "label": "Cells always monitored",
+     "doc": "Cells that must be monitored (not 0)"
+    },
+    {
+     "name": "locked_out",
+     "kind": "raster",
+     "required": false,
+     "label": "Cells never monitored",
+     "doc": "Cells that must not be monitored (not 0)"
+    },
+    {
+     "name": "sensitivity",
+     "kind": "table",
+     "required": false,
+     "label": "Sensitivity (feature, threat)",
+     "doc": "Which features each threat harms: feature, threat (1-based, in the layers' order), delta1-delta4 (default every feature to every threat)"
+    }
+   ],
+   "params": [
+    {
+     "name": "action_cost",
+     "kind": "value",
+     "required": false,
+     "label": "Cost of acting (number or map name)",
+     "doc": "One number or map name for all threats, or one for each in the order of the threats, separated by commas. Empty: 1.",
+     "advanced": false
+    },
+    {
+     "name": "target_recovery",
+     "kind": "value",
+     "required": false,
+     "label": "Recovery target",
+     "doc": "One share for all (0.3) or one for each feature, separated by commas.",
+     "advanced": false,
+     "default": "0.3"
+    },
+    {
+     "name": "model",
+     "kind": "choice",
+     "required": false,
+     "label": "Problem",
+     "doc": "minimizeCosts: meet the targets at the least cost. maximizeBenefits: the most recovery within the budget.",
+     "advanced": false,
+     "choices": [
+      "minimizeCosts",
+      "maximizeBenefits"
+     ],
+     "whole": false,
+     "default": "minimizeCosts"
+    },
+    {
+     "name": "budget",
+     "kind": "number",
+     "required": false,
+     "label": "Budget",
+     "doc": "MaximizeBenefits: the most the units and actions may cost",
+     "advanced": false
+    },
+    {
+     "name": "target_conservation",
+     "kind": "value",
+     "required": false,
+     "label": "Conservation target",
+     "doc": "The features' conservation targets, the same",
+     "advanced": true
+    },
+    {
+     "name": "relative",
+     "kind": "bool",
+     "required": false,
+     "label": "Targets are shares",
+     "doc": "The targets are shares (0-1) of the feature where threats harm it (recovery) or none does (conservation); default true",
+     "advanced": true,
+     "default": true
+    },
+    {
+     "name": "blm_actions",
+     "kind": "value",
+     "required": false,
+     "label": "Boundary weight of the actions",
+     "doc": "The weight of every threat's actions' boundary (0)",
+     "advanced": true
+    },
+    {
+     "name": "blm",
+     "kind": "number",
+     "required": false,
+     "label": "Boundary weight of the monitored units",
+     "doc": "The weight of the monitored units' boundary (0)",
+     "advanced": true,
+     "default": 0.0
+    },
+    {
+     "name": "curve",
+     "kind": "choice",
+     "required": false,
+     "label": "Response of the features (1 linear)",
+     "doc": "The features' response: 1 linear (default), 2, 3",
+     "advanced": true,
+     "choices": [
+      "1",
+      "2",
+      "3"
+     ],
+     "whole": true
+    },
+    {
+     "name": "segments",
+     "kind": "integer",
+     "required": false,
+     "label": "Pieces of the curve",
+     "doc": "Curve 2, 3: pieces of its linear approximation (3)",
+     "advanced": true,
+     "default": 3
+    },
+    {
+     "name": "gap",
+     "kind": "number",
+     "required": false,
+     "label": "Largest gap to the best solution",
+     "doc": "The relative optimality gap (default 0)",
+     "advanced": true,
+     "default": 0.0
+    },
+    {
+     "name": "time_limit",
+     "kind": "number",
+     "required": false,
+     "label": "Time limit (seconds)",
+     "doc": "Seconds (default none)",
+     "advanced": true
+    },
+    {
+     "name": "solver",
+     "kind": "choice",
+     "required": false,
+     "label": "Solver",
+     "doc": "Highs (default: the Python library's closure engine, then HiGHS) or gurobi: Gurobi when it is installed and licensed, else HiGHS with a warning",
+     "advanced": true,
+     "choices": [
+      "highs",
+      "gurobi"
+     ],
+     "whole": false,
+     "default": "highs"
+    },
+    {
+     "name": "threads",
+     "kind": "number",
+     "required": false,
+     "label": "Gurobi threads",
+     "doc": "Gurobi: its threads (default and most: Terraflux's threads, never every core)",
+     "advanced": true,
+     "min": 1,
+     "max": 8
+    }
+   ],
+   "outputs": [
+    {
+     "name": "maps",
+     "kind": "raster",
+     "label": "Monitored cells and actions",
+     "doc": "The monitored cells (monitoring) and every threat's actions (by its name), 0/1",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "pu",
+     "kind": "table",
+     "label": "Planning units built",
+     "doc": "The planning units built: id, monitoring_cost, status",
+     "create": false,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "dist_threats",
+     "kind": "table",
+     "label": "Actions built",
+     "doc": "The actions built: pu, threat, amount, action_cost",
+     "create": false,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "monitoring",
+     "kind": "table",
+     "label": "Units monitored",
+     "doc": "Id and solution of every planning unit",
+     "create": false,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "actions",
+     "kind": "table",
+     "label": "Actions taken",
+     "doc": "Pu, threat and solution of every action",
+     "create": false,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "summary",
+     "kind": "table",
+     "label": "Summary by unit",
+     "doc": "Per unit: its actions by threat, conservation (a feature kept without actions), connectivity (monitored for neither): getActions()",
+     "create": false,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "result",
+     "kind": "table",
+     "label": "Solution",
+     "doc": "The objective, the solver's gap and status (1 optimal)",
+     "create": false,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "cost",
+     "kind": "table",
+     "label": "Costs",
+     "doc": "The monitoring cost and every threat's actions' cost",
+     "create": false,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "benefit",
+     "kind": "table",
+     "label": "Benefit of each feature",
+     "doc": "Every feature's benefit: conservation, recovery, total",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "local",
+     "kind": "table",
+     "label": "Benefit in each unit",
+     "doc": "Every (unit, feature)'s benefit",
+     "create": false,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "potential",
+     "kind": "table",
+     "label": "Potential of each feature",
+     "doc": "Every feature's distribution and the most benefit",
+     "create": false,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "connectivity",
+     "kind": "table",
+     "label": "Boundaries of the actions",
+     "doc": "With boundary data: the boundary of the monitored units and of every threat's actions",
+     "create": false,
+     "needs": [],
+     "sets": {
+      "boundary": true
+     }
+    }
+   ]
+  },
+  {
+   "op": "prioritize.zonation_project",
+   "name": "prioritize_zonation_project",
+   "title": "Run a Zonation project",
+   "group": "Spatial prioritization",
+   "group_id": "spatial_prioritization",
+   "help": "Runs a Zonation 5 project (.z5 settings file, with its feature list and link files) as the z5 program does: the priority rank and the performance curves.",
+   "tags": [
+    "zonation",
+    "z5",
+    "project",
+    "ranking",
+    "priority"
+   ],
+   "url": "https://sacridini.github.io/terraflux/operators/spatial-prioritization/#op-prioritize-zonation-project",
+   "inputs": [],
+   "params": [
+    {
+     "name": "path",
+     "kind": "text",
+     "required": true,
+     "label": "Zonation settings file .z5 (path)",
+     "doc": "The project's settings file (.z5)",
+     "advanced": false
+    },
+    {
+     "name": "flags",
+     "kind": "text",
+     "required": false,
+     "label": "Switches of z5 (such as -w -c)",
+     "doc": "The z5 switches: -w weights, -W weight groups, -g output groups, -t thresholds, -c conditions, -r retention, -x/-X cost (tracked / in the ranking), -h hierarchic mask, -a analysis area (--area=N), -b pre-processing maps, -f the features as ranked, -d/-i/-I/-m connectivity, -s/-e impact scenarios, -p post-processing (e.g. \"-wg -X\")",
+     "advanced": false
+    },
+    {
+     "name": "mode",
+     "kind": "text",
+     "required": false,
+     "label": "Marginal loss rule",
+     "doc": "The marginal loss rule, z5's --mode (CAZ2 by default; \"ABF 0.25\"...); a --mode= in flags too",
+     "advanced": false
+    },
+    {
+     "name": "bits",
+     "kind": "choice",
+     "required": false,
+     "label": "Bits of z5",
+     "doc": "8 (z5, the default) or 16 (z5_16bit)",
+     "advanced": true,
+     "choices": [
+      "8",
+      "16"
+     ],
+     "whole": true
+    },
+    {
+     "name": "output",
+     "kind": "text",
+     "required": false,
+     "label": "Folder for z5's own output files (path)",
+     "doc": "A folder for z5's output files: rankmap.tif, feature_curves.csv, summary_curves.csv, feature_density_curves.csv, group_curves.csv (with -g) and features_info.csv; with -p the files of the calls in post_processing/ and with -s/-e impacts/; the same digits as z5",
+     "advanced": true
+    }
+   ],
+   "outputs": [
+    {
+     "name": "rank",
+     "kind": "raster",
+     "label": "Priority rank",
+     "doc": "The priority rank of each cell, 0-1",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "curves",
+     "kind": "table",
+     "label": "Performance curves",
+     "doc": "The performance curves: the rank, the cost removed and the share of each feature remaining",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "features",
+     "kind": "table",
+     "label": "Features",
+     "doc": "Per feature ranked: its layer (1..), weight, sum, cells with values, cells without data and quantization error (%)",
+     "create": false,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "auc",
+     "kind": "number",
+     "label": "Area under the curve",
+     "doc": "The area under the curve of the mean remaining share",
+     "create": false,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "iterations",
+     "kind": "number",
+     "label": "Iterations",
+     "doc": "The iterations of the ranking",
      "create": false,
      "needs": [],
      "sets": {}
