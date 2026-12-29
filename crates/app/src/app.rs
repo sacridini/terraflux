@@ -2544,6 +2544,8 @@ pub struct TerrafluxApp {
     pub settings_open: bool,
     /// The About window (Help > About Terraflux) is open.
     pub about_open: bool,
+    /// The QGIS plugin's window, and its offer.
+    pub qgis_plugin: crate::qgis_plugin::Window,
     /// The window of *Help > Tutorials with a model...*.
     pub tutorial_models: Option<crate::tutorial_models::State>,
     /// The window of *File > Use my data...*.
@@ -2758,6 +2760,7 @@ impl TerrafluxApp {
             styled: None,
             settings_open: false,
             about_open: false,
+            qgis_plugin: Default::default(),
             tutorial_models: None,
             my_data: None,
             settings_section: SettingsSection::default(),
@@ -3607,6 +3610,14 @@ impl TerrafluxApp {
             crate::settings::update(|s| s.start_page = true);
             ui.close();
         }
+        if ui
+            .button("QGIS plugin...")
+            .on_hover_text("Terraflux's tools in QGIS's Processing toolbox: added, checked, repaired or removed")
+            .clicked()
+        {
+            self.qgis_plugin.show();
+            ui.close();
+        }
         ui.separator();
         if ui.add(egui::Button::new("Keyboard shortcuts").shortcut_text(crate::keymap::text("shortcuts"))).clicked() {
             self.shortcuts_open = true;
@@ -4010,6 +4021,7 @@ impl TerrafluxApp {
             action("Help: The application", String::new(), Do::Docs(crate::docs::PAGES[2].1)),
             action("Help: Operator reference", String::new(), Do::Docs(crate::docs::PAGES[3].1)),
             action("Help: Report a problem", String::new(), Do::Report),
+            action("QGIS plugin: Terraflux's tools in QGIS, added, checked or repaired", String::new(), Do::QgisPlugin),
             action("About Terraflux", String::new(), Do::About),
             action("History of the edits", String::new(), Do::History),
             action("Next model open (its tab)", crate::keymap::text("next_tab"), Do::NextTab),
@@ -4094,6 +4106,7 @@ impl TerrafluxApp {
             Do::OpDocs(op) => crate::docs::open(&crate::docs::page(&crate::docs::op_url(&op))),
             Do::Report => self.report_problem(),
             Do::About => self.about_open = true,
+            Do::QgisPlugin => self.qgis_plugin.show(),
             Do::TutorialModels => {
                 self.tutorial_models.get_or_insert_with(crate::tutorial_models::State::new);
             }
@@ -5887,6 +5900,7 @@ impl TerrafluxApp {
         crate::commands::shortcuts_window(ui.ctx(), &mut shortcuts);
         self.shortcuts_open = shortcuts;
         crate::docs::about_window(ui.ctx(), &mut self.about_open);
+        self.qgis_plugin.ui(ui.ctx());
         match crate::tutorial_models::window(ui.ctx(), &mut self.tutorial_models) {
             Some(crate::tutorial_models::Act::Start(model)) => self.ask_start(ui.ctx(), *model),
             Some(crate::tutorial_models::Act::Open(path)) => {

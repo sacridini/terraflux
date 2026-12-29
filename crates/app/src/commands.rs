@@ -71,6 +71,8 @@ pub enum Do {
     Qgis,
     /// The window of the export of the graph as a figure.
     GraphFigure,
+    /// The QGIS plugin's window.
+    QgisPlugin,
     /// The data catalog's window.
     Catalog,
     /// The model as a Python script.

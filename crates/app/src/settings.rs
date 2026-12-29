@@ -78,6 +78,8 @@ pub struct Settings {
     pub operators_drawer: bool,
     /// The start page on the Model pane's canvas while the model is empty (on unless turned off).
     pub start_page: bool,
+    /// The plugin of QGIS offered when a QGIS without it is found (until answered).
+    pub qgis_offer: bool,
     /// The models opened or saved last, the last first.
     pub recent_models: Vec<PathBuf>,
     /// The computer kept from sleeping while a model runs, a batch goes on or it works for another's (on unless
@@ -446,6 +448,7 @@ impl Default for Settings {
             node_pane_opens: false,
             operators_drawer: false,
             start_page: true,
+            qgis_offer: true,
             recent_models: Vec::new(),
             keep_awake: true,
             keep_outputs_mb: 50,

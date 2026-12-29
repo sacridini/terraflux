@@ -186,6 +186,21 @@ class Tools(unittest.TestCase):
             self.assertTrue(a.displayName() and a.shortHelpString())
             self.assertTrue(a.create({}).parameterDefinitions())
 
+    def test_the_repair(self):
+        """The plugin's own Repair: Terraflux checks and repairs the profiles (some made here), the tools loaded
+        again."""
+        home = self.dir / "QGIS profiles"
+        (home / "QGIS3" / "profiles" / "default").mkdir(parents=True)
+        os.environ["TERRAFLUX_QGIS_PROFILES"] = str(home)
+        self.addCleanup(os.environ.pop, "TERRAFLUX_QGIS_PROFILES")
+        rows = self.plugin.checks()
+        self.assertEqual([what for what, _, _ in rows],
+                         ["Terraflux", "QGIS tools", "QGIS 3, profile default", "Processing toolbox"])
+        self.assertNotIn("wrong", [state for _, state, _ in rows], rows)
+        put = home / "QGIS3" / "profiles" / "default" / "python" / "plugins" / "terraflux"
+        self.assertEqual(Path((put / "program.txt").read_text(encoding="utf-8")), Path(self.plugin.provider.program))
+        self.assertIsNotNone(QgsApplication.processingRegistry().algorithmById("terraflux:landscape_mspa"))
+
     def test_a_map(self):
         habitat = np.ones((40, 40))
         habitat[5:15, 5:15] = habitat[5:15, 25:35] = 3

@@ -49,6 +49,7 @@ names = { cores = "Core areas (ids)", resistance = "Resistance map", links = "Li
 
 [shared.restoration]
 names = { resistance = "Resistance map", a = "Area A", b = "Area B", distance = "Distance to the habitat", habitat = "Habitat map (0, 1, 2)", foreground = "Habitat classes", map = "Land cover or habitat map" }
+docs = { resistance = "Whole numbers from 1 to 100, as GuidosToolbox (0 or no value: impassable). Round or rescale a map of other values first." }
 
 # -- Landscape metrics ------------------------------------------------------------------------------------------------
 [[tool]]
@@ -439,6 +440,7 @@ tags = ["guidos", "restoration planner", "reach", "least cost"]
 shared = ["restoration"]
 names = { marker = "Patches (1: A, 2: B)" }
 output_names = { map = "Isochrones", cost = "Cost", path = "Route from A to B", stats = "Least and largest cost" }
+docs = { resistance = "Whole numbers: 2 for habitat (cost 1), 3 to 100 for the rest." }
 
 [[tool]]
 op = "restoration.intactness"

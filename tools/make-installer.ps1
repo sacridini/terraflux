@@ -31,6 +31,10 @@ try {
     New-Item -ItemType Directory -Force $stage | Out-Null
     Copy-Item target\release\terraflux.exe, LICENSE, README.md, CHANGELOG.md $stage
 
+    # the tools of the QGIS plugin (`terraflux qgis install` puts their loader into QGIS's profiles)
+    New-Item -ItemType Directory -Force "$stage\qgis\terraflux_processing" | Out-Null
+    Copy-Item qgis\provider\terraflux_processing\* "$stage\qgis\terraflux_processing" -Exclude __pycache__
+
     # GDAL, its data and plugins
     & "$PSScriptRoot\bundle-gdal.ps1" -From $Gdal -To "$stage\gdal"
 

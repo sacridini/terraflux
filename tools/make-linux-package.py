@@ -237,6 +237,8 @@ def main():
     run(a.patchelf, "--set-rpath", "$ORIGIN/lib", prog)
     for f in ("LICENSE", "README.md", "CHANGELOG.md"):
         shutil.copyfile(ROOT / f, folder / f)
+    # the tools of the QGIS plugin (`terraflux qgis install` puts their loader into QGIS's profiles)
+    shutil.copytree(ROOT / "qgis" / "provider", folder / "qgis", ignore=shutil.ignore_patterns("__pycache__"))
 
     if not a.no_gdal:
         if a.gdal:

@@ -6357,8 +6357,28 @@ QGIS já tem equivalentes, ou não fazem sentido lá.
    publicação; ainda não rodou (só roda numa release ou por Actions > release). Falta o macOS: não há imagem do QGIS para
    o CI. Para testar outra versão aqui: `mamba create -p <pasta> -c conda-forge qgis=X.Y` (o 3.44 do conda só carrega
    com `libabseil=20260526`).
+   **Tempos** (QGIS 3.34, mapa de 2000 x 2000, Terraflux em release com 4 threads, uma medida de cada, do `processing.run`
+   ao arquivo gravado; o GDAL e o GRASS com os padrões deles):
+
+   | Tarefa | Terraflux | QGIS / GRASS |
+   | --- | --- | --- |
+   | Distância euclidiana | 0,75 s | `gdal:proximity` 1,46 s; `r.grow.distance` 4,2 s |
+   | Preencher depressões | 1,1 s | `r.fill.dir` 82 s (outro algoritmo, e grava também as direções) |
+   | Acumulação de fluxo | 1,3 s | `r.watershed` 6,4 s (sem preencher antes) |
+   | Distância de custo | 1,4 s | `r.cost` 6,0 s |
+
+   Não são os mesmos algoritmos, só a mesma tarefa: não publicar como benchmark sem repetir e sem conferir os resultados.
+   A gravação do GeoTIFF era 70% do tempo da distância e passou a ser comprimida em paralelo (0,85 para 0,24 s).
 6. A instalação opcional e o reparo: o comando, o menu do app, o botão no plugin e os instaladores; atualizar, remover e
-   cada defeito da lista de reparo testados.
-7. A página e o tutorial no site.
+   cada defeito da lista de reparo testados. **Feito** (2026-12-29): `crates/app/src/qgis_plugin.rs` (o carregador vai
+   embutido no programa), `terraflux qgis install | uninstall | status | repair [--json]`, "Help > QGIS plugin..." no app
+   e "Check and repair..." no QGIS. O app oferece o plugin uma vez, quando acha um QGIS sem ele: serve também a quem só
+   atualiza o Terraflux e nunca vê um instalador. O carregador guarda o caminho do Terraflux em `program.txt`, na pasta
+   dele. Windows: `QGISPLUGIN=1` no `msiexec` instala junto, e desinstalar o Terraflux tira o plugin (não ao atualizar).
+   macOS e Linux: `terraflux qgis uninstall` antes de apagar; o carregador que sobra só diz que falta o Terraflux. Não
+   feito: dizer que a versão do QGIS está fora da faixa (o próprio QGIS recusa o plugin e diz por quê) e detectar o QGIS
+   aberto (a mensagem sempre pede para reabri-lo).
+7. A página e o tutorial no site. **Feita a página** (2026-12-29): `website/content/app/qgis-plugin.md`, com a lista das
+   ferramentas tirada do catálogo (bloco `tfqgis`). Falta um tutorial com figuras do QGIS.
 8. A versão 2 e as compostas; o plugin em português e espanhol.
 9. Depois, quando o usuário pedir: a mesma casca no repositório oficial, com o reparo e o link para o download.

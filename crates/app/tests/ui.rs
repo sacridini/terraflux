@@ -13,6 +13,7 @@ use terraflux_app::editor_view::NodeStatus;
 use terraflux_ops::presets;
 
 mod pack_ui;
+mod qgis_plugin_ui;
 mod quality_of_life;
 mod web_layers;
 

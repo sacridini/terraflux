@@ -63,6 +63,23 @@
     <SetProperty Id="WixShellExecTarget" Value="[INSTALLFOLDER]terraflux.exe" After="CostFinalize" Sequence="ui" />
     <CustomAction Id="OpenTerraflux" BinaryRef="Wix4UtilCA_X64" DllEntry="WixShellExec" Impersonate="yes" />
 
+    <!-- the QGIS plugin: Terraflux offers it when it opens and finds a QGIS; `msiexec /i ... QGISPLUGIN=1` puts it in
+         at once (an installation without pages). Taken out of QGIS's profiles when Terraflux is removed, not when a
+         new version takes its place. Neither ever stops the installer. -->
+    <Property Id="QGISPLUGIN" Secure="yes" />
+    <SetProperty Id="PutInQgis" Value="&quot;[INSTALLFOLDER]terraflux.exe&quot; qgis install" Before="PutInQgis"
+                 Sequence="execute" />
+    <SetProperty Id="LeaveQgis" Value="&quot;[INSTALLFOLDER]terraflux.exe&quot; qgis uninstall" Before="LeaveQgis"
+                 Sequence="execute" />
+    <CustomAction Id="PutInQgis" BinaryRef="Wix4UtilCA_X64" DllEntry="WixQuietExec" Execute="deferred"
+                  Impersonate="yes" Return="ignore" />
+    <CustomAction Id="LeaveQgis" BinaryRef="Wix4UtilCA_X64" DllEntry="WixQuietExec" Execute="deferred"
+                  Impersonate="yes" Return="ignore" />
+    <InstallExecuteSequence>
+      <Custom Action="PutInQgis" After="InstallFiles" Condition="QGISPLUGIN = 1 AND NOT REMOVE" />
+      <Custom Action="LeaveQgis" Before="RemoveFiles" Condition="REMOVE = &quot;ALL&quot; AND NOT UPGRADINGPRODUCTCODE" />
+    </InstallExecuteSequence>
+
     <!-- a Terraflux installed for all the users (the installers before 1.18): its folder on the PATH of the
          system, before the user's, would run in place of this one; removed first (the administrator's prompt of
          that installer, once) -->

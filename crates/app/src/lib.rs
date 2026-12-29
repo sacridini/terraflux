@@ -92,6 +92,7 @@ pub mod problems_view;
 pub mod profile;
 pub mod python;
 pub mod qgis;
+pub mod qgis_plugin;
 pub mod recovery;
 pub mod region;
 pub mod relink;
@@ -205,6 +206,8 @@ pub fn run(model: Option<PathBuf>) -> eframe::Result<()> {
             app.awake = Some(awake::Awake::default());
             // the end of a long run told by the system's notifications when Terraflux is in the background
             app.notifications = true;
+            // QGIS here without Terraflux's plugin: offered once
+            app.qgis_plugin.offer = settings::get().qgis_offer && qgis_plugin::offered(&qgis_plugin::Place::here());
             // the models handed by `terraflux mcp` opened here, not in a window of their own
             let ctx = cc.egui_ctx.clone();
             app.handoff = handoff::listen(move || ctx.request_repaint());

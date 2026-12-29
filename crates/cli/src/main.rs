@@ -277,6 +277,12 @@ enum Command {
     New(Box<New>),
     /// Write a model in another format (by the extension: .toml or .json).
     Convert { from: PathBuf, to: PathBuf },
+    /// Terraflux's plugin of QGIS: its tools in QGIS's Processing toolbox. Put into QGIS's profiles, checked, repaired
+    /// or taken out.
+    Qgis {
+        #[command(subcommand)]
+        what: Qgis,
+    },
     /// A server of the Model Context Protocol on the standard input and output: an AI assistant (Claude, Gemini
     /// CLI, Codex...) builds, checks and runs models through it; the application, with the model open, shows its
     /// edits as they are made.
@@ -420,6 +426,90 @@ enum Command {
         #[arg(long, default_value = "auto")]
         method: String,
     },
+}
+
+#[derive(Subcommand)]
+enum Qgis {
+    /// Put the plugin into every profile of QGIS 3 and 4 of this user (or renew it there).
+    Install,
+    /// Take it out of every profile.
+    Uninstall,
+    /// Check all it needs: this Terraflux, its tools, each profile. Nothing is changed.
+    Status {
+        /// The checks as JSON (`what`, `state`: good, note or wrong, `why`, `repair`: whether repair puts it right).
+        #[arg(long)]
+        json: bool,
+    },
+    /// Check, and put right what can be.
+    Repair {
+        /// As of `status`.
+        #[arg(long)]
+        json: bool,
+    },
+}
+
+/// `terraflux qgis`: an error when something is left wrong (but for `status`, which only tells).
+fn qgis(what: &Qgis) -> Result<()> {
+    use terraflux_app::qgis_plugin::{Check, ENABLE, Place, State, repair, status};
+    let place = Place::here();
+    let tell = |checks: &[Check], json: bool| -> Result<()> {
+        if json {
+            println!("{}", serde_json::to_string(checks)?);
+            return Ok(());
+        }
+        for c in checks {
+            let state = match c.state {
+                State::Good => "ok",
+                State::Note => "note",
+                State::Wrong => "WRONG",
+            };
+            println!("{state:>5}  {}: {}", c.what, c.why);
+        }
+        Ok(())
+    };
+    match what {
+        Qgis::Install | Qgis::Uninstall => {
+            let profiles = place.profiles();
+            if profiles.is_empty() {
+                bail!("no profile of QGIS 3 or 4 was found: open QGIS once, then run this again");
+            }
+            let mut failed = 0;
+            for p in &profiles {
+                let done = match what {
+                    Qgis::Install => p.install(&place.program).map(|()| "the plugin is in"),
+                    _ => p.uninstall().map(|was| if was { "the plugin was taken out" } else { "there was no plugin" }),
+                };
+                match done {
+                    Ok(t) => println!("{}: {t}", p.title()),
+                    Err(e) => {
+                        failed += 1;
+                        eprintln!("{}: {e}", p.title());
+                    }
+                }
+            }
+            if failed > 0 {
+                bail!("{failed} of {} profiles were left as they were", profiles.len());
+            }
+            if matches!(what, Qgis::Install) {
+                println!("{ENABLE}");
+            }
+        }
+        Qgis::Status { json } => {
+            let checks = status(&place);
+            tell(&checks, *json)?;
+            if !json && checks.iter().any(|c| c.repair) {
+                println!("terraflux qgis repair puts this right");
+            }
+        }
+        Qgis::Repair { json } => {
+            let checks = repair(&place);
+            tell(&checks, *json)?;
+            if checks.iter().any(|c| c.state == State::Wrong) {
+                bail!("something is left to put right");
+            }
+        }
+    }
+    Ok(())
 }
 
 #[derive(Subcommand)]
@@ -1509,6 +1599,7 @@ fn main() -> Result<()> {
             Model::load(&from)?.save(&to)?;
         }
         Command::Mcp => mcp::serve()?,
+        Command::Qgis { what } => qgis(&what)?,
         Command::Resample { input, like, output, method } => {
             use terraflux_raster::resample::{Method, resample};
             let m = Method::parse(&method).with_context(|| format!("unknown method {method:?}"))?;

@@ -213,6 +213,8 @@ def main():
     (contents / "MacOS" / "terraflux").chmod(0o755)
     for f in ("LICENSE", "README.md", "CHANGELOG.md"):
         shutil.copyfile(ROOT / f, resources / f)
+    # the tools of the QGIS plugin (`terraflux qgis install` puts their loader into QGIS's profiles)
+    shutil.copytree(ROOT / "qgis" / "provider", resources / "qgis", ignore=shutil.ignore_patterns("__pycache__"))
     (contents / "PkgInfo").write_text("APPL????")
     shutil.copyfile(ROOT / "assets" / "logo" / "terraflux.icns", resources / "terraflux.icns")
 

@@ -15,4 +15,11 @@ Terraflux installed on the computer, in another process.
 
   They use the Terraflux installed; `TERRAFLUX_EXE` names another one, and `TERRAFLUX_QGIS_TOOLS` another folder of tools.
 
+  Every tool runs with every result it can give, and must give what the operator gives with its own defaults. The
+  versions it is for: 3.34, 3.40, 3.44 and 4.4 (`qgis-test` in `.github/workflows/release.yml` runs them all). A new QGIS
+  goes into that list when it comes out; the oldest leaves it only with a word in the changelog.
+
+Terraflux puts the plugin into QGIS's profiles (`terraflux qgis install`, *Help > QGIS plugin...*), checks and repairs it:
+`crates/app/src/qgis_plugin.rs`.
+
 The plan and its stages are in `IDEAS.md` ("O Terraflux dentro do QGIS").
