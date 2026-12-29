@@ -3,9 +3,14 @@
 
     python-qgis-ltr.bat qgis\\tests\\run.py        (Windows, from QGIS's bin folder)
     python3 qgis/tests/run.py                     (Linux, with python3-qgis)
+
+TERRAFLUX_QGIS_DATA=vector,raster: only the tools whose data are in tests/data/vector.py and raster.py (every_tool: those
+of every_tool.py), and no other test; TERRAFLUX_QGIS_ONLY=buffer: of them, those with this in their names and what they
+need. For running the suite in parts at the same time, and while writing a tool.
 """
 
 import gc
+import importlib
 import json
 import os
 import sys
@@ -42,6 +47,9 @@ gdal.UseExceptions()
 CELL, ORIGIN = 100.0, (200000.0, 7500000.0)
 
 
+EXTENSIONS = {"raster": "tif", "vector": "gpkg", "table": "csv", "model": "json"}    # (the others are values)
+
+
 def raster(path, values, kind=gdal.GDT_Float32, bands=1):
     ny, nx = values.shape[-2:]
     d = gdal.GetDriverByName("GTiff").Create(str(path), nx, ny, bands, kind)
@@ -64,7 +72,7 @@ def same(a, b):
     a, b = Path(a), Path(b)
     if a.suffix == ".tif":
         return np.array_equal(read(a), read(b), equal_nan=True)
-    if a.suffix == ".csv":
+    if a.suffix in (".csv", ".json"):
         return a.read_bytes() == b.read_bytes()
 
     def features(path):
@@ -92,6 +100,16 @@ def box(c0, r0, c1, r1):
 
 def point(c, r):
     return QgsGeometry.fromWkt(f"POINT ({ORIGIN[0] + (c + 0.5) * CELL} {ORIGIN[1] - (r + 0.5) * CELL})")
+
+
+def data_files():
+    """The files that hold the tools' data: every_tool.py and those of data/, or the ones asked for."""
+    among = ["every_tool", *sorted(p.stem for p in (HERE / "data").glob("*.py"))]
+    asked = [n for n in os.environ.get("TERRAFLUX_QGIS_DATA", "").split(",") if n]
+    lost = set(asked) - set(among)
+    if lost:
+        raise SystemExit(f"no data file named {sorted(lost)}")
+    return asked or among
 
 
 class Maker:
@@ -274,6 +292,34 @@ class Tools(unittest.TestCase):
                     lambda: False, lambda _: None)
         return [k for k in outputs if not same(outputs[k], again[k])]
 
+    @staticmethod
+    def needed(names, given):
+        """The tools named and those whose results they take."""
+        found = {}
+
+        class Done(dict):
+            def __missing__(self, key):
+                names.append(key)
+                return Any()
+
+        class Any(dict):
+            def __missing__(self, key):
+                return ""
+
+        names = list(names)
+        while names:
+            name = names.pop()
+            if name in found:
+                continue
+            found[name] = given[name]
+            for v in given[name].values():
+                if callable(v):
+                    try:
+                        v(Done())
+                    except Exception:  # noqa: BLE001, S112 (it reads what the other tool wrote: the name is known by now)
+                        continue
+        return found
+
     def test_every_tool(self):
         """Every tool of the catalogue with every output it can give, on small data; what one makes feeds the next.
         The results are those of the operator with its own defaults: the form's are the same."""
@@ -286,8 +332,18 @@ class Tools(unittest.TestCase):
         (folder / "future").mkdir(parents=True)
         (folder / "base").mkdir()
         tools = {t["name"]: t for t in self.plugin.provider.tools}
-        given = every_tool.build(Maker(folder))
-        self.assertEqual(sorted(tools), sorted(given), "a tool without its data in every_tool.py")
+        given = {}
+        for file in data_files():
+            part = every_tool if file == "every_tool" else importlib.import_module(f"data.{file}")
+            held = folder if part is every_tool else folder / file
+            held.mkdir(exist_ok=True)
+            more = part.build(Maker(held))
+            self.assertFalse(set(given) & set(more), "tools with data in two files")
+            given |= more
+        if "TERRAFLUX_QGIS_DATA" in os.environ:
+            self.assertFalse(set(given) - set(tools), "data of tools that are not in the catalogue")
+        else:
+            self.assertEqual(sorted(tools), sorted(given), "a tool without its data in every_tool.py or in data/")
         done, wrong, times, waiting = {}, [], {}, dict(given)
 
         class Later(Exception):
@@ -298,6 +354,9 @@ class Tools(unittest.TestCase):
                 raise Later
 
         done = Done()
+        only = os.environ.get("TERRAFLUX_QGIS_ONLY")
+        if only:
+            waiting = self.needed({k for k in given if only in k}, given)
         while waiting:
             ready = []
             for name, parameters in waiting.items():
@@ -315,8 +374,8 @@ class Tools(unittest.TestCase):
                         **{p["name"]: p["name"].upper() for p in tool["params"]}}
                 asked = {}
                 for o in tool["outputs"]:
-                    if o["kind"] != "number" and all(keys[n] in parameters for n in o["needs"]):
-                        ext = {"raster": "tif", "vector": "gpkg", "table": "csv"}[o["kind"]]
+                    if o["kind"] in EXTENSIONS and all(keys[n] in parameters for n in o["needs"]):
+                        ext = EXTENSIONS[o["kind"]]
                         asked[f"OUTPUT_{o['name'].upper()}"] = str(folder / f"{name}-{o['name']}.{ext}")
                 t = time.time()
                 try:
@@ -333,9 +392,12 @@ class Tools(unittest.TestCase):
                     wrong.append(f"{name}: not what the operator gives with its own defaults: {', '.join(differ)}")
                 for o in tool["outputs"]:
                     key = f"OUTPUT_{o['name'].upper()}"
-                    if o["kind"] == "number":
-                        if not isinstance(got.get(key), (int, float)):
-                            wrong.append(f"{name}: {o['name']} is not a number: {got.get(key)}")
+                    if o["kind"] not in EXTENSIONS:
+                        if not isinstance(got.get(key), {"number": (int, float), "text": str, "bool": bool}[o["kind"]]):
+                            wrong.append(f"{name}: {o['name']} is not a {o['kind']}: {got.get(key)}")
+                    elif o["kind"] == "model":
+                        if key in asked and not Path(got[key]).is_file():
+                            wrong.append(f"{name}: {o['name']} was not written")
                     elif key in asked:
                         layer = (QgsRasterLayer(got[key], "r") if o["kind"] == "raster" else
                                  QgsVectorLayer(got[key], "v", "ogr"))
@@ -440,7 +502,8 @@ if __name__ == "__main__":
     for p in (Path(QgsApplication.pkgDataPath()) / "python" / "plugins",):
         sys.path.append(str(p))
     print("QGIS", Qgis.version(), "Python", sys.version.split()[0])
-    result = unittest.main(exit=False, verbosity=2).result
+    only = "Tools.test_every_tool" if "TERRAFLUX_QGIS_DATA" in os.environ else None
+    result = unittest.main(exit=False, verbosity=2, defaultTest=only).result
     sys.stdout.flush()
     sys.stderr.flush()
     # (not by exitQgis: the layers a failed test's traceback holds would make it crash, and hide the failure)

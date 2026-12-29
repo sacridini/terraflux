@@ -1,0 +1,36 @@
+# The QGIS plugin's tools: neutral landscapes. What each key means is in README.md.
+
+[shared.neutral]
+names = { like = "Map to copy the size from", rows = "Rows", columns = "Columns", resolution = "Cell size", crs = "Coordinate system", seed = "Seed", rescale = "Values from 0 to 1" }
+docs = { like = "The new map takes this map's size, place and coordinate system; rows, columns and cell size are then not used.", crs = "A code such as EPSG:31983. Empty: none.", seed = "The same seed gives the same map." }
+defaults = { seed = 1 }
+
+# -- Neutral landscapes -----------------------------------------------------------------------------------------------
+[[tool]]
+op = "nlm.fbm"
+title = "Fractal landscape (fractional Brownian motion)"
+help = "A random map with the patchiness you choose, as NLMR's nlm_fbm: a landscape to test a method on."
+tags = ["nlmr", "neutral landscape", "random", "simulation", "fractal"]
+shared = ["neutral"]
+shown = ["dimension", "rows", "columns", "resolution", "seed"]
+names = { dimension = "Fractal dimension" }
+output_names = { map = "Landscape" }
+
+[[tool]]
+op = "nlm.random_cluster"
+title = "Random clusters landscape"
+help = "A random map of classes in clusters, as NLMR's nlm_randomcluster (Saura and Martinez-Millan 2000)."
+tags = ["nlmr", "neutral landscape", "random", "simulation", "patches"]
+shared = ["neutral"]
+shown = ["p", "weights", "rows", "columns", "resolution", "seed"]
+names = { p = "Clustering (0 to 1)", weights = "Share of each class", neighbourhood = "Neighbours" }
+output_names = { map = "Landscape" }
+
+[[tool]]
+op = "nlm.classify"
+title = "Classes from a continuous map"
+help = "Cuts a continuous map into classes that take the share of the map you give, as landscapetools: a neutral landscape of habitat and matrix."
+tags = ["landscapetools", "neutral landscape", "classes", "share"]
+names = { map = "Map of values", real = "Map with the shares to copy", n = "Number of classes", weights = "Share of each class", mask_value = "Value left out" }
+shown = ["weights", "n"]
+output_names = { classes = "Classes" }

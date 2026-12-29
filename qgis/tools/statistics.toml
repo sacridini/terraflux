@@ -1,0 +1,107 @@
+# The QGIS plugin's tools: spatial statistics. What each key means is in README.md.
+
+[shared.spatial]
+fields = { field = "points" }
+names = { map = "Map of values", permutations = "Random permutations", seed = "Seed of the permutations", contiguity = "Neighbours", alpha = "Significance level", points = "Points", like = "Map whose cells to fill", field = "Field of the values", nmax = "Nearest points used" }
+docs = { nmax = "How many of the nearest points make each cell. Empty: all of them.", field = "The field with the values. Empty: the only field of numbers." }
+geometry = { points = "point" }
+
+# -- Spatial statistics -----------------------------------------------------------------------------------------------
+[[tool]]
+op = "stats.getis_ord"
+title = "Hot and cold spots (Getis-Ord Gi*)"
+help = "Where high or low values gather more than by chance, as PySAL and ArcGIS: hot and cold spots at 90, 95 and 99% confidence."
+tags = ["hot spot", "gi", "pysal", "cluster"]
+shared = ["spatial"]
+shown = ["contiguity"]
+create = ["spots"]
+output_names = { g = "Gi*", z = "z of Gi*", p = "p of Gi*", spots = "Hot and cold spots" }
+
+[[tool]]
+op = "stats.lisa"
+title = "Local Moran's I (LISA)"
+help = "Clusters of high and of low values, and the cells unlike their neighbours (Anselin), as PySAL."
+tags = ["moran", "anselin", "pysal", "cluster", "autocorrelation"]
+shared = ["spatial"]
+shown = ["permutations", "alpha"]
+create = ["clusters"]
+output_names = { i = "Local Moran's I", quadrant = "Quadrant", z = "z of the local I", p = "p of the local I", clusters = "Clusters" }
+
+[[tool]]
+op = "stats.moran"
+title = "Global Moran's I"
+help = "How alike neighbouring cells are in the whole map, as PySAL, with its significance."
+tags = ["moran", "pysal", "autocorrelation"]
+shared = ["spatial"]
+shown = ["permutations"]
+output_names = { table = "Moran's I" }
+
+[[tool]]
+op = "stats.trend"
+title = "Trend of a series (Mann-Kendall, Sen)"
+help = "Whether every cell rises or falls along a series of maps, and how fast: the Mann-Kendall test and Sen's slope, as pymannkendall."
+tags = ["mann-kendall", "sen", "slope", "time series", "ndvi", "trend"]
+shared = ["spatial"]
+shown = ["alpha"]
+names = { maps = "Maps of the series" }
+layers = { maps = "order" }
+create = ["slope", "trend"]
+output_names = { slope = "Sen's slope", intercept = "Intercept", p = "p of the trend", z = "z of the trend", tau = "Kendall's tau", trend = "Trend" }
+
+[[tool]]
+op = "stats.kriging"
+title = "Kriging"
+help = "Fills a map from the values of points by ordinary kriging, with the uncertainty of every cell, as R's gstat."
+tags = ["gstat", "interpolation", "variogram", "geostatistics"]
+shared = ["spatial"]
+shown = ["field", "shape", "psill", "range", "nugget"]
+hidden = ["model"]
+names = { shape = "Variogram model", psill = "Partial sill", range = "Range (map units)", nugget = "Nugget" }
+output_names = { prediction = "Prediction", variance = "Variance of the prediction" }
+
+[[tool]]
+op = "stats.variogram"
+title = "Variogram"
+help = "How unlike points become with the distance between them, and the model fitted to it, as R's gstat."
+tags = ["gstat", "semivariance", "geostatistics", "kriging"]
+shared = ["spatial"]
+shown = ["field", "model"]
+names = { cutoff = "Largest distance (map units)", width = "Width of the distance classes", model = "Variogram model", psill = "Partial sill to start from", range = "Range to start from", nugget = "Nugget to start from", fit_nugget = "Fit the nugget" }
+output_names = { table = "Variogram" }
+
+# -- Tools of several operators ---------------------------------------------------------------------------------------
+[[tool]]
+name = "kriging_fitted"
+op = "stats.kriging"
+title = "Kriging (variogram fitted to the points)"
+help = "Fits the variogram of the points and fills a map with it by ordinary kriging, with the uncertainty of every cell, as R's gstat."
+tags = ["gstat", "interpolation", "variogram", "geostatistics"]
+group = "Spatial statistics"
+shared = ["spatial"]
+shown = ["field", "model"]
+names = { cutoff = "Largest distance of the variogram (map units)", width = "Width of its distance classes", model = "Variogram model" }
+create = ["prediction"]
+output_names = { prediction = "Prediction", variance = "Variance of the prediction", variogram = "Variogram" }
+
+[tool.nodes]
+variogram = "stats.variogram"
+kriging = "stats.kriging"
+
+[tool.wires]
+"kriging.model" = "variogram.model"
+
+[tool.inputs]
+points = ["variogram.points", "kriging.points"]
+like = "kriging.like"
+
+[tool.settings]
+field = ["variogram.field", "kriging.field"]
+model = "variogram.model"
+cutoff = "variogram.cutoff"
+width = "variogram.width"
+nmax = "kriging.nmax"
+
+[tool.results]
+prediction = "kriging.prediction"
+variance = "kriging.variance"
+variogram = "variogram.table"

@@ -6,12 +6,16 @@ import json
 
 from qgis.core import (
     QgsProcessingException,
+    QgsProcessingOutputBoolean,
     QgsProcessingOutputNumber,
+    QgsProcessingOutputString,
     QgsProcessingParameterBand,
     QgsProcessingParameterBoolean,
     QgsProcessingParameterEnum,
     QgsProcessingParameterFeatureSource,
     QgsProcessingParameterField,
+    QgsProcessingParameterFile,
+    QgsProcessingParameterFileDestination,
     QgsProcessingParameterMultipleLayers,
     QgsProcessingParameterNumber,
     QgsProcessingParameterRasterDestination,
@@ -22,6 +26,9 @@ from qgis.core import (
 
 from . import compat, model
 from .base import TerrafluxAlgorithm, tell_types
+
+VALUES = {"number": QgsProcessingOutputNumber, "text": QgsProcessingOutputString, "bool": QgsProcessingOutputBoolean}
+MODELS = "Fitted models (*.json)"
 
 
 def _input(name):
@@ -96,6 +103,8 @@ class CatalogAlgorithm(TerrafluxAlgorithm):
                           i["doc"])
             elif i["kind"] == "number":
                 self._add(QgsProcessingParameterNumber(key, i["label"], compat.DOUBLE, optional=optional), i["doc"])
+            elif i["kind"] == "model":
+                self._add(QgsProcessingParameterFile(key, i["label"], optional=optional, fileFilter=MODELS), i["doc"])
             else:
                 kind = compat.VECTOR if i["kind"] == "table" else compat.GEOMETRY[i["geometry"]]
                 self._add(QgsProcessingParameterFeatureSource(key, i["label"], [kind], optional=optional), i["doc"])
@@ -105,15 +114,18 @@ class CatalogAlgorithm(TerrafluxAlgorithm):
             self._add(QgsProcessingParameterBand(_band(i["name"]), f"{i['label']}: band", 1, _input(i["name"]),
                                                  optional=True), "The band read (the first by default).", True)
         # (the first result made by default is the tool's; any other can be skipped)
-        main = next(o["name"] for o in self.tool["outputs"] if o["create"] and o["kind"] != "number")
+        main = next((o["name"] for o in self.tool["outputs"] if o["create"] and o["kind"] not in VALUES), None)
         for o in self.tool["outputs"]:
             key, optional = _output(o["name"]), o["name"] != main
-            if o["kind"] == "number":
-                self.addOutput(QgsProcessingOutputNumber(key, o["label"]))
+            if o["kind"] in VALUES:
+                self.addOutput(VALUES[o["kind"]](key, o["label"]))
                 continue
             if o["kind"] == "raster":
                 p = QgsProcessingParameterRasterDestination(key, o["label"], optional=optional,
                                                             createByDefault=o["create"])
+            elif o["kind"] == "model":
+                p = QgsProcessingParameterFileDestination(key, o["label"], MODELS, optional=optional,
+                                                          createByDefault=o["create"])
             else:
                 kind = compat.VECTOR if o["kind"] == "table" else compat.GEOMETRY[o["geometry"]]
                 p = QgsProcessingParameterVectorDestination(key, o["label"], kind, optional=optional,
@@ -152,6 +164,8 @@ class CatalogAlgorithm(TerrafluxAlgorithm):
             return None
         if i["kind"] == "number":
             return self.parameterAsDouble(parameters, key, context)
+        if i["kind"] == "model":
+            return {"path": self.parameterAsFile(parameters, key, context)}
         if i["kind"] == "layers":
             layers = self.parameterAsLayerList(parameters, key, context) or []
             if not layers:
@@ -235,12 +249,13 @@ class CatalogAlgorithm(TerrafluxAlgorithm):
         t = self.tool
         inputs = {i["name"]: self._read(i, parameters, context, feedback) for i in t["inputs"]}
         params = {p["name"]: self._value(p, parameters, context, feedback) for p in t["params"]}
-        outputs = {o["name"]: self.parameterAsOutputLayer(parameters, _output(o["name"]), context)
+        files = {"model": self.parameterAsFileOutput}
+        outputs = {o["name"]: files.get(o["kind"], self.parameterAsOutputLayer)(parameters, _output(o["name"]), context)
                    for o in t["outputs"]
-                   if o["kind"] != "number" and parameters.get(_output(o["name"])) not in (None, "")}
+                   if o["kind"] not in VALUES and parameters.get(_output(o["name"])) not in (None, "")}
         inputs, params, outputs = ({k: v for k, v in d.items() if v not in (None, "")}
                                    for d in (inputs, params, outputs))
-        if not outputs:
+        if not outputs and all(o["kind"] not in VALUES for o in t["outputs"]):
             raise QgsProcessingException("No output was asked for.")
         for o in t["outputs"]:
             if o["name"] in outputs:
@@ -256,7 +271,8 @@ class CatalogAlgorithm(TerrafluxAlgorithm):
                                    folder, feedback)
             if wrote is None:
                 return {}
-            numbers = {k: json.loads(v.read_text(encoding="utf-8")) for k, v in wrote.items()}
+            numbers = {k: v.read_text(encoding="utf-8") for k, v in wrote.items()}
+            numbers = {k: v if wrote[k].suffix == ".txt" else json.loads(v) for k, v in numbers.items()}
         for o in t["outputs"]:
             if o["kind"] == "table" and o["name"] in outputs:
                 tell_types(outputs[o["name"]])

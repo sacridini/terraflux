@@ -3,8 +3,11 @@
 
 import re
 
-READ = {"raster": ("raster.read", "raster"), "vector": ("vector.read", "vector"), "table": ("table.read", "table")}
-WRITE = {"raster": ("raster.write", "value"), "vector": ("vector.write", "vector"), "table": ("table.write", "table")}
+READ = {"raster": ("raster.read", "raster"), "vector": ("vector.read", "vector"), "table": ("table.read", "table"),
+        "model": ("ml.read", "model")}
+WRITE = {"raster": ("raster.write", "value"), "vector": ("vector.write", "vector"), "table": ("table.write", "table"),
+         "model": ("ml.write", "model")}
+VALUES = ("number", "text", "bool")    # (what a result that is not a file can be)
 YEAR = re.compile(r"(?<!\d)(?:1[89]|2[01])\d\d(?!\d)")
 
 
@@ -34,14 +37,14 @@ def of_tool(tool, inputs, params, outputs):
             wired[n] = f"in_{n}.{port}"
     flow = tool.get("flow")
     if flow:
-        numbers = [o["name"] for o in tool["outputs"] if o["kind"] == "number"]
+        numbers = [o["name"] for o in tool["outputs"] if o["kind"] in VALUES]
         nodes += _of_flow(flow, wired, params, [*outputs, *numbers])
     else:
         nodes.append({"id": "tool", "op": tool["op"], "inputs": wired, "params": params})
     results = {k: f"do_{v}" for k, v in flow["results"].items()} if flow else {o["name"]: f"tool.{o['name']}" for o in tool["outputs"]}
     numbers = {}
     for o in tool["outputs"]:
-        if o["kind"] == "number":
+        if o["kind"] in VALUES:
             numbers[o["name"]] = {"from": results[o["name"]]}
         elif o["name"] in outputs:
             op, port = WRITE[o["kind"]]

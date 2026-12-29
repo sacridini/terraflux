@@ -1,0 +1,356 @@
+# The QGIS plugin's tools: circuits, linkages, protected areas and networks of habitat. What each key means is in README.md.
+
+[shared.circuit]
+hidden = ["reclass_table", "strengths", "batch", "cum_map", "max_map"]
+names = { habitat = "Resistance map", points = "Focal points (ids)", polygons = "Short-circuit regions (ids)", mask = "Mask", habitat_is_resistance = "The map holds resistances (no: conductances)", four_neighbors = "Only the 4 orthogonal neighbours", avg_resistances = "Join cells by their average resistance", focal_zero = "Current 0 on the focal points", null_currents = "No value where there is no current", log_transform = "Logarithm of the current maps" }
+defaults = { habitat_is_resistance = true, four_neighbors = false, avg_resistances = false, focal_zero = false, null_currents = false, log_transform = false }
+
+[shared.linkage]
+names = { cores = "Core areas (ids)", resistance = "Resistance map", links = "Links (from the least-cost corridors tool)" }
+
+[shared.protected]
+names = { region = "Region", regions = "Regions", protected = "Protected areas", grid = "Grid", resistance = "Resistance map", id = "Field with the regions' names", distance = "Median dispersal distances (m)", probability = "Probability at that distance", transboundary = "Distance of the protected areas around the region (m)", transboundary_type = "Measured around", bound = "The region's parts as nodes", area_unit = "Unit of area", distance_type = "Distance between areas", transboundary_weight = "Weight of the areas around the region", cost_directions = "Neighbours of the least-cost distance", cost_function = "Cost of a step", preselect = "Only the protected areas near the region", pij_min = "Smallest probability of a link", cell_area = "Area of a cell (map units squared)", hexagonal = "Hexagons (no: squares)" }
+geometry = { region = "polygon", regions = "polygon", protected = "polygon", grid = "polygon" }
+limits = { probability = [0, 1] }
+defaults = { bound = false, hexagonal = true, protconn_index = true, preselect = true }
+
+[shared.graph]
+names = { map = "Land cover or patches map", patches = "Habitat patches", resistance = "Resistance map", habitat = "Habitat classes", directions = "Neighbours that join a patch", between = "Distance between patches", dispersal = "Median dispersal distance (m)", probability = "Probability at that distance", area_unit = "Unit of area", landscape_area = "Area of the landscape", id = "Field with the patches' ids", cost_function = "Cost of a step" }
+docs = { habitat = "The classes that are habitat, separated by commas (3 or 3, 4): each of their patches is a node. Empty: the map holds the patches' ids.", between = "centroid, edge, or over the resistance map: least-cost or commute-time.", dispersal = "The distance the species covers with the probability below.", resistance = "For the least-cost and commute-time distances.", landscape_area = "In the unit of area. Empty: the indices that need it are left out." }
+kinds = { dispersal = "number" }
+defaults = { between = "centroid", dispersal = 1000, probability = 0.5, area_unit = "ha" }
+limits = { probability = [0, 1] }
+geometry = { patches = "polygon" }
+
+[shared.walk]
+names = { resistance = "Resistance map", origin = "Origin", origins = "Origins", goals = "Goals", directions = "Neighbours of a cell", function = "Resistance between two cells" }
+docs = { resistance = "The cost of crossing each cell, above 0. No value: impassable.", origin = "Points. The paths leave from the first one.", goals = "Points.", origins = "Points.", function = "How the values of two neighbouring cells make the resistance of the step between them." }
+geometry = { origin = "point", origins = "point", goals = "point" }
+kinds_inputs = { origins = "vector", goals = "vector" }
+
+# -- Connectivity -----------------------------------------------------------------------------------------------------
+[[tool]]
+op = "conn.protconn"
+title = "Protected and connected land (ProtConn)"
+help = "The share of a region that is protected and connected (Saura et al. 2017), for one or more dispersal distances, and the importance of each protected area."
+tags = ["protected areas", "connectivity", "dispersal", "makurhini", "aichi target"]
+shown = ["distance", "probability", "transboundary"]
+hidden = ["delta"]
+names = { region = "Region", protected = "Protected areas", resistance = "Resistance map", distance = "Median dispersal distances (m)", probability = "Probability at that distance", transboundary = "Distance of the protected areas around the region (m)", transboundary_type = "Measured around", bound = "The region's parts as nodes", area_unit = "Unit of area", distance_type = "Distance between areas", transboundary_weight = "Weight of the areas around the region", cost_directions = "Neighbours of the least-cost distance", cost_function = "Cost of a step", preselect = "Only the protected areas near the region", pij_min = "Smallest probability of a link" }
+docs = { distance = "One distance or several, separated by commas (1000, 10000)." }
+geometry = { region = "polygon", protected = "polygon" }
+output_geometry = { delta = "polygon" }
+defaults = { distance = "10000", bound = false }
+limits = { probability = [0, 1] }
+create = ["table"]
+output_names = { delta = "Importance of each protected area", table = "ProtConn by distance" }
+sets = { delta = { delta = true } }
+
+[[tool]]
+op = "linkage.pathways"
+title = "Least-cost corridors between core areas"
+help = "The least-cost paths between neighbouring core areas and the corridors around them, as Linkage Mapper."
+tags = ["linkage mapper", "corridor", "least cost", "connectivity"]
+shared = ["linkage"]
+shown = ["width", "max_cwd", "max_euclidean", "nearest"]
+names = { width = "Width of the corridors (cost units)", max_cwd = "Longest link (cost units)", max_euclidean = "Largest distance between cores (map units)", nearest = "Nearest neighbours to link", adjacency = "Cores to link", drop_crossing = "Drop links that cross a third core" }
+defaults = { adjacency = "cost" }
+output_geometry = { paths = "line" }
+create = ["corridors", "paths", "links"]
+output_names = { corridors = "Corridors", links = "Links", paths = "Least-cost paths", cwd = "Cost distance to the cores" }
+
+[[tool]]
+op = "linkage.barriers"
+title = "Barriers in the corridors"
+help = "Where restoring a small area would shorten the links between core areas the most, as Linkage Mapper's Barrier Mapper."
+tags = ["linkage mapper", "barrier mapper", "restoration", "corridor"]
+shared = ["linkage"]
+shown = ["min_radius", "max_radius", "step"]
+names = { min_radius = "Smallest radius restored (map units)", max_radius = "Largest radius restored (map units)", step = "Step between radii (map units)", restored = "Cost of a restored cell", combine = "Combine the links by", cwd_threshold = "Largest cost distance (cost units)" }
+defaults = { combine = "max", restored = 1 }
+output_names = { improvement = "Improvement at the centre", circles = "Improvement over the circles", percent = "Improvement (%)", radius = "Best radius" }
+
+[[tool]]
+op = "linkage.pinchpoints"
+title = "Pinch points in the corridors"
+help = "Where the flow between core areas is squeezed into a narrow passage, as Linkage Mapper's Pinchpoint Mapper with Circuitscape."
+tags = ["linkage mapper", "circuitscape", "bottleneck", "current"]
+shared = ["linkage"]
+shown = ["width", "mode"]
+names = { width = "Width of the corridors (cost units)", mode = "Mode", square = "Square the resistances" }
+defaults = { mode = "pairwise" }
+output_names = { current = "Current", links = "Links" }
+
+[[tool]]
+op = "circuit.pairwise"
+title = "Circuit connectivity between pairs of points"
+help = "Circuitscape's pairwise mode: the effective resistance between every pair of focal points and the current that flows between them."
+tags = ["circuitscape", "resistance", "current", "gene flow"]
+shared = ["circuit"]
+create = ["resistances", "cum"]
+output_names = { resistances = "Effective resistances", cum = "Cumulative current", max = "Largest current" }
+sets = { cum = { cum_map = true }, max = { max_map = true } }
+
+[[tool]]
+op = "circuit.one_to_all"
+title = "Circuit connectivity from one point to all"
+help = "Circuitscape's one-to-all and all-to-one modes: the current from each focal point to all the others, or from all to each."
+tags = ["circuitscape", "resistance", "current"]
+shared = ["circuit"]
+shown = ["all_to_one"]
+names = { all_to_one = "All to one" }
+defaults = { all_to_one = false }
+create = ["cum"]
+output_names = { resistances = "Effective resistances", cum = "Cumulative current", max = "Largest current" }
+sets = { cum = { cum_map = true }, max = { max_map = true } }
+
+[[tool]]
+op = "circuit.advanced"
+title = "Circuit with sources and grounds"
+help = "Circuitscape's advanced mode: currents and voltages from the sources and grounds you give."
+tags = ["circuitscape", "current", "voltage"]
+names = { conductance = "Conductance map", source = "Current sources (amps)", ground = "Conductance to ground", four_neighbors = "Only the 4 orthogonal neighbours" }
+defaults = { four_neighbors = false }
+output_names = { current = "Current", voltage = "Voltage" }
+
+[[tool]]
+op = "circuit.omniscape"
+title = "Connectivity in every direction (Omniscape)"
+help = "Connectivity without choosing points: circuits in a moving window over the whole map, as Omniscape."
+tags = ["omniscape", "circuitscape", "current", "moving window"]
+shown = ["radius", "block_size", "source_threshold"]
+hidden = ["reclass_table", "compare_to_future", "comparison1", "comparison2", "condition1", "condition1_future", "condition2", "condition2_future", "condition1_lower", "condition1_upper", "condition2_lower", "condition2_upper", "flow_potential", "normalized_current"]
+names = { resistance = "Resistance map", source = "Source strength", radius = "Radius of the window (cells)", block_size = "Cells between targets (odd)", buffer = "Buffer of the window (cells)", source_threshold = "Weakest source", r_cutoff = "Largest resistance of a source", resistance_is_conductance = "The map holds conductances", four_neighbors = "Only the 4 orthogonal neighbours", correct_artifacts = "Correct the blocks' artifacts", mask_nodata = "No value where the resistance has none", precision = "Precision" }
+defaults = { resistance_is_conductance = false, four_neighbors = false, block_size = 1 }
+create = ["current", "normalized"]
+output_names = { current = "Cumulative current", flow_potential = "Flow potential", normalized = "Normalised current" }
+sets = { flow_potential = { flow_potential = true }, normalized = { normalized_current = true } }
+
+# -- Networks of habitat ----------------------------------------------------------------------------------------------
+[[tool]]
+op = "networks.gtn_components"
+title = "Components of a habitat network (from MSPA)"
+help = "The networks that the cores and bridges of an MSPA map form, as GuidosToolbox: which cores are linked, their area and the equivalent connected area."
+tags = ["guidos", "mspa", "network", "eca", "bridges", "cores"]
+group = "Habitat networks"
+hidden = ["pixel_size"]
+names = { map = "MSPA map" }
+skip = ["report"]
+create = ["map", "summary"]
+output_names = { map = "Networks", components = "Component of each cell (ids)", stats = "Components", summary = "The whole network" }
+
+[[tool]]
+op = "networks.gtn_importance"
+title = "Importance of links and cores (from MSPA)"
+help = "How much connectivity is lost without each bridge and each stepping-stone core of an MSPA map, as GuidosToolbox."
+tags = ["guidos", "mspa", "network", "dpc", "bridges", "stepping stone"]
+group = "Habitat networks"
+hidden = ["title"]
+names = { map = "MSPA map" }
+skip = ["report"]
+output_names = { map = "Most important links and cores", importance = "Importance (dPC)", ids = "Links and cores (ids)", links = "Links", nodes = "Stepping-stone cores" }
+
+[[tool]]
+op = "conn.protconn_regions"
+title = "ProtConn of several regions"
+fields = { id = "regions" }
+help = "The share of each region that is protected and connected (Saura et al. 2017): a row for each region and dispersal distance."
+tags = ["protected areas", "connectivity", "dispersal", "makurhini", "countries", "ecoregions"]
+shared = ["protected"]
+shown = ["id", "distance", "probability", "transboundary"]
+docs = { distance = "One distance or several, separated by commas (1000, 10000)." }
+defaults = { distance = "10000" }
+output_names = { table = "ProtConn by region" }
+
+[[tool]]
+op = "conn.connectivity_grid"
+title = "Connectivity of protected areas on a grid"
+help = "ProtConn in every cell of a grid of hexagons or squares over a region, as Makurhini: where the protected areas are connected, and where they are not."
+tags = ["protected areas", "connectivity", "makurhini", "hexagons", "grid"]
+shared = ["protected"]
+shown = ["cell_area", "distance"]
+names = { distance = "Median dispersal distance (m)", protconn_index = "ProtConn (no: probability of connectivity)" }
+defaults = { distance = 10000 }
+output_geometry = { grid = "polygon" }
+output_names = { grid = "Connectivity by cell" }
+
+# -- Tools of several operators ---------------------------------------------------------------------------------------
+[[tool]]
+name = "habitat_network"
+op = "conn.node_importance"
+title = "Habitat network (importance of patches, from a map)"
+help = "The patches of a habitat as a network: how connected the landscape is (IIC, PC) for a dispersal distance, and how much is lost without each patch, as Conefor and Makurhini."
+tags = ["conefor", "makurhini", "graph", "pc", "iic", "dpc", "connectivity", "patches"]
+group = "Habitat networks"
+shared = ["graph"]
+shown = ["habitat", "between", "dispersal", "probability"]
+create = ["map", "indices"]
+output_names = { map = "Importance of each patch (dPC)", components = "Components", importance = "Importance of each patch (table)", indices = "Connectivity of the landscape" }
+output_docs = { map = "The share of the probability of connectivity lost without each patch, %.", components = "The groups of patches the species can move among." }
+
+[tool.nodes]
+graph = "conn.graph_from_raster"
+importance = "conn.node_importance"
+overall = "conn.overall"
+parts = "conn.components"
+map = "conn.to_map"
+parts_map = "conn.to_map"
+
+[tool.wires]
+"importance.graph" = "graph.graph"
+"overall.graph" = "graph.graph"
+"parts.graph" = "graph.graph"
+"map.graph" = "graph.graph"
+"map.table" = "importance.table"
+"parts_map.graph" = "graph.graph"
+"parts_map.table" = "parts.table"
+
+[tool.fixed]
+"map.column" = "dPC"
+"parts_map.column" = "component"
+
+[tool.inputs]
+map = "graph.map"
+resistance = "graph.resistance"
+
+[tool.settings]
+habitat = "graph.habitat"
+directions = "graph.directions"
+between = "graph.distance"
+dispersal = ["importance.distance", "overall.distance", "parts.distance"]
+probability = ["importance.probability", "overall.probability"]
+area_unit = "graph.area_unit"
+landscape_area = "graph.landscape_area"
+cost_function = "graph.cost_function"
+
+[tool.results]
+map = "map.map"
+components = "parts_map.map"
+importance = "importance.table"
+indices = "overall.table"
+
+[[tool]]
+name = "habitat_network_polygons"
+op = "conn.node_importance"
+title = "Habitat network (importance of patches, from polygons)"
+help = "Polygons of habitat as a network: how connected the landscape is (IIC, PC) for a dispersal distance, and how much is lost without each polygon, as Conefor and Makurhini."
+tags = ["conefor", "makurhini", "graph", "pc", "iic", "dpc", "connectivity", "patches"]
+group = "Habitat networks"
+shared = ["graph"]
+fields = { id = "patches" }
+required = ["patches"]
+shown = ["id", "between", "dispersal", "probability"]
+create = ["polygons", "indices"]
+output_geometry = { polygons = "polygon" }
+output_names = { polygons = "Importance of each patch", indices = "Connectivity of the landscape" }
+
+[tool.nodes]
+graph = "conn.graph_from_vector"
+importance = "conn.node_importance"
+overall = "conn.overall"
+join = "conn.to_vector"
+
+[tool.wires]
+"importance.graph" = "graph.graph"
+"overall.graph" = "graph.graph"
+"join.graph" = "graph.graph"
+"join.table" = "importance.table"
+
+[tool.inputs]
+patches = "graph.vector"
+resistance = "graph.resistance"
+
+[tool.settings]
+id = "graph.id"
+between = "graph.distance"
+dispersal = ["importance.distance", "overall.distance"]
+probability = ["importance.probability", "overall.probability"]
+area_unit = "graph.area_unit"
+landscape_area = "graph.landscape_area"
+cost_function = "graph.cost_function"
+
+[tool.results]
+polygons = "join.vector"
+indices = "overall.table"
+
+[[tool]]
+name = "least_cost_paths"
+op = "cost.shortest_path"
+title = "Least-cost paths between points"
+help = "The cheapest routes over a resistance map from an origin to one goal or more, and the cost of reaching every cell, as the R package gdistance."
+tags = ["gdistance", "corridor", "route", "accumulated cost", "resistance"]
+group = "Distance & restoration"
+shared = ["walk"]
+shown = ["directions"]
+create = ["lines"]
+output_geometry = { lines = "line" }
+output_names = { lines = "Paths", share = "Paths through each cell", cost = "Accumulated cost" }
+
+[tool.nodes]
+steps = "cost.transition"
+corrected = "cost.geo_correction"
+path = "cost.shortest_path"
+reach = "cost.acc_cost"
+
+[tool.wires]
+"corrected.transition" = "steps.transition"
+"path.transition" = "corrected.transition"
+"reach.transition" = "corrected.transition"
+
+[tool.fixed]
+"steps.reciprocal" = true
+
+[tool.inputs]
+resistance = "steps.map"
+origin = ["path.origin", "reach.origins"]
+goals = "path.goals"
+
+[tool.settings]
+directions = "steps.directions"
+function = "steps.function"
+
+[tool.results]
+lines = "path.lines"
+share = "path.map"
+cost = "reach.map"
+
+[[tool]]
+name = "random_walk_passages"
+op = "cost.passage"
+title = "Random walks between points (passages)"
+help = "Where an animal that wanders from the origins to the goals passes most, as gdistance: not one best route but all of them, as in circuit theory."
+tags = ["gdistance", "corridor", "randomised shortest paths", "theta", "circuit", "resistance"]
+group = "Distance & restoration"
+shared = ["walk"]
+shown = ["theta"]
+names = { theta = "Preference for cheap routes (theta)", total_net = "Passages" }
+docs = { theta = "From 0 to 20: the larger, the closer to the least-cost path. Empty: a pure random walk." }
+limits = { theta = [0, 20] }
+output_names = { map = "Passages" }
+
+[tool.nodes]
+steps = "cost.transition"
+corrected = "cost.geo_correction"
+walks = "cost.passage"
+
+[tool.wires]
+"corrected.transition" = "steps.transition"
+"walks.transition" = "corrected.transition"
+
+[tool.fixed]
+"steps.reciprocal" = true
+"corrected.type" = "r"
+
+[tool.inputs]
+resistance = "steps.map"
+origins = "walks.origins"
+goals = "walks.goals"
+
+[tool.settings]
+theta = "walks.theta"
+total_net = "walks.total_net"
+directions = "steps.directions"
+function = "steps.function"
+
+[tool.results]
+map = "walks.map"

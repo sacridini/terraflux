@@ -1,0 +1,235 @@
+# The QGIS plugin's tools: ecosystem services, carbon and the Forest Code. What each key means is in README.md.
+
+[shared.invest]
+names = { lulc = "Land use map", dem = "Elevation model", biophysical = "Biophysical table", watersheds = "Watersheds", threshold = "Accumulation of a stream (cells)", method = "Flow routing", k = "Borselli's k", precision = "Precision" }
+geometry = { watersheds = "polygon", subwatersheds = "polygon", farms = "polygon" }
+
+# -- Ecosystem services -----------------------------------------------------------------------------------------------
+[[tool]]
+op = "services.carbon"
+title = "Carbon storage (InVEST)"
+help = "The carbon stored in a landscape and its change to a future land use, as InVEST's carbon model."
+tags = ["invest", "carbon", "sequestration", "stock"]
+shared = ["invest"]
+shown = ["price", "discount_rate"]
+names = { pools = "Carbon pools of each class", future = "Future land use map", price = "Price of a ton of carbon", discount_rate = "Discount rate (% a year)", rate_change = "Change of the price (% a year)", year = "Year of the land use map", future_year = "Year of the future map" }
+create = ["storage", "totals"]
+output_names = { storage = "Carbon stored (t/ha)", pools = "Carbon of each pool", storage_future = "Carbon stored in the future (t/ha)", pools_future = "Carbon of each pool in the future", change = "Change of the carbon (t/ha)", npv = "Net present value of the change", totals = "Totals" }
+needs = { storage_future = ["future"], pools_future = ["future"], change = ["future"], npv = ["future", "price"] }
+
+[[tool]]
+op = "services.habitat_quality"
+title = "Habitat quality (InVEST)"
+help = "The quality of the habitat under the threats around it, and its rarity, as InVEST's habitat quality model."
+tags = ["invest", "threats", "biodiversity", "degradation"]
+shared = ["invest"]
+shown = ["threats", "half_saturation"]
+hidden = ["access"]
+layers = { threat_maps = "names", future_threat_maps = "names", base_threat_maps = "names" }
+kinds = { threats = "table" }
+names = { sensitivity = "Sensitivity of each class", threat_maps = "Threat maps", future = "Future land use map", future_threat_maps = "Future threat maps", base = "Base land use map (for the rarity)", base_threat_maps = "Threat maps of the base", threats = "Threats table", half_saturation = "Half-saturation constant" }
+docs = { threat_maps = "A raster per threat, each layer named as its threat in the table.", threats = "InVEST's threats table: threat, max_dist, weight and decay." }
+defaults = { half_saturation = 0.05 }
+create = ["quality"]
+output_names = { quality = "Habitat quality", degradation = "Degradation", threats = "Degradation by threat", quality_future = "Future habitat quality", degradation_future = "Future degradation", quality_base = "Habitat quality of the base", degradation_base = "Degradation of the base", rarity = "Rarity", rarity_future = "Future rarity", rarity_table = "Rarity by class" }
+needs = { quality_future = ["future"], degradation_future = ["future"], quality_base = ["base", "base_threat_maps"], degradation_base = ["base", "base_threat_maps"], rarity = ["base"], rarity_future = ["base", "future"], rarity_table = ["base"] }
+
+[[tool]]
+op = "services.ndr"
+title = "Nutrient delivery (InVEST)"
+help = "The nitrogen and phosphorus that reach the streams, as InVEST's nutrient delivery ratio model."
+tags = ["invest", "nutrient", "nitrogen", "phosphorus", "water quality"]
+shared = ["invest"]
+shown = ["threshold", "nitrogen", "phosphorus"]
+hidden = ["load_type_n", "load_type_p", "runoff_proxy_mean"]
+names = { runoff_proxy = "Runoff proxy", nitrogen = "Model nitrogen", phosphorus = "Model phosphorus", subsurface_critical_length = "Subsurface critical length of nitrogen (m)", subsurface_efficiency = "Largest subsurface retention of nitrogen" }
+defaults = { threshold = 1000, subsurface_critical_length = 200, subsurface_efficiency = 0.8 }
+skip = ["runoff_proxy_mean"]
+create = ["n_total_export", "p_surface_export", "watershed_table"]
+output_names = { n_surface_export = "Surface nitrogen export", n_subsurface_export = "Subsurface nitrogen export", n_total_export = "Nitrogen export (kg/ha/yr)", p_surface_export = "Phosphorus export (kg/ha/yr)", ndr_n = "Delivery ratio of nitrogen", ndr_p = "Delivery ratio of phosphorus", effective_retention_n = "Nitrogen retained", effective_retention_p = "Phosphorus retained", ic = "Index of connectivity", stream = "Streams", drains_to_stream = "Drains to a stream", watershed_table = "Totals by watershed", ic_0 = "IC0" }
+
+[[tool]]
+op = "services.sdr"
+title = "Sediment delivery (InVEST)"
+help = "The soil lost, trapped and exported to the streams, as InVEST's sediment delivery ratio model."
+tags = ["invest", "erosion", "sediment", "usle", "rusle"]
+shared = ["invest"]
+shown = ["threshold", "k"]
+names = { erosivity = "Rainfall erosivity (R)", erodibility = "Soil erodibility (K)", drainage = "Other drainage", ic_0 = "Borselli's IC0", sdr_max = "Largest delivery ratio", l_max = "Largest L factor" }
+defaults = { threshold = 1000 }
+create = ["usle", "sed_export", "watershed_table"]
+output_names = { usle = "Soil loss (t/ha/yr)", sed_export = "Sediment export", sed_deposition = "Sediment deposition", avoided_export = "Avoided export", avoided_erosion = "Avoided erosion", rkls = "Soil loss of bare soil", sdr = "Sediment delivery ratio", ic = "Index of connectivity", stream = "Streams", drains_to_stream = "Drains to a stream", watershed_table = "Totals by watershed" }
+
+[[tool]]
+op = "services.pollination"
+title = "Crop pollination (InVEST)"
+help = "The abundance of wild bees and what they give to the farms, as InVEST's pollination model."
+tags = ["invest", "bees", "pollinators", "farms"]
+shared = ["invest"]
+shown = ["guilds"]
+kinds = { guilds = "table" }
+names = { farms = "Farms", guilds = "Guild table" }
+docs = { guilds = "InVEST's guild table: species, alpha, relative_abundance and the indices of each season and substrate." }
+create = ["total_abundance"]
+output_names = { supply = "Supply of each species", abundance = "Abundance by species and season", total_abundance = "Abundance by season", farm_pollinators = "Pollinators on the farms", total_yield = "Yield owed to pollinators", wild_yield = "Yield owed to wild pollinators", farm_table = "Yield by farm" }
+needs = { farm_pollinators = ["farms"], total_yield = ["farms"], wild_yield = ["farms"], farm_table = ["farms"] }
+
+[[tool]]
+op = "services.water_yield"
+title = "Annual water yield (InVEST)"
+help = "The water each cell gives in a year, what is consumed and the hydropower, as InVEST's annual water yield model."
+tags = ["invest", "water", "hydropower", "budyko", "evapotranspiration"]
+shared = ["invest"]
+shown = ["seasonality"]
+names = { precipitation = "Annual precipitation (mm)", eto = "Reference evapotranspiration (mm)", depth = "Depth to the root restricting layer (mm)", pawc = "Plant available water content", subwatersheds = "Subwatersheds", demand = "Water demand of each class", valuation = "Hydropower table", seasonality = "Seasonality constant (Z)" }
+defaults = { seasonality = 5, precision = "auto" }
+create = ["wyield"]
+output_names = { wyield = "Water yield (mm)", aet = "Actual evapotranspiration (mm)", pet = "Potential evapotranspiration (mm)", fractp = "Share of the rain evapotranspired", demand_map = "Consumption", watershed_table = "Totals by watershed", subwatershed_table = "Totals by subwatershed" }
+needs = { demand_map = ["demand"], watershed_table = ["watersheds"], subwatershed_table = ["subwatersheds"] }
+
+[[tool]]
+op = "services.seasonal_water_yield"
+title = "Seasonal water yield (InVEST)"
+help = "The quickflow, the recharge and the baseflow of each cell, as InVEST's seasonal water yield model."
+tags = ["invest", "water", "baseflow", "recharge", "quickflow", "curve number"]
+shared = ["invest"]
+shown = ["threshold", "rain_events"]
+layers = { precipitation = "order", et0 = "order" }
+kinds = { alpha = "list", beta = "list", gamma = "list" }
+names = { precipitation = "Precipitation of the 12 months (mm)", et0 = "Reference evapotranspiration of the 12 months (mm)", soil_group = "Hydrologic soil groups", climate_zones = "Climate zones", climate_zone_table = "Rain events of each climate zone", recharge = "Local recharge, instead of the climate (mm)", rain_events = "Rain events of the 12 months", alpha = "Alpha", beta = "Beta", gamma = "Gamma" }
+docs = { precipitation = "Twelve rasters, from January to December, in this order (or one file of twelve bands).", et0 = "Twelve rasters, from January to December, in this order (or one file of twelve bands).", rain_events = "Twelve numbers separated by commas, from January to December (or the climate zones)." }
+defaults = { threshold = 1000, precision = "auto" }
+create = ["quickflow", "baseflow", "local_recharge", "watershed_table"]
+output_names = { quickflow = "Quickflow (mm)", local_recharge = "Local recharge (mm)", l_avail = "Recharge available to the cell", l_sum_avail = "Recharge available from upslope", l_sum = "Recharge from upslope", baseflow = "Baseflow (mm)", b_sum = "Baseflow from upslope", vri = "Share of the total recharge", aet = "Actual evapotranspiration (mm)", annual_precipitation = "Annual precipitation (mm)", stream = "Streams", quickflow_monthly = "Quickflow by month", watershed_table = "Totals by watershed", monthly_table = "Totals by watershed and month" }
+
+[[tool]]
+op = "services.coastal_vulnerability"
+title = "Coastal vulnerability (InVEST)"
+fields = { slr_field = "slr" }
+help = "How exposed each point of the shore is to erosion and flooding, and what the habitats protect, as InVEST's coastal vulnerability model."
+tags = ["invest", "coast", "exposure", "waves", "mangrove", "erosion"]
+shown = ["habitats", "model_resolution", "max_fetch_distance", "dem_averaging_radius"]
+hidden = ["habitat_maps"]
+kinds = { habitats = "table" }
+names = { aoi = "Area of interest", landmass = "Land", wwiii = "Wave Watch III points", bathymetry = "Bathymetry", shelf_contour = "Edge of the continental shelf", dem = "Elevation model", habitat_polygons = "Habitats", geomorphology = "Geomorphology", population = "Population", slr = "Sea-level rise points", habitats = "Habitats table", model_resolution = "Distance between shore points (m)", max_fetch_distance = "Largest fetch (m)", dem_averaging_radius = "Radius of the elevation (m)", geomorphology_fill_value = "Rank without geomorphology", population_radius = "Radius of the population (m)", slr_field = "Field of the sea-level rise" }
+docs = { habitats = "InVEST's habitats table: id, path, rank and protection distance (m). The path may be left out for the ids of the habitats layer.", geomorphology_fill_value = "With the geomorphology: the rank (1 to 5) of the points with no line near them.", population_radius = "With the population: the radius of its density, metres." }
+geometry = { aoi = "polygon", landmass = "polygon", wwiii = "point", shelf_contour = "line", habitat_polygons = "polygon", geomorphology = "line", slr = "point" }
+defaults = { model_resolution = 1000, max_fetch_distance = 60000, dem_averaging_radius = 5000 }
+output_geometry = { exposure = "point", intermediate = "point", fetch = "point", fetch_rays = "line", wave_energies = "point", missing_geomorphology = "point" }
+skip = ["bathymetry", "relief", "population"]
+output_names = { exposure = "Exposure of the shore", intermediate = "Values before the ranks", habitat_protection = "Protection by habitat", fetch = "Fetch", fetch_rays = "Fetch rays", wave_energies = "Waves", missing_geomorphology = "Points without geomorphology" }
+needs = { missing_geomorphology = ["geomorphology"] }
+
+# -- Carbon and REDD+ -------------------------------------------------------------------------------------------------
+[[tool]]
+op = "carbon.emissions"
+title = "Carbon emissions of land change"
+help = "The carbon emitted and removed by land change over a series of maps, from the stock of each class (the IPCC's stock-difference method)."
+tags = ["ipcc", "emissions", "removals", "co2", "redd"]
+layers = { maps = "dates" }
+shown = ["stock", "co2", "times"]
+hidden = ["regrowth"]
+kinds = { stock = "by_class" }
+names = { maps = "Land cover maps", stock = "Carbon stock of each class (t C/ha)", co2 = "In tonnes of CO2 (no: of carbon)", times = "Dates", cell_area = "Area of a cell (m²)" }
+docs = { stock = "The class and its stock: 1: 120, 2: 35, 3: 5." }
+create = ["periods", "net"]
+output_names = { periods = "Emissions by period", transitions = "Emissions by transition", stocks = "Stock at each date", net = "Net emission (t/ha)" }
+
+[[tool]]
+op = "redd.vulnerability"
+title = "REDD+ vulnerability classes"
+help = "The classes of vulnerability to deforestation of Verra's VT0007, from the distance to the forest's edge or a map of vulnerability."
+tags = ["verra", "vt0007", "udef-arp", "deforestation risk"]
+shown = ["classes"]
+names = { distance = "Distance to the forest's edge", nrt = "Negligible risk threshold", vulnerability = "Or a map of vulnerability", forest = "Forest", mask = "Jurisdiction", classes = "Number of classes" }
+output_names = { classes = "Vulnerability classes" }
+
+[[tool]]
+op = "redd.fit"
+title = "REDD+ relative frequencies"
+help = "How often each vulnerability class was deforested in a period, by subdivision, as Verra's VT0007."
+tags = ["verra", "vt0007", "udef-arp", "deforestation"]
+names = { classes = "Vulnerability classes", deforestation = "Deforestation of the period", subdivisions = "Subdivisions" }
+create = ["table", "density"]
+output_names = { table = "Relative frequencies", density = "Fitted density (ha per cell)" }
+
+[[tool]]
+op = "redd.allocate"
+title = "REDD+ allocation of deforestation"
+help = "The expected deforestation of a jurisdiction shared among its cells, as Verra's VT0007."
+tags = ["verra", "vt0007", "udef-arp", "baseline"]
+names = { classes = "Vulnerability classes", table = "Relative frequencies", subdivisions = "Subdivisions", expected = "Expected deforestation (ha)", deforestation = "Or the period's deforestation", max_iterations = "Most adjustments" }
+create = ["density", "info"]
+output_names = { density = "Expected deforestation (ha per cell)", info = "Adjustment" }
+
+[[tool]]
+op = "redd.assess"
+title = "REDD+ assessment of an allocation"
+help = "The predicted deforestation against the actual one in the cells of a coarse grid, as Verra's VT0007."
+tags = ["verra", "vt0007", "udef-arp", "validation"]
+shown = ["grid_area"]
+names = { density = "Predicted deforestation (ha per cell)", deforestation = "Actual deforestation", mask = "Jurisdiction", grid_area = "Area of an assessment cell (ha)" }
+defaults = { grid_area = 100000 }
+create = ["metrics", "table"]
+output_names = { table = "Assessment cells", metrics = "Agreement", residuals = "Residuals (ha)" }
+
+# -- Forest Code (Brazil) ---------------------------------------------------------------------------------------------
+[[tool]]
+op = "forest_code.app"
+title = "Permanent preservation areas (APP)"
+help = "The Áreas de Preservação Permanente of Brazil's Forest Code: margins of rivers and lakes, springs, veredas, steep slopes, hilltops and high land. Layers in metres."
+tags = ["código florestal", "app", "brasil", "mata ciliar", "lei 12.651"]
+shown = ["river_width", "protected_classes", "fiscal_module"]
+names = { rivers = "Rivers", lakes = "Lakes", urban = "Urban zones", springs = "Springs", veredas = "Veredas", slope = "Slope (degrees)", elevation = "Elevation (m)", hilltops = "Hilltops (from the hilltops tool)", tablelands = "Tableland edges (from the tablelands tool)", landcover = "Land cover map", properties = "Rural properties (ids)", consolidated = "Consolidated areas (2008)", protected_classes = "Protected classes of the land cover", fiscal_module = "Fiscal module (ha)", over_four_modules = "River margin above 4 modules (m)" }
+renamed = { river_width = "River width map (m)" }
+geometry = { springs = "point" }
+create = ["app", "table"]
+output_names = { app = "APP", table = "Area of each kind", recompose = "To recompose", properties = "To recompose, by property" }
+needs = { recompose = ["properties", "consolidated"], properties = ["properties", "consolidated"] }
+
+[[tool]]
+op = "forest_code.reserve"
+title = "Legal reserve of rural properties"
+help = "The surplus or deficit of each property's Reserva Legal, by Brazil's Forest Code."
+tags = ["código florestal", "reserva legal", "brasil", "car", "lei 12.651"]
+shown = ["share", "fiscal_module", "count_app"]
+names = { properties = "Rural properties (ids)", vegetation = "Native vegetation", app = "APP (from the APP tool)", vegetation_2008 = "Native vegetation in July 2008", share = "Share to keep (%)", fiscal_module = "Fiscal module (ha)", count_app = "Count the vegetation of the APPs" }
+renamed = { share = "Share to keep of each cell (%)" }
+defaults = { count_app = true }
+create = ["table", "balance"]
+output_names = { table = "Balance by property", balance = "Surplus or deficit (ha)" }
+
+[[tool]]
+op = "forest_code.compensate"
+title = "Compensation of the legal reserve"
+help = "The deficits of the Reserva Legal made up for with other properties' surplus in the same biome, as near as possible (art. 66 of Brazil's Forest Code)."
+tags = ["código florestal", "reserva legal", "compensação", "brasil", "cra"]
+shown = ["max_distance", "small_quotas"]
+names = { properties = "Rural properties (ids)", reserve = "Balance by property (from the legal reserve tool)", biome = "Biomes", state = "States", priority = "Priority areas", max_distance = "Largest distance (map units)", small_quotas = "Offer the quotas of small properties" }
+defaults = { small_quotas = false }
+create = ["pairs", "biomes"]
+output_names = { pairs = "Arrangements", properties = "By property", biomes = "By biome", balance = "What is left (ha)" }
+
+[[tool]]
+op = "surface.hilltop"
+title = "Hilltops (APP de topo de morro)"
+help = "The upper third of the hills that Brazil's Forest Code protects: at least 100 m high and steeper than 25° on average."
+tags = ["código florestal", "app", "topo de morro", "brasil", "hill"]
+group = "Forest Code (Brazil)"
+shown = ["min_height", "min_slope"]
+names = { dem = "Elevation model (m)", plain = "Plains and water", min_height = "Least height of a hill (m)", min_slope = "Least slope of a hill (degrees)", slope = "Slope measured", fraction = "Height where the APP starts (share)" }
+defaults = { slope = "mean", min_height = 100, min_slope = 25, fraction = 0.6666666666666666 }
+create = ["app", "hills"]
+output_names = { app = "Hilltops", hill = "Hill of each cell", hills = "Hills" }
+
+[[tool]]
+op = "surface.tableland"
+title = "Tableland edges (APP de borda de chapada)"
+help = "The strip of 100 m along the edges of tablelands and chapadas that Brazil's Forest Code protects. A map to start from: a coarse elevation model smooths the escarpments."
+tags = ["código florestal", "app", "tabuleiro", "chapada", "brasil", "escarpment"]
+group = "Forest Code (Brazil)"
+shown = ["width", "scarp"]
+names = { dem = "Elevation model (m)", width = "Width of the strip (m)", flat = "Largest slope of a tableland (%)", min_area = "Least area of a tableland (ha)", scarp = "Least slope of an escarpment (degrees)", gap = "Widest passage to the escarpment (m)" }
+defaults = { width = 100, flat = 10, min_area = 10, scarp = 45 }
+create = ["app", "table"]
+output_names = { app = "Edges", tableland = "Tablelands", table = "Tablelands with an edge" }

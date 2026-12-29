@@ -1,0 +1,66 @@
+# The QGIS plugin's tools: conservation planning. What each key means is in README.md.
+
+[shared.planning]
+kinds = { relative_targets = "value", absolute_targets = "value", prop = "value", spf = "value" }
+names = { features = "Features (species, habitats...)", cost = "Cost map", locked_in = "Cells always chosen", locked_out = "Cells never chosen", status = "Status of the cells", budget = "Budget", weights = "Weight of each feature" }
+docs = { features = "A map for each species, habitat or service: where it is, or how much.", cost = "The cost of each cell. A cell with no value is not a planning unit." }
+
+# -- Conservation planning --------------------------------------------------------------------------------------------
+[[tool]]
+op = "prioritize.optimize"
+title = "Conservation planning (exact, as prioritizr)"
+help = "The cells that meet the targets of every species or habitat at the least cost, or do the most with a budget, by integer programming as the R package prioritizr: the best solution, not an approximation."
+tags = ["prioritizr", "marxan", "protected areas", "ilp", "optimisation", "targets"]
+shared = ["planning"]
+required = ["features", "cost"]
+only = ["features", "cost", "locked_in", "locked_out", "objective", "relative_targets", "absolute_targets", "budget", "feature_weights", "decisions", "boundary_penalty", "edge_factor", "gap", "time_limit"]
+only_outputs = ["solution", "summary", "coverage"]
+shown = ["objective", "relative_targets", "budget", "boundary_penalty"]
+names = { objective = "Objective", relative_targets = "Targets (share of each feature)", absolute_targets = "Targets (amount of each feature)", feature_weights = "Weight of each feature", decisions = "Decisions", boundary_penalty = "Penalty of the boundary (compact solutions)", edge_factor = "Weight of the outer edges", gap = "Largest gap to the best solution", time_limit = "Time limit (seconds)" }
+docs = { objective = "min_set: every target at the least cost. min_shortfall, max_features and max_cover: the most with a budget.", relative_targets = "One share for all (0.3) or one for each, in the order of the maps (0.3, 0.1).", budget = "The most the solution may cost, for the objectives with a budget." }
+defaults = { relative_targets = "0.3" }
+output_names = { solution = "Cells chosen", summary = "The solution", coverage = "Targets met" }
+
+[[tool]]
+op = "prioritize.zonation"
+title = "Priority ranking (Zonation)"
+help = "Ranks every cell from the least to the most valuable for all the species or habitats together, as Zonation 5: the top 10% is the best tenth of the landscape."
+tags = ["zonation", "ranking", "protected areas", "caz", "abf", "species"]
+shared = ["planning"]
+only = ["features", "cost", "hierarchic_mask", "analysis_area", "rule", "rule_param", "weights"]
+only_outputs = ["rank", "curves", "features", "auc"]
+shown = ["rule", "weights"]
+names = { hierarchic_mask = "Cells kept to the end (levels)", analysis_area = "Area to rank", rule = "Rule of removal", rule_param = "Parameter of the rule" }
+docs = { cost = "The cost of each cell.", weights = "One weight for each feature, in the order of the maps. Empty: all the same.", hierarchic_mask = "Cells of a higher level (a protected area: 1) are removed last.", analysis_area = "Only the cells other than 0 are ranked." }
+output_names = { rank = "Priority rank", curves = "Share of each feature left", features = "Features", auc = "Area under the curve" }
+
+[[tool]]
+op = "prioritize.marxan"
+title = "Reserve selection (Marxan)"
+help = "Several good sets of cells that meet the targets, by Marxan's simulated annealing, and how often each cell is chosen."
+tags = ["marxan", "annealing", "protected areas", "blm", "selection frequency"]
+shared = ["planning"]
+required = ["features", "cost"]
+only = ["features", "cost", "status", "blm", "prop", "spf", "num_reps", "num_iters", "seed"]
+only_outputs = ["map", "frequency_map", "summary", "penalties"]
+shown = ["prop", "blm", "num_reps"]
+names = { blm = "Boundary length modifier (BLM)", prop = "Targets (share of each feature)", spf = "Penalty of a target missed", num_reps = "Runs", num_iters = "Iterations of a run", seed = "Seed" }
+docs = { prop = "One share for all (0.3) or one for each, in the order of the maps (0.3, 0.1).", status = "0 available, 1 in the first solution, 2 always chosen, 3 never chosen." }
+defaults = { prop = "0.3" }
+create = ["map", "frequency_map"]
+output_names = { map = "Best solution", frequency_map = "Selection frequency", summary = "Runs", penalties = "Penalties" }
+
+[[tool]]
+op = "prioritize.proxirr"
+title = "Irreplaceability"
+help = "How far each cell is needed to meet the targets, measured straight from the maps and without choosing a reserve (proximate irreplaceability)."
+tags = ["irreplaceability", "protected areas", "targets", "cluz"]
+shared = ["planning"]
+required = ["features"]
+only = ["features", "prop", "triage"]
+only_outputs = ["beta", "gamma", "targets"]
+shown = ["prop"]
+names = { prop = "Targets (share of each feature)", triage = "Leave out targets above the total" }
+docs = { prop = "One share for all (0.3) or one for each, in the order of the maps (0.3, 0.1)." }
+defaults = { prop = "0.3" }
+output_names = { beta = "Irreplaceability (beta)", gamma = "Irreplaceability (gamma)", targets = "Targets" }

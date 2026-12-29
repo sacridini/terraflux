@@ -1,0 +1,117 @@
+# The QGIS plugin's tools: animal movement. What each key means is in README.md.
+
+[shared.tracks]
+fields = { track = "tracks", time = "tracks", burst = "tracks" }
+names = { tracks = "Locations", time = "Field of the time", track = "Field of the animal", like = "Map whose cells to use", burst = "Field of the bursts", location_error = "Error of the locations (m)", location_error_na = "A missing error becomes", window_size = "Locations in a window (odd)", margin = "Margin of the window (odd)", res = "Cell size (map units)", max_cells = "Most cells of the map" }
+docs = { tracks = "Points of the animals' locations, with their time, in a projected coordinate system. Each animal's rows must follow one another in time.", time = "Empty: timestamp, time, datetime, date_time or t.", track = "Empty: individual-local-identifier, track, track_id, id, individual or animal." }
+kinds = { location_error = "value" }
+geometry = { tracks = "point" }
+
+# -- Movement ---------------------------------------------------------------------------------------------------------
+[[tool]]
+op = "move.home_range"
+title = "Home ranges"
+help = "The area each animal uses: minimum convex polygon (MCP), kernel density (KDE) or local convex hulls (LoCoH), as the R package amt."
+tags = ["amt", "telemetry", "gps", "mcp", "kde", "locoh", "kernel", "movement ecology"]
+shared = ["tracks"]
+shown = ["method", "levels", "track"]
+names = { method = "Method", levels = "Share of the use inside (0 to 1)", bandwidth = "Bandwidth (KDE)", rescale = "Coordinates scaled for the bandwidth (KDE)", which_min = "Minimum of the criterion (KDE, lscv)", num_parts = "Most polygons wanted (KDE, ref_scaled)", factor = "Box around the locations grown by (KDE)", type = "Kind of hull (LoCoH)", n = "Neighbours, radius or distance (LoCoH)", rand_buffer = "Buffer of the hulls (LoCoH)" }
+docs = { levels = "One share or several, separated by commas (0.5, 0.95).", bandwidth = "ref, ref_scaled, pi, lscv or a number in map units." }
+kinds = { bandwidth = "value" }
+defaults = { levels = "0.95" }
+output_geometry = { polygons = "polygon" }
+output_names = { polygons = "Home ranges", table = "Areas", ud = "Use of the space (KDE)", bandwidths = "Bandwidths (KDE)" }
+
+[[tool]]
+op = "move.home_range_overlap"
+title = "Overlap of home ranges"
+fields = { track = "polygons" }
+required = ["polygons"]
+help = "How much the home ranges of the animals overlap, for each pair of them, as amt's hr_overlap."
+tags = ["amt", "telemetry", "gps", "overlap", "movement ecology"]
+hidden = ["ud", "type", "conditional", "levels"]
+shown = ["which"]
+geometry = { polygons = "polygon" }
+names = { polygons = "Home ranges (from the home ranges tool)", which = "Pairs", track = "Field of the animal" }
+output_names = { table = "Overlap" }
+
+[[tool]]
+op = "move.dbbmm_ud"
+title = "Use of the space (dynamic Brownian bridges)"
+help = "Where each animal most likely was between its locations (Kranstauber et al. 2012), as move2utils: a band for each animal, whose cells add up to 1."
+tags = ["move", "telemetry", "gps", "brownian bridge", "utilization distribution", "movement ecology"]
+shared = ["tracks"]
+hidden = ["verbose"]
+shown = ["location_error", "res", "track"]
+names = { dim_size = "Cells along the longest side", ext_factor = "Box around the locations widened by", time_step = "Step of the integration (minutes)", crs = "Computed in" }
+output_names = { ud = "Use of the space" }
+
+[[tool]]
+op = "move.corridor"
+title = "Corridors in tracks"
+help = "The stretches where an animal moves fast and always in the same direction (LaPoint et al. 2013), as move2utils: corridors it already uses."
+tags = ["move", "telemetry", "gps", "corridor", "movement ecology"]
+shared = ["tracks"]
+shown = ["speed_threshold", "circvar_threshold", "min_segments"]
+names = { speed_threshold = "A segment is fast from (m/s)", circvar_threshold = "Directions agree up to a variance of", min_segments = "Fewest neighbours of a segment" }
+docs = { speed_threshold = "Empty: the fastest quarter of the segments.", circvar_threshold = "From 0 to 1. Empty: the quarter that agrees most." }
+create = ["lines"]
+output_geometry = { tracks = "point", lines = "line" }
+output_names = { tracks = "Locations", table = "Locations (table)", lines = "Corridor segments", speed_threshold = "Speed used (m/s)", circvar_threshold = "Variance used", thresholds = "Thresholds used" }
+
+[[tool]]
+op = "move.steps"
+title = "Steps of tracks"
+help = "The steps between the consecutive locations of each animal, with length, direction, turning angle and duration, as amt."
+tags = ["amt", "telemetry", "gps", "step length", "turning angle", "movement ecology"]
+shared = ["tracks"]
+shown = ["track", "time"]
+hidden = ["lonlat"]
+names = { keep_cols = "Fields of the locations kept" }
+output_geometry = { steps = "line" }
+output_names = { steps = "Steps", table = "Steps (table)" }
+
+[[tool]]
+op = "move.track_summary"
+title = "Summary of tracks"
+help = "Each track as a line, with its length, net displacement, straightness, sinuosity and intensity of use, as amt."
+tags = ["amt", "telemetry", "gps", "straightness", "sinuosity", "movement ecology"]
+shared = ["tracks"]
+shown = ["track", "time"]
+output_geometry = { tracks = "line" }
+output_names = { tracks = "Tracks", table = "Summary" }
+
+[[tool]]
+op = "move.flag_speed"
+title = "Impossible speeds in tracks"
+help = "Finds, or takes out, the locations an animal could not have reached: beyond a speed limit, given or estimated from its body mass, as move2utils."
+tags = ["move", "telemetry", "gps", "outliers", "cleaning", "movement ecology"]
+shared = ["tracks"]
+shown = ["v_max", "mass", "mode", "remove"]
+names = { v_max = "Speed limit (m/s)", mass = "Or the body mass (kg)", mode = "And how it moves", jitter = "Also steps shorter than (m)", remove = "Take the locations out" }
+docs = { mass = "Without a speed limit: the limit of an animal of this mass, flying, running or swimming." }
+output_geometry = { tracks = "point" }
+output_names = { tracks = "Locations", table = "Locations (table)", v_max = "Speed limit used (m/s)" }
+
+[[tool]]
+op = "move.thin_time"
+title = "Thin tracks by time"
+help = "Keeps the locations about an interval apart, as move2utils: tracks of animals followed at different rates become comparable."
+tags = ["move", "telemetry", "gps", "resample", "interval", "movement ecology"]
+shared = ["tracks"]
+shown = ["interval", "tolerance"]
+kinds = { interval = "value", tolerance = "value" }
+names = { interval = "Interval", tolerance = "Tolerance", criterion = "Location kept", output = "Result" }
+docs = { interval = "Such as 45 mins, 2 hours or 1 day; a number alone is in seconds.", tolerance = "In the same form. Empty: a tenth of the interval." }
+output_geometry = { tracks = "point" }
+output_names = { tracks = "Locations", table = "Locations (table)" }
+[[tool]]
+op = "move.aeqd_crs"
+title = "Local projection of tracks"
+help = "A projection centred on the tracks, in which distances and directions from the centre are true, and the tracks in it. For tracks in longitude and latitude, anywhere."
+tags = ["move2", "azimuthal equidistant", "crs", "reproject"]
+shared = ["tracks"]
+kinds = { center = "value" }
+said = ["crs"]
+output_names = { tracks = "Tracks in the projection", table = "Attributes of the tracks", crs = "Projection (PROJ)" }
+create = ["tracks"]

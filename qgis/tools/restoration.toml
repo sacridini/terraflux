@@ -1,0 +1,101 @@
+# The QGIS plugin's tools: distances and restoration. What each key means is in README.md.
+
+[shared.restoration]
+names = { resistance = "Resistance map", a = "Area A", b = "Area B", distance = "Distance to the habitat", habitat = "Habitat map (0, 1, 2)", foreground = "Habitat classes", map = "Land cover or habitat map" }
+docs = { resistance = "Whole numbers from 1 to 100, as GuidosToolbox (0 or no value: impassable). Round or rescale a map of other values first." }
+
+# -- Distance and restoration -----------------------------------------------------------------------------------------
+[[tool]]
+op = "distance.euclidean"
+title = "Distance to the habitat's edge"
+help = "The distance of each cell to the habitat's edge, positive inside the habitat and negative outside, as GuidosToolbox."
+tags = ["guidos", "euclidean", "edge", "core"]
+shared = ["habitat"]
+shown = ["foreground"]
+create = ["map"]
+output_names = { map = "Distance (cells)", display = "Distance on the display scale", stats = "Mean and largest distances" }
+
+[[tool]]
+op = "distance.influence_zones"
+title = "Zones of influence of the patches"
+help = "The land nearer to each habitat patch than to any other, as GuidosToolbox's influence zones."
+tags = ["guidos", "watershed", "voronoi", "patches"]
+shared = ["habitat"]
+shown = ["foreground", "min_area"]
+names = { min_area = "Smallest patch (cells)", buffer = "Background around the patches (cells)", core_buffer = "Edge dropped from the patches (cells)" }
+defaults = { min_area = 5000 }
+create = ["zones", "objects"]
+output_names = { map = "Zones in GuidosToolbox's codes", ids = "Patches", zones = "Zones", objects = "Size of each patch" }
+
+[[tool]]
+op = "restoration.resistance"
+title = "Resistance from the distance to the habitat"
+help = "A resistance map that grows with the distance to the habitat, as GuidosToolbox: 2 in the habitat, up to 100 far from it."
+tags = ["guidos", "resistance", "cost surface"]
+shared = ["restoration", "habitat"]
+shown = ["foreground"]
+output_names = { map = "Resistance" }
+
+[[tool]]
+op = "restoration.cost_distance"
+title = "Cost distance"
+help = "The accumulated cost of travelling from the sources across a resistance map of 1 to 100, as GuidosToolbox."
+tags = ["least cost", "accumulated cost", "resistance"]
+shared = ["restoration"]
+names = { sources = "Sources" }
+output_names = { map = "Cost distance" }
+
+[[tool]]
+op = "restoration.least_cost_path"
+title = "Least-cost path between two areas"
+help = "The cheapest path between two areas across a resistance map, as GuidosToolbox."
+tags = ["least cost", "corridor", "path"]
+shared = ["restoration"]
+create = ["path", "stats"]
+output_names = { path = "Path", cost = "Cost from A plus cost from B", stats = "Length and expense" }
+
+[[tool]]
+op = "restoration.corridor"
+title = "Gain of restoring a corridor"
+help = "The least-cost corridor between two areas turned into habitat: the connected area gained and its cost, as GuidosToolbox's Restoration Planner."
+tags = ["guidos", "restoration planner", "corridor", "eca"]
+shared = ["restoration"]
+create = ["restored", "stats"]
+output_names = { path = "Path", restored = "Habitat with the corridor", stats = "Gain and cost" }
+
+[[tool]]
+op = "restoration.isochrone"
+title = "Reach from a habitat patch (isochrones)"
+help = "How far the resistance lets a species get from a patch, and the cheapest route to a second one, as GuidosToolbox's isochrone maps."
+tags = ["guidos", "restoration planner", "reach", "least cost"]
+shared = ["restoration"]
+names = { marker = "Patches (1: A, 2: B)" }
+output_names = { map = "Isochrones", cost = "Cost", path = "Route from A to B", stats = "Least and largest cost" }
+docs = { resistance = "Whole numbers: 2 for habitat (cost 1), 3 to 100 for the rest." }
+
+[[tool]]
+op = "restoration.intactness"
+title = "Ecological intactness"
+help = "The quality of each cell and of the land around it, from the human footprint (Beyer et al. 2020)."
+tags = ["human footprint", "habitat quality", "intactness"]
+shown = ["radius"]
+hidden = ["cell_size"]
+names = { footprint = "Human footprint", reduction = "Footprint a cell loses when restored", restored = "Share of each cell restored", radius = "Radius of the neighbourhood (cells)", gamma = "Decay of quality with the footprint", beta = "Decay with the distance (per km)", z = "Exponent of the quality" }
+defaults = { gamma = 0.40235947810852507, beta = -0.2 }
+output_names = { map = "Intactness" }
+
+[[tool]]
+op = "restoration.plan"
+title = "Restoration plan"
+help = "How much of each cell to restore for the most benefit, within an area and a budget (after Strassburg et al. 2020)."
+tags = ["prioritization", "optimization", "restoration", "budget"]
+shown = ["target", "budget", "relative"]
+hidden = ["conservable", "convertible", "threat", "loss", "table", "gain", "increase", "levels", "nested", "threshold", "projected_change", "change_sense", "restrict", "compensate", "z", "weight", "linear_weights", "restoration_discount", "z_sd", "uncertainty", "cell_size", "weights", "min_benefit", "solver", "threads", "cell_area"]
+skip = ["conserved", "converted", "tradeoff", "gradient", "weights", "species"]
+layers = { linear = "names" }
+kinds = { target = "by_class" }
+names = { restorable = "Share of each cell that can be restored", linear = "Benefits per km² restored", cost = "Cost per km²", regions = "Regions (codes)", limit = "Limit on the share of each cell", hfi = "Human footprint", reduction = "Footprint a cell loses when restored", target = "Area to restore (km²)", budget = "Budget", relative = "The target is a share of the area that can be restored", method = "Method", steps = "Steps", sense = "Sense of the target", tolerance = "Tolerance", time_limit = "Time limit (s)", intactness_weight = "Weight of the intactness", intactness_form = "Form of the intactness", intactness_z = "Exponent of the intactness", radius = "Radius of the intactness (cells)", gamma = "Decay with the footprint", beta = "Decay with the distance (per km)" }
+docs = { target = "A number for the whole map, or one for each region: 1: 120, 2: 35." }
+defaults = { relative = false, gamma = 0.40235947810852507, beta = -0.2, sense = "<=" }
+create = ["restored", "summary"]
+output_names = { restored = "Share restored", summary = "Summary", benefits = "Benefits" }

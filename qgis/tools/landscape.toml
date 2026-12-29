@@ -1,0 +1,236 @@
+# The QGIS plugin's tools: landscape metrics, habitat patterns and fragmentation. What each key means is in README.md.
+
+[shared.metrics]
+hidden = ["contrast", "similarity", "block_rows", "classes_max", "patches_path", "path"]
+names = { map = "Land cover map", maps = "Land cover maps", metrics = "Metrics", type = "Only the metrics of a type", directions = "Neighbours that join a patch", extras = "Also FRAGSTATS' metrics that landscapemetrics lacks", show = "Metric to map", count_boundary = "The map's boundary counts as edge", consider_boundary = "Cells at the boundary can be core", edge_depth = "Edge depth for core areas (cells)", cell_center = "Centroids on a cell of the patch", neighbourhood = "Neighbours of the complexity metrics", ordered = "Ordered pairs in the complexity metrics", base = "Logarithm of the complexity metrics", search_radius = "Search radius of prox and simi (map units)", connect_threshold = "Distance of a connection for connect (map units)", boundary_contrast = "Contrast of the edges to missing cells", plots = "Plots or points", size = "Radius or half side around points (map units)", shape = "Shape around points", level = "Level", id_column = "Field with the plots' names", window = "Window (cells, odd)", grid = "Side of the squares (map units)", fillna = "0 where a class is absent", all_classes = "A row for the classes a plot lacks", dates = "Dates" }
+docs = { metrics = "The metrics, separated by commas (ca, pland, np, ed). Empty: all of them." }
+defaults = { extras = false, cell_center = false, all_classes = false }
+
+[shared.habitat]
+names = { map = "Land cover or habitat map", foreground = "Habitat classes", window = "Window (cells, odd)", windows = "Windows (cells, odd)", connectivity = "Neighbours that join a patch" }
+docs = { map = "The map of classes.", foreground = "The classes that are habitat, separated by commas (3 or 3, 4). Empty: the map is coded 0 missing, 1 background, 2 habitat." }
+
+# -- Landscape metrics ------------------------------------------------------------------------------------------------
+[[tool]]
+op = "metrics.patch"
+title = "Patch metrics"
+help = "Landscape metrics of every patch of a map, as landscapemetrics and FRAGSTATS: area, perimeter, shape, core area and nearest neighbour. A row per patch."
+tags = ["fragstats", "landscapemetrics", "patches", "nearest neighbour"]
+shared = ["metrics"]
+shown = ["metrics", "type", "directions"]
+output_names = { table = "Patch metrics", patches = "Patches", map = "Map of a metric" }
+needs = { map = ["show"] }
+
+[[tool]]
+op = "metrics.class"
+title = "Class metrics"
+help = "Landscape metrics of every class of a map, as landscapemetrics and FRAGSTATS: area, share, patches, edges, shape, core area and aggregation. A row per class."
+tags = ["fragstats", "landscapemetrics", "patches", "edge density", "pland"]
+shared = ["metrics"]
+shown = ["metrics", "type", "directions"]
+output_names = { table = "Class metrics", map = "Map of a metric" }
+needs = { map = ["show"] }
+
+[[tool]]
+op = "metrics.landscape"
+title = "Landscape metrics"
+help = "Metrics of the whole map, as landscapemetrics and FRAGSTATS: diversity, contagion, edge density, aggregation. A table of one row."
+tags = ["fragstats", "landscapemetrics", "diversity", "shannon", "contagion"]
+shared = ["metrics"]
+shown = ["metrics", "type", "directions"]
+output_names = { table = "Landscape metrics" }
+
+[[tool]]
+op = "metrics.window"
+title = "Moving window metrics"
+help = "For every cell, the landscape metrics of the window around it. The result has a band per metric."
+tags = ["fragstats", "landscapemetrics", "focal", "neighbourhood"]
+shared = ["metrics"]
+shown = ["metrics", "window", "shape"]
+names = { shape = "Shape of the window" }
+output_names = { maps = "Metrics around each cell" }
+
+[[tool]]
+op = "metrics.sample"
+title = "Metrics of sample plots"
+fields = { id_column = "plots" }
+help = "Landscape metrics around points or inside polygons, for the landscape, each class or each patch."
+tags = ["fragstats", "landscapemetrics", "buffer", "plots", "scale of effect"]
+shared = ["metrics"]
+shown = ["metrics", "level", "size", "shape", "id_column"]
+output_names = { table = "Metrics of the plots", plots = "Plots measured" }
+output_geometry = { plots = "polygon" }
+
+[[tool]]
+op = "metrics.series"
+title = "Metrics over the years"
+help = "Landscape metrics along a series of maps, of the whole maps or of zones: a row per date."
+tags = ["time series", "pylandstats", "trend"]
+shared = ["metrics"]
+layers = { maps = "dates" }
+shown = ["metrics", "level", "dates"]
+kinds = { dates = "list" }
+names = { plots = "Zones or points" }
+output_names = { table = "Metrics by date" }
+
+[[tool]]
+op = "metrics.signatures"
+title = "Landscape signatures"
+help = "Landscapes or zones described by their metrics, a row each, ready to be grouped by the tool that groups similar landscapes."
+tags = ["pylandstats", "spatial signature", "zones"]
+shared = ["metrics"]
+shown = ["landscape_metrics", "class_metrics", "grid"]
+names = { maps = "Land cover map", plots = "Zones or points", landscape_metrics = "Landscape metrics", class_metrics = "Class metrics", classes = "Classes of the class metrics" }
+output_names = { table = "Signatures" }
+
+[[tool]]
+op = "metrics.cluster"
+title = "Group similar landscapes"
+help = "Groups of landscapes or zones with similar metrics, by k-means or a hierarchical method."
+tags = ["cluster", "k-means", "signature"]
+shown = ["k", "method", "columns"]
+names = { table = "Signatures or metrics", k = "Number of groups", method = "Method", columns = "Metrics to use", components = "Principal components to use", n_init = "Starts of k-means", seed = "Seed" }
+limits = { k = [2, 1000] }
+defaults = { k = 4 }
+output_names = { table = "Groups" }
+
+# -- Habitat patterns -------------------------------------------------------------------------------------------------
+[[tool]]
+op = "landscape.mspa"
+title = "Morphological pattern analysis (MSPA)"
+help = "Splits the habitat of a map into core, islet, perforation, edge, loop, bridge and branch (Soille & Vogt 2009), with GuidosToolbox's codes."
+tags = ["morphology", "guidos", "core", "bridge", "corridor", "habitat pattern"]
+shared = ["habitat"]
+shown = ["foreground", "edge_width", "connectivity"]
+names = { edge_width = "Edge width (cells)", internal = "Tell features inside core openings apart" }
+limits = { edge_width = [1, 255] }
+output_names = { map = "MSPA classes" }
+
+[[tool]]
+op = "landscape.spa"
+title = "Simplified pattern analysis (SPA)"
+help = "A coarser and faster MSPA, as GuidosToolbox: the habitat in 2, 3, 5 or 6 classes."
+tags = ["guidos", "morphology", "core", "edge", "margin"]
+shared = ["habitat"]
+shown = ["foreground", "variant"]
+names = { variant = "Number of classes" }
+output_names = { map = "SPA classes", stats = "Share of each class", objects = "Objects of each class", porosity = "Porosity (%)" }
+
+[[tool]]
+op = "landscape.parcellation"
+title = "Parcellation"
+help = "How divided each class of a map is, as GuidosToolbox: its parcels, their average size, the division and the parcellation index."
+tags = ["guidos", "patches", "effective mesh size", "division"]
+shared = ["habitat"]
+shown = ["connectivity"]
+create = ["stats", "summary"]
+output_names = { parcels = "Parcels", stats = "Parcellation by class", summary = "Parcellation of the map" }
+
+[[tool]]
+op = "landscape.accounting"
+title = "Habitat patches by size class"
+help = "Every habitat patch labelled, measured and put in a size class, as GuidosToolbox's Accounting."
+tags = ["guidos", "accounting", "patch size", "area"]
+shared = ["habitat"]
+shown = ["foreground", "thresholds", "connectivity"]
+hidden = ["pixel_resolution"]
+names = { thresholds = "Upper bounds of the size classes (cells)", highlight_largest = "Highlight the three largest patches" }
+docs = { thresholds = "1 to 5 increasing numbers of cells, separated by commas. Empty: 50, 250, 1000, 5000, 20000." }
+defaults = { highlight_largest = false }
+create = ["map", "stats"]
+output_names = { map = "Size classes", ids = "Patch numbers", area = "Patch sizes (cells)", stats = "Patches by size class", objects = "Every patch" }
+
+[[tool]]
+op = "landscape.contortion"
+title = "Contortion of the patches' boundaries"
+help = "How winding the outline of each habitat patch is, as GuidosToolbox."
+tags = ["guidos", "shape", "boundary", "perimeter"]
+shared = ["habitat"]
+shown = ["foreground", "min_area"]
+names = { min_area = "Smallest patch (cells)" }
+output_names = { map = "Contortion", display = "Contortion on the display scale" }
+
+# -- Fragmentation ----------------------------------------------------------------------------------------------------
+[[tool]]
+op = "fragmentation.fad"
+title = "Forest area density (FAD)"
+help = "The share of habitat in the window around each habitat cell, and its classes from rare to intact, as GuidosToolbox."
+tags = ["guidos", "density", "fragmentation", "interior", "intact"]
+shared = ["habitat"]
+shown = ["foreground", "window"]
+create = ["map", "classes", "stats"]
+output_names = { map = "Density (%)", classes = "Density classes", stats = "Share of each class" }
+
+[[tool]]
+op = "fragmentation.fad_multiscale"
+title = "Forest area density at several scales"
+help = "Forest area density in windows of several sizes, and their average, as GuidosToolbox."
+tags = ["guidos", "density", "fragmentation", "scale"]
+shared = ["habitat"]
+shown = ["foreground", "windows"]
+docs = { windows = "Odd numbers of cells, separated by commas. Empty: 7, 13, 27, 81, 243." }
+create = ["map", "classes", "stats"]
+output_names = { map = "Average density (%)", classes = "Density classes", scales = "Density at each window", stats = "Share of each class by window" }
+
+[[tool]]
+op = "fragmentation.fos"
+title = "Fragmentation at a fixed scale (FOS)"
+help = "The connectivity of the habitat around each cell in a window of a fixed size, as GuidosToolbox's FOS."
+tags = ["guidos", "fragmentation", "connectivity", "coherence"]
+shared = ["habitat"]
+shown = ["foreground", "window", "method"]
+hidden = ["pixel_resolution", "grayscale"]
+names = { method = "Measure", classes = "Number of classes", gray_threshold = "Cover from which a cell is habitat (%)" }
+create = ["map", "stats", "summary"]
+output_names = { map = "Connectivity (%)", stats = "Share of each class", summary = "Summary" }
+
+[[tool]]
+op = "fragmentation.clustering"
+title = "Habitat clustering"
+help = "The share of the edges between cells, in the window around each cell, that join habitat to habitat, among all the edges with data."
+tags = ["guidos", "spatcon", "aggregation"]
+shared = ["habitat"]
+shown = ["foreground", "window"]
+output_names = { map = "Clustering (%)" }
+
+[[tool]]
+op = "fragmentation.contagion"
+title = "Habitat contagion"
+help = "The share of the habitat's edges, in the window around each cell, that join habitat to habitat."
+tags = ["guidos", "spatcon", "pff", "aggregation"]
+shared = ["habitat"]
+shown = ["foreground", "window"]
+output_names = { map = "Contagion (%)" }
+
+[[tool]]
+op = "fragmentation.entropy"
+title = "Spatial entropy of a map"
+help = "How mixed neighbouring cells are over the whole map: 0 for one class, 100 for as mixed as they can be."
+tags = ["guidos", "entropy", "disorder"]
+shared = ["habitat"]
+shown = ["foreground"]
+create = ["pairs"]
+output_names = { index = "Entropy (%)", pairs = "Pairs of neighbours" }
+
+[[tool]]
+op = "fragmentation.entropy_map"
+title = "Spatial entropy around each cell"
+help = "How mixed neighbouring cells are in the window around each cell: 0 for one class, 100 for as mixed as they can be."
+tags = ["guidos", "entropy", "disorder", "moving window"]
+shared = ["habitat"]
+shown = ["foreground", "window"]
+names = { window = "Window (cells)" }
+output_names = { map = "Entropy (%)" }
+
+[[tool]]
+op = "fragmentation.landscape_mosaic"
+title = "Landscape mosaic"
+help = "The mix of farmland, natural land and developed land around each cell, in 19 or 103 classes, as GuidosToolbox."
+tags = ["guidos", "tripolar", "land use mix"]
+shared = ["habitat"]
+shown = ["agriculture", "natural", "developed", "window", "classes"]
+names = { map = "Land cover map", agriculture = "Farmland classes", natural = "Natural classes", developed = "Developed classes", classes = "Number of classes" }
+docs = { agriculture = "The classes of farmland, separated by commas.", natural = "The classes of natural land, separated by commas.", developed = "The classes of developed land, separated by commas." }
+skip = ["triangle"]
+create = ["map", "stats"]
+output_names = { map = "Mosaic classes", stats = "Share of each class", heatmap = "Heatmap" }

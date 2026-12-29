@@ -1,0 +1,35 @@
+# The QGIS plugin's tools: machine learning. What each key means is in README.md.
+
+[shared.learning]
+names = { predictors = "Predictor maps", target = "Map of classes or values to learn", cells = "Cells to learn from", table = "Table", model = "Fitted model", column = "Field to learn", fold = "Field with the folds", columns = "Predictor fields", task = "What is learnt", sample = "Records to learn from (a number, or a share below 1)", stratify = "Draw the sample from each class apart", seed = "Seed of the sample", method = "Method", n_estimators = "Trees", max_depth = "Deepest tree", min_samples_split = "Records a node needs to split", min_samples_leaf = "Fewest records of a leaf", max_features = "Predictors tried at each split", bootstrap = "Each tree on a sample of the records", learning_rate = "Learning rate (gradient boosting)", max_iter = "Iterations (gradient boosting)", max_leaf_nodes = "Most leaves of a tree (gradient boosting)", l2_regularization = "Leaves' penalty (gradient boosting)", max_bins = "Bins of a predictor (gradient boosting)", random_state = "Seed of the model", cv = "Folds of the cross-validation", oob = "Out-of-bag error (random forest)", novelty = "Novelty" }
+docs = { predictors = "A layer per predictor. Keep the layers' names when the model is used on other maps: it knows the predictors by them.", cells = "Only the cells other than 0 are used. Empty: all of them.", cv = "2 or more. Empty: no cross-validation." }
+defaults = { oob = false, stratify = false, bootstrap = true }
+
+[[tool]]
+op = "ml.fit"
+name = "ml_fit_maps"
+title = "Train a random forest or gradient boosting (maps)"
+help = "Learns a map of classes or of values from maps of predictors, as scikit-learn. The fitted model is a file that the tool that applies it reads, for these maps or others."
+tags = ["machine learning", "random forest", "gradient boosting", "scikit-learn", "classification", "regression", "supervised"]
+shared = ["learning"]
+hidden = ["table", "column", "columns", "fold"]
+required = ["predictors", "target"]
+shown = ["method", "task", "sample", "n_estimators", "cv"]
+defaults = { sample = "10000" }
+create = ["model", "importance"]
+needs = { cv = ["cv"], cv_matrix = ["cv"] }
+sets = { oob = { oob = true } }
+output_names = { model = "Fitted model", importance = "Importance of the predictors", cv = "Cross-validation", cv_matrix = "Confusion matrix of the cross-validation", oob = "Out-of-bag error" }
+
+[[tool]]
+op = "ml.predict"
+name = "ml_predict_maps"
+title = "Apply a fitted model (maps)"
+help = "The classes or values a fitted model gives to maps, with the probability of each class and where the maps are unlike what the model learnt from."
+tags = ["machine learning", "random forest", "classification", "prediction"]
+shared = ["learning"]
+hidden = ["table"]
+required = ["predictors"]
+skip = ["table", "groups", "scores"]
+shown = ["novelty"]
+output_names = { map = "Classes or values", probability = "Probability of each class", novelty = "Novelty" }

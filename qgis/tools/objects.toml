@@ -1,0 +1,143 @@
+# The QGIS plugin's tools: image objects. What each key means is in README.md.
+
+[shared.objects]
+names = { image = "Image", scale = "Scale of the objects", shape = "Weight of the shape", compactness = "Weight of compactness in the shape", smooth = "Smoothing of the outlines" }
+docs = { image = "One band or several.", scale = "The larger, the larger the objects; in the units of the image. Empty: suggested from the image.", shape = "Against the colour, from 0 to 0.9.", compactness = "Against smoothness, from 0 to 1.", smooth = "0 keeps the edges of the cells." }
+limits = { shape = [0, 0.9], compactness = [0, 1], smooth = [0, 10] }
+
+# -- Image objects ----------------------------------------------------------------------------------------------------
+[[tool]]
+name = "image_objects"
+op = "segment.multiresolution"
+title = "Objects of an image (multiresolution segmentation)"
+help = "Divides an image into objects of similar cells, fields, crowns, roofs, by multiresolution segmentation (Baatz and Schape 2000), as eCognition, with their spectral, shape and texture attributes."
+tags = ["obia", "geobia", "segmentation", "ecognition", "baatz", "objects"]
+shared = ["objects"]
+shown = ["scale", "shape", "compactness"]
+output_geometry = { polygons = "polygon" }
+output_names = { polygons = "Objects", map = "Objects (ids)", scale_used = "Scale used" }
+
+[tool.nodes]
+objects = "segment.multiresolution"
+attributes = "objects.features"
+outlines = "objects.to_vector"
+ids = "objects.to_map"
+
+[tool.wires]
+"attributes.objects" = "objects.objects"
+"outlines.objects" = "attributes.objects"
+"ids.objects" = "objects.objects"
+
+[tool.inputs]
+image = ["objects.image", "attributes.image"]
+
+[tool.settings]
+scale = "objects.scale"
+shape = "objects.shape"
+compactness = "objects.compactness"
+smooth = "outlines.smooth"
+
+[tool.results]
+polygons = "outlines.vector"
+map = "ids.map"
+scale_used = "objects.scale"
+
+[[tool]]
+name = "classify_objects"
+op = "objects.classify"
+title = "Classify an image by its objects (random forest)"
+help = "Divides an image into objects and gives each one a class, learnt from samples (points or polygons with a class) by a random forest: object-based image analysis (OBIA)."
+tags = ["obia", "geobia", "land cover", "classification", "random forest", "ecognition", "objects"]
+shared = ["objects"]
+fields = { class = "samples" }
+required = ["samples"]
+shown = ["class", "scale", "shape", "compactness"]
+names = { samples = "Samples", class = "Field of the class", trees = "Trees of the forest", least = "Least probability of a class", cv = "Folds of the cross-validation" }
+docs = { samples = "Points or polygons of each class.", class = "Empty: class.", least = "An object below it is left without a class.", trees = "More trees: steadier, and slower.", cv = "Empty: no cross-validation." }
+limits = { least = [0, 1] }
+needs = { cross_validation = ["cv"] }
+create = ["map"]
+output_geometry = { polygons = "polygon" }
+output_names = { map = "Classes", polygons = "Objects with their classes", samples_used = "Samples by class", importance = "Importance of the attributes", cross_validation = "Cross-validation" }
+
+[tool.nodes]
+objects = "segment.multiresolution"
+attributes = "objects.features"
+training = "objects.samples"
+forest = "ml.fit"
+classed = "objects.classify"
+outlines = "objects.to_vector"
+
+[tool.wires]
+"attributes.objects" = "objects.objects"
+"training.objects" = "attributes.objects"
+"forest.table" = "training.table"
+"classed.objects" = "attributes.objects"
+"classed.model" = "forest.model"
+"classed.samples" = "training.table"
+"outlines.objects" = "classed.objects"
+
+[tool.fixed]
+"forest.column" = "class"
+
+[tool.inputs]
+image = ["objects.image", "attributes.image"]
+samples = "training.samples"
+
+[tool.settings]
+class = "training.class"
+scale = "objects.scale"
+shape = "objects.shape"
+compactness = "objects.compactness"
+trees = "forest.n_estimators"
+cv = "forest.cv"
+least = "classed.min"
+smooth = "outlines.smooth"
+
+[tool.results]
+map = "classed.map"
+polygons = "outlines.vector"
+samples_used = "training.counts"
+importance = "forest.importance"
+cross_validation = "forest.cv"
+
+# (the objects come and go as a map of their numbers: their attributes are measured on the image again)
+[shared.objects_step]
+names = { map = "Objects (numbers)", image = "Image", smooth = "Corners cut from the polygons" }
+docs = { map = "A map with a number per object, as the segmentation tools make.", image = "The image the objects' attributes are measured on. A layer of several bands." }
+output_geometry = { polygons = "polygon" }
+output_names = { map = "Objects (numbers)", polygons = "Objects" }
+hidden = ["smooth"]
+
+[flows.objects]
+shared = ["objects_step"]
+required = ["map"]
+[flows.objects.nodes]
+read = "segment.from_map"
+attributes = "objects.features"
+ids = "objects.to_map"
+outlines = "objects.to_vector"
+[flows.objects.wires]
+"attributes.objects" = "read.objects"
+"do.objects" = "attributes.objects"
+"ids.objects" = "do.objects"
+"outlines.objects" = "do.objects"
+[flows.objects.inputs]
+map = "read.map"
+image = "attributes.image"
+[flows.objects.results]
+map = "ids.map"
+polygons = "outlines.vector"
+
+[[tool]]
+flow = "objects"
+op = "objects.remove_small"
+title = "Merge the small objects"
+help = "Joins the objects smaller than a size to a neighbour: the most similar one in the image, or the one with the longest border."
+tags = ["obia", "ecognition", "segments", "sieve"]
+shown = ["min_cells", "into"]
+hidden = ["classes"]
+names = { min_cells = "Fewest cells of an object", min_area = "Smallest area (map units squared)", into = "Joined to the neighbour" }
+docs = { into = "similar: the one whose means in the image are nearest. border: the one with the longest shared border." }
+defaults = { min_cells = 10 }
+output_names = { count = "Objects left" }

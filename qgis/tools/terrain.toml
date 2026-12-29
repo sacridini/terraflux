@@ -1,0 +1,351 @@
+# The QGIS plugin's tools: surfaces, landforms and rivers. What each key means is in README.md.
+
+[shared.rivers]
+names = { dem = "Elevation model", streams = "River network", flats = "Drain flat areas", snap = "Largest move of a point onto the rivers (map units)", points = "Points" }
+
+[shared.terrain]
+names = { map = "Elevation model or other surface", dem = "Elevation model", s = "Window (cells, odd)", flats = "Drain flat areas", method = "Flow routing", sca = "Specific contributing area", slope = "Slope (degrees)", streams = "River network" }
+kinds = { s = "integer" }
+limits = { s = [3, 999] }
+docs = { s = "The side of the window, an odd number of cells.", map = "The surface: an elevation model, a canopy height, an NDVI..." }
+
+# -- Rivers -----------------------------------------------------------------------------------------------------------
+[[tool]]
+op = "hydro.fill"
+title = "Fill the depressions of an elevation model"
+help = "Raises the depressions so that water flows from every cell to the edge (Priority-Flood): the first step of every other river tool."
+tags = ["dem", "sinks", "depressions", "priority flood"]
+shared = ["rivers"]
+shown = ["drain_flats"]
+names = { drain_flats = "Slope the filled areas" }
+defaults = { drain_flats = false }
+output_names = { map = "Filled elevation" }
+
+[[tool]]
+op = "hydro.flow_accumulation"
+title = "Flow accumulation"
+help = "The area that drains through each cell, by one of five routing methods."
+tags = ["d8", "dinf", "contributing area", "drainage"]
+shared = ["rivers"]
+shown = ["method", "units"]
+names = { weights = "Weight of each cell", method = "Flow routing", units = "Units", exponent = "Exponent of fd8 and quinn" }
+defaults = { exponent = "" }
+output_names = { map = "Flow accumulation" }
+
+[[tool]]
+op = "hydro.streams"
+title = "River network from the flow accumulation"
+help = "The cells with enough land upstream to be a river."
+tags = ["streams", "drainage network", "channels"]
+shared = ["rivers"]
+shown = ["threshold"]
+hidden = ["dem", "trace"]
+names = { accumulation = "Flow accumulation", threshold = "Least accumulation of a river" }
+defaults = { threshold = 1000 }
+output_names = { map = "Rivers" }
+
+[[tool]]
+op = "hydro.stream_links"
+title = "River stretches"
+help = "The rivers cut into stretches between springs, junctions and outlets, with the length and the Strahler order of each."
+tags = ["reaches", "strahler", "stream order", "links"]
+shared = ["rivers"]
+names = { outlets = "Points where a stretch ends" }
+geometry = { outlets = "point" }
+create = ["map", "table"]
+output_names = { map = "Stretches", table = "Stretches' table" }
+
+[[tool]]
+op = "hydro.hand"
+title = "Height above the nearest river (HAND)"
+help = "The height of each cell above the river its water reaches: low values are wet or flood first."
+tags = ["hand", "flood", "wetland", "drainage"]
+shared = ["rivers"]
+shown = ["threshold"]
+names = { threshold = "Or the least accumulation of a river (cells)" }
+output_names = { map = "Height above the river" }
+
+[[tool]]
+op = "hydro.snap"
+title = "Move points onto the rivers"
+help = "Gauges, dams or sightings moved to the nearest river cell."
+tags = ["snap", "gauges", "pour points"]
+shared = ["rivers"]
+shown = ["distance"]
+names = { accumulation = "Flow accumulation", distance = "Largest move (map units)", min_accumulation = "Least accumulation" }
+geometry = { points = "point" }
+output_geometry = { vector = "point" }
+skip = ["table"]
+output_names = { vector = "Points on the rivers" }
+
+[[tool]]
+op = "hydro.upstream_catchment"
+title = "Catchments of points"
+help = "The land that drains to each gauge, dam or site, a polygon each."
+tags = ["watershed", "basin", "delineation", "gauges"]
+shared = ["rivers"]
+shown = ["snap"]
+geometry = { points = "point" }
+output_geometry = { vector = "polygon" }
+create = ["vector"]
+output_names = { vector = "Catchments", table = "Catchments' table", map = "Catchments between points" }
+
+[[tool]]
+op = "hydro.upstream"
+title = "What the land upstream is like"
+help = "Statistics of the land upstream of every river stretch or point: the mean of a map, or the share of each land cover class."
+tags = ["upstream", "catchment", "land cover", "zonal"]
+shared = ["rivers"]
+shown = ["stats", "snap"]
+kinds_inputs = { values = "raster" }
+names = { links = "River stretches", values = "Map to summarise", classes = "Land cover map", stats = "Statistics", to_map = "Column to map" }
+docs = { stats = "count, sum, mean, min, max or std, separated by commas. Empty: mean." }
+geometry = { points = "point" }
+create = ["table"]
+output_names = { table = "Land upstream", map = "Map of a column" }
+
+[[tool]]
+op = "hydro.network_distance"
+title = "Distance along the rivers"
+help = "The distance by water between every two points: fish between two gauges, two populations."
+tags = ["fish", "river distance", "network"]
+shared = ["rivers"]
+shown = ["snap"]
+geometry = { points = "point" }
+output_names = { table = "Distances" }
+
+[[tool]]
+op = "hydro.dci"
+title = "River connectivity and barriers (DCI)"
+help = "How connected a river network is between its dams, weirs and culverts (dendritic connectivity index, Cote et al. 2009), and how much removing each barrier would give back."
+tags = ["dams", "barriers", "fish", "river", "dendritic", "culvert"]
+shared = ["rivers"]
+shown = ["passability", "direction", "snap"]
+names = { barriers = "Barriers", weights = "Habitat of each cell", passability = "Passability of the barriers without one", direction = "Passability counted" }
+geometry = { barriers = "point" }
+output_geometry = { barriers = "point" }
+defaults = { passability = 0 }
+limits = { passability = [0, 1] }
+create = ["table", "barriers"]
+output_names = { table = "Connectivity of each network", barriers = "Barriers, ranked", segments = "River segments", reach = "Reach of each segment" }
+
+[[tool]]
+op = "hydro.remove_barriers"
+title = "Barriers to remove under a budget"
+fields = { cost = "barriers", after = "barriers" }
+help = "The dams, weirs and culverts whose removal gives the most connectivity for a budget, and the best set at every cost."
+tags = ["dams", "barriers", "budget", "optimization", "fish ladder", "dci"]
+shared = ["rivers"]
+shown = ["budget", "cost", "objective", "passability"]
+names = { barriers = "Barriers", weights = "Habitat of each cell", budget = "Budget", cost = "Field with the cost", objective = "Fish that", after = "Field with the passability once treated", passability = "Passability of the barriers without one", direction = "Passability counted", max_sets = "Most sets kept at a segment" }
+docs = { cost = "The field with the cost of removing each barrier. Empty: the field cost, or 1 each." }
+geometry = { barriers = "point" }
+output_geometry = { barriers = "point" }
+defaults = { budget = 1, passability = 0 }
+limits = { passability = [0, 1] }
+create = ["curve", "barriers"]
+output_names = { curve = "Best set at every cost", barriers = "Barriers to remove", table = "Connectivity before and after", gap = "Gap to the best (%)" }
+
+# -- Surfaces and landforms -------------------------------------------------------------------------------------------
+[[tool]]
+op = "surface.metrics"
+title = "Surface metrics"
+help = "Metrics of a continuous map (an elevation, a canopy height, an NDVI) without cutting it into classes, as the R package geodiv: roughness, slopes, summits, bearing area, autocorrelation and texture direction."
+tags = ["geodiv", "roughness", "gradient", "sa", "sq", "continuous"]
+shared = ["terrain"]
+shown = ["metrics"]
+names = { metrics = "Metrics" }
+docs = { metrics = "The metrics, separated by commas (sa, sq, sku, sdr). Empty: all of them." }
+output_names = { table = "Surface metrics" }
+
+[[tool]]
+op = "surface.window"
+title = "Surface metrics in a moving window"
+help = "The surface metrics of geodiv around every cell: a band for each metric."
+tags = ["geodiv", "roughness", "moving window", "continuous"]
+shared = ["terrain"]
+shown = ["metrics", "window"]
+names = { metrics = "Metrics", window = "Window (cells, odd)", shape = "Shape of the window" }
+docs = { metrics = "The metrics, separated by commas (sa, sq). Empty: all of them, which takes long." }
+defaults = { metrics = "sa" }
+output_names = { maps = "Surface metrics" }
+
+[[tool]]
+op = "surface.geomorphons"
+title = "Landforms (geomorphons)"
+help = "The ten landforms of Jasiewicz and Stepinski (2013), as GRASS's r.geomorphon: flat, peak, ridge, shoulder, spur, slope, hollow, footslope, valley and pit."
+tags = ["r.geomorphon", "relief", "ridge", "valley", "landform"]
+shared = ["terrain"]
+shown = ["search", "flat"]
+skip = ["positive", "negative"]
+names = { search = "Search radius", skip = "Inner radius not looked at", flat = "Flatness threshold (degrees)", dist = "Flatness distance (0: none)", units = "Unit of the radii", comparison = "How the angles are compared", extended = "Extended correction" }
+defaults = { extended = false }
+output_names = { forms = "Landforms", ternary = "Ternary pattern", share = "Share of each landform", intensity = "Intensity", exposition = "Exposition", range = "Range", variance = "Variance", elongation = "Elongation", azimuth = "Azimuth", extend = "Extend", width = "Width" }
+
+[tool.sets]
+intensity = { measures = true }
+exposition = { measures = true }
+range = { measures = true }
+variance = { measures = true }
+elongation = { measures = true }
+azimuth = { measures = true }
+extend = { measures = true }
+width = { measures = true }
+
+[[tool]]
+op = "surface.hsp"
+title = "Hierarchical slope position"
+help = "Ridges and valleys at every scale at once (spatialEco's hsp): the topographic position summed over windows of growing size."
+tags = ["spatialEco", "tpi", "topographic position", "ridge", "valley"]
+shared = ["terrain"]
+shown = ["min_scale", "max_scale", "inc"]
+names = { min_scale = "Smallest window (cells)", max_scale = "Largest window (cells)", inc = "Step between windows (cells)", win = "Shape of the window", normalize = "Normalised" }
+defaults = { normalize = false }
+output_names = { map = "Slope position" }
+
+[[tool]]
+op = "surface.vrm"
+title = "Vector ruggedness measure"
+help = "How rugged the terrain is, apart from how steep it is (spatialEco's vrm): 0 on a plane, even a sloping one."
+tags = ["spatialEco", "ruggedness", "vrm", "terrain"]
+shared = ["terrain"]
+shown = ["s"]
+defaults = { s = 3 }
+output_names = { map = "Ruggedness" }
+
+[[tool]]
+op = "surface.srr"
+title = "Surface relief ratio"
+help = "The mean height of a window between its lowest and its highest cell (spatialEco's srr): near 0 in a broad valley, near 1 on a plateau."
+tags = ["spatialEco", "relief", "terrain"]
+shared = ["terrain"]
+shown = ["s"]
+defaults = { s = 5 }
+output_names = { map = "Relief ratio" }
+
+[[tool]]
+op = "surface.dissection"
+title = "Dissection"
+help = "Martonne's dissection (spatialEco's): where each cell stands between the lowest and the highest of its window."
+tags = ["spatialEco", "martonne", "relief", "terrain"]
+shared = ["terrain"]
+shown = ["s"]
+defaults = { s = 5 }
+output_names = { map = "Dissection" }
+
+[[tool]]
+op = "surface.curvature"
+title = "Curvature"
+help = "A curvature of a surface, as spatialEco: planform, profile, total, McNab's or Bolstad's."
+tags = ["spatialEco", "planform", "profile", "mcnab", "bolstad", "terrain"]
+shared = ["terrain"]
+shown = ["type"]
+names = { type = "Curvature" }
+output_names = { map = "Curvature" }
+
+[[tool]]
+op = "surface.fit_plane"
+title = "Trend of a surface"
+help = "The polynomial surface that fits a map best, and the map without it, as geodiv: take the trend out before measuring roughness."
+tags = ["geodiv", "trend", "detrend", "polynomial"]
+shared = ["terrain"]
+shown = ["order"]
+names = { order = "Order of the polynomial" }
+kinds = { order = "text" }
+docs = { order = "0 to 6, or best: the order from 0 to 3 that leaves the smallest residuals." }
+defaults = { order = "best" }
+create = ["residuals"]
+output_names = { plane = "Trend", residuals = "Surface without its trend" }
+
+[[tool]]
+op = "surface.gravity"
+title = "Gravity potential"
+help = "The pressure of towns, markets or roads on every cell, as Dinamica EGO: the sum of the sources' masses over their distances, raised to an exponent."
+tags = ["dinamica ego", "attraction", "distance decay", "urban", "driver"]
+shown = ["exponent"]
+defaults = { exponent = 2 }
+names = { sources = "Masses of the sources", mask = "Mask", exponent = "Distance decay (exponent)", unit = "Unit of the distances", method = "Computation" }
+docs = { mask = "The result has no value where this map has none." }
+output_names = { map = "Potential" }
+
+# -- Terrain hydrology ------------------------------------------------------------------------------------------------
+[[tool]]
+op = "hydro.breach"
+title = "Breach depressions"
+help = "Cuts channels through the rims of the depressions of an elevation model, as WhiteboxTools: it often changes the terrain less than filling them."
+tags = ["whitebox", "sinks", "pits", "carve", "dem", "fill"]
+shared = ["terrain"]
+shown = ["max_length", "fill_rest"]
+names = { max_length = "Longest channel (cells)", max_cost = "Costliest channel", min_dist = "Prefer shorter channels", flat_increment = "Drop per cell along a channel", fill_rest = "Fill the depressions left" }
+output_names = { map = "Breached elevation model" }
+
+[[tool]]
+op = "hydro.watersheds"
+title = "Watersheds of outlets"
+help = "The area that drains to each outlet, stream link or lake: every cell takes the label of the first one below it."
+tags = ["basin", "catchment", "outlets", "d8"]
+shared = ["terrain"]
+names = { seeds = "Outlets (ids)" }
+output_names = { map = "Watersheds" }
+
+[[tool]]
+op = "hydro.twi"
+title = "Topographic wetness index"
+help = "Where water gathers: high where much area drains through a gentle slope (Beven and Kirkby 1979), as WhiteboxTools."
+tags = ["twi", "whitebox", "soil moisture", "wetness"]
+shared = ["terrain"]
+shown = ["method"]
+names = { min_slope = "Least slope (tangent)" }
+output_names = { map = "Wetness index" }
+
+[[tool]]
+op = "hydro.spi"
+title = "Stream power index"
+help = "The erosive power of the water that runs over the land (Moore et al. 1991), as WhiteboxTools."
+tags = ["spi", "whitebox", "erosion"]
+shared = ["terrain"]
+shown = ["method"]
+output_names = { map = "Stream power" }
+
+[[tool]]
+op = "hydro.sti"
+title = "Sediment transport index (LS factor)"
+help = "The slope length and steepness of soil erosion (Moore and Burch 1986), as WhiteboxTools: the LS factor of the USLE."
+tags = ["sti", "ls factor", "usle", "rusle", "whitebox", "erosion"]
+shared = ["terrain"]
+shown = ["method"]
+names = { sca_exponent = "Exponent of the area", slope_exponent = "Exponent of the slope" }
+output_names = { map = "Transport index" }
+
+[[tool]]
+op = "hydro.connectivity_index"
+title = "Sediment connectivity index"
+help = "How easily sediment from each cell reaches a stream (Borselli et al. 2008), as in InVEST's sediment delivery model."
+tags = ["invest", "borselli", "sediment", "erosion", "sdr"]
+shared = ["terrain"]
+shown = ["threshold", "method"]
+names = { weight = "Weight of each cell (USLE C)", threshold = "Accumulation of a stream (cells)" }
+docs = { threshold = "Used only without a river network." }
+defaults = { threshold = 1000 }
+output_names = { map = "Connectivity index" }
+
+[[tool]]
+op = "hydro.distance_to_channel"
+title = "Distance to a stream along the flow"
+help = "How far water travels from each cell to a stream, along the slope and not in a straight line, as InVEST."
+tags = ["invest", "downslope", "flow length", "river"]
+shared = ["terrain"]
+names = { weights = "Length of each step" }
+output_names = { map = "Distance to a stream" }
+
+[[tool]]
+op = "hydro.along_network"
+title = "Rivers within a distance of points"
+help = "The stretches of river upstream and downstream of each point, measured along the network and not in a circle, as hydrographr: the reach of a fish, or of a spill."
+tags = ["hydrographr", "river network", "upstream", "downstream", "buffer"]
+shared = ["rivers"]
+shown = ["upstream", "downstream", "snap"]
+names = { upstream = "Distance upstream (map units)", downstream = "Distance downstream (map units)" }
+defaults = { upstream = 1000, downstream = 1000 }
+geometry = { points = "point" }
+output_names = { map = "Rivers within reach (id of the point)", distance = "Distance to the point" }

@@ -1,0 +1,13 @@
+# The QGIS plugin's tools: maps, cell by cell and in windows. What each key means is in README.md.
+
+[[tool]]
+op = "raster.calc"
+title = "Raster calculator (Terraflux)"
+help = "A map computed cell by cell from up to six maps of the same grid, called a to f, in a small language like Python's: 1 if a > 500 and b == 3 else 0."
+tags = ["map algebra", "raster calculator", "expression", "dinamica"]
+extra = { a = "map", b = "map", c = "map", d = "map", e = "map", f = "map" }
+required = ["a"]
+shown = ["expression"]
+names = { a = "Map a", b = "Map b", c = "Map c", d = "Map d", e = "Map e", f = "Map f", expression = "Expression" }
+docs = { a = "Called a in the expression.", b = "Called b in the expression.", c = "Called c in the expression.", d = "Called d in the expression.", e = "Called e in the expression.", f = "Called f in the expression." }
+output_names = { map = "Result" }

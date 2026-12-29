@@ -1,0 +1,67 @@
+# The QGIS plugin's tools: species distribution. What each key means is in README.md.
+
+# -- Species distribution ---------------------------------------------------------------------------------------------
+[[tool]]
+name = "species_distribution"
+op = "sdm.fit"
+title = "Species distribution model (Maxent)"
+help = "Where a species finds what it needs, from points of its presence and maps of the environment: records cleaned, one per cell, correlated predictors left out, background points, the model cross-validated in spatial blocks and mapped. Maxent (maxnet), a GLM or a random forest."
+tags = ["maxent", "maxnet", "sdm", "enm", "niche", "habitat suitability", "species", "dismo"]
+shown = ["algorithm", "accessible", "background", "seed"]
+geometry = { occurrences = "point", within = "polygon" }
+kinds_inputs = { occurrences = "vector", env = "layers", future = "layers" }
+optional = ["future"]
+kinds = { thin = "number", accessible = "number", vif = "number", background = "integer", folds = "integer" }
+names = { occurrences = "Presences of the species", env = "Environment (climate, terrain, vegetation...)", within = "Area of study", future = "Environment to project to", algorithm = "Model", thin = "Least distance between records (m)", accessible = "Area within reach of the records (m)", vif = "Largest collinearity of the predictors (VIF)", background = "Background points", folds = "Spatial blocks of the cross-validation", regmult = "Regularisation (maxnet)", classes = "Feature classes (maxnet)", scale = "Scale of the suitability", seed = "Seed" }
+docs = { occurrences = "A point for each record.", env = "A map for each variable, of the same grid.", within = "Polygons. The background comes only from there.", future = "The same variables in another time or place, with the same names in the same order.", accessible = "The background points come from this far around the records. Empty: from the whole map.", thin = "Empty: records are not thinned." }
+defaults = { vif = 10, background = 10000, folds = 5, seed = 1 }
+kinds_outputs = { map = "map", projected = "map" }
+needs = { projected = ["future"] }
+create = ["map", "metrics", "importance"]
+output_names = { map = "Suitability", projected = "Suitability projected", metrics = "Cross-validation", summary = "Cross-validation in all", importance = "Importance of the predictors", curves = "Response curves", records = "Records used", threshold = "Threshold of presence" }
+
+[tool.nodes]
+records = "sdm.prepare"
+model = "sdm.fit"
+map = "sdm.maxnet_predict"
+projected = "sdm.maxnet_predict"
+importance = "sdm.importance"
+curves = "sdm.response_curves"
+
+[tool.wires]
+"model.records" = "records.records"
+"map.model" = "model.model"
+"map.env" = "records.env"
+"projected.model" = "model.model"
+"importance.model" = "model.model"
+"importance.records" = "records.records"
+"curves.model" = "model.model"
+"curves.records" = "records.records"
+
+[tool.inputs]
+occurrences = "records.occurrences"
+env = "records.env"
+within = "records.within"
+future = "projected.env"
+
+[tool.settings]
+algorithm = "model.model"
+accessible = "records.area"
+thin = "records.thin"
+vif = "records.predictors"
+background = "records.background"
+folds = "records.folds"
+regmult = "model.regmult"
+classes = "model.classes"
+scale = "model.type"
+seed = "records.seed"
+
+[tool.results]
+map = "map.prediction"
+projected = "projected.prediction"
+metrics = "model.metrics"
+summary = "model.summary"
+importance = "importance.importance"
+curves = "curves.curves"
+records = "records.records"
+threshold = "model.threshold"
