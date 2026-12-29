@@ -3241,6 +3241,10 @@ pub mod ffi {
         ) -> Result<Vec<f64>>;
         // end services bridge (landschaft-d1)
 
+        /// What each buyer needs taken from the sellers' offers over the pairs (CSR by buyer: start, seller, cost):
+        /// the most in all, then the least amount times cost; the amount of each pair.
+        fn opt_transport(need: &[f64], offer: &[f64], start: &[i64], seller: &[i32], cost: &[f64]) -> Result<Vec<f64>>;
+
         // services bridge: coastal vulnerability
         /// The fetch rays from the shore points against the coastline's segments (x0, y0, x1, y1): the lengths
         /// (points x directions), then their ends (x, y), one block after the other.

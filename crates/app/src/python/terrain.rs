@@ -114,6 +114,21 @@ pub(super) const MAPPED: &[Py] = &[
         kind: Kind::Plain,
     },
     Py {
+        op: "surface.tableland",
+        call: "tf.surface.tableland",
+        args: &[
+            ("dem", ""),
+            ("width", "width"),
+            ("flat", "flat"),
+            ("min_area", "min_area"),
+            ("scarp", "scarp"),
+            ("gap", "gap"),
+        ],
+        defaults: &[],
+        outs: &[("app", ".app"), ("tableland", ".tableland"), ("table", ".table")],
+        kind: Kind::Plain,
+    },
+    Py {
         op: "surface.hilltop",
         call: "tf.surface.hilltop",
         args: &[

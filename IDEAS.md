@@ -1854,8 +1854,13 @@ destravam outros são o 1 e o 3.
    excedente de Reserva Legal por imóvel do CAR (o SICAR como entrada), como nos trabalhos do Soares-Filho.
    - **Feito** (0.93.0): `forest_code.app` (as APPs do art. 4º e as faixas do art. 61-A nas áreas consolidadas) e
      `forest_code.reserve` (o balanço da Reserva Legal: arts. 12, 15 e 67), com o template Forest Code: APP and
-     Reserva Legal. Falta: as bordas de tabuleiros e chapadas (a linha de ruptura do relevo) e a compensação da
-     Reserva Legal entre imóveis (art. 66).
+     Reserva Legal.
+   - **Feito** (Unreleased, 2026-12-29): `surface.tableland` (as bordas de tabuleiros e chapadas, art. 4º, VIII, com as
+     definições da CONAMA 303/2002: menos de 10 % de declividade, mais de 10 ha, escarpa de 45° ou mais), entrada
+     `tablelands` do `forest_code.app`; e `forest_code.compensate` (a compensação entre imóveis, art. 66: o mesmo bioma,
+     fora do estado só em área prioritária, só o passivo de 22 de julho de 2008; a maior área possível, depois a mais
+     próxima), por um simplex de redes no C++ da biblioteca (`src/cpp/opt/transport.cpp`). A lei lida na Câmara dos
+     Deputados (o Planalto não respondeu).
    - **Feito**: o limite do art. 61-B (10 % do imóvel até 2 módulos fiscais, 20 % até 4) em `forest_code.app`: as
      saídas `recompose` e `properties`, mantidas as células mais próximas da água.
 6. **Análise de sensibilidade global.** O "Executar várias vezes" tem réplicas, cenários e calibração; faltam os

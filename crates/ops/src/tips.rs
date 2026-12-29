@@ -330,6 +330,16 @@ pub const TIPS: &[(&str, &str)] = &[
          model; the allocation only places it.",
     ),
     (
+        "forest_code.compensate",
+        "Give forest_code.reserve the vegetation of 22 July 2008: only the deficit there was then can be compensated \
+         (art. 66). The pairs are the potential of the region, not a forecast: owners and prices are not in it.",
+    ),
+    (
+        "surface.tableland",
+        "On a DEM of 30 m a cliff of 20 m has a slope of about 34° or less: lower scarp until the escarpments you know \
+         appear, and check the strip against images.",
+    ),
+    (
         "hydro.remove_barriers",
         "Read the curve before choosing: where it flattens, more money buys little. The sets need not nest: the best \
          one of a larger budget may leave out a barrier of a smaller one. The cost and the passability of each barrier \

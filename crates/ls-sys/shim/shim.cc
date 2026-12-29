@@ -75,6 +75,7 @@
 #include "opt/closure.hpp"
 #include "opt/connect.hpp"
 #include "opt/cover.hpp"
+#include "opt/transport.hpp"
 #include "opt/cut.hpp"
 #include "opt/eval.hpp"
 #include "opt/features.hpp"
@@ -4890,6 +4891,24 @@ rust::Vec<double> serv_swy_baseflow(rust::Slice<const std::int32_t> mfd, rust::S
     return to_rust<double>(out);
 }
 // end services bridge (landschaft-d1)
+
+// transportation problem (opt/transport.hpp)
+rust::Vec<double> opt_transport(rust::Slice<const double> need, rust::Slice<const double> offer,
+                                rust::Slice<const std::int64_t> start, rust::Slice<const std::int32_t> seller,
+                                rust::Slice<const double> cost) {
+    const auto nb = static_cast<i64>(need.size());
+    const auto m = static_cast<i64>(cost.size());
+    check(start.size() == need.size() + 1 && seller.size() == cost.size() && start[0] == 0 && start[need.size()] == m,
+          "the pairs: start (a value per buyer and one more), seller and cost");
+    for (std::size_t i = 0; i < need.size(); ++i) check(start[i] <= start[i + 1], "start must not decrease");
+    for (const auto s : seller) {
+        check(s >= 0 && static_cast<std::size_t>(s) < offer.size(), "a seller out of range");
+    }
+    std::vector<double> flow(cost.size());
+    opt::transport(need.data(), nb, offer.data(), static_cast<i64>(offer.size()), start.data(), seller.data(),
+                   cost.data(), flow.data());
+    return to_rust<double>(flow);
+}
 
 // services bridge: coastal vulnerability
 

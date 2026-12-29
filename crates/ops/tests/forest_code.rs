@@ -229,3 +229,93 @@ fn the_reserva_legal_balance() {
     let bal = map(&out["balance"]);
     assert_eq!((bal.data[0], bal.data[15]), (10.0, 0.0));
 }
+
+// -- the library's references (tools/make_forest_code_reference.py) ---------------------------------------------------
+
+fn reference(what: &str) -> serde_json::Value {
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../tests/data/reference/forest_code.json");
+    let j: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+    j[what].clone()
+}
+
+fn numbers(v: &serde_json::Value) -> Vec<f64> {
+    v.as_array().unwrap().iter().map(|x| x.as_f64().unwrap_or(f64::NAN)).collect()
+}
+
+fn square(j: &serde_json::Value) -> Arc<Grid> {
+    let (n, cell) = (j["n"].as_u64().unwrap() as usize, j["cell"].as_f64().unwrap());
+    let mut g = Grid::new(n, n);
+    g.transform = [0.0, cell, 0.0, n as f64 * cell, 0.0, -cell];
+    Arc::new(g)
+}
+
+fn same(got: &[f64], want: &serde_json::Value, what: &str) {
+    let want = numbers(want);
+    assert_eq!(got.len(), want.len(), "{what}");
+    for (i, (a, b)) in got.iter().zip(&want).enumerate() {
+        let ok = (a.is_nan() && b.is_nan()) || (a - b).abs() <= 1e-9 * b.abs().max(1.0);
+        assert!(ok, "{what} at {i}: {a} {b}");
+    }
+}
+
+#[test]
+fn the_tablelands_are_the_library_s() {
+    let j = reference("tableland");
+    let dem = Value::Map(Map::new(square(&j), numbers(&j["dem"])));
+    for c in j["cases"].as_array().unwrap() {
+        let out = run("surface.tableland", vec![("dem", dem.clone())], c["params"].clone());
+        let name = c["params"].to_string();
+        same(&map(&out["app"]).data, &c["app"], &format!("{name} app"));
+        same(&map(&out["tableland"]).data, &c["tableland"], &format!("{name} tableland"));
+        same(&table(&out["table"]).rows.concat(), &c["table"], &format!("{name} table"));
+    }
+}
+
+/// The strip of a mesa by hand: 100 m inside its brink all around, nothing on the cliff or its foot; and as a kind of
+/// APP of its own.
+#[test]
+fn the_strip_of_a_mesa() {
+    let (nx, ny) = (60usize, 40usize);
+    let mut g = Grid::new(nx, ny);
+    g.transform = [0.0, 25.0, 0.0, 1000.0, 0.0, -25.0];
+    let g = Arc::new(g);
+    let within = |k: usize, m: usize| {
+        let (r, c) = (k / nx, k % nx);
+        (10 + m..30 - m).contains(&r) && (15 + m..45 - m).contains(&c)
+    };
+    let z = (0..nx * ny).map(|k| if within(k, 0) { 620.0 } else { 500.0 }).collect();
+    let out = run("surface.tableland", vec![("dem", Value::Map(Map::new(g, z)))], serde_json::json!({}));
+    let app = map(&out["app"]);
+    for k in 0..nx * ny {
+        assert_eq!(app.data[k] == 1.0, within(k, 0) && !within(k, 4), "{k}");
+    }
+    let kinds = run("forest_code.app", vec![("tablelands", out["app"].clone())], serde_json::json!({}));
+    assert_eq!(map(&kinds["app"]).data.iter().filter(|v| **v == 9.0).count(), 600 - 12 * 22);
+}
+
+#[test]
+fn the_compensation_is_the_library_s() {
+    let j = reference("compensate");
+    let g = square(&j);
+    let get = |k: &str| Value::Map(Map::new(g.clone(), numbers(&j["maps"][k])));
+    for (k, c) in j["cases"].as_array().unwrap().iter().enumerate() {
+        let mut inputs = vec![("properties", get("properties")), ("vegetation", get("vegetation"))];
+        let mut params = c["reserve"].clone();
+        if params.as_object_mut().unwrap().remove("without_2008").is_none() {
+            inputs.push(("vegetation_2008", get("vegetation_2008")));
+        }
+        params["share"] = 50.into();
+        let r = run("forest_code.reserve", inputs, params);
+        same(&table(&r["table"]).rows.concat(), &c["balance_table"], &format!("case {k} reserve"));
+        let mut inputs = vec![("properties", get("properties")), ("reserve", r["table"].clone())];
+        for m in c["maps"].as_array().unwrap() {
+            let m = m.as_str().unwrap();
+            inputs.push((m, get(m)));
+        }
+        let out = run("forest_code.compensate", inputs, c["params"].clone());
+        for t in ["pairs", "properties", "biomes"] {
+            same(&table(&out[t]).rows.concat(), &c[t], &format!("case {k} {t}"));
+        }
+        same(&map(&out["balance"]).data, &c["balance"], &format!("case {k} balance"));
+    }
+}

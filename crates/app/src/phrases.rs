@@ -576,7 +576,13 @@ const PHRASES: &[(&str, &str)] = &[
     (
         "forest_code.app",
         "The permanent preservation areas (APP) of the Forest Code[ along the rivers <rivers>][ around the lakes \
-         <lakes>][ around the springs <springs>][ on the slopes <slope>][ on the hilltops <hilltops>].",
+         <lakes>][ around the springs <springs>][ on the slopes <slope>][ on the hilltops <hilltops>][ on the edges of the \
+         tablelands <tablelands>].",
+    ),
+    (
+        "forest_code.compensate",
+        "The deficits of the Reserva Legal in <reserve> compensated with the surplus of the other properties of \
+         <properties>[ in the same biome <biome>][ and state <state>][, up to {max_distance} away].",
     ),
     (
         "forest_code.reserve",
@@ -1390,6 +1396,10 @@ const PHRASES: &[(&str, &str)] = &[
         "surface.hilltop",
         "The hilltop APPs of <dem>: the hills at least {min_height} m high and steeper than {min_slope}°[, their bases \
          at <plain>].",
+    ),
+    (
+        "surface.tableland",
+        "The edges of the tablelands of <dem>[, a strip of {width} m] from the break line of the relief (APP).",
     ),
     ("surface.hli", "The heat load index from the aspect <aspect> and the slope <slope>[, at latitude {latitude}]."),
     ("surface.hsp", "The hierarchical slope position of <map>, scales {min_scale} to {max_scale}."),

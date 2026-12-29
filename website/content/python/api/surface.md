@@ -156,6 +156,10 @@ from the lines of sight of every cell: GRASS GIS's `r.geomorphon`, bit for bit
 
 ::: terraflux.surface.Hilltop
 
+::: terraflux.surface.tableland
+
+::: terraflux.surface.Tableland
+
 ## Viewshed
 
 ::: terraflux.surface.viewshed

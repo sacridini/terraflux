@@ -3,7 +3,10 @@
 //! veredas, the slopes above 45°, the hilltops, the land above 1,800 m and the protected classes such as mangroves;
 //! art. 61-A's narrower margins in the areas consolidated by 22 July 2008, by the property's fiscal modules) and the
 //! balance of every property's Reserva Legal (`forest_code.reserve`: art. 12's shares, art. 15's APP counted, art.
-//! 67's small properties).
+//! 67's small properties), and the deficits made up for with other properties' surplus (`forest_code.compensate`: art.
+//! 66).
+
+mod compensate;
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -16,6 +19,7 @@ use crate::{Args, Ctx, Error, Map, Operator, Outputs, Registry, Result, Table, V
 pub fn register(r: &mut Registry) {
     r.add(Arc::new(App));
     r.add(Arc::new(Reserve));
+    compensate::register(r);
 }
 
 fn fail(args: &Args, m: impl std::fmt::Display) -> Error {
@@ -122,7 +126,7 @@ pub fn nearest(features: &[bool], ny: usize, nx: usize, dx: f64, dy: f64) -> (Ve
 
 /// The cells of every group of touching cells (8 neighbours) of `features`: the group of each cell (usize::MAX
 /// outside) and the cells of each group.
-fn groups(features: &[bool], ny: usize, nx: usize) -> (Vec<usize>, Vec<usize>) {
+pub(crate) fn groups(features: &[bool], ny: usize, nx: usize) -> (Vec<usize>, Vec<usize>) {
     let mut label = vec![usize::MAX; ny * nx];
     let mut sizes = Vec::new();
     let mut stack = Vec::new();
@@ -190,7 +194,7 @@ pub fn consolidated_lake(modules: f64) -> f64 {
     }
 }
 
-const KINDS: [&str; 8] = ["river", "lake", "spring", "vereda", "slope", "hilltop", "altitude", "class"];
+const KINDS: [&str; 9] = ["river", "lake", "spring", "vereda", "slope", "hilltop", "altitude", "class", "tableland"];
 
 /// The fiscal modules of the property of every cell (NaN outside the properties).
 fn modules_of(properties: Option<&Map>, module_ha: f64, cell_ha: f64) -> Vec<f64> {
@@ -214,8 +218,8 @@ impl Operator for App {
             "The Áreas de Preservação Permanente of Brazil's Forest Code (Lei 12.651/2012, art. 4): the margins of \
              rivers from the channel's edge by their width (30 m below 10 m wide, 50 m to 50, 100 m to 200, 200 m to \
              600, 500 m beyond), of natural lakes by their area (100 m, 50 m up to 20 ha; 30 m in urban zones), 50 m \
-             around springs and from veredas, slopes above 45°, hilltops, land above 1,800 m and protected classes \
-             (mangroves, restingas); in rural areas consolidated by 22 July 2008, art. 61-A's narrower margins by the \
+             around springs and from veredas, slopes above 45°, hilltops, the edges of tablelands, land above 1,800 m and protected \
+             classes (mangroves, restingas); in rural areas consolidated by 22 July 2008, art. 61-A's narrower margins by the \
              property's fiscal modules (rivers and lakes 5, 8 and 15 m up to 1, 2 and 4 modules, lakes 30 m and \
              rivers the programme's width beyond; springs 15 m; veredas 30 or 50 m); art. 61-B caps the recomposition of a property of up to 4 modules at 10% (up to 2 \
              modules) or 20% of its area (output recompose). In map units of metres.",
@@ -230,6 +234,7 @@ impl Operator for App {
         .input(PortSpec::optional("slope", Type::Map, "the slope, degrees (above 45°)"))
         .input(PortSpec::optional("elevation", Type::Map, "the elevation, metres (above 1,800 m)"))
         .input(PortSpec::optional("hilltops", Type::Map, "the hilltops' APPs (surface.hilltop, non-zero)"))
+        .input(PortSpec::optional("tablelands", Type::Map, "the tablelands' edges (surface.tableland, non-zero)"))
         .input(PortSpec::optional("landcover", Type::Map, "the land cover, for the protected classes"))
         .input(PortSpec::optional("properties", Type::Map, "the rural properties (ids), for the consolidated areas"))
         .input(PortSpec::optional("consolidated", Type::Map, "the rural areas consolidated by 2008 (non-zero)"))
@@ -237,9 +242,9 @@ impl Operator for App {
             "app",
             Type::Map,
             "the APP of every cell: 1 river, 2 lake, 3 spring, 4 vereda, 5 slope, 6 hilltop, 7 altitude, 8 protected \
-             class (the first that applies); 0 none",
+             class, 9 tableland's edge (the first that applies); 0 none",
         ))
-        .output(PortSpec::new("table", Type::Table, "a row per kind: kind (1-8), cells, area_ha (overlaps in each)"))
+        .output(PortSpec::new("table", Type::Table, "a row per kind: kind (1-9), cells, area_ha (overlaps in each)"))
         .output(PortSpec::optional(
             "recompose",
             Type::Map,
@@ -277,6 +282,7 @@ impl Operator for App {
             "landcover",
             "properties",
             "consolidated",
+            "tablelands",
         ]
         .iter()
         .filter_map(|n| args.opt_map(n).ok().flatten().map(|m| (*n, m)))
@@ -398,6 +404,9 @@ impl Operator for App {
             let classes: Vec<f64> = args.param("protected_classes", Vec::new())?;
             kinds[7] = lc.data.iter().map(|v| classes.contains(v)).collect();
         }
+        if let Some(t) = get("tablelands") {
+            kinds[8] = t.data.iter().map(|v| on(*v)).collect();
+        }
         // art. 61-B: the recomposition of a property of up to 4 modules is capped at 10% or 20% of its area
         let mut extra: Vec<(&str, Value)> = Vec::new();
         if let (Some(_), Some(p)) = (consolidated, get("properties")) {
@@ -504,7 +513,8 @@ impl Operator for Reserve {
             "table",
             Type::Table,
             "a row per property: property, area_ha, modules, native_ha, app_ha, app_native_ha, share, required_ha, \
-             counted_ha, deficit_ha, surplus_ha",
+             counted_ha, deficit_ha, surplus_ha, deficit_2008_ha (the deficit there was on 22 July 2008; NaN \
+             without vegetation_2008)",
         ))
         .output(PortSpec::new("balance", Type::Map, "every property's surplus (positive) or deficit (negative), ha"))
         .param(PortSpec::optional("share", Type::Number, "the share without a map, percent (default 20)"))
@@ -595,6 +605,7 @@ impl Operator for Reserve {
                 "counted_ha",
                 "deficit_ha",
                 "surplus_ha",
+                "deficit_2008_ha",
             ]
             .map(String::from)
             .to_vec(),
@@ -621,6 +632,7 @@ impl Operator for Reserve {
                 a.counted,
                 deficit,
                 surplus,
+                if veg08.is_some() { (required - a.counted08).max(0.0) } else { f64::NAN },
             ]);
         }
         let map: Vec<f64> = p.data.iter().map(|v| if on(*v) { balance[&v.to_bits()] } else { f64::NAN }).collect();

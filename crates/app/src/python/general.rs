@@ -139,6 +139,22 @@ pub(super) const MAPPED: &[Py] = &[
         kind: Kind::Plain,
     },
     Py {
+        op: "forest_code.compensate",
+        call: "tf.forest_code.compensate",
+        args: &[
+            ("properties", ""),
+            ("reserve", ""),
+            ("biome", "biome"),
+            ("state", "state"),
+            ("priority", "priority"),
+            ("max_distance", "max_distance"),
+            ("small_quotas", "small_quotas"),
+        ],
+        defaults: &[],
+        outs: &[("pairs", ".pairs"), ("properties", ".properties"), ("biomes", ".biomes"), ("balance", ".balance")],
+        kind: Kind::Plain,
+    },
+    Py {
         op: "nlm.rescale",
         call: "tf.nlm.rescale",
         args: &[("map", "")],
@@ -655,6 +671,7 @@ pub(super) fn special(n: &Node, var: &str, sc: &Scope) -> Result<Option<Code>, S
                 "protected_classes",
                 "fiscal_module",
                 "over_four_modules",
+                "tablelands",
             ];
             let mut args = Vec::new();
             for k in known {

@@ -49,3 +49,9 @@ r.table[["property", "required_ha", "counted_ha", "deficit_ha", "surplus_ha"]]
 ::: terraflux.forest_code.reserve
 
 ::: terraflux.forest_code.ReservaLegal
+
+## The compensation between properties
+
+::: terraflux.forest_code.compensate
+
+::: terraflux.forest_code.Compensation

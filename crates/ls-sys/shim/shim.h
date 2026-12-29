@@ -850,6 +850,11 @@ rust::Vec<double> serv_swy_baseflow(rust::Slice<const std::int32_t> mfd, rust::S
                                     rust::Slice<const double> l_sum, rust::Slice<const std::uint8_t> stream);
 // end services bridge (landschaft-d1)
 
+// transportation problem (opt/transport.hpp)
+rust::Vec<double> opt_transport(rust::Slice<const double> need, rust::Slice<const double> offer,
+                                rust::Slice<const std::int64_t> start, rust::Slice<const std::int32_t> seller,
+                                rust::Slice<const double> cost);
+
 // services bridge: coastal vulnerability
 rust::Vec<double> serv_coastal_rays(rust::Slice<const double> points, rust::Slice<const std::uint8_t> on_land,
                                     rust::Slice<const double> deltas, double max_fetch,

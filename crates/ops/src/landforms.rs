@@ -1,6 +1,9 @@
 //! Landforms and potentials of a surface through the library's C++ (its `ls.surface`): geomorphons (GRASS's
 //! r.geomorphon bit for bit), the hilltops of Brazil's Forest Code (APP de topo de morro, Lei 12.651/2012) and the
-//! gravitational interaction potential (Dinamica EGO's CalcInteractionPotentialMap).
+//! gravitational interaction potential (Dinamica EGO's CalcInteractionPotentialMap); and the edges of tablelands
+//! (`tableland`).
+
+mod tableland;
 
 use std::sync::Arc;
 
@@ -13,6 +16,7 @@ pub fn register(r: &mut Registry) {
     r.add(Arc::new(Geomorphons));
     r.add(Arc::new(Hilltop));
     r.add(Arc::new(Gravity));
+    tableland::register(r);
 }
 
 /// The 10 landforms of the geomorphons, by their code.
