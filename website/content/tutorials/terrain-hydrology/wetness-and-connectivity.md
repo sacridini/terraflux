@@ -197,6 +197,87 @@ inputs = { dem = "filled.raster", sca = "sca.map" }
 On this map the difference is small (the two TWIs correlate at 0.9999, the recipe's is higher by 0.02 on
 average), but stating it makes your index reproducible.
 
+### Wetness, stream power and sediment transport in QGIS
+
+With the [QGIS plugin](/app/qgis-plugin/), start from the filled DEM of
+[part 1](../depressions-and-flow/#read-reproject-and-fill-in-qgis): add
+[`elevation.tif`](/data/tutorials/terrain-hydrology/depressions-and-flow/elevation.tif) and make it again (or add the
+`filled.tif` you saved):
+
+```tfqgisrun
+tool: raster_reproject
+id: elevation
+with:
+  raster: elevation.tif
+  crs: "EPSG:32610"
+  resolution: 30
+  extent: [500010, 4760850, 508110, 4771920]
+  resampling: bilinear
+```
+
+```tfqgisrun
+tool: hydro_fill
+id: filled
+with:
+  dem: "@elevation.raster"
+```
+
+```tfqgisrun
+tool: hydro_twi
+id: twi
+with:
+  dem: "@filled.map"
+expect:
+  map: |
+    measure,value
+    cells,99475
+```
+
+![The wetness index in QGIS](/img/tutorials/terrain-hydrology/wetness-and-connectivity/qgis-twi.png "Wetness index in QGIS: high in the valleys and hollows (bright), low on ridges and steep slopes.")
+
+```tfqgisrun
+tool: hydro_spi
+id: spi
+with:
+  dem: "@filled.map"
+expect:
+  map: |
+    measure,value
+    max,441171
+```
+
+```tfqgisrun
+tool: hydro_sti
+id: sti
+with:
+  dem: "@filled.map"
+```
+
+For Kopecký et al.'s recipe, make the specific contributing area with an *Exponent of fd8 and quinn* of 1
+(**Advanced**) and give it to *Topographic wetness index*:
+
+```tfqgisrun
+tool: hydro_flow_accumulation
+id: sca
+with:
+  dem: "@filled.map"
+  method: fd8
+  units: sca
+  exponent: 1.0
+expect:
+  map: |
+    measure,value
+    max,1142393
+```
+
+```tfqgisrun
+tool: hydro_twi
+id: twi_recipe
+with:
+  dem: "@filled.map"
+  sca: "@sca.map"
+```
+
 ### Wetness, stream power and sediment transport in Python
 
 The part starts from the filled DEM of part 1. In Python it is its three steps (the Oregon SRTM, projected to UTM 10N in
@@ -348,6 +429,45 @@ slope gradient as InVEST does and bounds it between 0.005 and 1, raises weights 
 the streams either from the `streams` input (1 on the streams) or as the cells whose accumulation reaches the
 **threshold**, in cells. The streams have no value: IC is about the way *to* them.
 
+### The index of connectivity in QGIS
+
+Add [`ndvi.tif`](/data/tutorials/distance-restoration/distance-to-habitat/ndvi.tif), put it on the grid of the DEM and
+make the weight of each cell:
+
+```tfqgisrun
+tool: raster_reproject
+id: ndvi
+with:
+  raster: ndvi.tif
+  crs: "EPSG:32610"
+  resolution: 30
+  extent: [500010, 4760850, 508110, 4771920]
+  resampling: bilinear
+```
+
+```tfqgisrun
+tool: raster_calc
+id: cover
+with:
+  a: "@ndvi.raster"
+  expression: "0.003 if a > 0.55 else 0.05"
+expect:
+  map: |
+    value,cells
+    0.05,3826
+```
+
+```tfqgisrun
+tool: hydro_connectivity_index
+id: ic
+with:
+  dem: "@filled.map"
+  weight: "@cover.map"
+  threshold: 500
+```
+
+![The index of connectivity in QGIS](/img/tutorials/terrain-hydrology/wetness-and-connectivity/qgis-ic.png "Sediment connectivity index in QGIS: bright where sediment reaches a stream most easily; the streams have no value (white).")
+
 ### The index of connectivity in Python
 
 [`tf.hydro.connectivity_index`][terraflux.hydro.connectivity_index] takes the filled DEM, the weight raster on its grid
@@ -481,6 +601,72 @@ images:
     terraflux check indices.toml
     terraflux run indices.toml --out output
     ```
+
+### A scenario in QGIS: the riparian forest cleared
+
+*Height above the nearest river (HAND)* makes its own streams from *Or the least accumulation of a river (cells)*. Then
+the cells less than 20 m above their stream get the weight of open land (`a` the weight, `b` the height), and the
+connectivity index runs again:
+
+```tfqgisrun
+tool: hydro_hand
+id: hand
+with:
+  dem: "@filled.map"
+  threshold: 500
+```
+
+```tfqgisrun
+tool: raster_calc
+id: cleared
+with:
+  a: "@cover.map"
+  b: "@hand.map"
+  expression: "0.05 if b < 20 else a"
+expect:
+  map: |
+    value,cells
+    0.05,14132
+```
+
+```tfqgisrun
+tool: hydro_connectivity_index
+id: ic_cleared
+with:
+  dem: "@filled.map"
+  weight: "@cleared.map"
+  threshold: 500
+```
+
+The mean index of the valley floors, before and after, keeps only the cells with a HAND below 20 m:
+
+```tfqgisrun
+tool: raster_calc
+id: floor_before
+with:
+  a: "@ic.map"
+  b: "@hand.map"
+  expression: "a if b < 20 else None"
+expect:
+  map: |
+    measure,value
+    mean,-4.71
+```
+
+```tfqgisrun
+tool: raster_calc
+id: floor_after
+with:
+  a: "@ic_cleared.map"
+  b: "@hand.map"
+  expression: "a if b < 20 else None"
+expect:
+  map: |
+    measure,value
+    mean,-3.19
+```
+
+The means of *Layer Properties › Information* are the part's: -4.71 today and -3.19 with the forest of the floors cleared.
 
 ### The riparian forest cleared in Python
 

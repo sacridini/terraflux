@@ -171,6 +171,75 @@ digits: 0
 caption: "The HRUs of the same valley (threshold 0.3 km2) by method: one per subbasin (dominant_hru and dominant), every combination above 10% of land use, soil and slope (filter), and the same with the slope in three bands (slope_bands 15 and 35). More HRUs resolve the land better and cost more time."
 ```
 
+### Divide the watershed in QGIS
+
+The [QGIS plugin](/app/qgis-plugin/) has the same generators, so the terrain, the land use and the soils come out as in
+the part:
+
+```tfqgisrun
+tool: nlm_fbm
+id: relief
+with:
+  rows: 30
+  columns: 30
+  dimension: 1.4
+  seed: 91
+  resolution: 100
+  crs: "+proj=tmerc +lat_0=-15 +lon_0=-47 +k=1 +x_0=0 +y_0=0 +datum=WGS84 +units=m"
+```
+
+```tfqgisrun
+tool: raster_calc
+id: dem
+with:
+  a: "@relief.map"
+  expression: "700 + 300 * a"
+```
+
+```tfqgisrun
+tool: nlm_random_cluster
+id: cover
+with:
+  like: "@relief.map"
+  weights: [0.6, 0.4]
+  seed: 92
+```
+
+```tfqgisrun
+tool: raster_calc
+id: soils
+with:
+  a: "@relief.map"
+  expression: "10 if a > 0.4 else 20"
+```
+
+The tables are files: [`landuse_lookup.csv`](/data/tutorials/terrain-hydrology/swat-plus-from-rasters/landuse_lookup.csv),
+[`soil_lookup.csv`](/data/tutorials/terrain-hydrology/swat-plus-from-rasters/soil_lookup.csv) and
+[`soil_table.csv`](/data/tutorials/terrain-hydrology/swat-plus-from-rasters/soil_table.csv). *Channels* and
+*Table of the HRUs* are not made by default:
+
+```tfqgisrun
+tool: swat_watershed
+id: watershed
+with:
+  dem: "@dem.map"
+  landuse: "@cover.map"
+  soils: "@soils.map"
+  landuse_lookup: landuse_lookup.csv
+  soil_lookup: soil_lookup.csv
+  soil_table: soil_table.csv
+  stream_threshold: 0.3
+make: [subbasins, channels, hrus, table]
+expect:
+  table: |
+    id,landuse,soil,arsub,slope
+    1,PAST,VALLEY_CLAY_LOAM,243,19.2
+    8,FRSD,VALLEY_CLAY_LOAM,124,27.4
+```
+
+Nine subbasins with an HRU each, as in the part. Run it again with *How the HRUs are made* `filter` (and the thresholds in
+**Advanced**) for more HRUs.
+
 ### Divide the watershed in Python
 
 The template's data are made in Python with the same generators and seeds: [`tf.nlm.fbm`][terraflux.nlm.fbm] for the
@@ -327,6 +396,78 @@ and to replace them with the ones of SWAT+'s own weather generator database.
     a plant of `plants.plt` nor an urban land use of `urban.urb` ("... does not exist in plants_plt or urban_urb").
     The first line of each file the project writes carries the date it was written, as the Editor's do.
 
+### Write and run the project in QGIS
+
+The plugin writes and runs the project in one step, so there is no project to keep between two tools. The weather goes
+in as one table a variable, with a column per station: [`pcp.csv`](/data/tutorials/terrain-hydrology/swat-plus-from-rasters/pcp.csv),
+[`tmax.csv`](/data/tutorials/terrain-hydrology/swat-plus-from-rasters/tmax.csv),
+[`tmin.csv`](/data/tutorials/terrain-hydrology/swat-plus-from-rasters/tmin.csv) and the stations,
+[`stations.csv`](/data/tutorials/terrain-hydrology/swat-plus-from-rasters/stations.csv). The statistics of the weather
+generator first. The values the daily data cannot give are a JSON file,
+[`monthly.json`](/data/tutorials/terrain-hydrology/swat-plus-from-rasters/monthly.json), in **Advanced**:
+
+```tfqgisrun
+tool: swat_wgn
+id: wgn
+with:
+  pcp: pcp.csv
+  tmax: tmax.csv
+  tmin: tmin.csv
+  monthly: monthly.json
+```
+
+Then *Run SWAT+ from maps*, with the same threshold. It gives the soil lost on the map, the mean discharge of the
+channels and their daily discharge:
+
+```tfqgisrun
+tool: swat_from_maps
+id: run
+with:
+  dem: "@dem.map"
+  landuse: "@cover.map"
+  soils: "@soils.map"
+  landuse_lookup: landuse_lookup.csv
+  soil_lookup: soil_lookup.csv
+  soil_table: soil_table.csv
+  stations: stations.csv
+  pcp: pcp.csv
+  tmax: tmax.csv
+  tmin: tmin.csv
+  wgn: "@wgn.wgn"
+  stream_threshold: 0.3
+  step: aa
+expect:
+  hru_map: |
+    value,cells
+    8.0545,120
+    384.2394,56
+  channel_map: |
+    value,cells
+    0.0365,1
+```
+
+For the runoff, run it again with *Result of the HRUs mapped* `surq_gen`:
+
+```tfqgisrun
+tool: swat_from_maps
+id: runoff
+with:
+  dem: "@dem.map"
+  landuse: "@cover.map"
+  soils: "@soils.map"
+  landuse_lookup: landuse_lookup.csv
+  soil_lookup: soil_lookup.csv
+  soil_table: soil_table.csv
+  stations: stations.csv
+  pcp: pcp.csv
+  tmax: tmax.csv
+  tmin: tmin.csv
+  wgn: "@wgn.wgn"
+  stream_threshold: 0.3
+  step: aa
+  variable: surq_gen
+```
+
 ### Write the project in Python
 
 The weather of [`tf.hydro.swat.climate`][terraflux.hydro.swat.climate] is a daily `DataFrame` for each of precipitation,
@@ -384,6 +525,40 @@ order, and none changes the project it is given.
 The point of the node is the **setting that reads a model input**: `value = "$cn2_change"`. The percentage is now an
 input of the model, and anything that varies inputs varies it: **Many runs** with a list of values, a sensitivity
 analysis, a calibration against observed flow. The template has two, `cn2_change` and `awc_change`, both 0.
+
+### Change a parameter in QGIS
+
+The parameter is a setting of the same tool, in **Advanced**: *Parameter changed* `cn2`, *How it changes* `pctchg`,
+*Change* -10 (and *Second parameter changed* for `awc`):
+
+```tfqgisrun
+tool: swat_from_maps
+id: less_runoff
+with:
+  dem: "@dem.map"
+  landuse: "@cover.map"
+  soils: "@soils.map"
+  landuse_lookup: landuse_lookup.csv
+  soil_lookup: soil_lookup.csv
+  soil_table: soil_table.csv
+  stations: stations.csv
+  pcp: pcp.csv
+  tmax: tmax.csv
+  tmin: tmin.csv
+  wgn: "@wgn.wgn"
+  stream_threshold: 0.3
+  step: aa
+  parameter: cn2
+  change: pctchg
+  value: -10
+expect:
+  hru_map: |
+    value,cells
+    7.0912,120
+    365.4715,56
+```
+
+The means of the maps are in **Layer Properties › Information**: the soil lost goes from 123.25 to 116.92 t/ha a year.
 
 ### Change a parameter in Python
 

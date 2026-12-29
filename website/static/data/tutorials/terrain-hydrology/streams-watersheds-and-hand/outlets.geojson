@@ -1,0 +1,2 @@
+{"type": "FeatureCollection", "features": [{"type": "Feature", "properties": {"name": "gauge"},
+ "geometry": {"type": "Point", "coordinates": [-122.942408, 43.055098]}}]}

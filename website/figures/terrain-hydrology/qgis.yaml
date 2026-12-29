@@ -1,0 +1,8 @@
+# The pictures of QGIS in the terrain hydrology tutorials (website/tools/qgis_shots.py).
+tutorials/terrain-hydrology/depressions-and-flow:
+  - { name: qgis-accumulation, window: accumulation, show: [map], search: flow accumulation }
+tutorials/terrain-hydrology/streams-watersheds-and-hand:
+  - { name: qgis-hand, window: hand, show: [map], search: hand }
+tutorials/terrain-hydrology/wetness-and-connectivity:
+  - { name: qgis-twi, window: twi, show: [map], search: wetness }
+  - { name: qgis-ic, window: ic, show: [map], search: connectivity index }

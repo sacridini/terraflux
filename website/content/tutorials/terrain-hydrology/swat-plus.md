@@ -260,6 +260,75 @@ scenario, copy the project, edit its files (a land use in `hru-data.hru`, the we
     terraflux run swat.toml --out output
     ```
 
+### In QGIS
+
+*Run a SWAT+ project*, a tool of the [QGIS plugin](/app/qgis-plugin/), runs the same project, from the folder or the zip
+([`hubbard_brook.zip`](/data/tutorials/terrain-hydrology/swat-plus/hubbard_brook.zip), the LGPL-2.1 example of
+SWATPlus-datasets) without loading anything into the project first. It makes *Daily discharge of each channel (m³/s)* and
+*Water balance of the basin*; choose where to save the other tables you want (here the HRUs'):
+
+```tfqgisrun
+tool: swat_project
+id: yearly
+with:
+  zip: hubbard_brook.zip
+  step: year
+make: [discharge, basin_wb, hru_wb]
+expect:
+  basin_wb: |
+    year,precip,et,surq_gen,perc,wateryld
+    2001,1004.1,128.3,356.0,536.7,385.2
+    2002,1319.2,126.5,532.1,594.6,564.7
+```
+
+The daily flow of the three years, the spin-up included, takes *Years left out at the start* 0:
+
+```tfqgisrun
+tool: swat_project
+id: daily
+with:
+  zip: hubbard_brook.zip
+  step: day
+  nyskip: 0
+```
+
+The average year, with the soil losses of the HRUs and the basin:
+
+```tfqgisrun
+tool: swat_project
+id: average
+with:
+  zip: hubbard_brook.zip
+  step: aa
+make: [discharge, basin_wb, hru_wb, hru_ls, basin_ls]
+expect:
+  basin_wb: |
+    year,precip,et,surq_gen,latq,perc
+    2002,1156.9,126.9,442.2,30.8,563.3
+  basin_ls: |
+    year,sedyld
+    2002,178.98
+```
+
+And with the plants' minimum \( C \) (**Advanced**, *MUSLE's C factor*):
+
+```tfqgisrun
+tool: swat_project
+id: plant
+with:
+  zip: hubbard_brook.zip
+  step: aa
+  c_factor: plant
+make: [discharge, basin_wb, basin_ls]
+expect:
+  basin_ls: |
+    year,sedyld
+    2002,0.23
+```
+
+The tables open in QGIS as any table; QGIS draws no charts of them as the part's. The maps of the HRUs and channels need
+a project made from maps, as in the [next part](../swat-plus-from-rasters/).
+
 ### In Python
 
 The project is the part's `hubbard_brook.zip`; [`tf.hydro.swat.load_txtinout`][terraflux.hydro.swat.load_txtinout] reads

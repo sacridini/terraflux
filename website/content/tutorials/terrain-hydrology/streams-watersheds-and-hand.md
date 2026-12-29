@@ -196,6 +196,77 @@ before: { src: /img/tutorials/terrain-hydrology/streams-watersheds-and-hand/stre
 after: { src: /img/tutorials/terrain-hydrology/streams-watersheds-and-hand/streams_traced.png, label: "mfd traced, 500 cells" }
 ```
 
+### Streams in QGIS
+
+With the [QGIS plugin](/app/qgis-plugin/), this part starts from the filled DEM of
+[part 1](../depressions-and-flow/#read-reproject-and-fill-in-qgis). Add
+[`elevation.tif`](/data/tutorials/terrain-hydrology/depressions-and-flow/elevation.tif) and make it again (or add the
+`filled.tif` you saved):
+
+```tfqgisrun
+tool: raster_reproject
+id: elevation
+with:
+  raster: elevation.tif
+  crs: "EPSG:32610"
+  resolution: 30
+  extent: [500010, 4760850, 508110, 4771920]
+  resampling: bilinear
+```
+
+```tfqgisrun
+tool: hydro_fill
+id: filled
+with:
+  dem: "@elevation.raster"
+```
+
+The accumulation, and the streams where at least 500 cells drain through:
+
+```tfqgisrun
+tool: hydro_flow_accumulation
+id: accumulation
+with:
+  dem: "@filled.map"
+```
+
+```tfqgisrun
+tool: hydro_streams
+id: streams
+with:
+  accumulation: "@accumulation.map"
+  threshold: 500
+expect:
+  map: |
+    value,cells
+    1,2113
+```
+
+The streams as InVEST traces them come from an `mfd` accumulation (**Flow routing**), the filled DEM and *Tributaries
+down to this share of it*:
+
+```tfqgisrun
+tool: hydro_flow_accumulation
+id: mfd
+with:
+  dem: "@filled.map"
+  method: mfd
+```
+
+```tfqgisrun
+tool: hydro_streams
+id: traced
+with:
+  accumulation: "@mfd.map"
+  dem: "@filled.map"
+  threshold: 500
+  trace: 0.7
+expect:
+  map: |
+    value,cells
+    1,3034
+```
+
 ### Streams in Python
 
 The part starts from the filled DEM of part 1, saved as `filled.tif`. In Python it is the same three steps, so every
@@ -325,6 +396,27 @@ nearest stream cell within **snap** map units (300 m by default, the snap thresh
 map without projection). A point farther than that from every stream is an error, so you notice it. The gauge
 here was 46 m from the stream and snapped to the cell at row 166, column 154; the link ending there is link
 **44**, the one row of the table with `outlet` = 1.
+
+### Links, their table and an outlet in QGIS
+
+Add [`outlets.geojson`](/data/tutorials/terrain-hydrology/streams-watersheds-and-hand/outlets.geojson), the gauge, and
+give it in *Points where a stretch ends*. *Largest move of a point onto the rivers (map units)* is in **Advanced**:
+
+```tfqgisrun
+tool: hydro_stream_links
+id: links
+with:
+  dem: "@filled.map"
+  streams: "@streams.map"
+  outlets: outlets.geojson
+  snap: 300
+expect:
+  table: |
+    link,downstream,outlet,end_row,end_col,order
+    44,53,1,166,154,2
+```
+
+The table has 106 links, 75 km of streams; its row whose `outlet` is 1 has the gauge's link, 44, in the column `link`.
 
 ### Links, their table and an outlet in Python
 
@@ -476,6 +568,38 @@ images:
   - { src: /img/tutorials/terrain-hydrology/streams-watersheds-and-hand/subbasins.png, caption: "The subbasins of every link" }
 ```
 
+### The watershed of the gauge, and the subbasins in QGIS
+
+The gauge's link alone is the seed, then every link is one:
+
+```tfqgisrun
+tool: raster_calc
+id: seed
+with:
+  a: "@links.map"
+  expression: "1 if a == 44 else 0"
+```
+
+```tfqgisrun
+tool: hydro_watersheds
+id: watershed
+with:
+  dem: "@filled.map"
+  seeds: "@seed.map"
+expect:
+  map: |
+    value,cells
+    1,6568
+```
+
+```tfqgisrun
+tool: hydro_watersheds
+id: subbasins
+with:
+  dem: "@filled.map"
+  seeds: "@links.map"
+```
+
 ### The watershed of the gauge, and the subbasins in Python
 
 [`tf.hydro.watersheds`][terraflux.hydro.watersheds] takes the DEM and the seeds, a raster of positive whole numbers.
@@ -559,6 +683,43 @@ stream along InVEST's multiple flow directions, the *downslope* part of InVEST's
 metres here), or in the units of the optional `weights`, a map of the length of each step onto a cell. It is 0
 on the streams and has no value where no flow reaches one. Note that its `streams` input must be 1 on the
 streams.
+
+### HAND and the distance to the streams in QGIS
+
+```tfqgisrun
+tool: hydro_hand
+id: hand
+with:
+  dem: "@filled.map"
+  streams: "@streams.map"
+```
+
+![The height above the nearest river in QGIS](/img/tutorials/terrain-hydrology/streams-watersheds-and-hand/qgis-hand.png "Height above the river (metres) in QGIS: dark along the streams, bright on the ridges; the blank cells reach no stream inside the map.")
+
+```tfqgisrun
+tool: hydro_distance_to_channel
+id: distance
+with:
+  dem: "@filled.map"
+  streams: "@streams.map"
+```
+
+The distance is in cell lengths, so multiply by 30 for metres. For the share of the map within 5 m of its stream, count
+with the *Raster calculator (Terraflux)*; change the number for the other heights:
+
+```tfqgisrun
+tool: raster_calc
+id: below
+with:
+  a: "@hand.map"
+  expression: "1 if a < 5 else 0"
+expect:
+  map: |
+    value,cells
+    1,4226
+```
+
+The 4,226 cells are 4.5% of those with a height, as in the part.
 
 ### HAND and the distance to the streams in Python
 

@@ -224,6 +224,69 @@ images:
   - { src: /img/tutorials/terrain-hydrology/depressions-and-flow/breach-change.png, caption: "hydro.breach: 683 cells changed, 1,827 m in all" }
 ```
 
+### Read, reproject and fill in QGIS
+
+The part's steps are tools of the [QGIS plugin](/app/qgis-plugin/). Add
+[`elevation.tif`](/data/tutorials/terrain-hydrology/depressions-and-flow/elevation.tif) to the project and reproject it,
+with the grid of the part in *Extent (xmin, ymin, xmax, ymax in the new CRS)* (**Advanced**, with *Resampling* `bilinear`):
+
+```tfqgisrun
+tool: raster_reproject
+id: elevation
+with:
+  raster: elevation.tif
+  crs: "EPSG:32610"
+  resolution: 30
+  extent: [500010, 4760850, 508110, 4771920]
+  resampling: bilinear
+```
+
+```tfqgisrun
+tool: hydro_fill
+id: filled
+with:
+  dem: "@elevation.raster"
+```
+
+Parts 2 and 3 start from this map: save *Filled elevation* as `filled.tif` to keep it. To count the cells the filling
+raised, use the *Raster calculator (Terraflux)*, counting a rise of more than a millimetre (the maps are written as
+32-bit numbers, which round the last digits):
+
+```tfqgisrun
+tool: raster_calc
+id: raised
+with:
+  a: "@filled.map"
+  b: "@elevation.raster"
+  expression: "1 if a - b > 0.001 else 0"
+expect:
+  map: |
+    value,cells
+    1,1456
+```
+
+For breaching instead of filling, *Breach depressions* replaces the fill:
+
+```tfqgisrun
+tool: hydro_breach
+id: breached
+with:
+  dem: "@elevation.raster"
+```
+
+```tfqgisrun
+tool: raster_calc
+id: changed
+with:
+  a: "@breached.map"
+  b: "@elevation.raster"
+  expression: "1 if abs(a - b) > 0.001 else 0"
+expect:
+  map: |
+    value,cells
+    1,683
+```
+
 ### Read, reproject and fill in Python
 
 The DEM is the library's example data, read with [`tf.load_raster`][terraflux.load_raster] and reprojected by
@@ -368,6 +431,35 @@ Two more settings:
   1,139,220 m²/m.
 - **weights**: a map of what each cell contributes instead of 1 (an input port; missing cells count as 0).
   With weights the accumulation is the sum of the weights upslope, as the next step shows.
+
+### Flow directions and accumulation in QGIS
+
+```tfqgisrun
+tool: hydro_flow_direction
+id: directions
+with:
+  dem: "@filled.map"
+expect:
+  map: |
+    value,cells
+    0,47
+```
+
+```tfqgisrun
+tool: hydro_flow_accumulation
+id: accumulation
+with:
+  dem: "@filled.map"
+expect:
+  map: |
+    measure,value
+    max,37974
+```
+
+![The flow accumulation in QGIS](/img/tutorials/terrain-hydrology/depressions-and-flow/qgis-accumulation.png "Flow accumulation (D8, cells) in QGIS: the valleys are the bright lines. The colours are stretched between percentiles, so the legend stops far below the outlet's 37,974 cells.")
+
+The largest value is the outlet of the largest catchment, in cells. For the other methods, run it again with another
+*Flow routing*; *Units* `area` gives square metres and `sca` the area per metre of contour.
 
 ### Flow directions and accumulation in Python
 
@@ -517,6 +609,55 @@ farms, an estimate of nitrogen applied per cell. The result is always "how much 
     terraflux check flow.toml
     terraflux run flow.toml --out output
     ```
+
+### A weighted accumulation in QGIS
+
+Project [`ndvi.tif`](/data/tutorials/distance-restoration/distance-to-habitat/ndvi.tif) to the grid of the DEM, mark the
+open land, then run *Flow accumulation* again with that map as *Weight of each cell*:
+
+```tfqgisrun
+tool: raster_reproject
+id: ndvi
+with:
+  raster: ndvi.tif
+  crs: "EPSG:32610"
+  resolution: 30
+  extent: [500010, 4760850, 508110, 4771920]
+  resampling: bilinear
+```
+
+```tfqgisrun
+tool: raster_calc
+id: open
+with:
+  a: "@ndvi.raster"
+  expression: "1 if a <= 0.55 else 0"
+```
+
+```tfqgisrun
+tool: hydro_flow_accumulation
+id: open_acc
+with:
+  dem: "@filled.map"
+  weights: "@open.map"
+```
+
+The share of open land upstream, on the cells draining at least 500 cells (`a` the open cells upstream, `b` the
+accumulation):
+
+```tfqgisrun
+tool: raster_calc
+id: open_share
+with:
+  a: "@open_acc.map"
+  b: "@accumulation.map"
+  expression: "100 * a / b if b >= 500 else None"
+expect:
+  map: |
+    measure,value
+    cells,2113
+    max,38.9
+```
 
 ### A weighted accumulation in Python
 
