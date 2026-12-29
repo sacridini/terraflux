@@ -100,7 +100,7 @@ res = figs.read(work / "resistance.tif")[0]
 figs.raster(None, out / "resistance.png", array=res, cmap="magma_r", log=True, vmin=1, vmax=100, unit="Resistance",
             width=900)
 suit = figs.read(work / "suitability.tif")[0]
-figs.raster(None, out / "suitability.png", array=suit, cmap="YlGn", vmin=0, vmax=1, unit="Forest within 500 m (share)",
+figs.raster(None, out / "suitability.png", array=suit, cmap="YlGn", vmin=0, vmax=1, unit="Forest in 11 × 11 cells (share)",
             width=640)
 rs = figs.read(work / "from_suitability.tif")[0]
 figs.raster(None, out / "from-suitability.png", array=rs, cmap="magma_r", log=True, vmin=1, vmax=100,

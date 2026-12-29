@@ -60,7 +60,7 @@ def fmt(r):
 # ------------------------------------------------------------------------------------------------ the template
 tw = figs.workdir(f"{c.CATEGORY}/{SLUG}-template")
 tmpl = figs.template("forest-gain-and-loss")
-figs.run(figs.add_writes(tmpl, {"before.raster": "before.tif", "after.raster": "after.tif", "simple.map": "simple.tif",
+figs.run(figs.add_writes(tmpl, {"before.map": "before.tif", "after.map": "after.tif", "simple.map": "simple.tif",
                                 "morphological.map": "morph.tif", "simple.stats": "simple.csv",
                                 "morphological.stats": "morph.csv", "fad.stats": "fad.csv"}), tw)
 for k in ("simple.csv", "morph.csv", "fad.csv"):

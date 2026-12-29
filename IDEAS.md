@@ -1560,15 +1560,17 @@ clara entraram em 0.80.0. Estes ficaram para decidir:
    descrevem outro modelo que o mapeado (ex.: 66 presenças por dobra, `lqh`; 83 no total, `lqph`). Resolver as
    classes pelo total antes das dobras é o certo, mas quebra a igualdade bit a bit com o landschaft, que faz o
    mesmo: mudar nos dois juntos (e nas referências dos testes). Por ora a descrição de `classes` avisa.
+   **Feito** (Unreleased, nos dois): as dobras usam as classes do modelo final.
 2. **O `change.fos` trata um FOS 0 como dado ausente.** `compute_fos_change` (landschaft, `cpp/gtb/change.cpp`)
    descarta `v == 0`, mas 0 é uma conectividade válida da floresta (FAC). Os ganhos e perdas diferem um pouco do
    `change.simple` (613 contra 615, 72.221 contra 72.258 no exemplo do site). Conferir com o código do GTB antes de
-   mudar.
+   mudar. **Feito** (Unreleased, nos dois): só 102 e 255 são ausentes, como no GTB.
 3. **O CLUE-S que não converge.** O algoritmo é o do `allocateclues.c` do lulcc: a variável de iteração anda
    `diferença × scale` células. Com o `scale` padrão (0.0005), em mapas de dezenas de milhares de células ela
    oscila e, sem convergir, fica a última iteração (às vezes o mapa inteiro de uma classe). O template usa
    `scale = 0.000005`. Opções: guardar a melhor iteração em vez da última, ou um passo relativo à demanda
-   (afastando-se do lulcc), ou só avisar melhor.
+   (afastando-se do lulcc), ou só avisar melhor. **Feito** (Unreleased, nos dois): fica a iteração mais próxima da
+   demanda, com o aviso dizendo a diferença.
 4. **Comportamentos das ferramentas de referência** que apareceram nos exemplos: o corte do Biodiverse em `k`
    grupos com o dendrograma incompleto (`bio.cluster` com condição espacial e `bio.region_grower` não dão `k`
    grupos), o FUTURES com `incentive_power` acima de 1 (a demanda não é atendida e vira `overflow`), o MOLUSCE com
@@ -1583,7 +1585,9 @@ clara entraram em 0.80.0. Estes ficaram para decidir:
    células do bloco restrito mudaram); as regras de vizinhança também convertem as células que a classe já tem e
    não passam no limiar; a alocação ordenada estocástica não atende à demanda quando uma classe que cresce é
    servida depois das que encolhem (no Plum Island, todas as ordens menos 2,1,3, inclusive a 1,2,3 padrão do
-   Wizard; a determinística atende sempre). Conferir com o código do lulcc antes de mudar.
+   Wizard; a determinística atende sempre). Conferir com o código do lulcc antes de mudar. **Feito em parte**
+   (Unreleased, nos dois): a célula restrita mantém a classe, como diz o manual do lulcc (o código dele a
+   converte). O resto é o comportamento do lulcc, mantido.
 
 ## Terraflux Server: a interface no navegador, o motor no servidor
 

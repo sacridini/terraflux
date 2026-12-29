@@ -473,7 +473,7 @@ frames:
   - { value: "0.2, 0.2, 0.2", src: /img/tutorials/land-change/clue-s-model/elasticity_0.2_0.2_0.2.png, stats: { "Cells changed by 1999": "19,522", "Figure of merit": "0.063", "Same class as 1999": "79.0%", "Every year converged": "yes" } }
   - { value: "0.4, 0.4, 0.4", src: /img/tutorials/land-change/clue-s-model/elasticity_0.4_0.4_0.4.png, stats: { "Cells changed by 1999": "8,267", "Figure of merit": "0.063", "Same class as 1999": "87.3%", "Every year converged": "yes" } }
   - { value: "0.6, 0.6, 0.6", src: /img/tutorials/land-change/clue-s-model/elasticity_0.6_0.6_0.6.png, stats: { "Cells changed by 1999": "6,446", "Figure of merit": "0.064", "Same class as 1999": "88.6%", "Every year converged": "no (1 of 14)" } }
-  - { value: "0.8, 0.8, 0.8", src: /img/tutorials/land-change/clue-s-model/elasticity_0.8_0.8_0.8.png, stats: { "Cells changed by 1999": "6,351", "Figure of merit": "0.065", "Same class as 1999": "88.7%", "Every year converged": "no (7 of 14)" } }
+  - { value: "0.8, 0.8, 0.8", src: /img/tutorials/land-change/clue-s-model/elasticity_0.8_0.8_0.8.png, stats: { "Cells changed by 1999": "6,356", "Figure of merit": "0.065", "Same class as 1999": "88.7%", "Every year converged": "no (7 of 14)" } }
   - { value: "0.2, 0.9, 0.2", src: /img/tutorials/land-change/clue-s-model/elasticity_0.2_0.9_0.2.png, stats: { "Cells changed by 1999": "14,856", "Figure of merit": "0.061", "Same class as 1999": "82.6%", "Every year converged": "yes" } }
 start: 1
 ```
@@ -499,19 +499,20 @@ yearly change. [Part 5](/tutorials/land-change/clue-s-rules/) adds conversion ru
 
 ```tfslider
 label: Scale of the iteration variables
-caption: The first year (1985 to 1986) with four values of scale, the other settings as in the vignette (real runs). Small scales converge; from 0.0001 the iteration variables overshoot and the whole landscape flips to one class.
+caption: The first year (1985 to 1986) with four values of scale, the other settings as in the vignette (real runs). Small scales converge; from 0.0001 the iteration variables overshoot, no pass meets the demand and the map is the closest one found, 10,434 cells of forest too many.
 frames:
   - { value: "0.000001", src: /img/tutorials/land-change/clue-s-model/scale_0.000001.png, stats: { Converged: "yes", Iterations: "52", "Largest difference": "50 cells", Forest: "48,690", Built: "37,610", Other: "27,263" } }
   - { value: "0.00001", src: /img/tutorials/land-change/clue-s-model/scale_0.00001.png, stats: { Converged: "yes", Iterations: "5", "Largest difference": "23 cells", Forest: "48,660", Built: "37,668", Other: "27,235" } }
-  - { value: "0.0001", src: /img/tutorials/land-change/clue-s-model/scale_0.0001.png, stats: { Converged: "no", Iterations: "1001", "Largest difference": "64,880 cells", Forest: "113,563", Built: "0", Other: "0" } }
-  - { value: "0.0005", src: /img/tutorials/land-change/clue-s-model/scale_0.0005.png, stats: { Converged: "no", Iterations: "1001", "Largest difference": "64,880 cells", Forest: "113,563", Built: "0", Other: "0" } }
+  - { value: "0.0001", src: /img/tutorials/land-change/clue-s-model/scale_0.0001.png, stats: { Converged: "no", Iterations: "1001", "Largest difference": "10,434 cells", Forest: "59,117", Built: "33,188", Other: "21,258" } }
+  - { value: "0.0005", src: /img/tutorials/land-change/clue-s-model/scale_0.0005.png, stats: { Converged: "no", Iterations: "1001", "Largest difference": "10,434 cells", Forest: "59,117", Built: "33,188", Other: "21,258" } }
 ```
 
 `scale` × (the difference in cells) is how far an iteration variable moves in one pass. With 0.00001, a
 difference of 5,000 cells moves it by 0.05, about the gaps between suitabilities: the allocation converges in 5
 passes. With 0.0001 the same difference moves it by 0.5, more than the whole range of the suitabilities, and the
-variables swing from one extreme to the other: in the last pass every cell of the landscape is forest, and the
-map of that year is useless. lulcc's default (0.0005) is far too large here; on maps of 100,000 cells and more,
+variables swing from one extreme to the other: whole passes give every cell of the landscape to one class. The model
+then keeps the pass closest to the demand (lulcc keeps the last one, here a landscape all of forest) and warns; with
+10,434 cells of forest too many, the map of that year is still useless. lulcc's default (0.0005) is far too large here; on maps of 100,000 cells and more,
 start from 0.000001 to 0.00001 and check the first year. Always read `converged` in `steps.csv`.
 
 ### The elasticities and the scale in Python
@@ -544,7 +545,7 @@ print(pd.DataFrame.from_dict(rows, orient="index"))
 0.2, 0.2, 0.2    19522  0.063       79.0               14
 0.4, 0.4, 0.4     8267  0.063       87.3               14
 0.6, 0.6, 0.6     6446  0.064       88.6               13
-0.8, 0.8, 0.8     6351  0.065       88.7                7
+0.8, 0.8, 0.8     6356  0.065       88.7                7
 0.2, 0.9, 0.2    14856  0.061       82.5               14
 ```
 
@@ -565,7 +566,7 @@ for scale in (1e-6, 1e-5, 1e-4):
 ```text
 1e-06 52 True [48690, 37610, 27263]
 1e-05 5 True [48660, 37668, 27235]
-0.0001 1001 False [113563, 0, 0]
+0.0001 1001 False [59117, 33188, 21258]
 ```
 
 From 0.0001 the iteration variables overshoot and the whole landscape is forest, as in the slider. CLUE's default

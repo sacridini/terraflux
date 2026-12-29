@@ -190,7 +190,7 @@ lost (251), stable background (252), missing (254).
 
 ![The change of FOS](/img/tutorials/fragmentation/change-and-reports/fos-change-zoom.png "The change of FOS by FAC at 27 cells in the south of the map, drawn as B − A: red where the remaining forest lost connectivity, the darker the more; black the forest lost. The forest beside the clearings lost 20 to 60 points of connectivity; far from them, none.")
 
-Its `stats` table: 74 cells gained, 74,281 lost, 353,426 of common forest, of which 115,983 (33%) changed class,
+Its `stats` table: 74 cells gained, 74,392 lost, 354,098 of common forest, of which 116,083 (33%) changed class,
 99.9% of them to a more fragmented one. Its `classes` table is the matrix of the common forest's classes at A and B, as
 for FAD. The map shows *where* the forest that remains was degraded: the halo around every clearing, up to half a
 window (13 cells) from it.
@@ -339,7 +339,7 @@ print(shift.fg_gain, shift.fg_loss, shift.forcom, shift.diff_class, f"{shift.fra
 ```
 
 ```text
-74 74281 353426 115983 99.9%
+74 74392 354098 116083 99.9%
 ```
 
 Gained, lost, common forest, common forest in another class, and the share of those more fragmented: the numbers of

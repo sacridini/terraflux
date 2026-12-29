@@ -204,6 +204,8 @@ km:
 | 96 | 2,860 | 5 | 13.6 | 1.6 | 9.4 | 2.5 |
 | 30 | 2,884 | 4 | 13.5 | 1.6 | 9.3 | 2.6 |
 | 65 | 406 | 21 | 6.6 | 0.0 | 1.7 | **4.9** |
+| 10 | 1,381 | 9 | 5.9 | 0.4 | 4.4 | 1.1 |
+| 45 | 1,638 | 8 | 5.3 | 0.5 | 4.8 | 0.0 |
 | 100 | 322 | 26 | 4.5 | 0.0 | 1.4 | **3.1** |
 | 58 | 357 | 24 | 4.2 | 0.0 | 1.5 | **2.6** |
 | 81 | 46 | 92 | 3.3 | 0.0 | 0.2 | **3.1** |
@@ -317,9 +319,8 @@ id
 sum of dPC over the patches: 216
 ```
 
-The first seven rows are the table of the part (the columns are in percent of PC); the part lists the stepping
-stones 100, 58 and 81 after them, and here 10 and 45, two large forests with almost no connector role, come in before
-them. Its `metrics` argument takes one index or a list
+The ten rows are the first ten of the part's table (the columns are in percent of PC), which adds the stepping
+stones 58 and 81. Its `metrics` argument takes one index or a list
 (`["IIC", "PC"]`), and `["BC", "BCIIC", "BCPC"]` add Conefor's betweenness importances; with a list of distances
 there is a row per patch and distance.
 

@@ -429,14 +429,14 @@ print(pd.DataFrame(rows).T.round(2))
 
 ```text
            auc_test   tss  boyce
-250 km         0.57  0.25   0.23
+250 km         0.58  0.25   0.19
 500 km         0.69  0.35   0.52
-1000 km        0.77  0.47   0.48
-2000 km        0.81  0.58   0.52
-whole map      0.87  0.69   0.57
+1000 km        0.77  0.47   0.47
+2000 km        0.81  0.58   0.50
+whole map      0.87  0.69   0.56
 ```
 
-The test AUC rises from 0.57 to 0.87 as the background spreads out, while the model is no better: the Boyce index
+The test AUC rises from 0.58 to 0.87 as the background spreads out, while the model is no better: the Boyce index
 hardly moves. Compare scores only between models with the same background and folds.
 
 ## Read the results
@@ -461,11 +461,11 @@ selected and folds made inside accessible areas of 250 km to the whole map, the 
 label: Accessible area
 caption: Background points (grey) drawn from accessible areas of growing size, and the test AUC of the same MaxNet model over five folds of spatial blocks. The larger the area, the more of the background lies in places obviously unlike the records, and the higher the AUC, although the model is no better at telling suitable from unsuitable places where the sloth could live.
 frames:
-  - { value: "250 km", src: /img/tutorials/species-distributions/predictors-and-background/area_250.png, stats: { "Test AUC": "0.57", "TSS": "0.25", "Boyce": "0.23" } }
+  - { value: "250 km", src: /img/tutorials/species-distributions/predictors-and-background/area_250.png, stats: { "Test AUC": "0.58", "TSS": "0.25", "Boyce": "0.19" } }
   - { value: "500 km", src: /img/tutorials/species-distributions/predictors-and-background/area_500.png, stats: { "Test AUC": "0.69", "TSS": "0.35", "Boyce": "0.52" } }
-  - { value: "1000 km", src: /img/tutorials/species-distributions/predictors-and-background/area_1000.png, stats: { "Test AUC": "0.77", "TSS": "0.47", "Boyce": "0.48" } }
-  - { value: "2000 km", src: /img/tutorials/species-distributions/predictors-and-background/area_2000.png, stats: { "Test AUC": "0.81", "TSS": "0.58", "Boyce": "0.52" } }
-  - { value: "whole map", src: /img/tutorials/species-distributions/predictors-and-background/area_0.png, stats: { "Test AUC": "0.87", "TSS": "0.69", "Boyce": "0.57" } }
+  - { value: "1000 km", src: /img/tutorials/species-distributions/predictors-and-background/area_1000.png, stats: { "Test AUC": "0.77", "TSS": "0.47", "Boyce": "0.47" } }
+  - { value: "2000 km", src: /img/tutorials/species-distributions/predictors-and-background/area_2000.png, stats: { "Test AUC": "0.81", "TSS": "0.58", "Boyce": "0.50" } }
+  - { value: "whole map", src: /img/tutorials/species-distributions/predictors-and-background/area_0.png, stats: { "Test AUC": "0.87", "TSS": "0.69", "Boyce": "0.56" } }
 chart:
   type: line
   data: /data/tutorials/species-distributions/predictors-and-background/areas.csv
@@ -476,7 +476,7 @@ chart:
   ylabel: Score
 ```
 
-The test AUC rises from 0.57 to 0.87 as the background spreads from 250 km to the whole map. Has the model become
+The test AUC rises from 0.58 to 0.87 as the background spreads from 250 km to the whole map. Has the model become
 better? No: the task has become easier. With a background from the whole continent, most background points are in
 places no sloth could live, and ranking the records above them is trivial (Lobo et al., 2008). With a background
 within 250 km, the model must tell the records apart from places that are, for the most part, just as tropical and

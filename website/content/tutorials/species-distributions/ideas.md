@@ -381,7 +381,7 @@ dropped because the others predicted them almost exactly (collinearity); 5 000 b
 and the records were split into five folds of spatial blocks. The model kept bio5, bio7, bio8, bio16 and bio17.
 
 Select **fit** to read its `summary`: the means over the five folds of the scores on the records each fold left
-out. For this first model the test AUC is 0.85 and the Boyce index 0.62; [part 5](../evaluation-and-thresholds/)
+out. For this first model the test AUC is 0.86 and the Boyce index 0.63; [part 5](../evaluation-and-thresholds/)
 explains them. Do not take them at face value yet: the background was drawn from the whole continent, including
 Patagonia, which is easy to tell apart from a tropical sloth. [Part 3](../predictors-and-background/) shows why
 this inflates the scores and how to draw a fairer background.
@@ -435,11 +435,11 @@ print([str(b) for b in suit.band.values], round(float(suit.sel(band="maxnet").me
 ```text
         auc_test  boyce
 model
-maxnet      0.85   0.62
+maxnet      0.86   0.63
 ['maxnet'] 0.186
 ```
 
-The test AUC of 0.85 and the Boyce index of 0.62 are the ones in the text above. `res.summary` holds the mean and
+The test AUC of 0.86 and the Boyce index of 0.63 are the ones in the text above. `res.summary` holds the mean and
 the standard deviation of every score over the folds, and `res.metrics` a row per fold ([part 4](../fitting-models/)).
 The map is a stack with a band per model (`maxnet`) and, when there are several models, their `ensemble` and `sd`;
 `suit.sel(band="maxnet")` is the cloglog map of the figure above. `tf.sdm.predict` takes the whole climate and
@@ -472,9 +472,9 @@ template with 20 to 320 records drawn from the same truth.
 label: Records
 caption: MaxNet's estimate of the virtual species from more and more records (red dots), drawn from the same true suitability. With 20 records the model sees only part of the conditions and the map is coarse; from about 80 records it finds both areas of high suitability. The table gives the rank correlation between the estimate and the truth over all cells, and the test AUC and Boyce index over the four folds.
 frames:
-  - { value: 20, src: /img/tutorials/species-distributions/ideas/virtual_20.png, stats: { "Correlation with the truth": "0.90", "Test AUC": "0.85", "Boyce": "0.24" } }
+  - { value: 20, src: /img/tutorials/species-distributions/ideas/virtual_20.png, stats: { "Correlation with the truth": "0.90", "Test AUC": "0.85", "Boyce": "0.16" } }
   - { value: 40, src: /img/tutorials/species-distributions/ideas/virtual_40.png, stats: { "Correlation with the truth": "0.94", "Test AUC": "0.79", "Boyce": "0.29" } }
-  - { value: 80, src: /img/tutorials/species-distributions/ideas/virtual_80.png, stats: { "Correlation with the truth": "0.98", "Test AUC": "0.80", "Boyce": "0.64" } }
+  - { value: 80, src: /img/tutorials/species-distributions/ideas/virtual_80.png, stats: { "Correlation with the truth": "0.98", "Test AUC": "0.80", "Boyce": "0.60" } }
   - { value: 160, src: /img/tutorials/species-distributions/ideas/virtual_160.png, stats: { "Correlation with the truth": "0.99", "Test AUC": "0.79", "Boyce": "0.81" } }
   - { value: 320, src: /img/tutorials/species-distributions/ideas/virtual_320.png, stats: { "Correlation with the truth": "0.98", "Test AUC": "0.79", "Boyce": "0.90" } }
 ```

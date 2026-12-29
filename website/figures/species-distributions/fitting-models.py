@@ -137,8 +137,8 @@ def models():
         ids[k] = f"m{i}"
         m += S.node(f"fit_m{i}", "sdm.fit", {"records": "data.records"}, p)
         outs[f"s_m{i}"] = f"fit_m{i}.summary"
-    # curves, importance and maps of the default MaxNet, the GLM and the tuned forest
-    show = {"MaxNet": "fit_m2", "GLM": "fit_m5", "Random forest": "fit_m8"}
+    # curves, importance and maps of the default MaxNet (lqph with 83 presences), the GLM and the tuned forest
+    show = {"MaxNet": "fit_m3", "GLM": "fit_m5", "Random forest": "fit_m8"}
     for j, (lab, fid) in enumerate(show.items()):
         m += S.node(f"curves_{j}", "sdm.response_curves", {"model": f"{fid}.model", "records": "data.records"})
         m += S.node(f"imp_{j}", "sdm.importance", {"model": f"{fid}.model", "records": "data.records"})
@@ -147,7 +147,7 @@ def models():
         outs[f"curves_{j}"] = f"curves_{j}.curves"
         outs[f"imp_{j}"] = f"imp_{j}.importance"
         outs[f"impn_{j}"] = f"imp_{j}.predictors"
-    m += S.outputs(outs | {"records": "data.records", "metrics": "fit_m2.metrics", "threshold": "fit_m2.threshold"})
+    m += S.outputs(outs | {"records": "data.records", "metrics": "fit_m3.metrics", "threshold": "fit_m3.threshold"})
     S.run(m, w)
     rows = []
     for k, i in ids.items():

@@ -236,12 +236,12 @@ height: 300
 caption: The forest gained or lost in each sector from 1997 to 2011: observed, simulated by CLUE-S with one demand for the island, and with a demand per sector.
 ```
 
-With one demand for the island, CLUE-S takes the island's forest loss where the suitabilities point: 468 cells in
-the north (observed 349), 214 in the south-west (observed 116), and it **grows** forest by 91 cells in the
+With one demand for the island, CLUE-S takes the island's forest loss where the suitabilities point: 450 cells in
+the north (observed 349), 196 in the south-west (observed 116), and it **grows** forest by 91 cells in the
 south-east, which lost 98. The island's total is right; its geography is not. With a demand per sector, each
 sector loses what it lost (330, 81 and 100 cells; within the tolerance of 20 cells per class and step of the
-allocation, plus the elasticity's resistance). The island's run also had steps that did not converge (see the
-pitfalls), but they miss the demand by a few tens of cells: the misplacement between sectors is ten times larger.
+allocation, plus the elasticity's resistance). The first step of the island's run did not converge (see the
+pitfalls), but the 13 after it did: the misplacement between sectors is not made by it.
 
 ```tfgallery
 columns: 3
@@ -338,14 +338,14 @@ for name, sim in runs.items():
 ```text
 Regional(3 regions, steps=14) - rows of the north: [[1554, 158, 209, 129, 148], [1205, 273, 410, 161, 149]]
 observed           [-349, -98, -116]
-one demand         [-461, 101, -201] steps that converged: 10 of 14
+one demand         [-449, 95, -198] steps that converged: 13 of 14
 a demand per sector [-330, -79, -103] steps that converged: 14 of 14
 ```
 
 With one demand the island's forest loss goes where the suitabilities point, and the south-east, which lost 98 cells,
-gains forest; with a demand per sector each one loses what it lost. The part quotes 468, 214 and +91 cells for the
-island's demand and 330, 81 and 100 for the sectors' (its own run): the library's differ by a few cells to a few tens and
-tell the same story. A `Regional` takes any demand per region (an
+gains forest; with a demand per sector each one loses what it lost. The part quotes 450, 196 and +91 cells for the
+island's demand and 330, 81 and 100 for the sectors': its table of demands rounds some of the years a cell apart from
+`from_maps`, which is enough to move a few cells (the same demand gives the same maps in both). A `Regional` takes any demand per region (an
 `AreaDemand`, a `Markov` chain or a table of rates), `{region id: demand}`, all with the same number of steps; cells
 outside every region, or in a region with no demand, keep their class. A scenario for one region is that region's
 demand changed: here the north keeps the forest of 1997, and grassland, which would have replaced it, does not appear:
@@ -401,9 +401,10 @@ region (Dinamica EGO's regionalization), and [`S.Ordered`][terraflux.simulate.Or
 - **Rows that do not add up** to the region's cells: the allocation cannot meet the demand.
 - **Cells outside every region**, or a region id not in `ids`: they keep their class silently.
 - **Too small regions**, with few observed changes: their rates are noise.
-- **Non-convergence.** With one demand for the island, 6 of the 14 steps of the run above did not converge in
-  1,000 iterations (in the last, the largest difference was 28 cells against a tolerance of 20): with five classes
-  competing over the whole island, the allocation's `scale` of 0.0005 makes the iteration variables overshoot.
+- **Non-convergence.** With one demand for the island, the first step of the run above did not converge in 1,000
+  iterations (the closest pass, which is the one kept, is 406 cells off in one class, against a tolerance of 20): with
+  five classes competing over the whole island, the allocation's `scale` of 0.0005 makes the iteration variables
+  overshoot.
   With a demand per sector, every step converged in 11 to 31 iterations. Read `converged` in `steps.csv` in both
   cases, and lower `scale` when steps fail.
 

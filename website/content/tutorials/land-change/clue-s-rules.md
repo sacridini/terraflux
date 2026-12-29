@@ -287,7 +287,7 @@ you meant to prevent.
 | Elasticities only (part 4) | 13,023 | 19,522 | 2,656 | 14 of 14 | 79.0% | 0.063 |
 | Restricted block | 10,555 | 16,990 | 2,240 | 14 of 14 | 80.7% | 0.061 |
 | Built land cannot change | 8,402 | 14,850 | 0 | 14 of 14 | 82.6% | 0.061 |
-| lulcc's matrix, history 1 | 8,404 | 15,591 | 0 | 12 of 14 | 82.0% | 0.059 |
+| lulcc's matrix, history 1 | 8,404 | 15,670 | 0 | 12 of 14 | 81.9% | 0.059 |
 | lulcc's matrix, history map | 5,891 | 12,419 | 0 | 14 of 14 | 84.3% | 0.060 |
 | Every rule (the model above) | 4,734 | 11,217 | 0 | 14 of 14 | 85.1% | 0.061 |
 
@@ -433,7 +433,7 @@ print(pd.DataFrame({k: v[1] for k, v in runs.items()}).T.to_string())
 elasticities only                13023   19522       2656  14 of 14      79.0  0.063
 restricted block                 10555   16990       2240  14 of 14      80.7  0.061
 built land cannot change          8402   14850          0  14 of 14      82.6  0.061
-lulcc's matrix, history 1         8404   15591          0  12 of 14      82.0  0.059
+lulcc's matrix, history 1         8404   15670          0  12 of 14      81.9  0.059
 lulcc's matrix, history map       5891   12419          0  14 of 14      84.3   0.06
 every rule                        4734   11217          0  14 of 14      85.1  0.061
 ```
@@ -487,8 +487,8 @@ print(pd.DataFrame(rows).to_string(index=False))
 The patches fall from 2,968 to 2,168 up to 0.5, and at 0.6 only 6 of 14 years meet the demand: the slider of the
 part. Two other options of `Neighbourhood`: `weights` (a window of odd sides, the same for all classes or
 `{class: window}`) and a threshold per class. The pitfalls of the part apply as they are: a rule on built land
-without the matrix converts the built cells that fail it (`go(neighbourhood=S.Neighbourhood({2: 0.5}))`), and a
-restricted cell whose class is no longer allowed is converted.
+without the matrix converts the built cells that fail it (`go(neighbourhood=S.Neighbourhood({2: 0.5}))`), except
+the restricted ones.
 
 ## Settings that change the answer
 
@@ -510,9 +510,9 @@ restricted cell whose class is no longer allowed is converted.
   window is converted automatically. In a real run, 10,134 built cells became forest or other land by 1999 (2,656
   without the rule), and the first year changed 20,276 cells. Protect existing land with the matrix (`0, 1, 0` for built
   land), as the slider above does, or keep thresholds low. The same holds for a time code on the diagonal.
-- **Restrictions do not stop automatic conversions.** A restricted cell keeps its class unless a rule forbids it
-  that class: then it is converted like any other (with a forest threshold of 0.9 and the block restricted, every
-  forest cell of the block changed). Check the restricted area after adding rules.
+- **Comparing with lulcc a model that has restrictions and rules.** Here a restricted cell keeps its class whatever
+  the rules say. lulcc's code converts it when a rule forbids its class, against its own manual, so the two maps
+  differ inside the restricted area.
 - **The matrix in the wrong order.** Rows and columns follow the demand's classes in increasing order of code (here
   1, 2, 3), not the order of a legend. A square matrix of the wrong size stops the step.
 - **History not carried.** The loop must carry `allocate.history` (as `terraflux new clue` writes it); otherwise

@@ -240,14 +240,14 @@ print(round(res.thresholds["maxnet"], 2))
 SDMData(83 presences, 2000 background, 4 predictors: bio5, bio7, bio16, bio17; folds: 5)
       n_test  auc_train  auc_test   tss  boyce  or_10p
 fold
-1         20       0.73      0.69  0.32   0.64    0.15
-2         17       0.72      0.77  0.44   0.78    0.06
-3         16       0.76      0.58  0.22   0.23    0.19
-4         14       0.72      0.79  0.51   0.75    0.00
-5         16       0.77      0.61  0.25   0.18    0.31
+1         20       0.73      0.69  0.32   0.57    0.20
+2         17       0.72      0.77  0.43   0.80    0.06
+3         16       0.77      0.58  0.23   0.37    0.19
+4         14       0.73      0.78  0.51   0.70    0.00
+5         16       0.77      0.62  0.26   0.14    0.31
         auc_train  auc_test   tss  boyce  or_10p
 model
-maxnet       0.74      0.69  0.35   0.52    0.14
+maxnet       0.74      0.69  0.35   0.52    0.15
 0.48
 ```
 
@@ -384,7 +384,7 @@ print({k: round(v, 3) for k, v in mixed.weights().items()})
 
 ```text
 ['ensemble', 'sd', 'maxnet', 'glm', 'rf depth 3']
-{'maxnet': 0.185, 'glm': 0.207, 'rf depth 3': 0.184}
+{'maxnet': 0.189, 'glm': 0.207, 'rf depth 3': 0.184}
 ```
 
 `predict(..., ensemble=None)` gives the models only, `models=[...]` picks some and `metric="tss"` weights by another
@@ -473,11 +473,11 @@ print(pd.DataFrame(rows).T.astype({"folds": int}).round(2))
 
 ```text
                     folds  auc_test   tss  boyce  or_10p
-blocks of 500 km        5      0.69  0.35   0.52    0.14
-random                  5      0.69  0.34   0.56    0.16
-quadrants               4      0.66  0.32   0.58    0.17
-checkerboard (x10)      2      0.68  0.30   0.62    0.13
-k-means clusters        5      0.69  0.46   0.44    0.32
+blocks of 500 km        5      0.69  0.35   0.52    0.15
+random                  5      0.69  0.34   0.57    0.16
+quadrants               4      0.66  0.31   0.60    0.18
+checkerboard (x10)      2      0.68  0.29   0.62    0.15
+k-means clusters        5      0.69  0.45   0.45    0.32
 ```
 
 Blocks should be larger than the range of autocorrelation of the predictors, and the design should follow the use of the
@@ -491,21 +491,21 @@ The `metrics` of the MaxNet model, a row per test fold:
 
 | Fold | Test presences | Training AUC | Test AUC | TSS | Boyce | Omission (10th pct.) |
 |---|---|---|---|---|---|---|
-| 1 | 20 | 0.73 | 0.69 | 0.32 | 0.64 | 15 % |
-| 2 | 17 | 0.72 | 0.77 | 0.44 | 0.78 | 6 % |
-| 3 | 16 | 0.76 | 0.58 | 0.22 | 0.23 | 19 % |
-| 4 | 14 | 0.72 | 0.79 | 0.51 | 0.75 | 0 % |
-| 5 | 16 | 0.77 | 0.61 | 0.25 | 0.18 | 31 % |
-| **Mean ± sd** | | **0.74 ± 0.02** | **0.69 ± 0.09** | **0.35 ± 0.12** | **0.52 ± 0.29** | **14 ± 12 %** |
+| 1 | 20 | 0.73 | 0.69 | 0.32 | 0.57 | 20 % |
+| 2 | 17 | 0.72 | 0.77 | 0.43 | 0.80 | 6 % |
+| 3 | 16 | 0.77 | 0.58 | 0.23 | 0.37 | 19 % |
+| 4 | 14 | 0.73 | 0.78 | 0.51 | 0.70 | 0 % |
+| 5 | 16 | 0.77 | 0.62 | 0.26 | 0.14 | 31 % |
+| **Mean ± sd** | | **0.74 ± 0.02** | **0.69 ± 0.09** | **0.35 ± 0.12** | **0.52 ± 0.27** | **15 ± 12 %** |
 
 Two folds (3 and 5) are predicted much worse than the others: the model fitted without their blocks does not
 know their conditions well. This spread is information, not noise to hide: report the standard deviation with the
-mean. A test AUC of 0.69 looks modest beside the 0.85 of the first model of [part 1](../ideas/), but the task is
+mean. A test AUC of 0.69 looks modest beside the 0.86 of the first model of [part 1](../ideas/), but the task is
 harder: the background now comes from places the sloth could reach, most of them just as tropical (part 3 showed
 the effect).
 
-The omission rate at the 10th percentile should be near 10 % for a model that generalises; 14 % is close. The
-`threshold` output (0.61 here) is the suitability that best separates presences from background on all the
+The omission rate at the 10th percentile should be near 10 % for a model that generalises; 15 % is close. The
+`threshold` output (0.48 here) is the suitability that best separates presences from background on all the
 records: [part 5](../evaluation-and-thresholds/) shows how to choose one.
 
 ### The three algorithms
@@ -548,8 +548,8 @@ A **response curve** shows the suitability as one predictor varies and the other
   10 °C over the year or less (the humid tropics) and falls to nothing beyond 20 °C. This is ecologically sound: a
   sloth cannot regulate its body temperature well.
 - **bio16, the rain of the wettest quarter**, raises suitability up to about 1 500 mm.
-- **bio5 and bio17** change little. MaxNet's upturn at the right end of bio17 rests on two records: a curve where
-  there are no records is the model's guess (look at the ticks).
+- **bio5 and bio17** change little. MaxNet's upturn at the right end of bio17 rests on two records, and its fall
+  below 10 °C of bio7 on a handful: a curve where there are few records is the model's guess (look at the ticks).
 
 ```tfchart
 type: bar
@@ -586,14 +586,14 @@ from 0.25 to 8.
 
 ```tfslider
 label: Regularisation multiplier (regmult)
-caption: "MaxNet's suitability with growing regularisation (the accessible area outlined in white, the presences in red). With 0.25 the model keeps 32 features, its map is patchy and its training AUC (0.79) far above its test AUC (0.68); with 4 it keeps 5 features, the map is smooth, and the test scores are the best of the series. The chart: the test AUC, the Boyce index and the difference between training and test AUC over the folds."
+caption: "MaxNet's suitability with growing regularisation (the accessible area outlined in white, the presences in red). With 0.25 the model keeps 32 features, its map is patchy and its training AUC (0.80) far above its test AUC (0.67); with 2 it keeps 9 features, the map is smoother, and the test AUC and the Boyce index are the best of the series. The chart: the test AUC, the Boyce index and the difference between training and test AUC over the folds."
 frames:
-  - { value: 0.25, src: /img/tutorials/species-distributions/fitting-models/regmult_0_25.png, stats: { "Features": "32", "Test AUC": "0.675", "AUC train - test": "0.141", "Boyce": "0.43", "Omission 10 %": "27 %" } }
-  - { value: 0.5, src: /img/tutorials/species-distributions/fitting-models/regmult_0_5.png, stats: { "Features": "23", "Test AUC": "0.680", "AUC train - test": "0.119", "Boyce": "0.45", "Omission 10 %": "19 %" } }
-  - { value: 1, src: /img/tutorials/species-distributions/fitting-models/regmult_1.png, stats: { "Features": "16", "Test AUC": "0.685", "AUC train - test": "0.099", "Boyce": "0.52", "Omission 10 %": "14 %" } }
-  - { value: 2, src: /img/tutorials/species-distributions/fitting-models/regmult_2.png, stats: { "Features": "9", "Test AUC": "0.705", "AUC train - test": "0.085", "Boyce": "0.55", "Omission 10 %": "11 %" } }
-  - { value: 4, src: /img/tutorials/species-distributions/fitting-models/regmult_4.png, stats: { "Features": "5", "Test AUC": "0.714", "AUC train - test": "0.092", "Boyce": "0.58", "Omission 10 %": "12 %" } }
-  - { value: 8, src: /img/tutorials/species-distributions/fitting-models/regmult_8.png, stats: { "Features": "4", "Test AUC": "0.710", "AUC train - test": "0.096", "Boyce": "0.47", "Omission 10 %": "10 %" } }
+  - { value: 0.25, src: /img/tutorials/species-distributions/fitting-models/regmult_0_25.png, stats: { "Features": "32", "Test AUC": "0.668", "AUC train - test": "0.150", "Boyce": "0.46", "Omission 10 %": "24 %" } }
+  - { value: 0.5, src: /img/tutorials/species-distributions/fitting-models/regmult_0_5.png, stats: { "Features": "23", "Test AUC": "0.679", "AUC train - test": "0.120", "Boyce": "0.41", "Omission 10 %": "20 %" } }
+  - { value: 1, src: /img/tutorials/species-distributions/fitting-models/regmult_1.png, stats: { "Features": "16", "Test AUC": "0.689", "AUC train - test": "0.097", "Boyce": "0.52", "Omission 10 %": "15 %" } }
+  - { value: 2, src: /img/tutorials/species-distributions/fitting-models/regmult_2.png, stats: { "Features": "9", "Test AUC": "0.710", "AUC train - test": "0.090", "Boyce": "0.55", "Omission 10 %": "12 %" } }
+  - { value: 4, src: /img/tutorials/species-distributions/fitting-models/regmult_4.png, stats: { "Features": "5", "Test AUC": "0.708", "AUC train - test": "0.097", "Boyce": "0.48", "Omission 10 %": "10 %" } }
+  - { value: 8, src: /img/tutorials/species-distributions/fitting-models/regmult_8.png, stats: { "Features": "4", "Test AUC": "0.693", "AUC train - test": "0.088", "Boyce": "0.43", "Omission 10 %": "11 %" } }
 start: 2
 chart:
   type: line
@@ -607,11 +607,11 @@ chart:
   ylabel: Mean over the folds
 ```
 
-The numbers tell a consistent story. As the multiplier rises from 0.25 to 4, the gap between training and test AUC
-shrinks, the test AUC and the Boyce index rise and the omission rate falls towards 10 %: the model stops fitting
-noise. At 8 the model has only 4 features left and the Boyce index drops: it has become too simple to order the
-places well. A multiplier of 2 to 4 is the best compromise for these data, above Maxent's default of 1, as is common
-with few records (Radosavljevic & Anderson, 2014).
+The numbers tell a consistent story. As the multiplier rises from 0.25 to 2, the gap between training and test AUC
+shrinks, the test AUC rises and the omission rate falls towards 10 %: the model stops fitting noise. At 4 the scores
+begin to fall, and at 8 the model has only 4 features left and the Boyce index is near its lowest: it has become too
+simple to order the places well. A multiplier of 2 to 4 is the best compromise for these data, above Maxent's default
+of 1, as is common with few records (Radosavljevic & Anderson, 2014).
 
 This is what ENMeval does (Muscarella et al., 2014): fit a grid of multipliers and feature classes over spatial
 folds, and choose the simplest model with low omission and a small AUC difference, or the best by AICc. In
@@ -631,22 +631,20 @@ their `summary` tables. Choose on the test scores, never on the map you like bes
 More classes give a closer fit to the training records and slightly worse test scores: with these data, linear and
 quadratic features are enough. Hinges earn their place with many records and responses with sharp turns.
 
-!!! warning "The default classes of the folds and of the final model can differ"
-    The default classes are maxnet's, chosen by the presences of each fit. Each fold of the cross-validation is
-    fitted on about 66 presences (`lqh`), while the model returned is fitted on all 83 (`lqph`). The scores of
-    `summary` are then those of a slightly different model from the one you map. This is maxnet's behaviour, kept so
-    that the results match terraflux-py's; the operator's description says so too. Set `classes` yourself (for
-    instance `classes = "lqh"`) so that the folds and the final model match.
+!!! note "The default classes are the same in the folds and in the final model"
+    The default classes are maxnet's, chosen by the number of presences: 83 here, so `lqph`. Each fold of the
+    cross-validation is fitted on about 66 of them, for which maxnet by itself would choose `lqh`; `sdm.fit` gives
+    the folds the final model's classes, so that the scores of `summary` are those of the model you map.
 
 ### The folds
 
 | Folds | Number | Test AUC | TSS | Boyce | Omission 10 % |
 |---|---|---|---|---|---|
-| Spatial blocks of 500 km | 5 | 0.685 | 0.35 | 0.52 | 14 % |
-| Random | 5 | 0.687 | 0.34 | 0.56 | 16 % |
-| Quadrants | 4 | 0.662 | 0.32 | 0.58 | 17 % |
-| Checkerboard (×10) | 2 | 0.680 | 0.30 | 0.63 | 13 % |
-| k-means clusters | 5 | 0.691 | 0.46 | 0.44 | 32 % |
+| Spatial blocks of 500 km | 5 | 0.689 | 0.35 | 0.52 | 15 % |
+| Random | 5 | 0.688 | 0.34 | 0.57 | 16 % |
+| Quadrants | 4 | 0.664 | 0.32 | 0.60 | 18 % |
+| Checkerboard (×10) | 2 | 0.675 | 0.29 | 0.61 | 15 % |
+| k-means clusters | 5 | 0.692 | 0.45 | 0.45 | 32 % |
 
 Here random folds score about as well as spatial blocks. The thinning at 50 km and the coarse grid have already
 removed most of the near-duplicates that make random folds optimistic; on fine grids with clustered records the
@@ -677,12 +675,12 @@ print(pd.DataFrame(rows).T.round(2))
 ```text
          features  auc_test  auc_diff  boyce  or_10p
 regmult
-0.25           32     0.675     0.141  0.432   0.274
-0.50           23     0.680     0.119  0.445   0.192
-1.00           16     0.685     0.099  0.518   0.142
-2.00            9     0.705     0.085  0.545   0.108
-4.00            5     0.714     0.092  0.577   0.119
-8.00            4     0.710     0.096  0.468   0.097
+0.25           32     0.668     0.150  0.459   0.240
+0.50           23     0.679     0.120  0.413   0.202
+1.00           16     0.689     0.097  0.516   0.152
+2.00            9     0.710     0.090  0.548   0.119
+4.00            5     0.708     0.097  0.480   0.097
+8.00            4     0.693     0.088  0.435   0.109
        auc_train  auc_test  auc_diff  boyce  or_10p
 l           0.72      0.71      0.09   0.60    0.13
 lq          0.72      0.71      0.09   0.58    0.12
@@ -691,9 +689,9 @@ lqph        0.74      0.69      0.10   0.52    0.15
 lqpht       0.75      0.69      0.11   0.50    0.16
 ```
 
-Choose on the test scores, never on the map you like best. With the default classes the folds are fitted on fewer
-presences than the final model and may use other classes (maxnet's rule counts the presences of each fit), so name the
-`classes` when the folds and the final model must match. `data.cv` is a list of (train, test) indices, the form
+Choose on the test scores, never on the map you like best. With the default classes, `tf.sdm.fit` gives
+the folds the final model's; scikit-learn's own tools know nothing of this (maxnet's rule counts the presences of each
+fit), so name the `classes` when you use them. `data.cv` is a list of (train, test) indices, the form
 scikit-learn's `cv=` takes, so `GridSearchCV` tunes any estimator on the spatial folds, as ENMeval tunes Maxent:
 
 ```python
