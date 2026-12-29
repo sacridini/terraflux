@@ -6,6 +6,8 @@ use std::fs::File;
 use std::io::{BufWriter, Read, Seek, SeekFrom, Write};
 use std::path::Path;
 
+use rayon::prelude::*;
+
 use crate::{Band, DataType, Error, GeoTags, Grid, Raster, Result};
 
 // tags
@@ -760,6 +762,9 @@ fn encode_value(v: f64, dtype: DataType, out: &mut Vec<u8>) {
     }
 }
 
+/// The bytes of cells [`write`] compresses at a time, at most (or a strip).
+const WRITE_BATCH: usize = 32 << 20;
+
 /// Write a raster as a GeoTIFF: pixel-interleaved strips, little-endian.
 ///
 /// With an integer type, NaN cells are written as the no-data value (an
@@ -791,9 +796,8 @@ pub fn write(r: &Raster, path: impl AsRef<Path>, opt: &WriteOptions) -> Result<(
     let mut pos = header_len;
     let mut offsets = Vec::with_capacity(nstrips);
     let mut counts = Vec::with_capacity(nstrips);
-    let mut buf = Vec::with_capacity(rps * row_bytes);
-    for s in 0..nstrips {
-        buf.clear();
+    let strip = |s: usize| -> std::io::Result<Vec<u8>> {
+        let mut buf = Vec::with_capacity(rps * row_bytes);
         for y in s * rps..((s + 1) * rps).min(h) {
             for x in 0..w {
                 for band in &r.bands {
@@ -802,18 +806,27 @@ pub fn write(r: &Raster, path: impl AsRef<Path>, opt: &WriteOptions) -> Result<(
                 }
             }
         }
-        let data = match opt.deflate {
+        match opt.deflate {
             Some(level) => {
                 let mut z = flate2::write::ZlibEncoder::new(Vec::new(), flate2::Compression::new(level));
                 z.write_all(&buf)?;
-                z.finish()?
+                z.finish()
             }
-            None => buf.clone(),
-        };
-        out.write_all(&data)?;
-        offsets.push(pos);
-        counts.push(data.len() as u64);
-        pos += data.len() as u64;
+            None => Ok(buf),
+        }
+    };
+    // several strips at a time, each compressed by a thread (most of the time of writing a map), written in order:
+    // the same file with any number of threads
+    let batch = (WRITE_BATCH / (rps * row_bytes).max(1)).max(1);
+    for first in (0..nstrips).step_by(batch) {
+        let made: Vec<Vec<u8>> =
+            (first..(first + batch).min(nstrips)).into_par_iter().map(strip).collect::<std::io::Result<_>>()?;
+        for data in made {
+            out.write_all(&data)?;
+            offsets.push(pos);
+            counts.push(data.len() as u64);
+            pos += data.len() as u64;
+        }
     }
     // the IFD
     let mut tags: Vec<(u16, Value)> = vec![

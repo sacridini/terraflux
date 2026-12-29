@@ -3,7 +3,7 @@
 use std::path::PathBuf;
 
 use terraflux_raster::tiff::{WriteOptions, write};
-use terraflux_raster::{DataType, Grid, Raster, npy};
+use terraflux_raster::{Band, DataType, Grid, Raster, npy};
 
 fn data(name: &str) -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests").join("data").join(name)
@@ -218,4 +218,28 @@ fn npy_round_trip() {
     let a = npy::read(&out).unwrap();
     assert_eq!(a.shape, vec![2, 3]);
     assert!(a.data[1].is_nan() && a.data[2] == 3.5);
+}
+
+/// The strips are compressed by several threads: the file is the same, byte by byte, as with one, whether it takes one
+/// batch of them or more, compressed or not.
+#[test]
+fn the_same_file_with_any_number_of_threads() {
+    let (w, h) = (1500, 1450);
+    let data: Vec<f64> =
+        (0..w * h).map(|k| if k % 97 == 0 { f64::NAN } else { ((k * 7919) % 1013) as f64 / 8.0 }).collect();
+    let band = |f: f64| Band { name: None, data: data.iter().map(|v| v * f).collect() };
+    let grid = Grid { width: w, height: h, transform: [0.0, 30.0, 0.0, 0.0, 0.0, -30.0], geo: Default::default() };
+    let r = Raster { grid, bands: vec![band(1.0), band(2.0)], dtype: DataType::F64, nodata: None };
+    for deflate in [Some(1), None] {
+        let file = |threads: usize| {
+            let path = std::env::temp_dir().join(format!("terraflux-threads-{threads}-{}.tif", std::process::id()));
+            let pool = rayon::ThreadPoolBuilder::new().num_threads(threads).build().unwrap();
+            let opt = WriteOptions { deflate, ..Default::default() };
+            pool.install(|| write(&r, &path, &opt)).unwrap();
+            let bytes = std::fs::read(&path).unwrap();
+            std::fs::remove_file(&path).unwrap();
+            bytes
+        };
+        assert!(file(1) == file(4));
+    }
 }
