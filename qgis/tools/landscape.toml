@@ -249,6 +249,7 @@ shared = ["moremetrics"]
 shown = ["method", "columns"]
 names = { method = "Method" }
 defaults = { method = "pearson" }
+sets = { table = { names = true } }
 output_names = { table = "Correlation matrix" }
 
 [[tool]]

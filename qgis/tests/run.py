@@ -317,6 +317,21 @@ class Tools(unittest.TestCase):
         self.assertIn("Core", " ".join(c.label for c in layer.renderer().classes()))
         self.assertFalse(Path(out).with_suffix(".qml").exists())    # (a style of the user's could be there)
 
+    def test_lines_are_over_the_maps(self):
+        cores, cost = np.zeros((30, 30)), np.ones((30, 30)) + np.arange(30)
+        cores[2:6, 2:6], cores[22:27, 22:27] = 1, 2
+        asked = {"OUTPUT_PATHS": str(self.dir / "paths.gpkg"), "OUTPUT_CORRIDORS": str(self.dir / "corridors.tif")}
+        context = QgsProcessingContext()
+        context.setProject(QgsProject.instance())
+        for name, out in asked.items():
+            context.addLayerToLoadOnCompletion(out, QgsProcessingContext.LayerDetails(name, context.project(), name))
+        self.processing.run("terraflux:linkage_pathways", {
+            "INPUT_CORES": raster(self.dir / "cores.tif", cores, gdal.GDT_Byte),
+            "INPUT_RESISTANCE": raster(self.dir / "cost.tif", cost, gdal.GDT_Float32),
+            "WIDTH": 20, "OUTPUT_LINKS": str(self.dir / "links.csv"), **asked}, context=context, feedback=Panel())
+        keys = {n: context.layersToLoadOnCompletion()[p].layerSortKey for n, p in asked.items()}
+        self.assertGreater(keys["OUTPUT_PATHS"], keys["OUTPUT_CORRIDORS"])
+
     def test_the_cost_of_another_process(self):
         path = raster(self.dir / "tiny.tif", np.ones((5, 5)), gdal.GDT_Byte)
         t = time.time()

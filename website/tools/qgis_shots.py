@@ -9,10 +9,11 @@ The file lists the pages and, for each, its pictures (written to static/img/<pag
       - { name: qgis-form, form: fad }                    # the tool's window, filled as the block says
       - name: qgis-fad                                    # QGIS's window after the blocks up to this one
         window: fad
-        show: [classes]                                   # the results left on (the others are taken off)
+        show: [classes]                                   # the results left on, "other.map" for another block's
         extent: [x0, y0, x1, y1]                          # as shares of the layer, from its bottom left (default: all, with a margin)
         search: density                                   # what is typed in the toolbox
         band: CANAPE_CODE                                 # the band these colours are for (default: the first)
+        by: ProtConn                                      # polygons or points: Graduated on this field (`classes`, `ramp`)
         colours: { 1: ["#1f7a3d", Interior] }             # a value's colour and name, when the text has the reader give them
 
 QGIS has no window on the screen (Qt's offscreen platform) and a profile of its own in website/.cache, in English: the
@@ -60,9 +61,10 @@ projections\\unknownCrsBehavior=NoAction
 INSIDE = r'''
 import json, os, pathlib, sys, traceback
 from qgis.PyQt.QtCore import QEventLoop, Qt, QTimer
-from qgis.PyQt.QtWidgets import QApplication, QDialog, QDockWidget, QLineEdit, QWidget
+from qgis.PyQt.QtWidgets import QApplication, QDialog, QDockWidget, QLineEdit, QTreeView, QWidget
 from qgis.PyQt.QtGui import QColor
-from qgis.core import QgsPalettedRasterRenderer, QgsProject, QgsRasterLayer, QgsRectangle, QgsVectorLayer
+from qgis.core import (QgsClassificationEqualInterval, QgsGraduatedSymbolRenderer, QgsPalettedRasterRenderer, QgsProject,
+                       QgsRasterLayer, QgsRectangle, QgsStyle, QgsVectorLayer)
 from qgis.utils import iface
 
 job = json.load(open(os.environ["TF_SHOTS"], encoding="utf-8"))
@@ -105,7 +107,8 @@ def main():
                 if found is not None:
                     by_id[f"{step['id']}.{name}"] = found
             for shot in step["windows"]:
-                on = {by_id[f"{step['id']}.{n}"].id() for n in shot["show"]}
+                shown = [by_id[n if "." in n else f"{step['id']}.{n}"] for n in shot["show"]]
+                on = {l.id() for l in shown}
                 tree = QgsProject.instance().layerTreeRoot()
                 for node in tree.findLayers():
                     node.setItemVisibilityChecked(node.layerId() in on); node.setExpanded(node.layerId() in on)
@@ -114,8 +117,18 @@ def main():
                     dock.setVisible(dock.objectName() in ("Layers", "ProcessingToolbox"))
                 box = win.findChild(QDockWidget, "ProcessingToolbox")
                 for line in box.findChildren(QLineEdit)[:1]:
-                    line.setText(shot.get("search", ""))
-                first = by_id[f"{step['id']}.{shot['show'][0]}"]
+                    line.setText(""); line.setText(shot.get("search", ""))
+                for tools in box.findChildren(QTreeView):
+                    tools.expandAll()
+                first = shown[0]
+                if "by" in shot:    # (Symbology > Graduated, on this field)
+                    ramp = QgsStyle.defaultStyle().colorRamp(shot.get("ramp", "Viridis"))
+                    graduated = QgsGraduatedSymbolRenderer(shot["by"])
+                    graduated.setSourceColorRamp(ramp)
+                    graduated.setClassificationMethod(QgsClassificationEqualInterval())
+                    graduated.updateClasses(first, shot.get("classes", 5)); graduated.updateColorRamp(ramp)
+                    first.setRenderer(graduated); first.triggerRepaint()
+                    iface.layerTreeView().refreshLayerSymbology(first.id())
                 if "colours" in shot:    # (what the reader gives by hand in the layer's properties)
                     names = [first.bandName(b + 1).partition(": ")[2] for b in range(first.bandCount())]
                     band = names.index(shot["band"]) + 1 if "band" in shot else 1
@@ -226,7 +239,7 @@ def read_by(step) -> list:
 
 if __name__ == "__main__":
     sys.path.insert(0, str(HERE))
-    from one_at_a_time import held    # (heavy runs take turns)
+    from one_at_a_time import held  # (heavy runs take turns)
 
     with held():
         sys.exit(main())

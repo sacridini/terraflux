@@ -17,6 +17,7 @@ version.
 - **`surface.tableland`: the edges of tablelands and chapadas** (`crates/ops/src/landforms/tableland.rs`): the strip of 100 m from the break line of the relief (art. 4, VIII), with CONAMA 303/2002's definitions of a tableland and an escarpment; `forest_code.app` takes it as a ninth kind of APP (input `tablelands`).
 - **`carbon.release`: the emissions of land change over the years** (`crates/ops/src/carbon/release.rs`): what each carbon pool loses is committed in the year of the change and released at once, in equal parts over some years, by a rate of decay, or by shares of these; `vmd0055` gives Verra's schedule. As the library's `tf.services.carbon_release`.
 - **`vector.nearest` within the same class** (`crates/ops/src/vector_tools.rs`): `by` keeps the neighbours to those with the same value of an attribute (`other_by` when the other layer names it differently): the nearest patch of the same class, FRAGSTATS's ENN by class.
+- **`metrics.correlation` with the names of its rows** (`names`): a first column with the metric of each row, for a table read on its own. The QGIS plugin asks for it.
 
 ### Changed
 - **The maps of `bio.spatial` and `bio.randomise` on a ramp** (`crates/app/src/builder.rs`), in the Viewer and in QGIS: a richness of a few species was coloured as classes.

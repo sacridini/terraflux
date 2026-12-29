@@ -67,6 +67,7 @@ class Styled(QgsProcessingLayerPostProcessorInterface):
         return bool(RenderingStyles.getStyle(self.algorithm, self.output))
 
 
+VECTORS = {".gpkg", ".geojson", ".json", ".shp", ".fgb", ".parquet"}
 SITE = "https://sacridini.github.io/terraflux/"
 
 
@@ -130,9 +131,15 @@ class TerrafluxAlgorithm(QgsProcessingAlgorithm):
         return wrote
 
     def paint(self, path, style, output, context):
-        """The map in the file `path` loaded in the colours of a style, when it is to be loaded."""
-        if style and context.willLoadLayerOnCompletion(path):
-            context.layerToLoadOnCompletionDetails(path).setPostProcessor(Styled(style, self.id(), output))
+        """The map in the file `path` loaded in the colours of a style, when it is to be loaded; lines and points over
+        the maps, and not under them."""
+        if not context.willLoadLayerOnCompletion(path):
+            return
+        details = context.layerToLoadOnCompletionDetails(path)
+        if Path(path).suffix.lower() in VECTORS:
+            details.layerSortKey = 1    # (the highest is the first of the panel)
+        if style:
+            details.setPostProcessor(Styled(style, self.id(), output))
 
     def step(self, at):
         """How the panel calls a node of the model that runs."""

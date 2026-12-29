@@ -80,7 +80,7 @@ for page in job["pages"]:
                 value = r["OUTPUT_" + name.upper()]
                 got[name] = rows(value) if kind in ("raster", "vector", "table") else value
         except Exception:
-            out.append({**got, "error": traceback.format_exc(limit=-2)})
+            out.append({**got, "went wrong": traceback.format_exc(limit=-2)})
             break    # (the next blocks of the page may read this one's results)
         out.append(got)
 json.dump(out, open(sys.argv[2], "w", encoding="utf-8"), default=str)
@@ -183,9 +183,9 @@ def main() -> int:
         bad = 0
         for got in json.loads(result.read_text(encoding="utf-8")):
             step, said = steps[got["page"], got["id"]], f"{got['page']} [{got['id']}]"
-            if "error" in got:
+            if "went wrong" in got:
                 bad += 1
-                print(f"FAIL {said}\n{got['error']}")
+                print(f"FAIL {said}\n{got['went wrong']}")
                 continue
             if a.show:
                 for o in step.made:
@@ -204,7 +204,7 @@ def main() -> int:
 
 if __name__ == "__main__":
     sys.path.insert(0, str(HERE))
-    from one_at_a_time import held    # (heavy runs take turns)
+    from one_at_a_time import held  # (heavy runs take turns)
 
     with held():
         sys.exit(main())

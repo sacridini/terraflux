@@ -19927,7 +19927,9 @@
      "doc": "The correlation matrix: a row and a column per metric",
      "create": true,
      "needs": [],
-     "sets": {}
+     "sets": {
+      "names": true
+     }
     }
    ]
   },

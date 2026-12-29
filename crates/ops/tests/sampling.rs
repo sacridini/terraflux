@@ -338,6 +338,20 @@ fn correlations_are_landscapemetrics() {
     assert_eq!(compared, 8 * 6 + 3);
 }
 
+#[test]
+fn a_correlation_with_the_names_of_its_rows() {
+    let t = Table {
+        columns: vec!["class".into(), "np".into(), "ed".into()],
+        rows: vec![vec![1.0, 1.0, 6.0], vec![2.0, 2.0, 4.0], vec![3.0, 3.0, 2.0]],
+        ..Default::default()
+    };
+    let out = run("metrics.correlation", vec![("table", Value::Table(t))], serde_json::json!({"names": true}));
+    let cor = table(&out, "table");
+    assert_eq!(cor.columns, ["metric", "np", "ed"]);
+    assert_eq!(cor.rows.iter().map(|r| cor.label("metric", r[0]).unwrap()).collect::<Vec<_>>(), ["np", "ed"]);
+    assert_eq!((cor.rows[0][1], cor.rows[1][1]), (1.0, -1.0));
+}
+
 fn series_reference() -> serde_json::Value {
     let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/data/reference/lsm_series.json");
     serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap()

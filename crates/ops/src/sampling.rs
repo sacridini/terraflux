@@ -890,6 +890,11 @@ impl Operator for Correlation {
             Type::Any,
             "the metrics (default every column but the keys: class, patch, plot_id, size, zone, date...)",
         ))
+        .param(PortSpec::optional(
+            "names",
+            Type::Bool,
+            "a first column, metric, with the metric of each row (default false: the matrix alone, as the heatmap takes it)",
+        ))
     }
 
     fn run(&self, _ctx: &mut Ctx, args: &Args) -> Result<Outputs> {
@@ -921,11 +926,18 @@ impl Operator for Correlation {
         let x: Vec<f64> = columns.iter().flat_map(|&j| rows.iter().map(move |r| r[j])).collect();
         let r = ffi::lsm_r_cor(&x, n as i64, m as i64, &method)
             .map_err(|e| Error::msg(format!("node {:?}: {e}", args.node)))?;
-        let out = Table {
+        let mut out = Table {
             columns: columns.iter().map(|&j| t.columns[j].clone()).collect(),
             rows: (0..m).map(|i| r[i * m..(i + 1) * m].to_vec()).collect(),
             ..Default::default()
         };
+        if args.param("names", false)? {
+            out.labels.insert("metric".into(), out.columns.clone());
+            out.columns.insert(0, "metric".into());
+            for (i, row) in out.rows.iter_mut().enumerate() {
+                row.insert(0, (i + 1) as f64);
+            }
+        }
         Ok(outputs([("table", Value::Table(out))]))
     }
 }
