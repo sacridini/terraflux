@@ -106,21 +106,21 @@ fn form_ui(ui: &mut Ui, form: &mut Form, names: &[String]) -> Option<NewClass> {
     let mut asked = None;
     theme::card(ui, "Add a class", |ui| {
         ui.horizontal(|ui| {
-            ui.label("Name");
-            ui.add(egui::TextEdit::singleline(&mut form.name).hint_text("Buildings").desired_width(180.0));
-            ui.label("Colour");
+            ui.label(t!("Name"));
+            ui.add(egui::TextEdit::singleline(&mut form.name).hint_text(t!("Buildings")).desired_width(180.0));
+            ui.label(t!("Colour"));
             ui.color_edit_button_srgb(&mut form.colour);
         });
         ui.horizontal(|ui| {
-            ui.label("Mother");
+            ui.label(t!("Mother"));
             let shown = form.parent.clone().unwrap_or_else(|| "none (a class of the scene)".into());
             egui::ComboBox::from_id_salt("class mother").selected_text(shown).show_ui(ui, |ui| {
-                ui.selectable_value(&mut form.parent, None, "none (a class of the scene)");
+                ui.selectable_value(&mut form.parent, None, t!("none (a class of the scene)"));
                 for n in names {
                     ui.selectable_value(&mut form.parent, Some(n.clone()), n);
                 }
             });
-            ui.label("Recipe");
+            ui.label(t!("Recipe"));
             egui::ComboBox::from_id_salt("class recipe").selected_text(form.recipe.label()).show_ui(ui, |ui| {
                 for r in Recipe::ALL {
                     ui.selectable_value(&mut form.recipe, r, r.label());
@@ -132,7 +132,7 @@ fn form_ui(ui: &mut Ui, form: &mut Form, names: &[String]) -> Option<NewClass> {
             ui.colored_label(ui.visuals().error_fg_color, e);
         }
         ui.horizontal(|ui| {
-            if ui.button("Add").clicked() {
+            if ui.button(t!("Add")).clicked() {
                 asked = Some(NewClass {
                     name: form.name.trim().to_string(),
                     colour: form.colour,
@@ -140,7 +140,7 @@ fn form_ui(ui: &mut Ui, form: &mut Form, names: &[String]) -> Option<NewClass> {
                     recipe: form.recipe,
                 });
             }
-            if ui.button("Cancel").clicked() {
+            if ui.button(t!("Cancel")).clicked() {
                 form.open = false;
                 form.error = None;
             }
@@ -166,7 +166,7 @@ pub fn pane(ui: &mut Ui, s: &mut Session, r: &Registry) {
     let mut asked: Option<NewClass> = None;
     egui::ScrollArea::vertical().id_salt("classes pane").auto_shrink([false, false]).show(ui, |ui| {
         egui::Frame::new().inner_margin(Margin::same(10)).show(ui, |ui| {
-            theme::section(ui, "Classes");
+            theme::section(ui, t!("Classes"));
             ui.label(weak(
                 "What there is in the scene, said first. Each class is a group of the model that looks for it inside \
                  its mother's region; the classes of one mother are decided together, the greatest membership wins.",
@@ -191,7 +191,11 @@ pub fn pane(ui: &mut Ui, s: &mut Session, r: &Registry) {
             } else if form.open {
                 let names: Vec<String> = tree.iter().map(|e| e.name.clone()).collect();
                 asked = form_ui(ui, &mut form, &names);
-            } else if ui.button("Add a class...").on_hover_text("a branch of the model for a new class").clicked() {
+            } else if ui
+                .button(t!("Add a class..."))
+                .on_hover_text(t!("a branch of the model for a new class"))
+                .clicked()
+            {
                 form.open = true;
                 form.colour = {
                     let c = crate::palette::class_colour(tree.len());

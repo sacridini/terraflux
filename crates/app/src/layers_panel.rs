@@ -310,21 +310,21 @@ pub(super) fn layers_section(
             .show(ui, |ui| {
                 ui.set_width(ui.available_width());
                 ui.label(
-                    RichText::new(format!("{} rasters dropped, a layer each", s.dropped_rasters.len())).size(11.5),
+                    RichText::new(t!("{n} rasters dropped, a layer each", n = s.dropped_rasters.len())).size(11.5),
                 );
                 ui.horizontal(|ui| {
                     if ui
-                        .button("As one stack (a time series)")
-                        .on_hover_text(
+                        .button(t!("As one stack (a time series)"))
+                        .on_hover_text(t!(
                             "one node that reads them all, a layer per band of each file in the order of their names, \
                              played with Play: a pattern of their names when they are in one folder, else a \
-                             stack.of they feed",
-                        )
+                             stack.of they feed"
+                        ))
                         .clicked()
                     {
                         asked.join = true;
                     }
-                    if ui.small_button("Keep them apart").clicked() {
+                    if ui.small_button(t!("Keep them apart")).clicked() {
                         asked.no_join = true;
                     }
                 });
@@ -462,7 +462,7 @@ fn shown_row(ui: &mut Ui, main_name: &str, off: bool, asked: &mut Asked) {
             Rect::from_min_size(Pos2::new(rect.left() + 2.0, rect.top()), Vec2::new(18.0, rect.height())),
             egui::Checkbox::without_text(&mut on),
         )
-        .on_hover_text("shown on the map, or hidden");
+        .on_hover_text(t!("shown on the map, or hidden"));
     shown_box
         .widget_info(|| egui::WidgetInfo::selected(egui::WidgetType::Checkbox, true, on, format!("show {main_name}")));
     if shown_box.changed() {
@@ -474,10 +474,10 @@ fn shown_row(ui: &mut Ui, main_name: &str, off: bool, asked: &mut Asked) {
         Icon::Pin,
         true,
     )
-    .on_hover_text(
+    .on_hover_text(t!(
         "keep it as a layer: it stays on the map when another node is clicked (a double click on the node keeps \
-             it too)",
-    );
+             it too)"
+    ));
     pin.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, true, "Keep as a layer"));
     if pin.clicked() {
         asked.pin = true;
@@ -733,7 +733,7 @@ fn toolbar(
     let n = sh.layers.len();
     let title = |ui: &mut Ui| {
         ui.spacing_mut().item_spacing.x = 4.0;
-        ui.label(RichText::new("Layers").strong());
+        ui.label(RichText::new(t!("Layers")).strong());
         if n > 0 {
             ui.label(RichText::new(n.to_string()).weak().size(11.0));
         }
@@ -749,63 +749,67 @@ fn toolbar(
         }
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
             ui.spacing_mut().item_spacing.x = 1.0;
-            let add = icon_button(ui, Icon::Add, true, "Add a layer")
-                .on_hover_text("add a layer: a map or features of the run, or a file (files dropped on the list too)");
+            let add = icon_button(ui, Icon::Add, true, "Add a layer").on_hover_text(t!(
+                "add a layer: a map or features of the run, or a file (files dropped on the list too)"
+            ));
             egui::Popup::menu(&add).show(|ui| {
                 ui.set_min_width(220.0);
                 if !shown_is_layer
-                    && ui.button(format!("{main_name}, kept")).on_hover_text("the map shown, kept as a layer").clicked()
+                    && ui
+                        .button(t!("{main_name}, kept", main_name))
+                        .on_hover_text(t!("the map shown, kept as a layer"))
+                        .clicked()
                 {
                     asked.pin = true;
                     ui.close();
                 }
-                ui.label(RichText::new("OF THE RUN").size(10.5).color(theme::weak()).strong());
+                ui.label(RichText::new(t!("OF THE RUN")).size(10.5).color(theme::weak()).strong());
                 if more.is_empty() {
-                    ui.label(RichText::new("every map and features of the run is a layer").weak().size(11.0));
+                    ui.label(RichText::new(t!("every map and features of the run is a layer")).weak().size(11.0));
                 }
                 for (n, p) in more {
-                    if ui.button(output_name(n, p)).on_hover_text("a layer on top of the others").clicked() {
+                    if ui.button(output_name(n, p)).on_hover_text(t!("a layer on top of the others")).clicked() {
                         asked.add = Some((n.clone(), p.clone()));
                         ui.close();
                     }
                 }
                 ui.separator();
                 if ui
-                    .button("A file from disk...")
-                    .on_hover_text("a raster or vector features: a node of the model reads it, its layer on top")
+                    .button(t!("A file from disk..."))
+                    .on_hover_text(t!("a raster or vector features: a node of the model reads it, its layer on top"))
                     .clicked()
                 {
                     asked.pick_files = true;
                     ui.close();
                 }
-                if ui.button("A URL...").on_hover_text(crate::remote::URL_HELP).clicked() {
+                if ui.button(t!("A URL...")).on_hover_text(crate::remote::URL_HELP).clicked() {
                     asked.url = true;
                     ui.close();
                 }
             });
             let at = selected.filter(|i| *i < n);
             if icon_button(ui, Icon::Remove, at.is_some(), "Remove the layer")
-                .on_hover_text("remove the layers selected (no longer layers; the nodes stay)")
+                .on_hover_text(t!("remove the layers selected (no longer layers; the nodes stay)"))
                 .clicked()
             {
                 asked.remove = chosen.to_vec();
             }
             ui.add_space(4.0);
             if icon_button(ui, Icon::Down, at.is_some_and(|i| i > 0), "Down")
-                .on_hover_text("the layer selected under the one below (or drag its row)")
+                .on_hover_text(t!("the layer selected under the one below (or drag its row)"))
                 .clicked()
             {
                 asked.down = at;
             }
             if icon_button(ui, Icon::Up, at.is_some_and(|i| i + 1 < n), "Up")
-                .on_hover_text("the layer selected over the one above (or drag its row)")
+                .on_hover_text(t!("the layer selected over the one above (or drag its row)"))
                 .clicked()
             {
                 asked.up = at;
             }
             ui.add_space(4.0);
             if icon_button(ui, Icon::Zoom, at.is_some(), "Zoom to layer")
-                .on_hover_text("the view on all of the layer selected (a double click on its row too)")
+                .on_hover_text(t!("the view on all of the layer selected (a double click on its row too)"))
                 .clicked()
             {
                 asked.zoom = at;
@@ -919,7 +923,7 @@ fn layer_row(
         };
         ui.painter().add(egui::Shape::line(pts, egui::Stroke::new(1.5, c)));
     }
-    if arrow.on_hover_text("its legend, under it, or folded").clicked() {
+    if arrow.on_hover_text(t!("its legend, under it, or folded")).clicked() {
         open = !open;
     }
     x += 16.0;
@@ -929,7 +933,7 @@ fn layer_row(
             Rect::from_min_size(Pos2::new(x, rect.top()), Vec2::new(18.0, rect.height())),
             egui::Checkbox::without_text(&mut l.visible),
         )
-        .on_hover_text("shown on the map, or hidden (every layer selected with it, when it is one of them)");
+        .on_hover_text(t!("shown on the map, or hidden (every layer selected with it, when it is one of them)"));
     shown_box.widget_info(|| {
         egui::WidgetInfo::selected(egui::WidgetType::Checkbox, true, l.visible, format!("show {name}"))
     });
@@ -952,7 +956,7 @@ fn layer_row(
     // its ⋯ at the right (seen on the row hovered or selected): what can be done with it
     let dots_rect = Rect::from_center_size(Pos2::new(rect.right() - 12.0, rect.center().y), Vec2::new(20.0, 20.0));
     let dots = ui.interact(dots_rect, row_id.with("more"), Sense::click()).on_hover_text(
-        "what can be done with it: zoom to it, its table, its colours, up and down, remove (a right click on the row too)",
+        t!("what can be done with it: zoom to it, its table, its colours, up and down, remove (a right click on the row too)"),
     );
     dots.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, true, format!("{name}: its menu")));
     let near = row.hovered() || dots.hovered() || selected || ui.rect_contains_pointer(rect);
@@ -1012,11 +1016,21 @@ fn layer_row(
             ui.painter().galley(Pos2::new(x, rect.center().y - galley.size().y / 2.0), galley, colour);
         }
     }
-    let row = row.on_hover_text(format!(
-        "{name}: a click selects it (its properties under the list{}); a double click on its name renames it, \
-         elsewhere zooms to it; drag it over or under the others; a right click: more",
-        if kind == Kind::Map && !active { ", it is shown, its statistics at the right" } else { "" }
-    ));
+    let help = if kind == Kind::Map && !active {
+        t!(
+            "{name}: a click selects it (its properties under the list, it is shown, its statistics at the right); a \
+             double click on its name renames it, elsewhere zooms to it; drag it over or under the others; a right \
+             click: more",
+            name
+        )
+    } else {
+        t!(
+            "{name}: a click selects it (its properties under the list); a double click on its name renames it, \
+             elsewhere zooms to it; drag it over or under the others; a right click: more",
+            name
+        )
+    };
+    let row = row.on_hover_text(help);
     let row = if row.dragged() { row } else { row.on_hover_cursor(egui::CursorIcon::Grab) };
     if row.clicked() {
         let keys = clicked_selection(ui, sh, chosen, i, salt);
@@ -1281,7 +1295,7 @@ fn group_row(ui: &mut Ui, sh: &mut Shown, gi: usize, salt: &str, asked: &mut Ask
         };
         ui.painter().add(egui::Shape::line(pts, egui::Stroke::new(1.5, c)));
     }
-    if arrow.on_hover_text("its layers, under it, or folded").clicked() {
+    if arrow.on_hover_text(t!("its layers, under it, or folded")).clicked() {
         g.collapsed = !g.collapsed;
     }
     x += 16.0;
@@ -1289,7 +1303,7 @@ fn group_row(ui: &mut Ui, sh: &mut Shown, gi: usize, salt: &str, asked: &mut Ask
         Rect::from_min_size(Pos2::new(x, rect.top()), Vec2::new(18.0, rect.height())),
         egui::Checkbox::without_text(&mut g.visible),
     )
-    .on_hover_text("its layers shown on the map, or hidden")
+    .on_hover_text(t!("its layers shown on the map, or hidden"))
     .widget_info(|| {
         egui::WidgetInfo::selected(egui::WidgetType::Checkbox, true, g.visible, format!("show group {name}"))
     });
@@ -1298,7 +1312,7 @@ fn group_row(ui: &mut Ui, sh: &mut Shown, gi: usize, salt: &str, asked: &mut Ask
     let dots_rect = Rect::from_center_size(Pos2::new(rect.right() - 12.0, rect.center().y), Vec2::new(20.0, 20.0));
     let dots = ui
         .interact(dots_rect, row_id.with("more"), Sense::click())
-        .on_hover_text("what can be done with the group: rename, ungroup (a right click on the row too)");
+        .on_hover_text(t!("what can be done with the group: rename, ungroup (a right click on the row too)"));
     dots.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, true, format!("group {name}: its menu")));
     if row.hovered() || dots.hovered() || ui.rect_contains_pointer(rect) {
         if dots.hovered() {
@@ -1313,9 +1327,9 @@ fn group_row(ui: &mut Ui, sh: &mut Shown, gi: usize, salt: &str, asked: &mut Ask
     let slider = Rect::from_min_size(Pos2::new(dots_rect.left() - 72.0, rect.center().y - 9.0), Vec2::new(68.0, 18.0));
     ui.scope_builder(egui::UiBuilder::new().max_rect(slider), |ui| {
         ui.spacing_mut().slider_width = 64.0;
-        let r = ui.add(egui::Slider::new(&mut g.opacity, 0.0..=1.0).show_value(false)).on_hover_text(format!(
-            "how opaque its layers are, {:.0}%: it multiplies the opacity of each",
-            g.opacity * 100.0
+        let r = ui.add(egui::Slider::new(&mut g.opacity, 0.0..=1.0).show_value(false)).on_hover_text(t!(
+            "how opaque its layers are, {opacity}%: it multiplies the opacity of each",
+            opacity = format!("{:.0}", g.opacity * 100.0)
         ));
         r.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Slider, true, format!("group {name} opacity")));
     });
@@ -1369,20 +1383,21 @@ fn group_row(ui: &mut Ui, sh: &mut Shown, gi: usize, salt: &str, asked: &mut Ask
             ui.painter().galley(Pos2::new(x, rect.center().y - galley.size().y / 2.0), galley, Color32::WHITE);
         }
     }
-    let row = row.on_hover_text(format!(
+    let row = row.on_hover_text(t!(
         "the group {name}: its layers shown, hidden and made opaque together; drag a layer onto its row to put it in, \
-         out of its rows to take it out; a double click on its name renames it; a right click: more"
+         out of its rows to take it out; a double click on its name renames it; a right click: more",
+        name
     ));
     if row.double_clicked() && row.interact_pointer_pos().is_some_and(|p| name_rect.contains(p)) {
         asked.rename_group = Some(id.clone());
     }
     let menu = |ui: &mut Ui, asked: &mut Asked| {
         ui.set_min_width(160.0);
-        if ui.button("Rename...").clicked() {
+        if ui.button(t!("Rename...")).clicked() {
             asked.rename_group = Some(id.clone());
             ui.close();
         }
-        if ui.button("Ungroup").on_hover_text("the group gone, its layers kept where they are").clicked() {
+        if ui.button(t!("Ungroup")).on_hover_text(t!("the group gone, its layers kept where they are")).clicked() {
             asked.ungroup = Some(id.clone());
             ui.close();
         }
@@ -1423,8 +1438,8 @@ fn class_lines(ui: &mut Ui, lines: &[(Color32, String, usize)], most: usize) {
         resp.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Label, true, name));
     }
     if lines.len() > most {
-        ui.label(RichText::new(format!("+ {} more", lines.len() - most)).size(11.0).weak())
-            .on_hover_text("every class under its row when it is the map shown (a click on its row)");
+        ui.label(RichText::new(t!("+ {n} more", n = lines.len() - most)).size(11.0).weak())
+            .on_hover_text(t!("every class under its row when it is the map shown (a click on its row)"));
     }
 }
 
@@ -1494,8 +1509,8 @@ fn alike_ui(
     for t in alike_text(&pairs, &names) {
         ui.add(egui::Label::new(RichText::new(format!("⚠ {t}")).size(11.0).color(warn)).wrap());
     }
-    ui.small_button("Colour-blind safe colours")
-        .on_hover_text("Okabe and Ito's colours for the classes (more than eight: the same lightened)")
+    ui.small_button(t!("Colour-blind safe colours"))
+        .on_hover_text(t!("Okabe and Ito's colours for the classes (more than eight: the same lightened)"))
         .clicked()
 }
 

@@ -901,13 +901,13 @@ pub fn pane(ui: &mut Ui, f: &mut Files, s: &mut Session, r: &Registry) -> Option
         ui.horizontal(|ui| {
             let resp = ui.add(
                 egui::TextEdit::singleline(&mut f.filter)
-                    .hint_text("filter: a name, or *.tif")
+                    .hint_text(t!("filter: a name, or *.tif"))
                     .desired_width(ui.available_width() - 64.0),
             );
             if resp.changed() {
                 f.chosen.clear();
             }
-            ui.checkbox(&mut f.all, "all").on_hover_text("every file, not only rasters, vectors and models");
+            ui.checkbox(&mut f.all, t!("all")).on_hover_text(t!("every file, not only rasters, vectors and models"));
         });
         ui.add_space(2.0);
         places(ui, f, s.path.as_deref(), &dir, &mut todo);
@@ -980,7 +980,7 @@ pub fn pane(ui: &mut Ui, f: &mut Files, s: &mut Session, r: &Registry) -> Option
             .show(ui.ctx(), |ui| {
                 egui::Frame::popup(ui.style()).show(ui, |ui| {
                     ui.label(RichText::new(name).strong());
-                    ui.label(RichText::new("to the model's canvas, or to the Viewer as layers").weak().size(10.5));
+                    ui.label(RichText::new(t!("to the model's canvas, or to the Viewer as layers")).weak().size(10.5));
                 });
             });
     }
@@ -1058,7 +1058,7 @@ fn path_bar(ui: &mut Ui, f: &mut Files, dir: &Path, todo: &mut Vec<Do>) {
             egui::TextEdit::singleline(&mut text)
                 .desired_width(f32::INFINITY)
                 .font(egui::TextStyle::Small)
-                .hint_text("a folder's path"),
+                .hint_text(t!("a folder's path")),
         );
         if focus {
             resp.request_focus();
@@ -1115,7 +1115,7 @@ fn path_bar(ui: &mut Ui, f: &mut Files, dir: &Path, todo: &mut Vec<Do>) {
     let height = ui.spacing().interact_size.y.max(22.0);
     let (rect, bar) = ui.allocate_exact_size(vec2(ui.available_width(), height), Sense::click());
     ui.painter().rect_filled(rect, 3.0, ui.visuals().extreme_bg_color);
-    if bar.on_hover_text("click to type a path (ctrl+L)").clicked() {
+    if bar.on_hover_text(t!("click to type a path (ctrl+L)")).clicked() {
         f.typed = Some((dir.to_string_lossy().into_owned(), true));
     }
     let crumbs = crumbs(dir);
@@ -1169,11 +1169,11 @@ fn places(ui: &mut Ui, f: &mut Files, model: Option<&Path>, dir: &Path, todo: &m
         }
         resp.on_hover_text(p.display().to_string()).context_menu(|ui| {
             if pinned {
-                if ui.button("Take from the places").clicked() {
+                if ui.button(t!("Take from the places")).clicked() {
                     todo.push(Do::Unpin(p.to_path_buf()));
                     ui.close();
                 }
-            } else if ui.button("Pin to the places").clicked() {
+            } else if ui.button(t!("Pin to the places")).clicked() {
                 todo.push(Do::Pin(p.to_path_buf()));
                 ui.close();
             }
@@ -1191,9 +1191,10 @@ fn places(ui: &mut Ui, f: &mut Files, model: Option<&Path>, dir: &Path, todo: &m
             }
         });
     };
-    egui::CollapsingHeader::new(RichText::new("Places").size(12.0)).id_salt("files places").default_open(true).show(
-        ui,
-        |ui| {
+    egui::CollapsingHeader::new(RichText::new(t!("Places")).size(12.0))
+        .id_salt("files places")
+        .default_open(true)
+        .show(ui, |ui| {
             let pinned: Vec<(String, PathBuf, bool)> =
                 st.files_pinned.iter().map(|p| (format!("\u{2605} {}", folder_name(p)), p.clone(), true)).collect();
             group(ui, "pinned", &pinned, todo);
@@ -1223,8 +1224,7 @@ fn places(ui: &mut Ui, f: &mut Files, model: Option<&Path>, dir: &Path, todo: &m
                 .map(|p| (folder_name(p), p.clone(), false))
                 .collect();
             group(ui, "seen last", &recent, todo);
-        },
-    );
+        });
 }
 
 /// The list: a header to sort by, and the rows (only those in view are laid out).
@@ -1246,7 +1246,7 @@ fn list(ui: &mut Ui, f: &mut Files, rows: &[Row], todo: &mut Vec<Do>) {
             (r.left_center() + vec2(6.0, 0.0), egui::Align2::LEFT_CENTER)
         };
         ui.painter().text(at, align, format!("{name}{arrow}"), egui::FontId::proportional(11.0), colour);
-        if resp.on_hover_text("sort by it (again: the other way)").clicked() {
+        if resp.on_hover_text(t!("sort by it (again: the other way)")).clicked() {
             f.sort_by(s);
         }
     };
@@ -1414,22 +1414,22 @@ fn menu(ui: &mut Ui, f: &Files, rows: &[Row], e: &Entry, todo: &mut Vec<Do>) {
         .collect();
     match e.kind {
         Kind::Folder => {
-            if ui.button("Go into it").clicked() {
+            if ui.button(t!("Go into it")).clicked() {
                 todo.push(Do::Go(e.path.clone()));
                 ui.close();
             }
-            if ui.button("Read its rasters as one stack").clicked() {
+            if ui.button(t!("Read its rasters as one stack")).clicked() {
                 todo.push(Do::Stack(e.path.clone()));
                 ui.close();
             }
             let pinned = crate::settings::get().files_pinned.contains(&e.path);
-            if !pinned && ui.button("Pin to the places").clicked() {
+            if !pinned && ui.button(t!("Pin to the places")).clicked() {
                 todo.push(Do::Pin(e.path.clone()));
                 ui.close();
             }
         }
         Kind::Model => {
-            if ui.button("Open the model").clicked() {
+            if ui.button(t!("Open the model")).clicked() {
                 todo.push(Do::Model(e.path.clone()));
                 ui.close();
             }
@@ -1444,7 +1444,7 @@ fn menu(ui: &mut Ui, f: &Files, rows: &[Row], e: &Entry, todo: &mut Vec<Do>) {
         }
     }
     ui.separator();
-    if ui.button("Copy the path").clicked() {
+    if ui.button(t!("Copy the path")).clicked() {
         todo.push(Do::Copy(e.path.clone()));
         ui.close();
     }
@@ -1565,7 +1565,7 @@ fn details(ui: &mut Ui, f: &mut Files, todo: &mut Vec<Do>) {
     if d.reading {
         ui.horizontal(|ui| {
             ui.spinner();
-            ui.label(RichText::new("reading...").weak());
+            ui.label(RichText::new(t!("reading...")).weak());
         });
         return;
     }
@@ -1618,7 +1618,11 @@ fn details(ui: &mut Ui, f: &mut Files, todo: &mut Vec<Do>) {
             }
         });
         ui.add_space(4.0);
-        if ui.button("Add to the model").on_hover_text("a node that reads it, after the node selected").clicked() {
+        if ui
+            .button(t!("Add to the model"))
+            .on_hover_text(t!("a node that reads it, after the node selected"))
+            .clicked()
+        {
             todo.push(Do::Add(vec![path.clone()]));
         }
     });

@@ -359,11 +359,11 @@ impl egui_dock::TabViewer for Panes<'_> {
 
     fn context_menu(&mut self, ui: &mut Ui, tab: &mut Pane, _path: egui_dock::NodePath) {
         if self.detached {
-            if ui.button("Back to the main window").clicked() {
+            if ui.button(t!("Back to the main window")).clicked() {
                 self.moves.attach.push(*tab);
                 ui.close();
             }
-        } else if ui.button("Open in a window of its own").on_hover_text("to take it to another screen").clicked() {
+        } else if ui.button(t!("Open in a window of its own")).on_hover_text(t!("to take it to another screen")).clicked() {
             self.moves.detach.push(*tab);
             ui.close();
         }
@@ -2883,8 +2883,8 @@ impl TerrafluxApp {
         let path = match (&s.path, choose) {
             (Some(p), false) => Some(p.clone()),
             _ => rfd::FileDialog::new()
-                .set_title("Save the model")
-                .add_filter("Terraflux model", &["toml", "json"])
+                .set_title(t!("Save the model"))
+                .add_filter(t!("Terraflux model"), &["toml", "json"])
                 .set_file_name("model.toml")
                 .save_file(),
         };
@@ -2952,7 +2952,7 @@ impl TerrafluxApp {
 
     /// Open a model chosen in a dialog.
     fn open_dialog(&mut self) {
-        if let Some(p) = rfd::FileDialog::new().add_filter("Terraflux model", &["toml", "json"]).pick_file() {
+        if let Some(p) = rfd::FileDialog::new().add_filter(t!("Terraflux model"), &["toml", "json"]).pick_file() {
             self.ask_open(&p);
         }
     }
@@ -3082,18 +3082,18 @@ impl TerrafluxApp {
         let mut answer = None;
         let modal = egui::Modal::new(egui::Id::new("edits not saved")).show(ctx, |ui| {
             ui.set_width(380.0);
-            ui.label(RichText::new(format!("Save the changes to \"{title}\"?")).strong().size(15.0));
+            ui.label(RichText::new(t!("Save the changes to \"{title}\"?", title)).strong().size(15.0));
             ui.add_space(4.0);
-            ui.label(RichText::new("The edits not saved are lost if you don't save them.").weak());
+            ui.label(RichText::new(t!("The edits not saved are lost if you don't save them.")).weak());
             ui.add_space(10.0);
             ui.horizontal(|ui| {
                 if ui.add(accent_button("Save", true)).clicked() {
                     answer = Some(Answer::Save);
                 }
-                if ui.button("Don't save").clicked() {
+                if ui.button(t!("Don't save")).clicked() {
                     answer = Some(Answer::Discard);
                 }
-                if ui.button("Cancel").clicked() {
+                if ui.button(t!("Cancel")).clicked() {
                     answer = Some(Answer::Cancel);
                 }
             });
@@ -3177,23 +3177,19 @@ impl TerrafluxApp {
                 ui.horizontal(|ui| {
                     let file = f.note.path.as_ref().map_or("never saved".to_string(), |p| p.display().to_string());
                     ui.label(RichText::new("⚠").color(ui.visuals().warn_fg_color));
-                    ui.label(format!(
-                        "Terraflux closed with edits not saved in {} (copied {})",
-                        f.note.title,
-                        crate::recovery::ago(f.note.copied)
-                    ))
-                    .on_hover_text(format!("{file}\nkept by Terraflux {}", f.note.version));
+                    ui.label(t!("Terraflux closed with edits not saved in {title} (copied {copied})", title = f.note.title, copied = crate::recovery::ago(f.note.copied)))
+                    .on_hover_text(t!("{file}\nkept by Terraflux {version}", file, version = f.note.version));
                     if more > 0 {
-                        ui.label(RichText::new(format!("and {more} more")).weak());
+                        ui.label(RichText::new(t!("and {more} more", more)).weak());
                     }
-                    if ui.add(accent_button("Recover", true)).on_hover_text("open the model with those edits").clicked()
+                    if ui.add(accent_button("Recover", true)).on_hover_text(t!("open the model with those edits")).clicked()
                     {
                         act = Some(Answer::Save);
                     }
-                    if ui.button("Discard").on_hover_text("throw those edits away").clicked() {
+                    if ui.button(t!("Discard")).on_hover_text(t!("throw those edits away")).clicked() {
                         act = Some(Answer::Discard);
                     }
-                    if ui.button("Later").on_hover_text("asked again the next time Terraflux opens").clicked() {
+                    if ui.button(t!("Later")).on_hover_text(t!("asked again the next time Terraflux opens")).clicked() {
                         act = Some(Answer::Cancel);
                     }
                 });
@@ -3288,17 +3284,17 @@ impl TerrafluxApp {
     /// The model's file: new, open (the models opened last too), save, save as.
     fn file_menu(&mut self, ui: &mut Ui, save: &mut Option<bool>) {
         ui.set_min_width(220.0);
-        if ui.add(egui::Button::new("New model").shortcut_text(crate::keymap::text("new"))).clicked() {
+        if ui.add(egui::Button::new(t!("New model")).shortcut_text(crate::keymap::text("new"))).clicked() {
             self.ask_new();
             ui.close();
         }
-        if ui.add(egui::Button::new("Open...").shortcut_text(crate::keymap::text("open_model"))).clicked() {
+        if ui.add(egui::Button::new(t!("Open...")).shortcut_text(crate::keymap::text("open_model"))).clicked() {
             ui.close();
             self.open_dialog();
         }
         let recent = crate::settings::recent_models();
         ui.add_enabled_ui(!recent.is_empty(), |ui| {
-            ui.menu_button("Open recent", |ui| {
+            ui.menu_button(t!("Open recent"), |ui| {
                 for p in recent {
                     let name = p.file_name().map_or(p.display().to_string(), |n| n.to_string_lossy().into_owned());
                     if ui.button(name).on_hover_text(p.display().to_string()).clicked() {
@@ -3309,13 +3305,13 @@ impl TerrafluxApp {
             });
         });
         if ui
-            .button("Open package...")
-            .on_hover_text("a model sent with its data (.tfpack): unpacked, its files checked, the model opened")
+            .button(t!("Open package..."))
+            .on_hover_text(t!("a model sent with its data (.tfpack): unpacked, its files checked, the model opened"))
             .clicked()
         {
             ui.close();
             let ext = [terraflux_exec::pack::EXTENSION];
-            if let Some(p) = rfd::FileDialog::new().add_filter("Terraflux package", &ext).pick_file() {
+            if let Some(p) = rfd::FileDialog::new().add_filter(t!("Terraflux package"), &ext).pick_file() {
                 self.pack = Some(crate::pack_view::State::open_package(&p, false));
             }
         }
@@ -3323,14 +3319,14 @@ impl TerrafluxApp {
         let editing = self.session.is_some();
         let can = self.session.as_ref().is_some_and(|s| s.dirty || s.path.is_none());
         if ui
-            .add_enabled(can && editing, egui::Button::new("Save").shortcut_text(crate::keymap::text("save")))
+            .add_enabled(can && editing, egui::Button::new(t!("Save")).shortcut_text(crate::keymap::text("save")))
             .clicked()
         {
             *save = Some(false);
             ui.close();
         }
         if ui
-            .add_enabled(editing, egui::Button::new("Save as...").shortcut_text(crate::keymap::text("save_as")))
+            .add_enabled(editing, egui::Button::new(t!("Save as...")).shortcut_text(crate::keymap::text("save_as")))
             .clicked()
         {
             *save = Some(true);
@@ -3339,10 +3335,10 @@ impl TerrafluxApp {
         if ui
             .add_enabled(
                 self.session.is_some() && editing,
-                egui::Button::new("Save a version...").shortcut_text(crate::keymap::text("version")),
+                egui::Button::new(t!("Save a version...")).shortcut_text(crate::keymap::text("version")),
             )
             .on_hover_text(
-                "the model as it is now, kept under a name: to review against or go back to (Runs, Versions)",
+                t!("the model as it is now, kept under a name: to review against or go back to (Runs, Versions)"),
             )
             .clicked()
         {
@@ -3350,8 +3346,8 @@ impl TerrafluxApp {
             self.ask_version();
         }
         if ui
-            .add_enabled(self.session.is_some(), egui::Button::new("Clean outputs..."))
-            .on_hover_text("delete the files and folders the runs of the model wrote")
+            .add_enabled(self.session.is_some(), egui::Button::new(t!("Clean outputs...")))
+            .on_hover_text(t!("delete the files and folders the runs of the model wrote"))
             .clicked()
         {
             ui.close();
@@ -3361,18 +3357,18 @@ impl TerrafluxApp {
         }
         ui.separator();
         if ui
-            .add_enabled(self.session.is_some(), egui::Button::new("Pack for sharing..."))
-            .on_hover_text("the model and the files it reads in one file (.tfpack) to send: it opens and runs as it is")
+            .add_enabled(self.session.is_some(), egui::Button::new(t!("Pack for sharing...")))
+            .on_hover_text(t!("the model and the files it reads in one file (.tfpack) to send: it opens and runs as it is"))
             .clicked()
         {
             ui.close();
             self.ask_pack();
         }
         if ui
-            .button("Use my data...")
+            .button(t!("Use my data..."))
             .on_hover_text(
-                "your files in place of the data a template draws: the grids put right, your classes into the \
-                 model's",
+                t!("your files in place of the data a template draws: the grids put right, your classes into the \
+                 model's"),
             )
             .clicked()
         {
@@ -3381,7 +3377,7 @@ impl TerrafluxApp {
         }
         if let Some(s) = &mut self.session
             && ui
-                .add(egui::Button::new("Open a raster or vectors...").shortcut_text(crate::keymap::text("open_data")))
+                .add(egui::Button::new(t!("Open a raster or vectors...")).shortcut_text(crate::keymap::text("open_data")))
                 .clicked()
         {
             ui.close();
@@ -3389,54 +3385,54 @@ impl TerrafluxApp {
         }
         if let Some(s) = &mut self.session
             && ui
-                .button("Data catalog...")
-                .on_hover_text("climate, terrain, soil, land cover and rivers, downloaded onto the model's grid")
+                .button(t!("Data catalog..."))
+                .on_hover_text(t!("climate, terrain, soil, land cover and rivers, downloaded onto the model's grid"))
                 .clicked()
         {
             ui.close();
             s.catalog.open = true;
         }
-        if ui.button("Process a folder...").on_hover_text(crate::builder::PROCESS_HELP).clicked() {
+        if ui.button(t!("Process a folder...")).on_hover_text(crate::builder::PROCESS_HELP).clicked() {
             ui.close();
             self.process_folder();
         }
         ui.separator();
         if let Some(s) = &mut self.session {
-            ui.menu_button("Compare", |ui| {
+            ui.menu_button(t!("Compare"), |ui| {
                 crate::review::compare_menu(ui, s);
             });
-            if ui.button("Export report").on_hover_text("the model as a document: HTML or PDF").clicked() {
+            if ui.button(t!("Export report")).on_hover_text(t!("the model as a document: HTML or PDF")).clicked() {
                 ui.close();
                 crate::document_view::export(s, &self.registry);
             }
             if ui
-                .button("Methods and citations...")
-                .on_hover_text("the model's methods as a paper tells them, the papers to cite (BibTeX, RIS)")
+                .button(t!("Methods and citations..."))
+                .on_hover_text(t!("the model's methods as a paper tells them, the papers to cite (BibTeX, RIS)"))
                 .clicked()
             {
                 ui.close();
                 s.methods_open = true;
             }
             if ui
-                .button("Python script...")
-                .on_hover_text("the model as a Python script of terraflux (the Python library, `pip install terraflux-py`): for a paper, a supervisor, a reviewer")
+                .button(t!("Python script..."))
+                .on_hover_text(t!("the model as a Python script of terraflux (the Python library, `pip install terraflux-py`): for a paper, a supervisor, a reviewer"))
                 .clicked()
             {
                 ui.close();
                 crate::python::open(s, &self.registry);
             }
             if ui
-                .button("Export to QGIS...")
-                .on_hover_text("the run's maps and vector layers, in their colours, as a QGIS project")
+                .button(t!("Export to QGIS..."))
+                .on_hover_text(t!("the run's maps and vector layers, in their colours, as a QGIS project"))
                 .clicked()
             {
                 ui.close();
                 s.qgis.open = true;
             }
             if ui
-                .button("Export the model as a figure...")
+                .button(t!("Export the model as a figure..."))
                 .on_hover_text(
-                    "the graph as the canvas draws it, as SVG, PDF or PNG, sized to a column of a paper",
+                    t!("the graph as the canvas draws it, as SVG, PDF or PNG, sized to a column of a paper"),
                 )
                 .clicked()
             {
@@ -3448,7 +3444,7 @@ impl TerrafluxApp {
 
     /// The templates by group, and the user's own (a model saved as a template).
     fn templates_menu(&mut self, ui: &mut Ui) {
-        ui.label(RichText::new("Models to start from, run at once").weak().size(11.0));
+        ui.label(RichText::new(t!("Models to start from, run at once")).weak().size(11.0));
         for g in crate::templates::GROUPS {
             ui.menu_button(g, |ui| {
                 for t in crate::templates::TEMPLATES.iter().filter(|t| t.group == g) {
@@ -3460,12 +3456,12 @@ impl TerrafluxApp {
                             // (left to right: a right-to-left layout takes all the width and a menu grows with it)
                             if let Some(tut) = tutorial {
                                 let link = egui::Label::new(
-                                    RichText::new("tutorial").small().color(ui.visuals().hyperlink_color),
+                                    RichText::new(t!("tutorial")).small().color(ui.visuals().hyperlink_color),
                                 );
                                 let resp = ui
                                     .add(link)
                                     .on_hover_cursor(egui::CursorIcon::PointingHand)
-                                    .on_hover_text("read the tutorial of this template")
+                                    .on_hover_text(t!("read the tutorial of this template"))
                                     .interact(egui::Sense::click());
                                 if resp.clicked() {
                                     crate::docs::open(&crate::tutorials::url(tut));
@@ -3484,7 +3480,7 @@ impl TerrafluxApp {
         }
         // the user's own: a model saved as a template, opened as a new model
         ui.separator();
-        ui.label(RichText::new("Yours").weak().size(11.0));
+        ui.label(RichText::new(t!("Yours")).weak().size(11.0));
         let mut remove = None;
         for (name, path) in crate::templates::user_templates() {
             ui.horizontal(|ui| {
@@ -3495,7 +3491,7 @@ impl TerrafluxApp {
                     }
                     ui.close();
                 }
-                if ui.small_button("x").on_hover_text("remove this template").clicked() {
+                if ui.small_button("x").on_hover_text(t!("remove this template")).clicked() {
                     remove = Some(path.clone());
                 }
             });
@@ -3505,9 +3501,9 @@ impl TerrafluxApp {
         }
         if let Some(s) = &self.session {
             ui.horizontal(|ui| {
-                ui.add(egui::TextEdit::singleline(&mut self.template_name).hint_text("name").desired_width(140.0));
+                ui.add(egui::TextEdit::singleline(&mut self.template_name).hint_text(t!("name")).desired_width(140.0));
                 let base = s.path.as_deref().and_then(Path::parent);
-                if ui.button("Save this model as a template").clicked() {
+                if ui.button(t!("Save this model as a template")).clicked() {
                     let name = if self.template_name.trim().is_empty() {
                         s.source.name.clone().unwrap_or_else(|| "model".into())
                     } else {
@@ -3539,21 +3535,21 @@ impl TerrafluxApp {
         // the Viewer on another screen, or back in the dock
         let out = self.detached().contains(&Pane::Viewer);
         let label = if out { "Viewer back into the window" } else { "Viewer in a window of its own" };
-        if ui.button(label).on_hover_text("the Viewer out of the dock, to take to another screen (and back)").clicked()
+        if ui.button(label).on_hover_text(t!("the Viewer out of the dock, to take to another screen (and back)")).clicked()
         {
             self.set_viewer_out(!out);
             ui.close();
         }
         if let Some(s) = &mut self.session
             && ui
-                .button("History of the edits")
-                .on_hover_text("the model's edits by name: go back or forward to any")
+                .button(t!("History of the edits"))
+                .on_hover_text(t!("the model's edits by name: go back or forward to any"))
                 .clicked()
         {
             s.history_open = true;
             ui.close();
         }
-        if ui.button("Reset the layout").clicked() {
+        if ui.button(t!("Reset the layout")).clicked() {
             self.viewer_out = false;
             self.windows.clear();
             self.dock = Some(default_layout());
@@ -3561,10 +3557,24 @@ impl TerrafluxApp {
             ui.close();
         }
         ui.separator();
+        // (its own name in every language, for who does not read the one shown)
+        let language = if crate::lang::now() == crate::lang::Language::English {
+            "Language".to_string()
+        } else {
+            format!("{} (Language)", t!("Language"))
+        };
+        ui.menu_button(language, |ui| {
+            for l in crate::lang::Language::ALL {
+                if ui.radio(crate::lang::now() == l, l.name()).clicked() {
+                    crate::settings::update(|s| s.language = l.code().into());
+                    ui.close();
+                }
+            }
+        });
         // the maps as a reader with a colour vision deficiency sees them
-        ui.menu_button("Colour vision", |ui| {
+        ui.menu_button(t!("Colour vision"), |ui| {
             ui.label(
-                RichText::new("every map and legend drawn as this reader sees them, to check a figure")
+                RichText::new(t!("every map and legend drawn as this reader sees them, to check a figure"))
                     .weak()
                     .size(11.0),
             );
@@ -3577,7 +3587,7 @@ impl TerrafluxApp {
             }
         });
         ui.separator();
-        if ui.add(egui::Button::new("Commands...").shortcut_text(crate::keymap::text("commands"))).clicked() {
+        if ui.add(egui::Button::new(t!("Commands...")).shortcut_text(crate::keymap::text("commands"))).clicked() {
             self.commands = Some(Default::default());
             ui.close();
         }
@@ -3586,15 +3596,15 @@ impl TerrafluxApp {
     /// The pages of the website, the keyboard's shortcuts, a report of a problem and About.
     fn help_menu(&mut self, ui: &mut Ui) {
         for (name, path, hover) in crate::docs::PAGES {
-            if ui.button(name).on_hover_text(format!("{hover} (on the website)")).clicked() {
+            if ui.button(name).on_hover_text(t!("{hover} (on the website)", hover)).clicked() {
                 crate::docs::open(&crate::docs::page(path));
                 ui.close();
             }
         }
         if ui
-            .button("Tutorials with a model...")
+            .button(t!("Tutorials with a model..."))
             .on_hover_text(
-                "the tutorials that come with a model: a template, or files from the website, opened here",
+                t!("the tutorials that come with a model: a template, or files from the website, opened here"),
             )
             .clicked()
         {
@@ -3602,8 +3612,8 @@ impl TerrafluxApp {
             ui.close();
         }
         if ui
-            .button("Start page")
-            .on_hover_text("the page of ways into a first model, on the canvas of an empty model")
+            .button(t!("Start page"))
+            .on_hover_text(t!("the page of ways into a first model, on the canvas of an empty model"))
             .clicked()
         {
             crate::start_page::set_closed(ui.ctx(), false);
@@ -3611,24 +3621,24 @@ impl TerrafluxApp {
             ui.close();
         }
         if ui
-            .button("QGIS plugin...")
-            .on_hover_text("Terraflux's tools in QGIS's Processing toolbox: added, checked, repaired or removed")
+            .button(t!("QGIS plugin..."))
+            .on_hover_text(t!("Terraflux's tools in QGIS's Processing toolbox: added, checked, repaired or removed"))
             .clicked()
         {
             self.qgis_plugin.show();
             ui.close();
         }
         ui.separator();
-        if ui.add(egui::Button::new("Keyboard shortcuts").shortcut_text(crate::keymap::text("shortcuts"))).clicked() {
+        if ui.add(egui::Button::new(t!("Keyboard shortcuts")).shortcut_text(crate::keymap::text("shortcuts"))).clicked() {
             self.shortcuts_open = true;
             ui.close();
         }
         let op = self.session.as_ref().and_then(|s| crate::node_view::doc_op(s, &self.registry));
-        let page = egui::Button::new("Page of the selected operator").shortcut_text(crate::keymap::text("op_docs"));
+        let page = egui::Button::new(t!("Page of the selected operator")).shortcut_text(crate::keymap::text("op_docs"));
         if ui
             .add_enabled(op.is_some(), page)
-            .on_hover_text("the selected node's operator in the operator reference, on the website")
-            .on_disabled_hover_text("select a node of the model first")
+            .on_hover_text(t!("the selected node's operator in the operator reference, on the website"))
+            .on_disabled_hover_text(t!("select a node of the model first"))
             .clicked()
             && let Some(op) = op
         {
@@ -3637,17 +3647,17 @@ impl TerrafluxApp {
         }
         ui.separator();
         if ui
-            .button("Report a problem...")
+            .button(t!("Report a problem..."))
             .on_hover_text(
-                "opens a new issue on GitHub with the version, the system and the last failure filled in: you read \
-                 it and send it; nothing is sent by Terraflux",
+                t!("opens a new issue on GitHub with the version, the system and the last failure filled in: you read \
+                 it and send it; nothing is sent by Terraflux"),
             )
             .clicked()
         {
             self.report_problem();
             ui.close();
         }
-        if ui.button("About Terraflux").clicked() {
+        if ui.button(t!("About Terraflux")).clicked() {
             self.about_open = true;
             ui.close();
         }
@@ -3687,35 +3697,35 @@ impl TerrafluxApp {
             let (mark, _) = ui.allocate_exact_size(egui::vec2(18.0, 18.0), egui::Sense::hover());
             crate::logo::paint_mark(ui.painter(), mark, theme::accent(), theme::current().text);
             ui.label(crate::logo::wordmark(14.0, theme::current().text, theme::accent()))
-                .on_hover_text(format!("Terraflux {}", env!("CARGO_PKG_VERSION")));
+                .on_hover_text(t!("Terraflux {env}", env = env!("CARGO_PKG_VERSION")));
             ui.label(RichText::new(env!("CARGO_PKG_VERSION")).weak().size(11.0))
-                .on_hover_text("Terraflux's version (its updates: ⚙, the settings)");
+                .on_hover_text(t!("Terraflux's version (its updates: ⚙, the settings)"));
             self.update_strip(ui);
             // (maps seen as a colour-blind reader sees them: said, and undone in a click)
             let vision = crate::palette::vision();
             if vision != crate::palette::Vision::Normal
                 && ui
-                    .button(RichText::new(format!("seen with {} · back to normal", vision.name())).color(theme::accent()).size(11.5))
-                    .on_hover_text("back to normal colour vision (View > Colour vision)")
+                    .button(RichText::new(t!("seen with {vision} · back to normal", vision = vision.name())).color(theme::accent()).size(11.5))
+                    .on_hover_text(t!("back to normal colour vision (View > Colour vision)"))
                     .clicked()
             {
                 crate::palette::set_vision(crate::palette::Vision::Normal);
             }
             ui.add_space(6.0);
-            ui.menu_button("File", |ui| self.file_menu(ui, &mut save));
-            ui.menu_button("Templates", |ui| self.templates_menu(ui));
+            ui.menu_button(t!("File"), |ui| self.file_menu(ui, &mut save));
+            ui.menu_button(t!("Templates"), |ui| self.templates_menu(ui));
             if let Some(s) = &mut self.session {
-                ui.menu_button("Operators", |ui| {
+                ui.menu_button(t!("Operators"), |ui| {
                     crate::builder::operators_menu(ui, s, &self.registry, &self.library);
                 })
                 .response
-                .on_hover_text("add an operator after the node selected (also at the window's left edge, and \"/\")");
+                .on_hover_text(t!("add an operator after the node selected (also at the window's left edge, and \"/\")"));
             }
             if let Some(s) = &mut self.session {
-                ui.menu_button("Edit", |ui| {
+                ui.menu_button(t!("Edit"), |ui| {
                     if ui
-                        .add(egui::Button::new("Find and replace...").shortcut_text(crate::keymap::text("find_replace")))
-                        .on_hover_text("a path, a no-data value or a name changed in every node at once, with a preview (one step of undo)")
+                        .add(egui::Button::new(t!("Find and replace...")).shortcut_text(crate::keymap::text("find_replace")))
+                        .on_hover_text(t!("a path, a no-data value or a name changed in every node at once, with a preview (one step of undo)"))
                         .clicked()
                     {
                         ui.close();
@@ -3723,8 +3733,8 @@ impl TerrafluxApp {
                     }
                 });
             }
-            ui.menu_button("View", |ui| self.view_menu(ui));
-            ui.menu_button("Help", |ui| self.help_menu(ui));
+            ui.menu_button(t!("View"), |ui| self.view_menu(ui));
+            ui.menu_button(t!("Help"), |ui| self.help_menu(ui));
             ui.separator();
             if let Some(s) = &self.session {
                 let label = if theme::modern() { "▶  Run" } else { "Run" };
@@ -3741,7 +3751,7 @@ impl TerrafluxApp {
                     .clicked();
                 // the check runs: the model on the part of the map in view or at a coarser resolution, to see in
                 // seconds whether it is right
-                ui.menu_button("Check run", |ui| {
+                ui.menu_button(t!("Check run"), |ui| {
                     let can = s.can_ask_run();
                     let in_view = s.preview_view.visible().is_some();
                     let note = "landscape metrics, distances and neighbourhoods change with the resolution and the \
@@ -3765,13 +3775,13 @@ impl TerrafluxApp {
                     item(ui, "Check run on the view at 1/4 resolution", can && in_view, &both, (true, 4));
                 })
                 .response
-                .on_hover_text("check runs: the model on a small part of the map or at a coarser resolution, in seconds");
-                stop = ui.add_enabled(s.running() && s.stopping.is_none(), egui::Button::new("Stop")).clicked();
+                .on_hover_text(t!("check runs: the model on a small part of the map or at a coarser resolution, in seconds"));
+                stop = ui.add_enabled(s.running() && s.stopping.is_none(), egui::Button::new(t!("Stop"))).clicked();
                 // step by step: paused after each step of a loop
                 let mut stepping = s.gate.stepping.load(std::sync::atomic::Ordering::Relaxed);
                 if ui
                     .toggle_value(&mut stepping, "Step")
-                    .on_hover_text("step by step: the run pauses after each step of a loop (its maps shown), until Next or Continue")
+                    .on_hover_text(t!("step by step: the run pauses after each step of a loop (its maps shown), until Next or Continue"))
                     .changed()
                 {
                     if stepping {
@@ -3792,7 +3802,7 @@ impl TerrafluxApp {
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 if ui
                     .add(egui::Button::new(RichText::new("⚙").size(15.0)).frame(false))
-                    .on_hover_text("Settings: the theme, the text's size, the threads...")
+                    .on_hover_text(t!("Settings: the theme, the text's size, the threads..."))
                     .clicked()
                 {
                     settings = true;
@@ -3801,35 +3811,35 @@ impl TerrafluxApp {
                 let tools = |ui: &mut Ui, asked: &mut Option<Pane>, land_change: &mut bool| {
                     if ui
                         .button(tool("Assistant"))
-                        .on_hover_text("a chat with a model (of a university, this computer or a provider) that explains, changes and runs the model")
+                        .on_hover_text(t!("a chat with a model (of a university, this computer or a provider) that explains, changes and runs the model"))
                         .clicked()
                     {
                         *asked = Some(Pane::Assistant);
                     }
                     if ui
                         .button(tool("Computers"))
-                        .on_hover_text("other computers helping with the runs, this one helping another")
+                        .on_hover_text(t!("other computers helping with the runs, this one helping another"))
                         .clicked()
                     {
                         *asked = Some(Pane::Computers);
                     }
                     if ui
                         .button(tool("Many runs"))
-                        .on_hover_text("the model run many times: replicates, scenarios, calibration")
+                        .on_hover_text(t!("the model run many times: replicates, scenarios, calibration"))
                         .clicked()
                     {
                         *asked = Some(Pane::Batch);
                     }
                     if ui
                         .button(tool("Use my data"))
-                        .on_hover_text("a land change model from your maps: choose the model, then your data")
+                        .on_hover_text(t!("a land change model from your maps: choose the model, then your data"))
                         .clicked()
                     {
                         *land_change = true;
                     }
                 };
                 if in_menu {
-                    ui.menu_button("Tools", |ui| {
+                    ui.menu_button(t!("Tools"), |ui| {
                         // (in the menu's order, top to bottom: as at the bar's left to right)
                         ui.with_layout(egui::Layout::bottom_up(egui::Align::Min), |ui| tools(ui, &mut asked, &mut land_change));
                         if asked.is_some() || land_change {
@@ -3878,32 +3888,32 @@ impl TerrafluxApp {
                         if s.dirty {
                             let (r, resp) = ui.allocate_exact_size(Vec2::splat(10.0), egui::Sense::hover());
                             ui.painter().circle_filled(r.center(), 3.5, ui.visuals().warn_fg_color);
-                            resp.on_hover_text(format!("not saved ({} saves it)", crate::keymap::text("save")));
+                            resp.on_hover_text(t!("not saved ({text} saves it)", text = crate::keymap::text("save")));
                         }
                         if s.loading() {
                             ui.spinner();
-                            ui.label(RichText::new("reading the data...").weak());
+                            ui.label(RichText::new(t!("reading the data...")).weak());
                         }
                         if s.running() && s.stopping.is_none() && s.gate.paused() {
                             if let Some(at) = s.gate.paused_at() {
                                 // paused before a node (a breakpoint): what ran before it shown
                                 let why = if s.gate.breaks_at(&at) { "its breakpoint" } else { "Next node" };
-                                ui.label(RichText::new(format!("paused before {at}")).color(theme::accent()))
-                                    .on_hover_text(format!("{why}: what ran before it is shown; it has not run yet"));
-                                if ui.button("Next node").on_hover_text("run it, and pause before the next node").clicked() {
+                                ui.label(RichText::new(t!("paused before {at}", at)).color(theme::accent()))
+                                    .on_hover_text(t!("{why}: what ran before it is shown; it has not run yet", why));
+                                if ui.button(t!("Next node")).on_hover_text(t!("run it, and pause before the next node")).clicked() {
                                     s.gate.next_node();
                                 }
-                                if ui.button("Continue").on_hover_text("run on to the next breakpoint, or to the end").clicked() {
+                                if ui.button(t!("Continue")).on_hover_text(t!("run on to the next breakpoint, or to the end")).clicked() {
                                     s.gate.resume();
                                 }
                             } else {
                                 // paused after a step (in place of the progress)
                                 let at = s.progress.as_ref().map(|(at, step, of)| format!("{at}: step {step} of {of}"));
-                                ui.label(RichText::new(format!("paused at {}", at.unwrap_or_default())).color(theme::accent()));
-                                if ui.button("Next").on_hover_text("run the next step and pause again").clicked() {
+                                ui.label(RichText::new(t!("paused at {at}", at = at.unwrap_or_default())).color(theme::accent()));
+                                if ui.button(t!("Next")).on_hover_text(t!("run the next step and pause again")).clicked() {
                                     s.gate.next();
                                 }
-                                if ui.button("Continue").on_hover_text("run on to the end without pausing after the steps (the breakpoints still pause it)").clicked() {
+                                if ui.button(t!("Continue")).on_hover_text(t!("run on to the end without pausing after the steps (the breakpoints still pause it)")).clicked() {
                                     s.gate.resume();
                                 }
                             }
@@ -3924,27 +3934,24 @@ impl TerrafluxApp {
                         }
                         if s.stopping.is_some() {
                             ui.spinner();
-                            ui.label(RichText::new("stopping...").weak());
+                            ui.label(RichText::new(t!("stopping...")).weak());
                         } else if let Some(e) = s.elapsed.filter(|_| !s.running()) {
-                            let done = RichText::new(format!("done in {:.2} s", e.as_secs_f64())).weak();
+                            let done = RichText::new(t!("done in {as_secs_f64} s", as_secs_f64 = format!("{:.2}", e.as_secs_f64()))).weak();
                             ui.add(egui::Label::new(done).truncate());
                             match &s.recorded {
                                 Some(Ok(p)) => {
                                     let at = p.parent().unwrap_or(p);
                                     if ui
-                                        .link(RichText::new("manifest").weak())
-                                        .on_hover_text(format!(
-                                            "the outputs and the manifest of the run written in {} (terraflux reproduce runs it again); click to open the folder",
-                                            at.display()
-                                        ))
+                                        .link(RichText::new(t!("manifest")).weak())
+                                        .on_hover_text(t!("the outputs and the manifest of the run written in {at} (terraflux reproduce runs it again); click to open the folder", at = at.display()))
                                         .clicked()
                                     {
                                         crate::batch_view::open_folder(at);
                                     }
                                 }
                                 Some(Err(e)) => {
-                                    ui.label(RichText::new("manifest ✖").color(ui.visuals().warn_fg_color))
-                                        .on_hover_text(format!("the outputs and the manifest of the run were not written: {e}"));
+                                    ui.label(RichText::new(t!("manifest ✖")).color(ui.visuals().warn_fg_color))
+                                        .on_hover_text(t!("the outputs and the manifest of the run were not written: {e}", e));
                                 }
                                 None => {}
                             }
@@ -4236,16 +4243,16 @@ impl TerrafluxApp {
         if let Some((from, at)) = &self.updated_from
             && at.elapsed() < Duration::from_secs(60)
         {
-            ui.label(RichText::new(format!("updated to {}", env!("CARGO_PKG_VERSION"))).color(theme::accent()))
-                .on_hover_text(format!("Terraflux was {from} when it ran last"));
+            ui.label(RichText::new(t!("updated to {env}", env = env!("CARGO_PKG_VERSION"))).color(theme::accent()))
+                .on_hover_text(t!("Terraflux was {from} when it ran last", from));
         }
         match self.updater.state() {
             State::Available(r) => {
                 let b = egui::Button::new(
-                    RichText::new(format!("Update to {}", show(r.version))).color(theme::on_orange()).strong(),
+                    RichText::new(t!("Update to {version}", version = show(r.version))).color(theme::on_orange()).strong(),
                 )
                 .fill(theme::orange());
-                if ui.add(b).on_hover_text(format!("Terraflux {} is out", show(r.version))).clicked() {
+                if ui.add(b).on_hover_text(t!("Terraflux {version} is out", version = show(r.version))).clicked() {
                     self.update_asked = Some(r);
                 }
             }
@@ -4255,10 +4262,10 @@ impl TerrafluxApp {
             }
             State::Ready(..) => {
                 ui.spinner();
-                ui.label(RichText::new("installing...").weak());
+                ui.label(RichText::new(t!("installing...")).weak());
             }
             State::Failed(e) if self.update_told => {
-                ui.label(RichText::new("the update failed").color(ui.visuals().warn_fg_color)).on_hover_text(e);
+                ui.label(RichText::new(t!("the update failed")).color(ui.visuals().warn_fg_color)).on_hover_text(e);
             }
             _ => {}
         }
@@ -4274,28 +4281,28 @@ impl TerrafluxApp {
         let dirty = self.session.as_ref().is_some_and(|s| s.dirty);
         let how = crate::update::install().filter(|how| r.package(how).is_some());
         let installer = how.is_some();
-        egui::Window::new(format!("Terraflux {}", show(r.version)))
+        egui::Window::new(t!("Terraflux {version}", version = show(r.version)))
             .open(&mut open)
             .collapsible(false)
             .resizable(false)
             .anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0])
             .show(ctx, |ui| {
                 ui.set_max_width(420.0);
-                ui.label(format!("Terraflux {} is out (this one is {}).", show(r.version), env!("CARGO_PKG_VERSION")));
+                ui.label(t!("Terraflux {version} is out (this one is {env}).", version = show(r.version), env = env!("CARGO_PKG_VERSION")));
                 ui.add_space(4.0);
                 if let Some(how) = &how {
                     ui.label(how.tell());
                     if dirty {
                         ui.add_space(4.0);
                         ui.label(
-                            RichText::new("The model has edits not saved: saved first.")
+                            RichText::new(t!("The model has edits not saved: saved first."))
                                 .color(ui.visuals().warn_fg_color),
                         );
                     }
                 } else {
                     ui.label(
-                        "This Terraflux cannot replace itself (a copy without the zip's `portable` file, an application \
-                         or a folder in a place you may not write, a build): download the new one from its page.",
+                        t!("This Terraflux cannot replace itself (a copy without the zip's `portable` file, an application \
+                         or a folder in a place you may not write, a build): download the new one from its page."),
                     );
                 }
                 ui.add_space(8.0);
@@ -4307,7 +4314,7 @@ impl TerrafluxApp {
                         if ui.add(b).clicked() {
                             go = Some(dirty);
                         }
-                    } else if ui.button("Open its page").clicked() {
+                    } else if ui.button(t!("Open its page")).clicked() {
                         let page = if r.page.is_empty() {
                             format!("https://github.com/{}/releases/latest", crate::update::REPO)
                         } else {
@@ -4316,7 +4323,7 @@ impl TerrafluxApp {
                         crate::update::open_page(&page);
                         later = true;
                     }
-                    if ui.button("Not now").clicked() {
+                    if ui.button(t!("Not now")).clicked() {
                         later = true;
                     }
                     if installer && !r.page.is_empty() && ui.link("what is new").clicked() {
@@ -4380,7 +4387,7 @@ impl TerrafluxApp {
         let nav_w = 150.0;
         let update_ready = matches!(self.updater.state(), crate::update::State::Available(_));
         // (opens centred; the default position only counts the first time, so it stays movable)
-        egui::Window::new("Settings")
+        egui::Window::new(t!("Settings"))
             .open(&mut open)
             .resizable(false)
             .collapsible(false)
@@ -4413,7 +4420,7 @@ impl TerrafluxApp {
                             if left > 0.0 {
                                 ui.add_space(left);
                             }
-                            let back = egui::Button::new(RichText::new("Back to the defaults").size(11.0).weak());
+                            let back = egui::Button::new(RichText::new(t!("Back to the defaults")).size(11.0).weak());
                             if ui.add(back).clicked() {
                                 let favourites = std::mem::take(&mut st.favourites);
                                 let collection_names = std::mem::take(&mut st.collection_names);
@@ -4504,45 +4511,45 @@ impl TerrafluxApp {
                 settings_group(ui, "Model", |ui| {
                     ui.add(theme::toggle(&mut st.node_colours, "the nodes of data in the colour of their type"))
                         .on_hover_text(
-                            "the model's inputs and the nodes that read, write, stack or plot, with a header in the \
-                             colour of what they give (a map blue, vectors pink...), as their connections",
+                            t!("the model's inputs and the nodes that read, write, stack or plot, with a header in the \
+                             colour of what they give (a map blue, vectors pink...), as their connections"),
                         );
                     ui.add(theme::toggle(&mut st.minimap, "a minimap of a large model on the canvas")).on_hover_text(
-                        "a small map in the canvas's corner when the model does not fit the view: click or drag \
-                         on it to move the view",
+                        t!("a small map in the canvas's corner when the model does not fit the view: click or drag \
+                         on it to move the view"),
                     );
                     ui.add(theme::toggle(&mut st.wires_around, "wires go around the boxes")).on_hover_text(
-                        "a wire that would cross another node's box is bent above or below it (a wire with \
-                         points of your own is left as you drew it)",
+                        t!("a wire that would cross another node's box is bent above or below it (a wire with \
+                         points of your own is left as you drew it)"),
                     );
                     ui.add(theme::toggle(&mut st.node_settings, "a node's main settings on its box")).on_hover_text(
-                        "the settings a node needs, those given and its essential ones in rows under its ports, \
-                         the others counted in a row that unfolds them (off: the boxes show ports only)",
+                        t!("the settings a node needs, those given and its essential ones in rows under its ports, \
+                         the others counted in a row that unfolds them (off: the boxes show ports only)"),
                     );
                     ui.add(theme::toggle(&mut st.node_thumbs, "thumbnails of results in the nodes")).on_hover_text(
-                        "a small picture of what a node gives (a map, a stack, a series, objects) in its box, \
-                         coloured as the Viewer shows it, once the node has run (off: the boxes show no pictures)",
+                        t!("a small picture of what a node gives (a map, a stack, a series, objects) in its box, \
+                         coloured as the Viewer shows it, once the node has run (off: the boxes show no pictures)"),
                     );
                     ui.add(theme::toggle(&mut st.start_page, "a start page on the canvas of an empty model")).on_hover_text(
-                        "the ways into a first model (your data, a template, a model of before) and into the \
-                         documentation, over the canvas while the model has no node (off: the bare canvas)",
+                        t!("the ways into a first model (your data, a template, a model of before) and into the \
+                         documentation, over the canvas while the model has no node (off: the bare canvas)"),
                     );
                     ui.add(theme::toggle(&mut st.node_pane_opens, "open the Node pane by itself")).on_hover_text(
-                        "the Node tab beside the model with its first node (off: a node's settings open in a \
+                        t!("the Node tab beside the model with its first node (off: a node's settings open in a \
                          panel beside its box, from its gear or a click on a setting the box does not edit; the \
-                         tab stays in the panes' menu)",
+                         tab stays in the panes' menu)"),
                     );
                     ui.add(theme::toggle(&mut st.operators_drawer, "the operators in a drawer at the left edge"))
                         .on_hover_text(
-                            "a tab OPERATORS beside FILES at the window's left edge, the pointer over it brings \
-                             them out (off: the operators are behind \"/\", the commands and the Operators menu)",
+                            t!("a tab OPERATORS beside FILES at the window's left edge, the pointer over it brings \
+                             them out (off: the operators are behind \"/\", the commands and the Operators menu)"),
                         );
                 });
                 settings_group(ui, "When Terraflux starts", |ui| {
                     ui.add(theme::toggle(&mut st.reopen_last, "reopen the models open last")).on_hover_text(
-                        "when Terraflux starts without a model given: the models that were open, each with its view \
+                        t!("when Terraflux starts without a model given: the models that were open, each with its view \
                          (where the canvas looked, the node selected, what the Viewer showed); a model opened gets its view \
-                         back either way",
+                         back either way"),
                     );
                 });
             }
@@ -4550,8 +4557,8 @@ impl TerrafluxApp {
                 settings_group(ui, "While a model runs", |ui| {
                     ui.add(theme::toggle(&mut st.keep_awake, "keep the computer awake while a model runs"))
                         .on_hover_text(
-                            "while a model runs, Many runs goes on or this computer works for another's batch, the \
-                             computer does not go to sleep (the screen may still go dark)",
+                            t!("while a model runs, Many runs goes on or this computer works for another's batch, the \
+                             computer does not go to sleep (the screen may still go dark)"),
                         );
                     if let Some(e) = self.awake.as_ref().and_then(|a| a.failed.as_ref()) {
                         ui.label(RichText::new(e).color(ui.visuals().warn_fg_color).size(11.0));
@@ -4559,12 +4566,12 @@ impl TerrafluxApp {
                 });
                 settings_group(ui, "Outputs", |ui| {
                     ui.horizontal_wrapped(|ui| {
-                        ui.label("keep a copy of each run's outputs up to").on_hover_text(KEEP_HOVER);
+                        ui.label(t!("keep a copy of each run's outputs up to")).on_hover_text(KEEP_HOVER);
                         ui.add(
                             egui::DragValue::new(&mut st.keep_outputs_mb).range(0..=100_000).speed(1.0).suffix(" MB"),
                         )
                         .on_hover_text(KEEP_HOVER);
-                        ui.label("(all copies up to");
+                        ui.label(t!("(all copies up to"));
                         ui.add_enabled(
                             st.keep_outputs_mb > 0,
                             egui::DragValue::new(&mut st.keep_outputs_total_mb)
@@ -4579,14 +4586,14 @@ impl TerrafluxApp {
                 settings_group(ui, "When a run ends", |ui| {
                     ui.horizontal_wrapped(|ui| {
                         ui.add(theme::toggle(&mut st.notify_runs, "tell when a run of more than")).on_hover_text(
-                            "when a run you asked for, or a batch of Many runs, ends while Terraflux is not in \
-                             front: a notification of the system, and the window's button in the taskbar lit",
+                            t!("when a run you asked for, or a batch of Many runs, ends while Terraflux is not in \
+                             front: a notification of the system, and the window's button in the taskbar lit"),
                         );
                         ui.add_enabled(
                             st.notify_runs,
                             egui::DragValue::new(&mut st.notify_after).range(0.0..=3600.0).speed(1.0).suffix(" s"),
                         );
-                        ui.label("ends");
+                        ui.label(t!("ends"));
                     });
                 });
                 settings_group(ui, "Python", |ui| {
@@ -4595,8 +4602,8 @@ impl TerrafluxApp {
                         "write the model's Python script beside it, <model>.py, on each save and run",
                     ))
                     .on_hover_text(
-                        "the same script as the menu's \"Python script...\", rewritten beside the \
-                         model's file each time the model is saved and each time a run you asked for starts",
+                        t!("the same script as the menu's \"Python script...\", rewritten beside the \
+                         model's file each time the model is saved and each time a run you asked for starts"),
                     );
                 });
             }
@@ -4631,8 +4638,8 @@ impl TerrafluxApp {
                     }
                     let used = self.cache_used.map_or(0, |(_, b)| b);
                     ui.horizontal(|ui| {
-                        ui.label(RichText::new(format!("{:.2} GB used", used as f64 / 1e9)).size(11.0));
-                        if ui.add_enabled(used > 0, egui::Button::new("Empty")).clicked() {
+                        ui.label(RichText::new(t!("{e9} GB used", e9 = format!("{:.2}", used as f64 / 1e9))).size(11.0));
+                        if ui.add_enabled(used > 0, egui::Button::new(t!("Empty"))).clicked() {
                             for d in &dirs {
                                 terraflux_ops::cache::clear(d);
                             }
@@ -4661,11 +4668,11 @@ impl TerrafluxApp {
             SettingsSection::Libraries => {
                 settings_group(ui, "Shared libraries", |ui| {
                     ui.label(RichText::new(crate::my_nodes::dir().display().to_string()).size(11.0))
-                        .on_hover_text("your own library: the nodes you save");
+                        .on_hover_text(t!("your own library: the nodes you save"));
                     let mut gone = None;
                     for (k, d) in st.node_libraries.iter().enumerate() {
                         ui.horizontal(|ui| {
-                            if ui.small_button("x").on_hover_text("no longer used here (its folder stays)").clicked() {
+                            if ui.small_button("x").on_hover_text(t!("no longer used here (its folder stays)")).clicked() {
                                 gone = Some(k);
                             }
                             let missing = if d.is_dir() { "" } else { " (not found)" };
@@ -4676,7 +4683,7 @@ impl TerrafluxApp {
                         st.node_libraries.remove(k);
                         crate::my_nodes::changed();
                     }
-                    if ui.button("Add a shared library...").clicked()
+                    if ui.button(t!("Add a shared library...")).clicked()
                         && let Some(d) = rfd::FileDialog::new().pick_folder()
                         && !st.node_libraries.contains(&d)
                     {
@@ -4696,7 +4703,7 @@ impl TerrafluxApp {
                     let mut gone = None;
                     for (k, url) in st.node_remotes.iter().enumerate() {
                         ui.horizontal_wrapped(|ui| {
-                            if ui.small_button("x").on_hover_text("no longer used here (its copy stays)").clicked() {
+                            if ui.small_button("x").on_hover_text(t!("no longer used here (its copy stays)")).clicked() {
                                 gone = Some(k);
                             }
                             ui.label(RichText::new(url).size(11.0));
@@ -4710,13 +4717,13 @@ impl TerrafluxApp {
                                 }
                                 Some(Pulled::Done(Err(e))) => {
                                     ui.label(
-                                        RichText::new("not fetched").size(10.5).color(ui.visuals().error_fg_color),
+                                        RichText::new(t!("not fetched")).size(10.5).color(ui.visuals().error_fg_color),
                                     )
                                     .on_hover_text(e);
                                 }
                                 None => {}
                             }
-                            if ui.small_button("Update").on_hover_text("fetch its nodes again").clicked() {
+                            if ui.small_button(t!("Update")).on_hover_text(t!("fetch its nodes again")).clicked() {
                                 let c = ui.ctx().clone();
                                 crate::node_remotes::pull_later(url, move || c.request_repaint());
                             }
@@ -4731,11 +4738,11 @@ impl TerrafluxApp {
                         let mut url = ui.data_mut(|d| d.get_temp::<String>(id)).unwrap_or_default();
                         ui.add(
                             egui::TextEdit::singleline(&mut url)
-                                .hint_text("https://github.com/lab/nodes, or a folder on the web")
+                                .hint_text(t!("https://github.com/lab/nodes, or a folder on the web"))
                                 .desired_width(300.0),
                         );
                         let url_given = url.trim().to_string();
-                        if ui.add_enabled(!url_given.is_empty(), egui::Button::new("Add a remote library")).clicked() {
+                        if ui.add_enabled(!url_given.is_empty(), egui::Button::new(t!("Add a remote library"))).clicked() {
                             if !st.node_remotes.contains(&url_given) {
                                 st.node_remotes.push(url_given.clone());
                                 let c = ui.ctx().clone();
@@ -4759,16 +4766,16 @@ impl TerrafluxApp {
             SettingsSection::About => {
                 use crate::update::{State, show};
                 settings_group(ui, "Version", |ui| {
-                    ui.label(RichText::new(format!("Terraflux {}", env!("CARGO_PKG_VERSION"))).strong());
+                    ui.label(RichText::new(t!("Terraflux {env}", env = env!("CARGO_PKG_VERSION"))).strong());
                     // which GDAL reads the other formats and does the warping, if any
                     match terraflux_gdal::gdal() {
                         Ok(g) => ui
                             .label(
-                                RichText::new(format!("GDAL {} · {} formats", g.version, g.drivers)).weak().size(11.0),
+                                RichText::new(t!("GDAL {version} · {drivers} formats", version = g.version, drivers = g.drivers)).weak().size(11.0),
                             )
                             .on_hover_text(g.library.display().to_string()),
                         Err(e) => ui
-                            .label(RichText::new("no GDAL: GeoTIFF only").color(ui.visuals().warn_fg_color).size(11.0))
+                            .label(RichText::new(t!("no GDAL: GeoTIFF only")).color(ui.visuals().warn_fg_color).size(11.0))
                             .on_hover_text(e.to_string()),
                     };
                 });
@@ -4777,11 +4784,11 @@ impl TerrafluxApp {
                         &mut st.check_updates,
                         "look for a new version when Terraflux starts (once a day)",
                     ))
-                    .on_hover_text("asks GitHub which Terraflux is the latest; nothing else is sent");
+                    .on_hover_text(t!("asks GitHub which Terraflux is the latest; nothing else is sent"));
                     ui.horizontal_wrapped(|ui| {
                         let state = self.updater.state();
                         let busy = matches!(state, State::Checking | State::Downloading(..) | State::Ready(..));
-                        if ui.add_enabled(!busy, egui::Button::new("Check now")).clicked() {
+                        if ui.add_enabled(!busy, egui::Button::new(t!("Check now"))).clicked() {
                             self.update_told = true;
                             let c = ctx.clone();
                             self.updater.check(move || c.request_repaint());
@@ -4792,11 +4799,11 @@ impl TerrafluxApp {
                                 ui.spinner();
                             }
                             State::UpToDate => {
-                                ui.label(RichText::new("this is the latest").weak());
+                                ui.label(RichText::new(t!("this is the latest")).weak());
                             }
                             State::Available(r) => {
                                 let b = egui::Button::new(
-                                    RichText::new(format!("Update to {}...", show(r.version)))
+                                    RichText::new(t!("Update to {version}...", version = show(r.version)))
                                         .color(theme::on_orange())
                                         .strong(),
                                 )
@@ -4806,10 +4813,10 @@ impl TerrafluxApp {
                                 }
                             }
                             State::Downloading(..) => {
-                                ui.label(RichText::new("downloading...").weak());
+                                ui.label(RichText::new(t!("downloading...")).weak());
                             }
                             State::Ready(..) => {
-                                ui.label(RichText::new("installing...").weak());
+                                ui.label(RichText::new(t!("installing...")).weak());
                             }
                             State::Failed(e) => {
                                 ui.label(RichText::new(e).color(ui.visuals().warn_fg_color).size(11.0));
@@ -5015,7 +5022,7 @@ impl TerrafluxApp {
                         };
                         if ui
                             .add(egui::Button::new(RichText::new(text).color(colour)).frame(false))
-                            .on_hover_text("the Problems pane: each explained, a click away from its node")
+                            .on_hover_text(t!("the Problems pane: each explained, a click away from its node"))
                             .clicked()
                         {
                             problems = true;
@@ -5056,7 +5063,7 @@ impl TerrafluxApp {
             ui.centered_and_justified(|ui| {
                 ui.horizontal_centered(|ui| {
                     ui.spinner();
-                    ui.label("Reading the data...");
+                    ui.label(t!("Reading the data..."));
                 });
             });
             return;
@@ -5101,7 +5108,7 @@ impl TerrafluxApp {
         let current = s.current();
         egui::Panel::left("map_side").resizable(true).default_size(270.0).show(ui, |ui| {
             egui::ScrollArea::vertical().show(ui, |ui| {
-                theme::section(ui, "Layers");
+                theme::section(ui, t!("Layers"));
                 if !s.maps.is_empty() {
                     let note =
                         if s.maps.len() == 1 { "the start".to_string() } else { format!("{} steps", s.maps.len() - 1) };
@@ -5124,7 +5131,7 @@ impl TerrafluxApp {
                     theme::section(ui, if s.layer.is_none() { "Step" } else { "Map of the stack" });
                     let mut k = s.frame();
                     ui.horizontal(|ui| {
-                        if ui.button("<").on_hover_text("previous (left)").clicked() {
+                        if ui.button("<").on_hover_text(t!("previous (left)")).clicked() {
                             k = k.saturating_sub(1);
                         }
                         let play = if s.playing { "Pause" } else { "Play" };
@@ -5132,7 +5139,7 @@ impl TerrafluxApp {
                             s.playing = !s.playing;
                             s.tick = Instant::now();
                         }
-                        if ui.button(">").on_hover_text("next (right)").clicked() {
+                        if ui.button(">").on_hover_text(t!("next (right)")).clicked() {
                             k = (k + 1).min(n - 1);
                         }
                     });
@@ -5148,11 +5155,11 @@ impl TerrafluxApp {
                             } else {
                                 format!("after step {} of {}", s.frame(), s.maps.len() - 1)
                             });
-                            ui.checkbox(&mut s.follow, "follow the run");
+                            ui.checkbox(&mut s.follow, t!("follow the run"));
                         }
                         Some(i) => {
                             let l = &s.layers[i];
-                            ui.label(format!("{}  ({} of {})", l.bands[l.shown].0, l.shown + 1, l.bands.len()));
+                            ui.label(t!("{shown}  ({shown2} of {n})", shown = l.bands[l.shown].0, shown2 = l.shown + 1, n = l.bands.len()));
                         }
                     }
                     // the steps, or the maps of the stack, as an animation
@@ -5237,7 +5244,7 @@ impl TerrafluxApp {
                 }
                 if let Some((_, look, _)) = &current {
                     ui.add_space(6.0);
-                    theme::section(ui, "Legend");
+                    theme::section(ui, t!("Legend"));
                     legend(ui, &look.coloring, &look.counts, &|v| terraflux_ops::value::class_label(v));
                 }
                 if !s.warnings.is_empty() {
@@ -5272,7 +5279,7 @@ impl TerrafluxApp {
         let Some(s) = &self.session else { return };
         let areas = s.areas();
         if areas.len() < 2 {
-            ui.label("Run the model to see the area of each class along the steps.");
+            ui.label(t!("Run the model to see the area of each class along the steps."));
             return;
         }
         let mut classes: Vec<f64> = areas.iter().flat_map(|a| a.iter().map(|(c, _)| *c)).collect();
@@ -5304,10 +5311,10 @@ impl TerrafluxApp {
 
     fn validation_tab(&mut self, ui: &mut Ui) {
         let Some(s) = &mut self.session else { return };
-        ui.label("Compare the last simulated map with an observed one, both from the same start: cell by cell (the figure of merit) and in neighbourhoods of growing size (Dinamica EGO's fuzzy similarity of the changes).");
+        ui.label(t!("Compare the last simulated map with an observed one, both from the same start: cell by cell (the figure of merit) and in neighbourhoods of growing size (Dinamica EGO's fuzzy similarity of the changes)."));
         ui.horizontal(|ui| {
-            if ui.button("Observed map...").clicked()
-                && let Some(p) = rfd::FileDialog::new().add_filter("GeoTIFF", &["tif", "tiff"]).pick_file()
+            if ui.button(t!("Observed map...")).clicked()
+                && let Some(p) = rfd::FileDialog::new().add_filter(t!("GeoTIFF"), &["tif", "tiff"]).pick_file()
             {
                 match Raster::read(&p) {
                     Ok(r) => {
@@ -5329,10 +5336,10 @@ impl TerrafluxApp {
             });
         }
         ui.horizontal(|ui| {
-            ui.label("windows");
+            ui.label(t!("windows"));
             ui.text_edit_singleline(&mut s.validation.windows);
         });
-        if ui.add_enabled(s.maps.len() > 1 && s.validation.observed.is_some(), egui::Button::new("Compare")).clicked() {
+        if ui.add_enabled(s.maps.len() > 1 && s.validation.observed.is_some(), egui::Button::new(t!("Compare"))).clicked() {
             s.validate();
         }
         if let Some(e) = &s.validation.error {
@@ -5357,7 +5364,7 @@ impl TerrafluxApp {
         }
         if let Some(t) = &s.validation.similarity {
             ui.separator();
-            ui.label(RichText::new("Fuzzy similarity of the changes").strong());
+            ui.label(RichText::new(t!("Fuzzy similarity of the changes")).strong());
             egui::Grid::new("similarity").num_columns(4).striped(true).show(ui, |ui| {
                 for h in ["window", "simulated", "observed", "minimum"] {
                     ui.label(RichText::new(h).strong());
@@ -5684,6 +5691,7 @@ impl TerrafluxApp {
             if styled.as_ref() != Some(&key) {
                 theme::choose(&st.theme);
             }
+            crate::lang::set(crate::lang::Language::of(&st.language));
             key
         });
         if self.styled.as_ref() != Some(&key) {

@@ -6392,6 +6392,23 @@ QGIS já tem equivalentes, ou não fazem sentido lá.
    de uma imagem e a sua classificação. A simulação de mudança de uso não virou ferramenta: tem escolhas demais para um
    formulário, e "Run a Terraflux model" abre os modelos prontos.
    Em português e espanhol (2026-12-29): 2070 textos em `words/pt.json` e `words/es.json`, conforme o idioma do QGIS;
-   `tools/qgis_words.py` diz o que falta e o teste `test_the_languages` não deixa faltar. As mensagens do próprio
+   `tools/words.py` diz o que falta e o teste `test_the_languages` não deixa faltar. As mensagens do próprio
    Terraflux (erros, progresso) continuam em inglês até a interface dele ser traduzida.
 9. Depois, quando o usuário pedir: a mesma casca no repositório oficial, com o reparo e o link para o download.
+
+## A interface em português e espanhol (fase 3 do plano de 2026-12-29)
+
+O texto continua escrito em inglês onde aparece, dentro da macro `t!` (`crates/app/src/lang.rs`): `t!("Save")`,
+`t!("and {more} more", more)`. As traduções ficam em `crates/app/words/pt.json` e `es.json`, embutidas no programa e
+mantidas por `tools/words.py app` (o que falta, exportar, importar, o que ainda não está em `t!`). O teste
+`lang::tests::every_text_is_translated` não deixa um texto sem tradução nem com `{lugares}` diferentes. A escolha fica em
+*View > Language* e vale na hora. Só o que é mostrado é traduzido: nunca um nome que o modelo, uma configuração ou uma
+comparação guarda (ids, operadores, configurações, o que os scripts Python e os prompts do assistente levam).
+
+Etapas, um commit para cada:
+
+- **A.** O mecanismo e os textos escritos direto nos botões, rótulos, dicas e janelas (~1630).
+- **B.** Os textos em tabelas, `match`, mensagens e avisos no código (painéis, atalhos, problemas, correções).
+- **C.** Os templates: grupo, nome e descrição (as notas dos nós são do modelo e ficam em inglês).
+- **D.** Os operadores: nome, descrição, entradas, configurações e saídas, na paleta, no painel do nó e na busca.
+- **E.** O idioma do sistema como padrão (até aqui, inglês), a página do site e as telas vistas nos dois idiomas.

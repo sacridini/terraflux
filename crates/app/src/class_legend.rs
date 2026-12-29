@@ -164,7 +164,7 @@ pub(super) fn section(
     legend: Option<&[terraflux_ops::legend::Class]>,
     salt: &str,
 ) {
-    theme::section(ui, "Area of the classes");
+    theme::section(ui, t!("Area of the classes"));
     // the part of the map, and the unit
     let id = egui::Id::new(("region scope", salt));
     let mut scope: Scope = ui.data(|d| d.get_temp(id)).unwrap_or_default();
@@ -181,24 +181,24 @@ pub(super) fn section(
     }
     ui.horizontal(|ui| {
         ui.spacing_mut().item_spacing.x = 2.0;
-        ui.selectable_value(&mut scope, Scope::Map, "map").on_hover_text("the whole map");
-        ui.selectable_value(&mut scope, Scope::View, "view").on_hover_text("the part of the map in view");
+        ui.selectable_value(&mut scope, Scope::Map, t!("map")).on_hover_text(t!("the whole map"));
+        ui.selectable_value(&mut scope, Scope::View, t!("view")).on_hover_text(t!("the part of the map in view"));
         ui.add_enabled_ui(drawn.is_some(), |ui| {
-            ui.selectable_value(&mut scope, Scope::Drawn, "polygon")
-                .on_hover_text("the polygon of the line measured (Measure, three points or more)")
-                .on_disabled_hover_text("draw a polygon with Measure (M): three points or more");
+            ui.selectable_value(&mut scope, Scope::Drawn, t!("polygon"))
+                .on_hover_text(t!("the polygon of the line measured (Measure, three points or more)"))
+                .on_disabled_hover_text(t!("draw a polygon with Measure (M): three points or more"));
         });
         ui.add_enabled_ui(selected.is_some(), |ui| {
-            ui.selectable_value(&mut scope, Scope::Selected, "selected")
-                .on_hover_text("the polygons selected in the table of attributes")
-                .on_disabled_hover_text("select polygons in the table of attributes of a vector layer");
+            ui.selectable_value(&mut scope, Scope::Selected, t!("selected"))
+                .on_hover_text(t!("the polygons selected in the table of attributes"))
+                .on_disabled_hover_text(t!("select polygons in the table of attributes of a vector layer"));
         });
         if with_area {
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 ui.spacing_mut().item_spacing.x = 2.0;
-                ui.selectable_value(&mut unit, AreaUnit::Cells, "cells");
-                ui.selectable_value(&mut unit, AreaUnit::SquareKm, "km²");
-                ui.selectable_value(&mut unit, AreaUnit::Hectares, "ha");
+                ui.selectable_value(&mut unit, AreaUnit::Cells, t!("cells"));
+                ui.selectable_value(&mut unit, AreaUnit::SquareKm, t!("km²"));
+                ui.selectable_value(&mut unit, AreaUnit::Hectares, t!("ha"));
             });
         }
     });
@@ -288,12 +288,12 @@ pub(super) fn section(
             resp.on_hover_ui(|ui| {
                 ui.label(RichText::new(&l.name).strong());
                 let codes: Vec<String> = l.values.iter().map(|v| terraflux_ops::value::class_label(*v)).collect();
-                ui.label(RichText::new(format!("value {}", codes.join(", "))).weak());
-                ui.label(format!("{} cells", grouped(a.cells.round(), 0)));
+                ui.label(RichText::new(t!("value {join}", join = codes.join(", "))).weak());
+                ui.label(t!("{cells} cells", cells = grouped(a.cells.round(), 0)));
                 if let Some(m) = a.area {
-                    ui.label(format!("{} ha · {} km²", grouped(m / 1e4, 2), grouped(m / 1e6, 3)));
+                    ui.label(t!("{e4} ha · {e6} km²", e4 = grouped(m / 1e4, 2), e6 = grouped(m / 1e6, 3)));
                 }
-                ui.label(format!("{:.2}% of the cells with a value", a.share));
+                ui.label(t!("{share}% of the cells with a value", share = format!("{:.2}", a.share)));
             });
         }
     }
@@ -315,23 +315,25 @@ pub(super) fn section(
         (Some(_), None) => {
             ui.horizontal(|ui| {
                 ui.spinner();
-                ui.label(RichText::new("counting the cells...").weak().size(11.0));
+                ui.label(RichText::new(t!("counting the cells...")).weak().size(11.0));
             });
         }
         (Some(_), Some(st)) => {
             ui.horizontal(|ui| {
                 let total = Amount { cells: st.cells, area: st.area, share: 100.0 };
                 ui.label(
-                    RichText::new(format!(
-                        "total: {} {} with a value",
-                        number_in(&total, shown_unit),
-                        unit_name(shown_unit)
+                    RichText::new(t!(
+                        "total: {shown_unit} {shown_unit2} with a value",
+                        shown_unit = number_in(&total, shown_unit),
+                        shown_unit2 = unit_name(shown_unit)
                     ))
                     .size(11.0),
                 );
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     theme::quiet(ui);
-                    if st.cells > 0.0 && ui.small_button("Copy").on_hover_text("the table, tab-separated").clicked() {
+                    if st.cells > 0.0
+                        && ui.small_button(t!("Copy")).on_hover_text(t!("the table, tab-separated")).clicked()
+                    {
                         ui.ctx().copy_text(text.clone());
                     }
                 });

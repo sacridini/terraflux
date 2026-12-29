@@ -147,7 +147,11 @@ pub fn show(
     id: egui::Id,
 ) -> Option<[f64; 2]> {
     let total = p.dist.last().copied().unwrap_or(0.0);
-    ui.label(RichText::new(format!("{} along the line, {} points", length(p, total), p.dist.len())).weak().size(11.0));
+    ui.label(
+        RichText::new(t!("{total} along the line, {n} points", total = length(p, total), n = p.dist.len()))
+            .weak()
+            .size(11.0),
+    );
     let mut hovered = None;
     match coloring {
         Coloring::Classes(_) => {
@@ -231,16 +235,22 @@ pub fn show(
                 });
             let vals: Vec<f64> = p.values.iter().copied().filter(|v| v.is_finite()).collect();
             if vals.is_empty() {
-                ui.label(RichText::new("no value along the line").weak());
+                ui.label(RichText::new(t!("no value along the line")).weak());
             } else {
                 let (lo, hi) = vals.iter().fold((f64::INFINITY, f64::NEG_INFINITY), |a, v| (a.0.min(*v), a.1.max(*v)));
                 let mean = vals.iter().sum::<f64>() / vals.len() as f64;
                 let c = crate::map_view::cell_text;
-                ui.label(RichText::new(format!("min {}, max {}, mean {}", c(lo), c(hi), c(mean))).size(11.0));
+                ui.label(
+                    RichText::new(t!("min {lo}, max {hi}, mean {mean}", lo = c(lo), hi = c(hi), mean = c(mean)))
+                        .size(11.0),
+                );
             }
         }
     }
-    if ui.small_button("Copy").on_hover_text("the distance, the column, the row and the value of every point").clicked()
+    if ui
+        .small_button(t!("Copy"))
+        .on_hover_text(t!("the distance, the column, the row and the value of every point"))
+        .clicked()
     {
         let unit = match p.frame {
             Frame::Plain => "distance",

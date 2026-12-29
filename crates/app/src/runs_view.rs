@@ -251,17 +251,17 @@ pub fn pane(ui: &mut Ui, st: &mut State, s: &mut Session, r: &Registry, batches:
     st.refresh(s.path.as_deref(), s.journal_rev + batches);
     st.versions.refresh(s.path.as_deref(), s.journal_rev);
     egui::Frame::new().inner_margin(Margin::same(8)).show(ui, |ui| {
-        theme::section(ui, "Runs");
+        theme::section(ui, t!("Runs"));
         if s.path.is_none() {
             ui.label(
-                RichText::new("Save the model to keep a record of its runs and its versions.").color(theme::weak()),
+                RichText::new(t!("Save the model to keep a record of its runs and its versions.")).color(theme::weak()),
             );
             return;
         }
         ui.horizontal(|ui| {
-            ui.selectable_value(&mut st.tab, Tab::Runs, "Runs");
-            ui.selectable_value(&mut st.tab, Tab::Versions, "Versions")
-                .on_hover_text("the named versions of the model (File, Save a version...)");
+            ui.selectable_value(&mut st.tab, Tab::Runs, t!("Runs"));
+            ui.selectable_value(&mut st.tab, Tab::Versions, t!("Versions"))
+                .on_hover_text(t!("the named versions of the model (File, Save a version...)"));
             ui.separator();
             crate::clean_view::button(ui, s);
         });
@@ -271,10 +271,10 @@ pub fn pane(ui: &mut Ui, st: &mut State, s: &mut Session, r: &Registry, batches:
         }
         if st.entries.is_empty() {
             ui.label(
-                RichText::new(
+                RichText::new(t!(
                     "No run yet. Each run you ask for is kept here, with its values, its outputs and the model as it \
-                     ran, in the .terraflux folder beside the model's file.",
-                )
+                     ran, in the .terraflux folder beside the model's file."
+                ))
                 .color(theme::weak()),
             );
             return;
@@ -313,9 +313,10 @@ fn table(ui: &mut Ui, st: &mut State, height: f32) {
                 if r.clicked() {
                     picked = Some(e.id);
                 }
-                r.on_hover_text(format!(
-                    "terraflux {} from the {}; click to select, ctrl+click to select two",
-                    e.terraflux, e.from
+                r.on_hover_text(t!(
+                    "terraflux {terraflux} from the {from}; click to select, ctrl+click to select two",
+                    terraflux = e.terraflux,
+                    from = e.from
                 ));
                 ui.label(crate::eta::took(e.seconds));
                 let (word, colour, why) = match &e.status {
@@ -327,7 +328,7 @@ fn table(ui: &mut Ui, st: &mut State, height: f32) {
                 if !why.is_empty() {
                     r.on_hover_text(why);
                 } else if !e.warnings.is_empty() {
-                    r.on_hover_text(format!("{} warnings:\n{}", e.warnings.len(), e.warnings.join("\n")));
+                    r.on_hover_text(t!("{n} warnings:\n{join}", n = e.warnings.len(), join = e.warnings.join("\n")));
                 }
                 ui.label(kind_text(&e.kind)).on_hover_text(kind_hover(&e.kind));
                 match &e.scenario {
@@ -345,7 +346,7 @@ fn table(ui: &mut Ui, st: &mut State, height: f32) {
                             text.push_str(&format!(", +{} more", all.len() - SHOWN));
                         }
                         if all.is_empty() {
-                            ui.label(RichText::new("none").color(weak));
+                            ui.label(RichText::new(t!("none")).color(weak));
                         } else {
                             ui.label(text).on_hover_text(all.join("\n"));
                         }
@@ -379,8 +380,8 @@ fn table(ui: &mut Ui, st: &mut State, height: f32) {
                 }
                 match before {
                     Some(b) if b.model != e.model => {
-                        ui.label(RichText::new("model changed").color(warn))
-                            .on_hover_text("the model was not the one the run before ran");
+                        ui.label(RichText::new(t!("model changed")).color(warn))
+                            .on_hover_text(t!("the model was not the one the run before ran"));
                     }
                     _ => {
                         ui.label("");
@@ -388,7 +389,7 @@ fn table(ui: &mut Ui, st: &mut State, height: f32) {
                 }
                 match folder_of(e) {
                     Some(f) => {
-                        if ui.small_button("Open folder").on_hover_text(f.display().to_string()).clicked() {
+                        if ui.small_button(t!("Open folder")).on_hover_text(f.display().to_string()).clicked() {
                             crate::batch_view::open_folder(&f);
                         }
                     }
@@ -596,7 +597,7 @@ fn detail(ui: &mut Ui, st: &mut State, s: &mut Session, r: &Registry) {
 
 fn one(ui: &mut Ui, s: &mut Session, r: &Registry, journal: Option<&Journal>, e: &Entry, version: Option<&str>) {
     let (error, warn, weak) = (ui.visuals().error_fg_color, ui.visuals().warn_fg_color, theme::weak());
-    ui.label(RichText::new(format!("Run of {}", when_of(e))).strong());
+    ui.label(RichText::new(t!("Run of {when_of}", when_of = when_of(e))).strong());
     let how = match &e.status {
         Status::Done => "done",
         Status::Stopped => "stopped before its end",
@@ -608,23 +609,25 @@ fn one(ui: &mut Ui, s: &mut Session, r: &Registry, journal: Option<&Journal>, e:
         "mcp" => "MCP (an assistant)",
         other => other,
     };
-    ui.label(format!(
-        "{}, took {}, {how}. Terraflux {}, from the {from}.",
-        kind_text(&e.kind),
-        crate::eta::took(e.seconds),
-        e.terraflux
+    ui.label(t!(
+        "{kind}, took {seconds}, {how}. Terraflux {terraflux}, from the {from}.",
+        kind = kind_text(&e.kind),
+        seconds = crate::eta::took(e.seconds),
+        how,
+        terraflux = e.terraflux,
+        from
     ));
     if let Some(sc) = &e.scenario {
-        ui.label(format!("Scenario: {sc}"));
+        ui.label(t!("Scenario: {sc}", sc));
     }
     if let Some(label) = version {
-        ui.label(format!("The model of version {label}"));
+        ui.label(t!("The model of version {label}", label));
     }
     if let Status::Failed(m) = &e.status {
         ui.label(RichText::new(m).color(error));
     }
     if let Some(m) = &e.manifest {
-        ui.label(RichText::new(format!("Manifest: {}", m.display())).small().color(weak));
+        ui.label(RichText::new(t!("Manifest: {value}", value = m.display())).small().color(weak));
     }
     ui.add_space(4.0);
     // the actions
@@ -637,8 +640,8 @@ fn one(ui: &mut Ui, s: &mut Session, r: &Registry, journal: Option<&Journal>, e:
             format!("opens {} of {}", open.paths.len(), e.outputs.len())
         };
         let shown = ui
-            .add_enabled(!open.paths.is_empty(), egui::Button::new("Show its outputs"))
-            .on_hover_text("the outputs still as written, or their copy kept, as layers of the Viewer")
+            .add_enabled(!open.paths.is_empty(), egui::Button::new(t!("Show its outputs")))
+            .on_hover_text(t!("the outputs still as written, or their copy kept, as layers of the Viewer"))
             .on_disabled_hover_text(format!("{text} ({})", open.left_out()))
             .clicked();
         if shown {
@@ -646,13 +649,13 @@ fn one(ui: &mut Ui, s: &mut Session, r: &Registry, journal: Option<&Journal>, e:
         }
         ui.label(RichText::new(text).small().color(weak));
         if !open.left_out().is_empty() {
-            ui.label(RichText::new(format!("left out: {}", open.left_out())).small().color(warn));
+            ui.label(RichText::new(t!("left out: {left_out}", left_out = open.left_out())).small().color(warn));
         }
     });
     ui.horizontal_wrapped(|ui| {
         let b = ui
-            .add_enabled(restore_to.is_ok(), egui::Button::new("Restore this model"))
-            .on_hover_text("the model as it ran, in place of the one open (ctrl+Z goes back)");
+            .add_enabled(restore_to.is_ok(), egui::Button::new(t!("Restore this model")))
+            .on_hover_text(t!("the model as it ran, in place of the one open (ctrl+Z goes back)"));
         let b = match &restore_to {
             Err(why) => b.on_disabled_hover_text(why.clone()),
             Ok(_) => b,
@@ -668,23 +671,23 @@ fn one(ui: &mut Ui, s: &mut Session, r: &Registry, journal: Option<&Journal>, e:
     });
     if let Kind::Batch(b) = &e.kind {
         ui.add_space(4.0);
-        ui.label(RichText::new("Batch").strong());
-        ui.label(format!("{}; results in {}", kind_text(&e.kind), b.out.display()));
+        ui.label(RichText::new(t!("Batch")).strong());
+        ui.label(t!("{kind}; results in {out}", kind = kind_text(&e.kind), out = b.out.display()));
         for (k, f) in b.factors.iter().enumerate() {
             let index = f.index.map_or(String::new(), |i| format!("{} {i:.3}", f.by));
             ui.label(format!("{}. {}  {index}", k + 1, f.key));
         }
-        if ui.small_button("Open the folder").on_hover_text(b.out.display().to_string()).clicked() {
+        if ui.small_button(t!("Open the folder")).on_hover_text(b.out.display().to_string()).clicked() {
             crate::batch_view::open_folder(&b.out);
         }
     }
     ui.add_space(4.0);
-    egui::CollapsingHeader::new(format!("Values ({})", e.values.len()))
+    egui::CollapsingHeader::new(t!("Values ({n})", n = e.values.len()))
         .id_salt(("run values", e.id))
         .default_open(true)
         .show(ui, |ui| {
             if e.values.is_empty() {
-                ui.label(RichText::new("no value").color(weak));
+                ui.label(RichText::new(t!("no value")).color(weak));
                 return;
             }
             egui::Grid::new("run values grid").num_columns(2).spacing([14.0, 3.0]).striped(true).show(ui, |ui| {
@@ -695,12 +698,12 @@ fn one(ui: &mut Ui, s: &mut Session, r: &Registry, journal: Option<&Journal>, e:
                 }
             });
         });
-    egui::CollapsingHeader::new(format!("Outputs ({})", e.outputs.len()))
+    egui::CollapsingHeader::new(t!("Outputs ({n})", n = e.outputs.len()))
         .id_salt(("run outputs", e.id))
         .default_open(true)
         .show(ui, |ui| {
             if e.outputs.is_empty() {
-                ui.label(RichText::new("none written").color(weak));
+                ui.label(RichText::new(t!("none written")).color(weak));
                 return;
             }
             egui::Grid::new("run outputs grid").num_columns(4).spacing([14.0, 3.0]).striped(true).show(ui, |ui| {
@@ -713,14 +716,14 @@ fn one(ui: &mut Ui, s: &mut Session, r: &Registry, journal: Option<&Journal>, e:
                     let calm = state == "as written" || copy.is_some();
                     let l = ui.label(RichText::new(state).color(if calm { weak } else { warn }));
                     if let Some(c) = copy {
-                        l.on_hover_text(format!("the copy kept with the run: {}", c.display()));
+                        l.on_hover_text(t!("the copy kept with the run: {value}", value = c.display()));
                     }
                     ui.end_row();
                 }
             });
         });
     if !e.warnings.is_empty() {
-        egui::CollapsingHeader::new(format!("Warnings ({})", e.warnings.len())).id_salt(("run warnings", e.id)).show(
+        egui::CollapsingHeader::new(t!("Warnings ({n})", n = e.warnings.len())).id_salt(("run warnings", e.id)).show(
             ui,
             |ui| {
                 for w in &e.warnings {
@@ -741,15 +744,18 @@ fn two(
     newer: &Entry,
 ) {
     let weak = theme::weak();
-    ui.label(RichText::new(format!("Compare the runs of {} and {}", when_of(older), when_of(newer))).strong());
+    ui.label(
+        RichText::new(t!("Compare the runs of {older} and {newer}", older = when_of(older), newer = when_of(newer)))
+            .strong(),
+    );
     // the values side by side
-    ui.checkbox(all, "All values").on_hover_text("every value, not only those that differ");
+    ui.checkbox(all, t!("All values")).on_hover_text(t!("every value, not only those that differ"));
     let rows = value_rows(&older.values, &newer.values, *all);
     if rows.is_empty() {
-        ui.label(RichText::new("The two runs ran with the same values.").color(weak));
+        ui.label(RichText::new(t!("The two runs ran with the same values.")).color(weak));
     } else {
         egui::Grid::new("runs compared values").num_columns(3).spacing([14.0, 3.0]).striped(true).show(ui, |ui| {
-            ui.label(RichText::new("Value").strong().color(weak));
+            ui.label(RichText::new(t!("Value")).strong().color(weak));
             ui.label(RichText::new(when_of(older)).strong().color(weak));
             ui.label(RichText::new(when_of(newer)).strong().color(weak));
             ui.end_row();
@@ -776,8 +782,8 @@ fn two(
             _ => Err("a model of the two runs was not kept".to_string()),
         };
         let b = ui
-            .add_enabled(both.is_ok(), egui::Button::new("Review the model's differences"))
-            .on_hover_text("what changed in the model from the older run to the newer, in the Changes pane");
+            .add_enabled(both.is_ok(), egui::Button::new(t!("Review the model's differences")))
+            .on_hover_text(t!("what changed in the model from the older run to the newer, in the Changes pane"));
         let b = match &both {
             Err(why) => b.on_disabled_hover_text(why.clone()),
             Ok(_) => b,
@@ -794,8 +800,8 @@ fn two(
             None => Err("the model of the newer run was not kept".to_string()),
         };
         let b = ui
-            .add_enabled(now.is_ok(), egui::Button::new("Newer against the model open"))
-            .on_hover_text("the changes from the newer run's model to the one open, to accept or reject");
+            .add_enabled(now.is_ok(), egui::Button::new(t!("Newer against the model open")))
+            .on_hover_text(t!("the changes from the newer run's model to the one open, to accept or reject"));
         let b = match &now {
             Err(why) => b.on_disabled_hover_text(why.clone()),
             Ok(_) => b,
@@ -810,14 +816,20 @@ fn two(
     let maps = common_maps(older, newer, journal);
     ui.horizontal_wrapped(|ui| match maps.first() {
         None => {
-            ui.add_enabled(false, egui::Button::new("Compare the maps"))
-                .on_disabled_hover_text("no map both runs wrote, as written or with a copy kept, in different files");
+            ui.add_enabled(false, egui::Button::new(t!("Compare the maps"))).on_disabled_hover_text(t!(
+                "no map both runs wrote, as written or with a copy kept, in different files"
+            ));
         }
         Some((name, a, b)) => {
-            if ui.button(format!("Compare the maps ({name})")).on_hover_text("side by side in the Viewer").clicked() {
+            if ui
+                .button(t!("Compare the maps ({name})", name))
+                .on_hover_text(t!("side by side in the Viewer"))
+                .clicked()
+            {
                 compare_maps(s, r, a, b, How::SideBySide);
             }
-            if ui.button("Their difference").on_hover_text("the newer minus the older, in the Viewer").clicked() {
+            if ui.button(t!("Their difference")).on_hover_text(t!("the newer minus the older, in the Viewer")).clicked()
+            {
                 compare_maps(s, r, a, b, How::Difference);
             }
         }

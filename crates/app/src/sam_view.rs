@@ -85,40 +85,41 @@ pub fn window(ctx: &egui::Context, s: &mut Session) {
     let mut act = None;
     let modal = egui::Modal::new(egui::Id::new("sam weights")).show(ctx, |ui| {
         ui.set_width(440.0);
-        ui.label(RichText::new("Download the weights of SAM?").strong().size(15.0));
+        ui.label(RichText::new(t!("Download the weights of SAM?")).strong().size(15.0));
         ui.add_space(4.0);
-        ui.label(format!(
+        ui.label(t!(
             "{node} (segment.sam) needs the weights of the Segment Anything Model, which are not on this computer. \
-             They are downloaded once and kept for every model."
+             They are downloaded once and kept for every model.",
+            node
         ));
         ui.add_space(6.0);
         for (name, text) in [("quant", "Quantised"), ("full", "Full precision")] {
             let size = weights::source(name).map_or(0, |s| mb(s.bytes));
-            if ui.radio(w == name, format!("{text} ({size} MB)")).clicked() && w != name {
+            if ui.radio(w == name, t!("{text} ({size} MB)", text, size)).clicked() && w != name {
                 act = Some(Act::Pick(if name == "quant" { "quant" } else { "full" }));
             }
         }
         ui.add_space(6.0);
         egui::Grid::new("sam facts").num_columns(2).spacing([8.0, 3.0]).show(ui, |ui| {
-            ui.label(RichText::new("size").weak());
-            ui.label(format!("{} MB", mb(src.bytes)));
+            ui.label(RichText::new(t!("size")).weak());
+            ui.label(t!("{bytes} MB", bytes = mb(src.bytes)));
             ui.end_row();
-            ui.label(RichText::new("licence").weak());
+            ui.label(RichText::new(t!("licence")).weak());
             ui.label(LICENCE);
             ui.end_row();
-            ui.label(RichText::new("from").weak());
+            ui.label(RichText::new(t!("from")).weak());
             ui.label(src.url);
             ui.end_row();
-            ui.label(RichText::new("kept in").weak());
+            ui.label(RichText::new(t!("kept in")).weak());
             ui.label(folder(src).display().to_string());
             ui.end_row();
         });
         ui.add_space(4.0);
         ui.label(
-            RichText::new(
+            RichText::new(t!(
                 "The status bar shows the download; Stop cancels it. To use your own files, give the node's encoder \
-                 and decoder.",
-            )
+                 and decoder."
+            ))
             .small()
             .color(crate::theme::weak()),
         );
@@ -127,7 +128,7 @@ pub fn window(ctx: &egui::Context, s: &mut Session) {
             if ui.add(crate::app::accent_button("Download and run", true)).clicked() {
                 act = Some(Act::Run);
             }
-            if ui.button("Cancel").clicked() {
+            if ui.button(t!("Cancel")).clicked() {
                 act = Some(Act::Cancel);
             }
         });

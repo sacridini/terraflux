@@ -152,16 +152,16 @@ pub fn panel(ui: &mut Ui, id: egui::Id, v: &Arc<Vector>, name: &str, open: &mut 
                 let title = if name.is_empty() { "Attributes".to_string() } else { format!("Attributes of {name}") };
                 ui.label(RichText::new(title).strong());
                 if n > 0 {
-                    ui.label(format!("{n} selected"));
+                    ui.label(t!("{n} selected", n));
                 }
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    if ui.small_button("x").on_hover_text("close the table").clicked() {
+                    if ui.small_button("x").on_hover_text(t!("close the table")).clicked() {
                         keep = false;
                     }
                     let save = |ui: &mut Ui, t: &Table| {
                         let file = rfd::FileDialog::new()
-                            .set_title("Save the attributes")
-                            .add_filter("CSV", &["csv"])
+                            .set_title(t!("Save the attributes"))
+                            .add_filter(t!("CSV"), &["csv"])
                             .set_file_name(format!("{}.csv", if name.is_empty() { "attributes" } else { name }))
                             .save_file();
                         if let Some(path) = file {
@@ -169,21 +169,28 @@ pub fn panel(ui: &mut Ui, id: egui::Id, v: &Arc<Vector>, name: &str, open: &mut 
                             ui.data_mut(|d| d.insert_temp(failed, e.unwrap_or_default()));
                         }
                     };
-                    if ui.small_button("Save as CSV").on_hover_text("the table in a file").clicked() {
+                    if ui.small_button(t!("Save as CSV")).on_hover_text(t!("the table in a file")).clicked() {
                         save(ui, &table);
                     }
-                    if n > 0 && ui.small_button("Save selected").on_hover_text("the selected rows in a file").clicked()
+                    if n > 0
+                        && ui
+                            .small_button(t!("Save selected"))
+                            .on_hover_text(t!("the selected rows in a file"))
+                            .clicked()
                     {
                         save(ui, &subset(&table, &picked));
                     }
-                    if ui.small_button("Copy").on_hover_text("the table, tab-separated, to paste in a sheet").clicked()
+                    if ui
+                        .small_button(t!("Copy"))
+                        .on_hover_text(t!("the table, tab-separated, to paste in a sheet"))
+                        .clicked()
                     {
                         ui.ctx().copy_text(tsv(&table));
                     }
                     if n > 0
                         && ui
-                            .small_button("Copy selected")
-                            .on_hover_text("the selected rows, tab-separated, to paste in a sheet")
+                            .small_button(t!("Copy selected"))
+                            .on_hover_text(t!("the selected rows, tab-separated, to paste in a sheet"))
                             .clicked()
                     {
                         ui.ctx().copy_text(tsv(&subset(&table, &picked)));
@@ -193,24 +200,28 @@ pub fn panel(ui: &mut Ui, id: egui::Id, v: &Arc<Vector>, name: &str, open: &mut 
             ui.horizontal(|ui| {
                 // (first: where it is whatever the selection, and not pushed out of a narrow panel)
                 let (can, why) = can_filter(open, v, n);
-                if ui.add_enabled(can, egui::Button::new("Filter the selection").small()).on_hover_text(why).clicked() {
+                if ui
+                    .add_enabled(can, egui::Button::new(t!("Filter the selection")).small())
+                    .on_hover_text(why)
+                    .clicked()
+                {
                     open.filter = true;
                 }
                 if n > 0 {
                     if ui
-                        .small_button("Zoom to selection")
-                        .on_hover_text("the view on all the selected features")
+                        .small_button(t!("Zoom to selection"))
+                        .on_hover_text(t!("the view on all the selected features"))
                         .clicked()
                     {
                         open.zoom_all = true;
                     }
-                    if ui.small_button("Clear selection").on_hover_text("let them go (escape)").clicked() {
+                    if ui.small_button(t!("Clear selection")).on_hover_text(t!("let them go (escape)")).clicked() {
                         open.pick.clear();
                     }
                 }
                 if ui
-                    .small_button("Select all shown")
-                    .on_hover_text("every row the filter leaves (ctrl+A with the pointer on the table)")
+                    .small_button(t!("Select all shown"))
+                    .on_hover_text(t!("every row the filter leaves (ctrl+A with the pointer on the table)"))
                     .clicked()
                 {
                     open.pick.all(&crate::table_view::shown_rows(ui, &table, table_id));

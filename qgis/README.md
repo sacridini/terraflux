@@ -11,7 +11,7 @@ Terraflux installed on the computer, in another process.
   newer than the last release) and give it data in `tests/every_tool.py`. A tool can also be a small model of several
   operators (`nodes`, `wires`...: see the ones at the end of the file).
 - `provider/terraflux_processing/words/`: the texts in Portuguese and Spanish (the loader's are in `terraflux/words.py`).
-  After a text changes or a tool is added, `python tools/qgis_words.py` tells what each language lacks, `--missing`
+  After a text changes or a tool is added, `python tools/words.py qgis` tells what each language lacks, `--missing`
   writes it to a file and `--add` puts the translations in. In any other language QGIS shows the English.
 - `tests/run.py`: the tests, run by QGIS's own Python:
 

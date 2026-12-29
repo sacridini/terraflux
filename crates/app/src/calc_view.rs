@@ -338,7 +338,11 @@ pub fn script_field(
     ui.data_mut(|d| d.insert_temp(id.with("popup"), popup));
     let resp = out.response.response;
     if let Some(p) = &problem {
-        ui.label(RichText::new(format!("line {}: {}", p.line, p.message)).small().color(ui.visuals().error_fg_color));
+        ui.label(
+            RichText::new(t!("line {line}: {message}", line = p.line, message = p.message))
+                .small()
+                .color(ui.visuals().error_fg_color),
+        );
     }
     resp
 }
@@ -649,22 +653,22 @@ pub fn pane(ui: &mut Ui, c: &mut Calculator, s: &mut Session) -> Option<Asked> {
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     let runnable = path.is_empty() && s.can_run_to();
                     if ui
-                        .add_enabled(runnable, egui::Button::new("Apply and run"))
-                        .on_hover_text("the script given to the node, and the model run up to it (ctrl+enter)")
+                        .add_enabled(runnable, egui::Button::new(t!("Apply and run")))
+                        .on_hover_text(t!("the script given to the node, and the model run up to it (ctrl+enter)"))
                         .clicked()
                     {
                         apply = true;
                         asked = Some(Asked::RunTo(n.id.clone()));
                     }
                     if ui
-                        .add_enabled(c.text != c.applied, egui::Button::new("Apply"))
-                        .on_hover_text("the script given to the node (also when the editor is left)")
+                        .add_enabled(c.text != c.applied, egui::Button::new(t!("Apply")))
+                        .on_hover_text(t!("the script given to the node (also when the editor is left)"))
                         .clicked()
                     {
                         apply = true;
                     }
                     if c.text != c.applied {
-                        ui.label(mono("●").color(theme::accent())).on_hover_text("not given to the node yet");
+                        ui.label(mono("●").color(theme::accent())).on_hover_text(t!("not given to the node yet"));
                     }
                 });
             });
@@ -673,25 +677,33 @@ pub fn pane(ui: &mut Ui, c: &mut Calculator, s: &mut Session) -> Option<Asked> {
         .frame(egui::Frame::new().fill(ui.visuals().panel_fill).inner_margin(Margin::symmetric(8, 4)))
         .show(ui, |ui| {
             ui.horizontal(|ui| {
-                ui.label(mono("✦").color(theme::accent())).on_hover_text("the assistant of the Assistant pane");
+                ui.label(mono("✦").color(theme::accent())).on_hover_text(t!("the assistant of the Assistant pane"));
                 let width = (ui.available_width() - 150.0).max(120.0);
                 let field = ui.add(
                     egui::TextEdit::singleline(&mut c.request)
-                        .hint_text("what to compute, for the assistant to write it (e.g. the NDVI of img in 3 classes)")
+                        .hint_text(t!(
+                            "what to compute, for the assistant to write it (e.g. the NDVI of img in 3 classes)"
+                        ))
                         .desired_width(width),
                 );
                 let enter = field.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter));
                 let can = !c.request.trim().is_empty();
                 let write = ui
-                    .add_enabled(can, egui::Button::new("Write"))
-                    .on_hover_text("the assistant writes the script: checked and tried on a sample before it is given")
+                    .add_enabled(can, egui::Button::new(t!("Write")))
+                    .on_hover_text(t!(
+                        "the assistant writes the script: checked and tried on a sample before it is given"
+                    ))
                     .clicked();
                 if can && (write || enter) {
                     asked = Some(Asked::Assistant(write_request(&n.id, &path, &c.request)));
                     c.request.clear();
                     apply = true;
                 }
-                if ui.button("Explain").on_hover_text("the assistant explains the script, line by line").clicked() {
+                if ui
+                    .button(t!("Explain"))
+                    .on_hover_text(t!("the assistant explains the script, line by line"))
+                    .clicked()
+                {
                     asked = Some(Asked::Assistant(explain_request(&n.id, &path)));
                     apply = true;
                 }
@@ -709,9 +721,9 @@ pub fn pane(ui: &mut Ui, c: &mut Calculator, s: &mut Session) -> Option<Asked> {
         egui::Panel::bottom("calculator console bar")
             .frame(egui::Frame::new().fill(ui.visuals().panel_fill).inner_margin(Margin::symmetric(8, 3)))
             .show(ui, |ui| {
-                let open = ui.add(egui::Button::new(mono("❯ console").small()).frame(false)).on_hover_text(
-                    "a line computed with the script's names (img.mean(), ndvi > 0.5), the node unchanged",
-                );
+                let open = ui.add(egui::Button::new(mono("❯ console").small()).frame(false)).on_hover_text(t!(
+                    "a line computed with the script's names (img.mean(), ndvi > 0.5), the node unchanged"
+                ));
                 if open.clicked() {
                     c.console = true;
                     c.opened = true;
@@ -809,7 +821,7 @@ fn editor(ui: &mut Ui, c: &mut Calculator, inputs: &Inputs, problem: Option<&Pro
             let outs = terraflux_graph::declared_outputs(&c.text);
             let outs = if outs.is_empty() { "map".to_string() } else { outs.join(", ") };
             ui.label(mono(format!("✔ gives {outs}")).weak())
-                .on_hover_text("ctrl+space: the names that fit · ctrl+enter: apply and run up to here");
+                .on_hover_text(t!("ctrl+space: the names that fit · ctrl+enter: apply and run up to here"));
         }
         None => {}
     }
@@ -961,10 +973,7 @@ fn preview(ui: &mut Ui, c: &mut Calculator, inputs: &Inputs, values: &BTreeMap<S
             .collect();
         if !missing.is_empty() {
             ui.label(
-                RichText::new(format!(
-                    "{} not run yet: run the model up to this node to see the outputs here (ctrl+enter)",
-                    missing.join(", ")
-                ))
+                RichText::new(t!("{join} not run yet: run the model up to this node to see the outputs here (ctrl+enter)", join = missing.join(", ")))
                 .weak(),
             );
             return;
@@ -972,17 +981,17 @@ fn preview(ui: &mut Ui, c: &mut Calculator, inputs: &Inputs, values: &BTreeMap<S
         if c.computing.is_some() {
             ui.horizontal(|ui| {
                 ui.spinner();
-                ui.label(RichText::new("computing...").weak());
+                ui.label(RichText::new(t!("computing...")).weak());
             });
         }
         let Some((_, shown, sample)) = &c.shown else {
             if !problem && c.computing.is_none() {
-                ui.label(RichText::new("The outputs show here as the script is typed.").weak());
+                ui.label(RichText::new(t!("The outputs show here as the script is typed.")).weak());
             }
             return;
         };
         if problem {
-            ui.label(RichText::new("the script has an error: its outputs as they last were").weak().small());
+            ui.label(RichText::new(t!("the script has an error: its outputs as they last were")).weak().small());
         }
         match shown {
             Err(e) => {
@@ -990,8 +999,8 @@ fn preview(ui: &mut Ui, c: &mut Calculator, inputs: &Inputs, values: &BTreeMap<S
             }
             Ok(outs) => {
                 let mut view = None;
-                ui.checkbox(&mut c.follow, RichText::new("Follow the viewer").small()).on_hover_text(
-                    "the preview of the part of the map in view in the Viewer, as it is zoomed and moved (the maps of the same place)",
+                ui.checkbox(&mut c.follow, RichText::new(t!("Follow the viewer")).small()).on_hover_text(
+                    t!("the preview of the part of the map in view in the Viewer, as it is zoomed and moved (the maps of the same place)"),
                 );
                 // a part of the map: which, and the way back to all of it
                 if let (Some(_), Some(w)) = (c.view, c.shown_window) {
@@ -1005,7 +1014,7 @@ fn preview(ui: &mut Ui, c: &mut Calculator, inputs: &Inputs, values: &BTreeMap<S
                         );
                         ui.label(RichText::new(part).weak().small());
                         let all =
-                            ui.small_button("Whole map").on_hover_text("the preview of all the map (double-click)");
+                            ui.small_button(t!("Whole map")).on_hover_text(t!("the preview of all the map (double-click)"));
                         if all.clicked() {
                             view = Some(None);
                         }
@@ -1030,9 +1039,9 @@ fn preview(ui: &mut Ui, c: &mut Calculator, inputs: &Inputs, values: &BTreeMap<S
                     ui.add_space(8.0);
                 }
                 ui.label(RichText::new(sample.as_str()).weak().small()).on_hover_text(
-                    "the outputs computed on a sample of the cells (the neighbourhoods' radii and the numbers of \
+                    t!("the outputs computed on a sample of the cells (the neighbourhoods' radii and the numbers of \
                      whole maps the sample's); the node computes every cell. Drag a rectangle on a map: its part \
-                     computed alone, in more detail",
+                     computed alone, in more detail"),
                 );
                 if let Some(v) = view {
                     c.view = v;
@@ -1181,7 +1190,7 @@ fn console(ui: &mut Ui, c: &mut Calculator, values: &BTreeMap<String, Value>, in
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     let close = ui
                         .add(egui::Button::new(mono("close").small()).frame(false))
-                        .on_hover_text("close the console");
+                        .on_hover_text(t!("close the console"));
                     if close.clicked() {
                         c.console = false;
                     }

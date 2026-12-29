@@ -224,16 +224,16 @@ pub fn window(
     chain: Option<&Chain>,
 ) {
     let mut open = state.open;
-    egui::Window::new(format!("Transitions: {} to {}", names.0, names.1))
+    egui::Window::new(t!("Transitions: {names} to {names2}", names = names.0, names2 = names.1))
         .id(id)
         .open(&mut open)
         .default_size([620.0, 420.0])
         .resizable(true)
         .show(ctx, |ui| {
             ui.horizontal(|ui| {
-                ui.selectable_value(&mut state.tab, Tab::Matrix, "Matrix");
-                ui.selectable_value(&mut state.tab, Tab::Budget, "Gains and losses");
-                ui.selectable_value(&mut state.tab, Tab::Sankey, "Flows");
+                ui.selectable_value(&mut state.tab, Tab::Matrix, t!("Matrix"));
+                ui.selectable_value(&mut state.tab, Tab::Budget, t!("Gains and losses"));
+                ui.selectable_value(&mut state.tab, Tab::Sankey, t!("Flows"));
                 ui.separator();
                 let units: &[Unit] = if m.area.is_some() {
                     &[Unit::Hectares, Unit::SquareKm, Unit::Landscape, Unit::Row, Unit::Cells]
@@ -252,11 +252,11 @@ pub fn window(
                     Some(c) => chain_tsv(&c.matrices, c.names, unit),
                     None => tsv(m, unit, names.0, names.1),
                 };
-                if ui.button("Copy").on_hover_text("the matrix and the gains and losses, tab-separated").clicked() {
+                if ui.button(t!("Copy")).on_hover_text(t!("the matrix and the gains and losses, tab-separated")).clicked() {
                     ui.ctx().copy_text(text(state.unit));
                 }
-                if ui.button("Save CSV...").clicked()
-                    && let Some(p) = rfd::FileDialog::new().add_filter("CSV", &["csv"]).set_file_name("transitions.csv").save_file()
+                if ui.button(t!("Save CSV...")).clicked()
+                    && let Some(p) = rfd::FileDialog::new().add_filter(t!("CSV"), &["csv"]).set_file_name("transitions.csv").save_file()
                 {
                     let text = text(state.unit).replace('\t', ",");
                     state.said = std::fs::write(&p, text)
@@ -290,7 +290,7 @@ pub fn window(
                 Tab::Matrix => {
                     if focus.is_some() {
                         ui.label(
-                            RichText::new("rows: the classes before; columns: after. Click a cell to see only that transition on the map")
+                            RichText::new(t!("rows: the classes before; columns: after. Click a cell to see only that transition on the map"))
                                 .weak()
                                 .size(11.0),
                         );
@@ -315,13 +315,13 @@ pub fn window(
                     let now = every(state, n);
                     ui.horizontal(|ui| {
                         let mut set = state.every.unwrap_or(now);
-                        ui.selectable_value(&mut set, false, "First and last");
-                        ui.selectable_value(&mut set, true, "Every step");
+                        ui.selectable_value(&mut set, false, t!("First and last"));
+                        ui.selectable_value(&mut set, true, t!("Every step"));
                         if set != now || state.every.is_some() {
                             state.every = Some(set);
                         }
                         if n > 8 && !now {
-                            ui.label(RichText::new(format!("{n} steps: the first and the last, by default")).weak().size(11.0));
+                            ui.label(RichText::new(t!("{n} steps: the first and the last, by default", n)).weak().size(11.0));
                         }
                     });
                     if !every(state, n) {
@@ -331,7 +331,7 @@ pub fn window(
                     } else if !c.ready() {
                         ui.horizontal(|ui| {
                             ui.spinner();
-                            ui.label(RichText::new("computing the flows of every step...").weak());
+                            ui.label(RichText::new(t!("computing the flows of every step...")).weak());
                         });
                     } else {
                         let shares = if usable_all(&c.matrices, shares) != shares { Unit::Cells } else { shares };
@@ -364,14 +364,14 @@ fn matrix_grid(
     let raw = m.amounts(area);
     let accent = crate::theme::accent();
     egui::Grid::new(id.with("grid")).striped(false).spacing([10.0, 4.0]).show(ui, |ui| {
-        ui.label(RichText::new(format!("before \\ after ({})", unit.short())).weak().size(11.0));
+        ui.label(RichText::new(t!("before \\ after ({short})", short = unit.short())).weak().size(11.0));
         for (v, n) in &m.to {
             ui.horizontal(|ui| {
                 swatch(ui, colour(*v));
                 ui.label(RichText::new(n).strong());
             });
         }
-        ui.label(RichText::new("total").weak());
+        ui.label(RichText::new(t!("total")).weak());
         ui.end_row();
         for (i, (p, n)) in m.from.iter().enumerate() {
             ui.horizontal(|ui| {
@@ -400,7 +400,7 @@ fn matrix_grid(
         }
         // the totals after (shares of the row have none)
         if unit != Unit::Row {
-            ui.label(RichText::new("total").weak());
+            ui.label(RichText::new(t!("total")).weak());
             let mut all = 0.0;
             for j in 0..m.to.len() {
                 let v: f64 = (0..m.from.len()).map(|i| cell(m, i, j, unit)).sum();
@@ -425,9 +425,9 @@ fn budget_bars(ui: &mut Ui, m: &Matrix, unit: Unit, colour: &dyn Fn(i64) -> Colo
         crate::palette::seen(Color32::from_rgb(205, 85, 70)),
     );
     ui.horizontal(|ui| {
-        ui.label(RichText::new("■ loss").color(loss_c));
-        ui.label(RichText::new("■ gain").color(gain_c));
-        ui.label(RichText::new("| net change").weak());
+        ui.label(RichText::new(t!("■ loss")).color(loss_c));
+        ui.label(RichText::new(t!("■ gain")).color(gain_c));
+        ui.label(RichText::new(t!("| net change")).weak());
         ui.label(RichText::new(format!("({})", unit.short())).weak());
     });
     for b in &budgets {
@@ -459,18 +459,9 @@ fn budget_bars(ui: &mut Ui, m: &Matrix, unit: Unit, colour: &dyn Fn(i64) -> Colo
                 [Pos2::new(mid, r.top()), Pos2::new(mid, r.bottom())],
                 Stroke::new(1.0, ui.visuals().weak_text_color()),
             );
-            resp.on_hover_text(format!(
-                "{}: before {}, after {}\ngain {}, loss {}\nnet {}, swap {}",
-                b.name,
-                f(b.before),
-                f(b.after),
-                f(b.gain),
-                f(b.loss),
-                f(b.net()),
-                f(b.swap())
-            ));
+            resp.on_hover_text(t!("{name}: before {before}, after {after}\ngain {gain}, loss {loss}\nnet {net}, swap {swap}", name = b.name, before = f(b.before), after = f(b.after), gain = f(b.gain), loss = f(b.loss), net = f(b.net()), swap = f(b.swap())));
             ui.label(
-                RichText::new(format!("+{} −{}  net {}  swap {}", f(b.gain), f(b.loss), f(b.net()), f(b.swap())))
+                RichText::new(t!("+{gain} −{loss}  net {net}  swap {swap}", gain = f(b.gain), loss = f(b.loss), net = f(b.net()), swap = f(b.swap())))
                     .monospace()
                     .size(11.0),
             );

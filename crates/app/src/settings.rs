@@ -34,6 +34,8 @@ pub struct Settings {
     /// The theme's name (see [`crate::theme::THEMES`]); a file of before may hold "Default", read as Slate.
     #[serde(deserialize_with = "theme_of_file")]
     pub theme: String,
+    /// The interface's language: `en`, `pt` or `es` (see [`crate::lang`]).
+    pub language: String,
     /// The text's size, times egui's.
     pub text: f32,
     /// The whole interface's zoom.
@@ -345,7 +347,7 @@ pub fn cloud_panel(ui: &mut egui::Ui, c: &mut Cloud) {
         ui.end_row();
     };
     egui::Grid::new("cloud credentials").num_columns(2).spacing([8.0, 4.0]).show(ui, |ui| {
-        ui.label(egui::RichText::new("Amazon S3, or compatible").strong().size(11.5));
+        ui.label(egui::RichText::new(t!("Amazon S3, or compatible")).strong().size(11.5));
         ui.end_row();
         field(ui, "access key id", &mut c.aws_access_key_id, false, "AKIA...", "AWS_ACCESS_KEY_ID");
         field(ui, "secret key", &mut c.aws_secret_access_key, true, "", "AWS_SECRET_ACCESS_KEY");
@@ -360,10 +362,10 @@ pub fn cloud_panel(ui: &mut egui::Ui, c: &mut Cloud) {
             "AWS_S3_ENDPOINT (with AWS_HTTPS=NO for http://, and the buckets addressed by path)",
         );
         ui.label("");
-        ui.checkbox(&mut c.aws_no_sign_request, "public buckets, requests not signed")
-            .on_hover_text(format!("AWS_NO_SIGN_REQUEST\n\n{CLOUD_HELP}"));
+        ui.checkbox(&mut c.aws_no_sign_request, t!("public buckets, requests not signed"))
+            .on_hover_text(t!("AWS_NO_SIGN_REQUEST\n\n{CLOUD_HELP}", CLOUD_HELP));
         ui.end_row();
-        ui.label(egui::RichText::new("Google Cloud Storage").strong().size(11.5));
+        ui.label(egui::RichText::new(t!("Google Cloud Storage")).strong().size(11.5));
         ui.end_row();
         field(ui, "access key id", &mut c.gs_access_key_id, false, "", "GS_ACCESS_KEY_ID (interoperability key)");
         field(ui, "secret key", &mut c.gs_secret_access_key, true, "", "GS_SECRET_ACCESS_KEY");
@@ -376,10 +378,10 @@ pub fn cloud_panel(ui: &mut egui::Ui, c: &mut Cloud) {
             "GOOGLE_APPLICATION_CREDENTIALS: the file of a service account's key",
         );
         ui.label("");
-        ui.checkbox(&mut c.gs_no_sign_request, "public buckets, requests not signed")
-            .on_hover_text(format!("GS_NO_SIGN_REQUEST\n\n{CLOUD_HELP}"));
+        ui.checkbox(&mut c.gs_no_sign_request, t!("public buckets, requests not signed"))
+            .on_hover_text(t!("GS_NO_SIGN_REQUEST\n\n{CLOUD_HELP}", CLOUD_HELP));
         ui.end_row();
-        ui.label(egui::RichText::new("Azure Blob Storage").strong().size(11.5));
+        ui.label(egui::RichText::new(t!("Azure Blob Storage")).strong().size(11.5));
         ui.end_row();
         field(ui, "account", &mut c.azure_account, false, "", "AZURE_STORAGE_ACCOUNT");
         field(ui, "account key", &mut c.azure_key, true, "", "AZURE_STORAGE_ACCESS_KEY");
@@ -426,6 +428,7 @@ impl Default for Settings {
     fn default() -> Settings {
         Settings {
             theme: crate::theme::DEFAULT.into(),
+            language: "en".into(),
             text: 1.0,
             zoom: 1.0,
             threads: None,

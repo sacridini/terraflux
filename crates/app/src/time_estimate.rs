@@ -122,12 +122,12 @@ pub fn line(ui: &mut Ui, s: &mut Session, n: &Node, path: &[String]) {
         return;
     }
     ui.add(egui::Label::new(RichText::new(text(&e, threads)).weak()).extend()).on_hover_text(
-        "estimated before running, from the rates of the benchmark battery (one machine's: corrected by how long it took here the last time) and the size of the image; the content of the image and most settings are not counted",
+        t!("estimated before running, from the rates of the benchmark battery (one machine's: corrected by how long it took here the last time) and the size of the image; the content of the image and most settings are not counted"),
     );
     if offers_tiles(&e)
         && ui
-            .button("Use tiles")
-            .on_hover_text(format!("tile = {SUGGESTED_TILE}: the image is cut in tiles segmented in parallel and stitched at their borders; no seam shows at the borders"))
+            .button(t!("Use tiles"))
+            .on_hover_text(t!("tile = {SUGGESTED_TILE}: the image is cut in tiles segmented in parallel and stitched at their borders; no seam shows at the borders", SUGGESTED_TILE))
             .clicked()
         && let Err(m) = use_tiles(s, &n.id)
     {

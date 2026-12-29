@@ -1824,7 +1824,7 @@ impl MapView {
             .show(ui.ctx(), |ui| {
                 egui::Frame::popup(ui.style()).show(ui, |ui| {
                     ui.set_max_width(400.0);
-                    ui.strong("Go to");
+                    ui.strong(t!("Go to"));
                     ui.horizontal(|ui| {
                         let hint = if b.degrees { "12.5, 122.25" } else { "x y" };
                         let edit = ui.add(egui::TextEdit::singleline(&mut b.text).desired_width(240.0).hint_text(hint));
@@ -1840,34 +1840,34 @@ impl MapView {
                         if edit.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) {
                             go = true;
                         }
-                        if ui.button("Go").clicked() {
+                        if ui.button(t!("Go")).clicked() {
                             go = true;
                         }
-                        if ui.small_button("Close").clicked() {
+                        if ui.small_button(t!("Close")).clicked() {
                             close = true;
                         }
                     });
                     ui.horizontal(|ui| {
                         ui.add_enabled_ui(!plain, |ui| {
-                            ui.selectable_value(&mut b.degrees, true, "degrees");
+                            ui.selectable_value(&mut b.degrees, true, t!("degrees"));
                         });
-                        ui.selectable_value(&mut b.degrees, false, "map units");
+                        ui.selectable_value(&mut b.degrees, false, t!("map units"));
                         // (a scale needs units on the ground)
                         ui.add_enabled_ui(!plain, |ui| {
                             egui::ComboBox::from_id_salt("goto zoom")
                                 .selected_text(b.zoom.label())
                                 .show_ui(ui, |ui| {
-                                    ui.selectable_value(&mut b.zoom, crate::goto::Zoom::Keep, "keep the zoom");
+                                    ui.selectable_value(&mut b.zoom, crate::goto::Zoom::Keep, t!("keep the zoom"));
                                     for n in crate::goto::SCALES {
                                         let z = crate::goto::Zoom::Scale(n);
                                         ui.selectable_value(&mut b.zoom, z, z.label());
                                     }
                                 })
                                 .response
-                                .on_hover_text(
+                                .on_hover_text(t!(
                                     "the zoom after going: as it is, or a scale (a width of view or another scale \
-                                     can be typed after an @: -15.8, -47.9 @ 1:50000, or @ 5 km)",
-                                );
+                                     can be typed after an @: -15.8, -47.9 @ 1:50000, or @ 5 km)"
+                                ));
                         });
                     });
                     let help = if b.degrees {
@@ -2804,32 +2804,32 @@ impl MapView {
         if !blank && !sampling {
             response.context_menu(|ui| {
                 if let Some((row, col)) = self.picked {
-                    ui.label(egui::RichText::new(format!("row {row}, column {col}")).weak().small());
+                    ui.label(egui::RichText::new(t!("row {row}, column {col}", row, col)).weak().small());
                 }
-                if ui.button("Trace this cell").on_hover_text("the chain of values that made it").clicked() {
+                if ui.button(t!("Trace this cell")).on_hover_text(t!("the chain of values that made it")).clicked() {
                     self.trace_request = Some(crate::trace_view::Explain::Here);
                     ui.close();
                 }
                 if self.compare_offer
                     && ui
-                        .button("Compare with the traced cell")
-                        .on_hover_text("why this cell and the one traced differ: where the difference begins")
+                        .button(t!("Compare with the traced cell"))
+                        .on_hover_text(t!("why this cell and the one traced differ: where the difference begins"))
                         .clicked()
                 {
                     self.compare_request = true;
                     ui.close();
                 }
                 if ui
-                    .button("Ask the assistant why")
-                    .on_hover_text("its trace explained in words by the application's assistant")
+                    .button(t!("Ask the assistant why"))
+                    .on_hover_text(t!("its trace explained in words by the application's assistant"))
                     .clicked()
                 {
                     self.trace_request = Some(crate::trace_view::Explain::Assistant);
                     ui.close();
                 }
                 if ui
-                    .button("Explain with an MCP assistant")
-                    .on_hover_text("for an assistant through terraflux mcp (Claude Code, Claude Desktop...): the trace kept for it, and a request to paste copied (or its prompt explain_cell)")
+                    .button(t!("Explain with an MCP assistant"))
+                    .on_hover_text(t!("for an assistant through terraflux mcp (Claude Code, Claude Desktop...): the trace kept for it, and a request to paste copied (or its prompt explain_cell)"))
                     .clicked()
                 {
                     self.trace_request = Some(crate::trace_view::Explain::Mcp);
@@ -3146,11 +3146,11 @@ pub fn legend(ui: &mut Ui, coloring: &Coloring, counts: &[(f64, usize)], names: 
                 );
             }
             let scale = if *log { "   (logarithmic)" } else { "" };
-            ui.label(format!("{min:.4} to {max:.4}{scale}"));
+            ui.label(t!("{min} to {max}{scale}", min = format!("{min:.4}"), max = format!("{max:.4}"), scale));
         }
         // (a colour composite: its channels are told by its layer's legend)
         Coloring::Packed => {
-            ui.label("a colour composite of three bands");
+            ui.label(t!("a colour composite of three bands"));
         }
         Coloring::Shade { .. } => {}
     }

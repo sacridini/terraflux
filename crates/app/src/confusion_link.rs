@@ -142,8 +142,16 @@ pub fn panel(ui: &mut Ui, s: &mut Session, acc: &str) {
     ui.add_space(4.0);
     ui.horizontal(|ui| {
         ui.add_space(8.0);
-        ui.label(RichText::new(format!("{} objects, mapped {}, reference {}", list.len(), pick.0, pick.1)).strong());
-        if ui.button("Show them on the map").clicked() {
+        ui.label(
+            RichText::new(t!(
+                "{n} objects, mapped {pick}, reference {pick2}",
+                n = list.len(),
+                pick = pick.0,
+                pick2 = pick.1
+            ))
+            .strong(),
+        );
+        if ui.button(t!("Show them on the map")).clicked() {
             s.preview = Some((src.clone(), out.to_string()));
         }
     });
@@ -152,13 +160,13 @@ pub fn panel(ui: &mut Ui, s: &mut Session, acc: &str) {
     }
     egui::ScrollArea::vertical().id_salt(("confusion objects", acc)).max_height(160.0).show(ui, |ui| {
         for &id in list.iter().take(LISTED) {
-            if ui.selectable_label(false, format!("object {id}")).clicked() {
+            if ui.selectable_label(false, t!("object {id}", id)).clicked() {
                 ask_go(ui.ctx(), &src, id);
                 s.preview = Some((src.clone(), out.to_string()));
             }
         }
         if list.len() > LISTED {
-            ui.label(RichText::new(format!("and {} more", list.len() - LISTED)).weak().size(11.0));
+            ui.label(RichText::new(t!("and {n} more", n = list.len() - LISTED)).weak().size(11.0));
         }
     });
 }

@@ -294,7 +294,7 @@ pub fn pane(ui: &mut Ui, st: &mut State, s: &mut Session, r: &Registry) -> Optio
     egui::ScrollArea::vertical().id_salt("trace pane").auto_shrink([false, false]).show(ui, |ui| {
         egui::Frame::new().inner_margin(Margin::same(8)).show(ui, |ui| {
             let Some(t) = st.trace.clone() else {
-                theme::section(ui, "Trace of a cell");
+                theme::section(ui, t!("Trace of a cell"));
                 ui.label(weak(
                     "Why a cell has its value: click a cell of a map in the viewer, then Trace this cell. The \
                      chain of values that made it shows here, node by node.",
@@ -307,7 +307,7 @@ pub fn pane(ui: &mut Ui, st: &mut State, s: &mut Session, r: &Registry) -> Optio
                 compared(ui, st, s, &c, &mut select, &mut asked);
                 return;
             }
-            theme::section(ui, "Trace of a cell");
+            theme::section(ui, t!("Trace of a cell"));
             let Some(first) = t.steps.first() else { return };
             ui.horizontal_wrapped(|ui| {
                 ui.label(RichText::new(format!("{}.{}", first.node, first.port)).strong());
@@ -322,24 +322,26 @@ pub fn pane(ui: &mut Ui, st: &mut State, s: &mut Session, r: &Registry) -> Optio
             ui.horizontal_wrapped(|ui| {
                 if ui
                     .add(crate::app::accent_button("Ask the assistant why", true))
-                    .on_hover_text("the trace to the assistant, to explain it in words (and trace more if it needs)")
+                    .on_hover_text(t!(
+                        "the trace to the assistant, to explain it in words (and trace more if it needs)"
+                    ))
                     .clicked()
                 {
                     asked = Some(Asked::Assistant(question(&t)));
                 }
                 inside_loops(ui, st, s);
-                if ui.button("Copy").on_hover_text("the trace as text").clicked() {
+                if ui.button(t!("Copy")).on_hover_text(t!("the trace as text")).clicked() {
                     ui.ctx().copy_text(format!("{}\n\n{}", t.sentence(), t.text()));
                 }
             });
             ui.horizontal_wrapped(|ui| {
                 let choosing = s.trace_choosing.is_some();
                 if ui
-                    .add_enabled(!choosing, egui::Button::new("Compare with another cell"))
-                    .on_hover_text(
+                    .add_enabled(!choosing, egui::Button::new(t!("Compare with another cell")))
+                    .on_hover_text(t!(
                         "then click another cell of the map in the viewer: why the two differ, and where the \
-                         difference begins",
-                    )
+                         difference begins"
+                    ))
                     .clicked()
                 {
                     s.trace_choosing = Some(s.preview_view.clicks);
@@ -347,7 +349,7 @@ pub fn pane(ui: &mut Ui, st: &mut State, s: &mut Session, r: &Registry) -> Optio
                 }
                 if choosing {
                     ui.label(weak("click another cell of the map in the viewer").small());
-                    if ui.small_button("Cancel").clicked() {
+                    if ui.small_button(t!("Cancel")).clicked() {
                         s.trace_choosing = None;
                     }
                 }
@@ -358,14 +360,14 @@ pub fn pane(ui: &mut Ui, st: &mut State, s: &mut Session, r: &Registry) -> Optio
                 let mut chosen: Option<String> = None;
                 if !others.is_empty() {
                     ui.add_enabled_ui(!st.running_other() && !s.running(), |ui| {
-                        ui.menu_button("Compare with a scenario", |ui| {
+                        ui.menu_button(t!("Compare with a scenario"), |ui| {
                             for n in &others {
                                 if ui
                                     .button(n)
-                                    .on_hover_text(
+                                    .on_hover_text(t!(
                                         "the model run with this scenario: this cell in its run, compared with this \
-                                         run's",
-                                    )
+                                         run's"
+                                    ))
                                     .clicked()
                                 {
                                     chosen = Some(n.clone());
@@ -378,7 +380,7 @@ pub fn pane(ui: &mut Ui, st: &mut State, s: &mut Session, r: &Registry) -> Optio
                 if st.running_other() {
                     ui.spinner();
                     ui.label(weak("running the scenario...").small());
-                    if ui.small_button("Cancel").clicked() {
+                    if ui.small_button(t!("Cancel")).clicked() {
                         st.running_other = None;
                     }
                 }
@@ -403,7 +405,7 @@ pub fn pane(ui: &mut Ui, st: &mut State, s: &mut Session, r: &Registry) -> Optio
                             ui.label(RichText::new(format!("{}.", k + 1)).strong());
                             if ui
                                 .link(RichText::new(format!("{}.{}", step.node, step.port)).strong())
-                                .on_hover_text("select it: its map in the viewer, this cell outlined")
+                                .on_hover_text(t!("select it: its map in the viewer, this cell outlined"))
                                 .clicked()
                             {
                                 select = Some((step.path.clone(), step.node.clone(), step.port.clone(), Some(k)));
@@ -426,7 +428,7 @@ pub fn pane(ui: &mut Ui, st: &mut State, s: &mut Session, r: &Registry) -> Optio
                                 ui.label(weak("from"));
                                 match i.step {
                                     Some(j) => {
-                                        if ui.link(RichText::new(&i.from)).on_hover_text("to its card").clicked() {
+                                        if ui.link(RichText::new(&i.from)).on_hover_text(t!("to its card")).clicked() {
                                             st.focus = Some(j);
                                         }
                                     }
@@ -509,7 +511,7 @@ fn inside_loops(ui: &mut Ui, st: &mut State, s: &Session) {
         "run the model again keeping what the nodes of its loops give at this cell, step by step"
     };
     if ui
-        .add_enabled(!st.running() && !s.running(), egui::Button::new("Trace inside the loops"))
+        .add_enabled(!st.running() && !s.running(), egui::Button::new(t!("Trace inside the loops")))
         .on_hover_text(tip)
         .clicked()
     {
@@ -586,21 +588,21 @@ fn compared(
     ui.horizontal_wrapped(|ui| {
         if ui
             .add(crate::app::accent_button("Ask the assistant why", true))
-            .on_hover_text("the comparison to the assistant, to explain in words why the two cells differ")
+            .on_hover_text(t!("the comparison to the assistant, to explain in words why the two cells differ"))
             .clicked()
         {
             *asked = Some(Asked::Assistant(compare_question(c)));
         }
         if !scenario {
-            if ui.button("Swap A and B").clicked() {
+            if ui.button(t!("Swap A and B")).clicked() {
                 st.swap();
             }
             inside_loops(ui, st, s);
         }
-        if ui.button("Copy").on_hover_text("the comparison as text").clicked() {
+        if ui.button(t!("Copy")).on_hover_text(t!("the comparison as text")).clicked() {
             ui.ctx().copy_text(format!("{}\n\n{}", c.sentence(), c.text()));
         }
-        if ui.button("Trace A alone").on_hover_text("back to the trace of the cell A").clicked() {
+        if ui.button(t!("Trace A alone")).on_hover_text(t!("back to the trace of the cell A")).clicked() {
             st.stop_comparing();
         }
     });
@@ -614,14 +616,14 @@ fn compared(
         return;
     }
     if !c.roots.is_empty() {
-        ui.label(RichText::new("Where the difference begins").strong());
+        ui.label(RichText::new(t!("Where the difference begins")).strong());
         for root in &c.roots {
             pair_card(ui, c, root.pair, Some(&root.why), select);
             ui.add_space(4.0);
         }
         ui.add_space(4.0);
     }
-    ui.label(RichText::new("The chain").strong());
+    ui.label(RichText::new(t!("The chain")).strong());
     let mut k = 0;
     while k < c.pairs.len() {
         if !st.show_all && c.pairs[k].kind == Kind::Same {
@@ -632,7 +634,7 @@ fn compared(
             let n = k - from;
             ui.horizontal(|ui| {
                 ui.label(weak(if n == 1 { "1 node the same".to_string() } else { format!("{n} nodes the same") }));
-                if ui.small_button("show all").clicked() {
+                if ui.small_button(t!("show all")).clicked() {
                     st.show_all = true;
                 }
             });
@@ -642,7 +644,7 @@ fn compared(
         ui.add_space(4.0);
         k += 1;
     }
-    if st.show_all && ui.small_button("show only those that differ").clicked() {
+    if st.show_all && ui.small_button(t!("show only those that differ")).clicked() {
         st.show_all = false;
     }
 }
@@ -660,7 +662,7 @@ fn pair_card(ui: &mut Ui, c: &Comparison, k: usize, why: Option<&Why>, select: &
             ui.horizontal_wrapped(|ui| {
                 if ui
                     .link(RichText::new(format!("{}.{}", p.node, p.port)).strong())
-                    .on_hover_text("select it: its map in the viewer, the two cells marked")
+                    .on_hover_text(t!("select it: its map in the viewer, the two cells marked"))
                     .clicked()
                 {
                     *select = Some((p.path.clone(), p.node.clone(), p.port.clone(), p.a));
@@ -701,7 +703,7 @@ fn pair_card(ui: &mut Ui, c: &Comparison, k: usize, why: Option<&Why>, select: &
                             if let How::Expression { with_values, .. } = &step.how
                                 && p.kind != Kind::Same
                             {
-                                ui.label(RichText::new(format!("here: {with_values}")).monospace().small());
+                                ui.label(RichText::new(t!("here: {with_values}", with_values)).monospace().small());
                             }
                             if matches!(step.how, How::Branch { .. }) {
                                 ui.label(weak(step.how.branch_text()).small());

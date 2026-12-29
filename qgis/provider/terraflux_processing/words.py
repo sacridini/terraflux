@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """The texts in QGIS's language: words/<language>.json, English text to its translation. A text without one stays in
-English. tools/qgis_words.py keeps the files."""
+English. tools/words.py keeps the files."""
 
 import json
 import os

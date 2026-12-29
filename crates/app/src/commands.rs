@@ -198,7 +198,7 @@ pub fn show(ctx: &egui::Context, open: &mut Option<Commands>, all: &[Command]) -
                 ui.set_width(width);
                 let edit = ui.add(
                     egui::TextEdit::singleline(&mut q.query)
-                        .hint_text("a command, a template, a node or an operator...")
+                        .hint_text(t!("a command, a template, a node or an operator..."))
                         .desired_width(f32::INFINITY),
                 );
                 if !q.focused {
@@ -210,7 +210,7 @@ pub fn show(ctx: &egui::Context, open: &mut Option<Commands>, all: &[Command]) -
                 }
                 ui.add_space(4.0);
                 if found.is_empty() {
-                    ui.label(RichText::new("nothing found").color(weak));
+                    ui.label(RichText::new(t!("nothing found")).color(weak));
                 }
                 let at = q.at.min(found.len().saturating_sub(1));
                 egui::ScrollArea::vertical().max_height(400.0).auto_shrink([false, true]).show(ui, |ui| {
@@ -256,7 +256,7 @@ pub fn show(ctx: &egui::Context, open: &mut Option<Commands>, all: &[Command]) -
                     ui.label(RichText::new(&c.detail).size(11.5).color(weak));
                 }
                 ui.add_space(2.0);
-                ui.label(RichText::new("up, down: choose · enter: do it · esc: close").size(10.5).color(weak));
+                ui.label(RichText::new(t!("up, down: choose · enter: do it · esc: close")).size(10.5).color(weak));
             });
         });
     // a click elsewhere closes it
@@ -306,7 +306,7 @@ pub fn shortcuts() -> Vec<(&'static str, Vec<(String, &'static str)>)> {
 pub fn shortcuts_window(ctx: &egui::Context, open: &mut bool) {
     let weak = crate::theme::weak();
     let high = (ctx.content_rect().height() - 120.0).max(200.0);
-    egui::Window::new("Keyboard shortcuts").open(open).resizable(false).collapsible(false).show(ctx, |ui| {
+    egui::Window::new(t!("Keyboard shortcuts")).open(open).resizable(false).collapsible(false).show(ctx, |ui| {
         egui::ScrollArea::vertical().max_height(high).auto_shrink([true, true]).show(ui, |ui| {
             for (where_, keys) in shortcuts() {
                 crate::theme::section(ui, where_);

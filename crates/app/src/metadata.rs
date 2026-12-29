@@ -201,25 +201,28 @@ pub fn brief(v: &Value) -> String {
 /// The facts in a window of their own.
 pub fn window(ctx: &egui::Context, title: &str, facts: &[Fact], open: &mut bool) {
     let at = ctx.content_rect().center() - egui::vec2(230.0, 180.0);
-    egui::Window::new(format!("Metadata · {title}")).open(open).default_width(460.0).default_pos(at).show(ctx, |ui| {
-        egui::ScrollArea::vertical().max_height(520.0).show(ui, |ui| {
-            egui::Grid::new(("metadata", title)).num_columns(2).striped(true).spacing([14.0, 6.0]).show(ui, |ui| {
-                for (k, v) in facts {
-                    ui.label(egui::RichText::new(k).color(ui.visuals().weak_text_color()));
-                    if k == "WKT" {
-                        egui::CollapsingHeader::new("the coordinate system in full").show(ui, |ui| {
-                            ui.label(egui::RichText::new(v).monospace().size(10.5));
-                        });
-                    } else {
-                        ui.label(v);
+    egui::Window::new(t!("Metadata · {title}", title)).open(open).default_width(460.0).default_pos(at).show(
+        ctx,
+        |ui| {
+            egui::ScrollArea::vertical().max_height(520.0).show(ui, |ui| {
+                egui::Grid::new(("metadata", title)).num_columns(2).striped(true).spacing([14.0, 6.0]).show(ui, |ui| {
+                    for (k, v) in facts {
+                        ui.label(egui::RichText::new(k).color(ui.visuals().weak_text_color()));
+                        if k == "WKT" {
+                            egui::CollapsingHeader::new(t!("the coordinate system in full")).show(ui, |ui| {
+                                ui.label(egui::RichText::new(v).monospace().size(10.5));
+                            });
+                        } else {
+                            ui.label(v);
+                        }
+                        ui.end_row();
                     }
-                    ui.end_row();
-                }
+                });
             });
-        });
-        if ui.button("Copy").on_hover_text("the facts as text").clicked() {
-            let text: String = facts.iter().map(|(k, v)| format!("{k}: {v}\n")).collect();
-            ui.ctx().copy_text(text);
-        }
-    });
+            if ui.button(t!("Copy")).on_hover_text(t!("the facts as text")).clicked() {
+                let text: String = facts.iter().map(|(k, v)| format!("{k}: {v}\n")).collect();
+                ui.ctx().copy_text(text);
+            }
+        },
+    );
 }

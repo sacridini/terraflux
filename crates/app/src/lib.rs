@@ -2,6 +2,9 @@
 //! they are built with what each node gives shown at once, the maps drawn as they come, the area of each class along the steps and
 //! the validation against an observed map.
 
+// (first: its macro `t!` is in every module after it)
+#[macro_use]
+pub mod lang;
 pub mod advice;
 pub mod agent_edits;
 pub mod animation;
@@ -171,7 +174,7 @@ pub fn run(model: Option<PathBuf>) -> eframe::Result<()> {
     // downloads cleaned), the window not opened; the update opens Terraflux when it is done
     if let Some(version) = update::busy() {
         rfd::MessageDialog::new()
-            .set_title("Terraflux")
+            .set_title(t!("Terraflux"))
             .set_description(update::installing_text(&version))
             .set_level(rfd::MessageLevel::Info)
             .set_buttons(rfd::MessageButtons::Ok)

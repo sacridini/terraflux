@@ -194,7 +194,7 @@ fn link(ui: &mut Ui, s: &Session, r: &Registry, f: &From, path: &[String], asked
                 _ if s.source.scope(path).is_some_and(|sc| sc.iter().any(|x| x.id == n)) => path.to_vec(),
                 _ => Vec::new(),
             };
-            if ui.link(RichText::new(text).strong()).on_hover_text("select it").clicked() {
+            if ui.link(RichText::new(text).strong()).on_hover_text(t!("select it")).clicked() {
                 asked.select = Some((at, n.to_string()));
             }
         }
@@ -293,7 +293,7 @@ fn setting_ui(ui: &mut Ui, s: &mut Session, st: &Setting, step: &Step, asked: &m
             }
             s.fields.insert(key.clone(), text);
         } else if list.is_none() {
-            ui.label(RichText::new(&st.value).strong()).on_hover_text("edited in the Node pane (select the step)");
+            ui.label(RichText::new(&st.value).strong()).on_hover_text(t!("edited in the Node pane (select the step)"));
         }
         if let Some(d) = &st.default {
             ui.label(weak(format!("(default {d})")).small());
@@ -326,20 +326,20 @@ fn body_ui(ui: &mut Ui, s: &mut Session, r: &Registry, b: &Body, num: &str, step
     let inner: Vec<String> = step.path.iter().cloned().chain([step.id.clone()]).collect();
     if let Some(t) = &b.times {
         ui.horizontal_wrapped(|ui| {
-            ui.label("Repeated");
+            ui.label(t!("Repeated"));
             link(ui, s, r, t, &step.path, asked);
-            ui.label("times.");
+            ui.label(t!("times."));
         });
     }
     for (k, start, each) in &b.carry {
         ui.horizontal_wrapped(|ui| {
-            ui.label("Carries");
+            ui.label(t!("Carries"));
             ui.label(RichText::new(k).strong());
             if let Some(f) = start {
-                ui.label("from");
+                ui.label(t!("from"));
                 link(ui, s, r, f, &step.path, asked);
             }
-            ui.label(", then");
+            ui.label(t!(", then"));
             reference(ui, s, r, each, &inner, asked);
         });
     }
@@ -348,16 +348,16 @@ fn body_ui(ui: &mut Ui, s: &mut Session, r: &Registry, b: &Body, num: &str, step
             ui.horizontal_wrapped(|ui| {
                 ui.label(title);
                 ui.label(RichText::new(k).strong());
-                ui.label("from");
+                ui.label(t!("from"));
                 reference(ui, s, r, rf, &inner, asked);
             });
         }
     }
     if let Some(u) = &b.until {
         ui.horizontal_wrapped(|ui| {
-            ui.label("Stops when");
+            ui.label(t!("Stops when"));
             reference(ui, s, r, u, &inner, asked);
-            ui.label("is true.");
+            ui.label(t!("is true."));
         });
     }
     // the body's steps, set in
@@ -381,7 +381,7 @@ fn body_ui(ui: &mut Ui, s: &mut Session, r: &Registry, b: &Body, num: &str, step
 fn title_ui(ui: &mut Ui, step: &Step, num: &str, size: f32, asked: &mut Asked) {
     ui.horizontal_wrapped(|ui| {
         ui.label(RichText::new(num).strong().size(size));
-        if ui.link(RichText::new(&step.id).strong().size(size)).on_hover_text("select it").clicked() {
+        if ui.link(RichText::new(&step.id).strong().size(size)).on_hover_text(t!("select it")).clicked() {
             asked.select = Some((step.path.clone(), step.id.clone()));
         }
         ui.label(weak(&step.op).monospace().small());
@@ -404,12 +404,12 @@ fn step_ui(ui: &mut Ui, s: &mut Session, r: &Registry, step: &Step, num: &str, n
     if step.size == Size::Line {
         ui.horizontal_wrapped(|ui| {
             ui.label(RichText::new(num).strong());
-            if ui.link(RichText::new(&step.id).strong()).on_hover_text("select it").clicked() {
+            if ui.link(RichText::new(&step.id).strong()).on_hover_text(t!("select it")).clicked() {
                 asked.select = Some((step.path.clone(), step.id.clone()));
             }
             ui.label(weak(&step.op).monospace().small());
             if !step.inputs.is_empty() {
-                ui.label("of");
+                ui.label(t!("of"));
                 for (k, l) in step.inputs.iter().enumerate() {
                     if k > 0 {
                         ui.label(",");
@@ -445,7 +445,7 @@ fn step_ui(ui: &mut Ui, s: &mut Session, r: &Registry, step: &Step, num: &str, n
         }
         if let Some(w) = &step.why {
             ui.horizontal_wrapped(|ui| {
-                ui.label(RichText::new("Why.").strong());
+                ui.label(RichText::new(t!("Why.")).strong());
                 ui.label(w);
             });
         }
@@ -454,7 +454,7 @@ fn step_ui(ui: &mut Ui, s: &mut Session, r: &Registry, step: &Step, num: &str, n
         }
         if let Some(f) = &step.file {
             ui.horizontal_wrapped(|ui| {
-                ui.label("File");
+                ui.label(t!("File"));
                 ui.label(RichText::new(f).monospace());
             });
         }
@@ -469,7 +469,7 @@ fn step_ui(ui: &mut Ui, s: &mut Session, r: &Registry, step: &Step, num: &str, n
                 });
             if !step.inputs.is_empty() {
                 ui.horizontal_wrapped(|ui| {
-                    ui.label("where");
+                    ui.label(t!("where"));
                     for (k, l) in step.inputs.iter().enumerate() {
                         if k > 0 {
                             ui.label(",");
@@ -482,7 +482,7 @@ fn step_ui(ui: &mut Ui, s: &mut Session, r: &Registry, step: &Step, num: &str, n
             }
         } else if !step.inputs.is_empty() {
             ui.horizontal_wrapped(|ui| {
-                ui.label("Takes");
+                ui.label(t!("Takes"));
                 for (k, l) in step.inputs.iter().enumerate() {
                     if k > 0 {
                         ui.label(";");
@@ -544,11 +544,12 @@ fn figure_ui(ui: &mut Ui, s: &mut Session, r: &Registry, f: &crate::document::Fi
     ui.add_space(6.0);
     shown(ui, s, &f.node, &f.port, f.view, 360.0);
     ui.horizontal_wrapped(|ui| {
-        ui.label(RichText::new(format!("Figure {}.", f.number)).strong());
+        ui.label(RichText::new(t!("Figure {number}.", number = f.number)).strong());
         ui.label(&f.caption);
         ui.label(weak("from").small());
         link(ui, s, r, &From::Node { node: f.node.clone(), port: f.port.clone() }, &[], asked);
-        if ui.link(weak("open in the Viewer").small()).on_hover_text("the Plot, its layers and settings").clicked() {
+        if ui.link(weak("open in the Viewer").small()).on_hover_text(t!("the Plot, its layers and settings")).clicked()
+        {
             asked.plot = Some(f.plot.clone());
         }
     });
@@ -574,7 +575,7 @@ fn plots_ui(ui: &mut Ui, s: &Session, doc: &Document, asked: &mut Asked) {
                 Some(n) => ui.label(weak(format!("Figure {n}")).small()),
                 None => ui.label(""),
             };
-            if ui.link("open").on_hover_text("in the Viewer: its layers and settings").clicked() {
+            if ui.link("open").on_hover_text(t!("in the Viewer: its layers and settings")).clicked() {
                 asked.plot = Some(p.id.clone());
             }
             ui.end_row();
@@ -608,7 +609,7 @@ fn data_ui(ui: &mut Ui, s: &mut Session, r: &Registry, sec: &Section, num: &str,
                                 if j > 0 {
                                     ui.label(",");
                                 }
-                                if ui.link(RichText::new(&st.id).strong()).on_hover_text("select it").clicked() {
+                                if ui.link(RichText::new(&st.id).strong()).on_hover_text(t!("select it")).clicked() {
                                     asked.select = Some((st.path.clone(), st.id.clone()));
                                 }
                             }
@@ -635,7 +636,7 @@ fn data_ui(ui: &mut Ui, s: &mut Session, r: &Registry, sec: &Section, num: &str,
                         }
                         if let Some(w) = &row[0].why {
                             ui.horizontal_wrapped(|ui| {
-                                ui.label(RichText::new("Why.").strong());
+                                ui.label(RichText::new(t!("Why.")).strong());
                                 ui.label(w);
                             });
                         }
@@ -656,8 +657,8 @@ pub fn export(s: &mut Session, r: &Registry) {
     let name = s.source.name.clone().unwrap_or_else(|| "model".into());
     let Some(path) = rfd::FileDialog::new()
         .set_file_name(format!("{name}.html"))
-        .add_filter("A web page (HTML)", &["html"])
-        .add_filter("PDF", &["pdf"])
+        .add_filter(t!("A web page (HTML)"), &["html"])
+        .add_filter(t!("PDF"), &["pdf"])
         .save_file()
     else {
         return;
@@ -704,15 +705,19 @@ pub fn pane(ui: &mut Ui, s: &mut Session, r: &Registry) -> bool {
             let unexplained = doc.unexplained();
             if unexplained > 0 {
                 ui.label(weak(format!("· {unexplained} without a note or a why")).small())
-                    .on_hover_text("what each step is for and why it was chosen: the Node pane writes them");
+                    .on_hover_text(t!("what each step is for and why it was chosen: the Node pane writes them"));
             }
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                if ui.button("Export report").on_hover_text("the document as a web page (HTML) or a PDF").clicked() {
+                if ui
+                    .button(t!("Export report"))
+                    .on_hover_text(t!("the document as a web page (HTML) or a PDF"))
+                    .clicked()
+                {
                     export(s, r);
                 }
                 if ui
-                    .button("Methods and citations")
-                    .on_hover_text("the model's methods as a paper tells them, the papers to cite (BibTeX, RIS)")
+                    .button(t!("Methods and citations"))
+                    .on_hover_text(t!("the model's methods as a paper tells them, the papers to cite (BibTeX, RIS)"))
                     .clicked()
                 {
                     s.methods_open = true;
@@ -810,7 +815,7 @@ pub fn pane(ui: &mut Ui, s: &mut Session, r: &Registry) -> bool {
                         if let Some(n) = &sec.note {
                             ui.label(RichText::new(n).italics());
                         }
-                        if ui.link(weak(format!("the group {g}")).small()).on_hover_text("select it").clicked() {
+                        if ui.link(weak(format!("the group {g}")).small()).on_hover_text(t!("select it")).clicked() {
                             asked.select = Some((Vec::new(), g.clone()));
                         }
                     });

@@ -47,7 +47,7 @@ fn weak(t: impl Into<String>) -> RichText {
 
 /// A node's path (`loop/node`) a click away: selected, the canvas in its scope.
 fn node_link(ui: &mut Ui, at: &str, select: &mut Option<String>) {
-    if ui.link(RichText::new(at).strong()).on_hover_text("select it").clicked() {
+    if ui.link(RichText::new(at).strong()).on_hover_text(t!("select it")).clicked() {
         *select = Some(at.to_string());
     }
 }
@@ -68,7 +68,7 @@ fn inputs_ui(ui: &mut Ui, d: &Diagnosis, select: &mut Option<String>) {
                 match &s.node {
                     Some(n) => {
                         let scope = d.at.rsplit_once('/').map(|(p, _)| format!("{p}/")).unwrap_or_default();
-                        if ui.link(&s.from).on_hover_text("select it").clicked() {
+                        if ui.link(&s.from).on_hover_text(t!("select it")).clicked() {
                             *select = Some(format!("{scope}{n}"));
                         }
                     }
@@ -118,30 +118,30 @@ fn fix_ui(ui: &mut Ui, fix: &Fix, key: impl std::hash::Hash + std::fmt::Debug, c
         Fix::Nodata { value: None, .. } => {
             let id = ui.make_persistent_id(("fix nodata", key));
             let mut text = ui.data_mut(|d| d.get_temp::<String>(id)).unwrap_or_default();
-            ui.add(egui::TextEdit::singleline(&mut text).desired_width(70.0).hint_text("no-data"))
-                .on_hover_text("the value that marks the cells without data in the file (-9999, 255, 0...)");
+            ui.add(egui::TextEdit::singleline(&mut text).desired_width(70.0).hint_text(t!("no-data")))
+                .on_hover_text(t!("the value that marks the cells without data in the file (-9999, 255, 0...)"));
             let value = text.trim().parse::<f64>().ok().filter(|v| v.is_finite());
             ui.data_mut(|d| d.insert_temp(id, text));
-            if ui.add_enabled(value.is_some(), egui::Button::new("Fix").small()).on_hover_text(hint).clicked()
+            if ui.add_enabled(value.is_some(), egui::Button::new(t!("Fix")).small()).on_hover_text(hint).clicked()
                 && let Some(v) = value
             {
                 *chosen = Some(fix.clone().with_number(v));
             }
         }
         Fix::Read { file: None, op, .. } => {
-            if ui.small_button("Fix").on_hover_text(hint).clicked()
+            if ui.small_button(t!("Fix")).on_hover_text(hint).clicked()
                 && let Some(f) = crate::fixes::pick_file(op)
             {
                 *chosen = Some(fix.clone().with_file(&f));
             }
         }
         Fix::Link { to, .. } => {
-            if ui.small_button(format!("Use {to}")).on_hover_text(hint).clicked() {
+            if ui.small_button(t!("Use {to}", to)).on_hover_text(hint).clicked() {
                 *chosen = Some(fix.clone());
             }
         }
         _ => {
-            if ui.small_button("Fix").on_hover_text(hint).clicked() {
+            if ui.small_button(t!("Fix")).on_hover_text(hint).clicked() {
                 *chosen = Some(fix.clone());
             }
         }
@@ -157,7 +157,7 @@ pub fn pane(ui: &mut Ui, s: &mut Session, r: &Registry) -> Option<Asked> {
         egui::Frame::new().inner_margin(Margin::same(8)).show(ui, |ui| {
             let (errors, warnings) = counts(s);
             let advice = s.advice();
-            theme::section(ui, "Problems");
+            theme::section(ui, t!("Problems"));
             crate::relink::strip(ui, s);
             if errors + warnings == 0 && advice.is_empty() && s.relink.missing.is_empty() {
                 ui.label(weak("No problems: the graph is checked at every edit, the data when it is read, and a run's failure shows here, explained."));
@@ -169,11 +169,11 @@ pub fn pane(ui: &mut Ui, s: &mut Session, r: &Registry) -> Option<Asked> {
             if let Some(e) = s.error.clone() {
                 egui::Frame::new().fill(theme::well()).corner_radius(crate::theme::rounded(4.0)).inner_margin(Margin::same(8)).show(ui, |ui| {
                     ui.set_width(ui.available_width());
-                    ui.label(RichText::new("The last run failed").strong().color(error));
+                    ui.label(RichText::new(t!("The last run failed")).strong().color(error));
                     match last_failure(s) {
                         Some(d) => {
                             ui.horizontal_wrapped(|ui| {
-                                ui.label("at");
+                                ui.label(t!("at"));
                                 node_link(ui, &d.at, &mut select);
                                 ui.label(weak(&d.op).monospace());
                             });
@@ -185,7 +185,7 @@ pub fn pane(ui: &mut Ui, s: &mut Session, r: &Registry) -> Option<Asked> {
                             }
                             for h in &d.hints {
                                 ui.horizontal_wrapped(|ui| {
-                                    ui.label(RichText::new("Likely:").strong());
+                                    ui.label(RichText::new(t!("Likely:")).strong());
                                     ui.label(h);
                                 });
                             }
@@ -199,7 +199,7 @@ pub fn pane(ui: &mut Ui, s: &mut Session, r: &Registry) -> Option<Asked> {
                             ui.horizontal(|ui| {
                                 if ui
                                     .add(crate::app::accent_button("Ask the assistant", true))
-                                    .on_hover_text("this failure, explained, to the assistant: why, and how to put it right")
+                                    .on_hover_text(t!("this failure, explained, to the assistant: why, and how to put it right"))
                                     .clicked()
                                 {
                                     asked = Some(Asked::Assistant(format!(
@@ -208,7 +208,7 @@ pub fn pane(ui: &mut Ui, s: &mut Session, r: &Registry) -> Option<Asked> {
                                         d.text()
                                     )));
                                 }
-                                if ui.button("Copy").clicked() {
+                                if ui.button(t!("Copy")).clicked() {
                                     ui.ctx().copy_text(d.text());
                                 }
                             });
@@ -224,7 +224,7 @@ pub fn pane(ui: &mut Ui, s: &mut Session, r: &Registry) -> Option<Asked> {
                 ui.add_space(6.0);
             }
             if let Some(e) = &s.load_error {
-                ui.label(RichText::new("The data").strong());
+                ui.label(RichText::new(t!("The data")).strong());
                 ui.label(RichText::new(e).color(error));
                 ui.add_space(6.0);
             }
@@ -232,7 +232,7 @@ pub fn pane(ui: &mut Ui, s: &mut Session, r: &Registry) -> Option<Asked> {
             let mut issues: Vec<&terraflux_graph::Issue> = s.shown_issues().collect();
             issues.sort_by_key(|i| std::cmp::Reverse(i.severity));
             if !issues.is_empty() {
-                ui.label(RichText::new("The graph").strong());
+                ui.label(RichText::new(t!("The graph")).strong());
                 for i in issues {
                     ui.horizontal_wrapped(|ui| {
                         let colour = if i.severity == Severity::Error { error } else { warn };
@@ -252,7 +252,7 @@ pub fn pane(ui: &mut Ui, s: &mut Session, r: &Registry) -> Option<Asked> {
             // the data
             let found: Vec<_> = s.findings.iter().filter(|f| f.level != terraflux_exec::lint::Level::Info).collect();
             if !found.is_empty() {
-                ui.label(RichText::new("The data").strong());
+                ui.label(RichText::new(t!("The data")).strong());
                 for f in found {
                     ui.horizontal_wrapped(|ui| {
                         let colour = if f.level == terraflux_exec::lint::Level::Error { error } else { warn };
@@ -268,7 +268,7 @@ pub fn pane(ui: &mut Ui, s: &mut Session, r: &Registry) -> Option<Asked> {
             }
             // the run's warnings
             if !s.warnings.is_empty() {
-                ui.label(RichText::new("The last run's warnings").strong());
+                ui.label(RichText::new(t!("The last run's warnings")).strong());
                 for w in &s.warnings {
                     ui.horizontal_wrapped(|ui| {
                         ui.label(RichText::new("●").color(warn));
@@ -279,9 +279,9 @@ pub fn pane(ui: &mut Ui, s: &mut Session, r: &Registry) -> Option<Asked> {
             }
             // the method: what a reviewer would ask
             if !advice.is_empty() {
-                ui.label(RichText::new("The method").strong()).on_hover_text(
-                    "advice on the method, beyond the errors: what a reviewer of the paper would ask (the guides of \
-                     the assistant tell more)",
+                ui.label(RichText::new(t!("The method")).strong()).on_hover_text(
+                    t!("advice on the method, beyond the errors: what a reviewer of the paper would ask (the guides of \
+                     the assistant tell more)"),
                 );
                 for a in &advice {
                     ui.horizontal_wrapped(|ui| {
@@ -297,8 +297,8 @@ pub fn pane(ui: &mut Ui, s: &mut Session, r: &Registry) -> Option<Asked> {
                     ui.horizontal(|ui| {
                         ui.add_space(14.0);
                         if ui
-                            .small_button("Ask the assistant")
-                            .on_hover_text("this advice to the assistant: to follow it in the model, or tell why not")
+                            .small_button(t!("Ask the assistant"))
+                            .on_hover_text(t!("this advice to the assistant: to follow it in the model, or tell why not"))
                             .clicked()
                         {
                             asked = Some(Asked::Assistant(format!(

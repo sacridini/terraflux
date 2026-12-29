@@ -707,9 +707,11 @@ pub fn panel(ui: &mut Ui, s: &mut Session, id: &str, view: &MapView, salt: &str)
     let st = state(ui.ctx(), salt, id);
     let mut live = st.lock().unwrap_or_else(|e| e.into_inner());
     let live = &mut *live;
-    crate::theme::section(ui, "Live segmentation");
+    crate::theme::section(ui, t!("Live segmentation"));
     let Some(image) = input_of(s, &node, "image").as_ref().and_then(Image::of) else {
-        ui.label(RichText::new("the node's image has not run (or is on disk: not segmented live)").weak().size(11.0));
+        ui.label(
+            RichText::new(t!("the node's image has not run (or is on disk: not segmented live)")).weak().size(11.0),
+        );
         return;
     };
     let base = base_of(s, &node, &image);
@@ -780,14 +782,14 @@ pub fn panel(ui: &mut Ui, s: &mut Session, id: &str, view: &MapView, salt: &str)
     ui.horizontal_wrapped(|ui| {
         if live.busy() {
             ui.spinner();
-            ui.label(RichText::new("segmenting the part in view...").weak().size(11.0));
+            ui.label(RichText::new(t!("segmenting the part in view...")).weak().size(11.0));
         }
         match (&live.preview, live.touched()) {
             (Some(p), true) => {
                 ui.label(RichText::new(p.text()).color(PREVIEW).size(11.0));
             }
             (None, false) => {
-                ui.label(RichText::new("move a slider to see the part in view segmented").weak().size(11.0));
+                ui.label(RichText::new(t!("move a slider to see the part in view segmented")).weak().size(11.0));
             }
             _ => {}
         }
@@ -797,10 +799,10 @@ pub fn panel(ui: &mut Ui, s: &mut Session, id: &str, view: &MapView, salt: &str)
     let mut reset = false;
     ui.horizontal(|ui| {
         apply_now = ui
-            .add_enabled(live.touched(), egui::Button::new("Apply"))
-            .on_hover_text("write these values into the node (one step of undo, in the Changes)")
+            .add_enabled(live.touched(), egui::Button::new(t!("Apply")))
+            .on_hover_text(t!("write these values into the node (one step of undo, in the Changes)"))
             .clicked();
-        reset = ui.add_enabled(live.touched(), egui::Button::new("Reset")).clicked();
+        reset = ui.add_enabled(live.touched(), egui::Button::new(t!("Reset"))).clicked();
     });
     if node.op == OP {
         // the ESP curve: the model's, else the window's
@@ -814,9 +816,9 @@ pub fn panel(ui: &mut Ui, s: &mut Session, id: &str, view: &MapView, salt: &str)
             let marks = crate::charts::suggested_scales(t);
             if !marks.is_empty() {
                 ui.horizontal_wrapped(|ui| {
-                    ui.label(RichText::new("suggested").weak().size(11.0));
+                    ui.label(RichText::new(t!("suggested")).weak().size(11.0));
                     for m in marks {
-                        if ui.small_button(short(m)).on_hover_text("use this scale").clicked() {
+                        if ui.small_button(short(m)).on_hover_text(t!("use this scale")).clicked() {
                             picked = Some(m);
                         }
                     }

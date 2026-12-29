@@ -149,11 +149,14 @@ pub fn editor(
                 }
             });
             ui.horizontal(|ui| {
-                if ui.add(accent_button("Apply", true)).on_hover_text("as a raster.legend node in the model").clicked()
+                if ui
+                    .add(accent_button("Apply", true))
+                    .on_hover_text(t!("as a raster.legend node in the model"))
+                    .clicked()
                 {
                     done = Some(true);
                 }
-                if ui.button("Leave").clicked() {
+                if ui.button(t!("Leave")).clicked() {
                     done = Some(false);
                 }
             });

@@ -182,11 +182,11 @@ pub const FRAME_HELP: &str = "a frame around them with a title: it follows them,
 /// A note's or a frame's menu (right-clicked).
 pub fn menu(ui: &mut egui::Ui, n: &Note, actions: &mut Vec<Action>) {
     let what = if n.is_frame() { "frame" } else { "note" };
-    if ui.button("Edit the text...").on_hover_text("a double click does it too").clicked() {
+    if ui.button(t!("Edit the text...")).on_hover_text(t!("a double click does it too")).clicked() {
         actions.push(Action::EditNote(n.id.clone()));
         ui.close();
     }
-    ui.menu_button("Colour", |ui| {
+    ui.menu_button(t!("Colour"), |ui| {
         for name in NOTE_COLOURS {
             let on = n.colour.as_deref().unwrap_or("amber") == name;
             let text = egui::RichText::new(format!("● {name}")).color(colour(Some(name)));
@@ -197,7 +197,7 @@ pub fn menu(ui: &mut egui::Ui, n: &Note, actions: &mut Vec<Action>) {
         }
     });
     let help = if n.is_frame() { "the frame taken away; its nodes stay" } else { "the note taken away (Delete)" };
-    if ui.button(format!("Delete the {what}")).on_hover_text(help).clicked() {
+    if ui.button(t!("Delete the {what}", what)).on_hover_text(help).clicked() {
         actions.push(Action::RemoveNote(n.id.clone()));
         ui.close();
     }
@@ -207,10 +207,13 @@ pub fn menu(ui: &mut egui::Ui, n: &Note, actions: &mut Vec<Action>) {
 pub fn editor(ctx: &egui::Context, editing: &mut Option<(String, String, bool)>, at: Pos2, actions: &mut Vec<Action>) {
     let Some((id, text, focused)) = editing else { return };
     let mut done = None;
-    egui::Window::new("Note").id(egui::Id::new("note text")).collapsible(false).resizable(false).default_pos(at).show(
-        ctx,
-        |ui| {
-            ui.label(egui::RichText::new("For a frame, the first line is its title.").weak().size(11.0));
+    egui::Window::new(t!("Note"))
+        .id(egui::Id::new("note text"))
+        .collapsible(false)
+        .resizable(false)
+        .default_pos(at)
+        .show(ctx, |ui| {
+            ui.label(egui::RichText::new(t!("For a frame, the first line is its title.")).weak().size(11.0));
             let r = ui.add(egui::TextEdit::multiline(text).desired_rows(4).desired_width(300.0));
             if !*focused {
                 r.request_focus();
@@ -219,15 +222,14 @@ pub fn editor(ctx: &egui::Context, editing: &mut Option<(String, String, bool)>,
             let (ok, cancel) = ui
                 .input(|i| (i.modifiers.command && i.key_pressed(egui::Key::Enter), i.key_pressed(egui::Key::Escape)));
             ui.horizontal(|ui| {
-                if ui.add(crate::app::accent_button("OK", true)).on_hover_text("ctrl+enter").clicked() || ok {
+                if ui.add(crate::app::accent_button("OK", true)).on_hover_text(t!("ctrl+enter")).clicked() || ok {
                     done = Some(true);
                 }
-                if ui.button("Cancel").on_hover_text("Esc").clicked() || cancel {
+                if ui.button(t!("Cancel")).on_hover_text(t!("Esc")).clicked() || cancel {
                     done = Some(false);
                 }
             });
-        },
-    );
+        });
     match done {
         Some(true) => {
             actions.push(Action::SetNote(id.clone(), text.trim_end().to_string()));

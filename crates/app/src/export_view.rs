@@ -256,29 +256,29 @@ pub fn window(ctx: &egui::Context, s: &mut crate::app::Session) {
         e.job = None;
     }
     let mut open = true;
-    egui::Window::new("Export the view").open(&mut open).resizable(false).collapsible(false).show(ctx, |ui| {
-        ui.label("The map as the Viewer shows it, with its layers, vectors and labels. No legend or decorations: the Figure has them.");
+    egui::Window::new(t!("Export the view")).open(&mut open).resizable(false).collapsible(false).show(ctx, |ui| {
+        ui.label(t!("The map as the Viewer shows it, with its layers, vectors and labels. No legend or decorations: the Figure has them."));
         ui.add_space(4.0);
         ui.horizontal(|ui| {
-            ui.label("Size");
+            ui.label(t!("Size"));
             for (k, name) in [(1, "1 pixel a cell"), (2, "x2"), (4, "x4")] {
                 ui.radio_value(&mut e.scale, k, name);
             }
         });
         if !e.beside.is_empty() {
-            ui.checkbox(&mut e.together, "with the views side by side")
-                .on_hover_text("the map and the views beside it in one picture, as the Viewer shows them (PNG only: a GeoTIFF has one grid, so it holds the map shown alone)");
+            ui.checkbox(&mut e.together, t!("with the views side by side"))
+                .on_hover_text(t!("the map and the views beside it in one picture, as the Viewer shows them (PNG only: a GeoTIFF has one grid, so it holds the map shown alone)"));
         }
         if e.basemap != Basemap::None {
             let name = e.basemap.name();
-            ui.checkbox(&mut e.with_basemap, format!("with the basemap ({name})"))
-                .on_hover_text("the web tiles under the map, as the Viewer shows them, from the disk or fetched; the map as opaque as it is in the Viewer");
+            ui.checkbox(&mut e.with_basemap, t!("with the basemap ({name})", name))
+                .on_hover_text(t!("the web tiles under the map, as the Viewer shows them, from the disk or fetched; the map as opaque as it is in the Viewer"));
         }
         let ((w, h), coarse) = size_with(e);
         let note = if coarse { format!("{w} x {h} px (the map is read every few cells)") } else { format!("{w} x {h} px") };
         ui.label(RichText::new(note).weak());
         if e.together && !e.beside.is_empty() {
-            ui.label(RichText::new("the GeoTIFF holds the map shown alone").weak().size(11.0));
+            ui.label(RichText::new(t!("the GeoTIFF holds the map shown alone")).weak().size(11.0));
         }
         ui.add_space(4.0);
         let busy = e.job.is_some();
@@ -295,7 +295,7 @@ pub fn window(ctx: &egui::Context, s: &mut crate::app::Session) {
             ] {
                 if ui.add_enabled(!busy, egui::Button::new(label)).on_hover_text(tip).clicked()
                     && let Some(path) = rfd::FileDialog::new()
-                        .set_title("Export the view")
+                        .set_title(t!("Export the view"))
                         .add_filter(filter, &[ext])
                         .set_file_name(format!("view.{ext}"))
                         .save_file()
@@ -315,7 +315,7 @@ pub fn window(ctx: &egui::Context, s: &mut crate::app::Session) {
         if busy {
             ui.horizontal(|ui| {
                 ui.spinner();
-                ui.label(RichText::new("writing the picture...").weak());
+                ui.label(RichText::new(t!("writing the picture...")).weak());
             });
         } else if let Some(t) = &e.said {
             ui.label(RichText::new(t).size(11.0).weak());

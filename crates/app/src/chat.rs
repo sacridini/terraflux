@@ -979,11 +979,11 @@ fn to_review(ui: &mut Ui, s: &mut Session) -> bool {
     gutter(ui, "◆", crate::review::CHANGED, |ui| {
         ui.horizontal_wrapped(|ui| {
             ui.label(mono(format!("{n} change(s) to review")).color(crate::review::CHANGED));
-            asked = ui.add(key_button(ui, "Review")).on_hover_text("each change, before and after").clicked();
+            asked = ui.add(key_button(ui, "Review")).on_hover_text(t!("each change, before and after")).clicked();
             if ui.add(key_button(ui, "Accept all")).clicked() {
                 crate::review::accept_all(s);
             }
-            if ui.add(key_button(ui, "Reject all")).on_hover_text("the model as it was (ctrl+Z goes back)").clicked() {
+            if ui.add(key_button(ui, "Reject all")).on_hover_text(t!("the model as it was (ctrl+Z goes back)")).clicked() {
                 crate::review::reject_all(s);
             }
         });
@@ -1004,10 +1004,10 @@ fn bar(ui: &mut Ui, c: &mut Chat) {
     let below = ui
         .horizontal(|ui| {
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                if ui.selectable_label(c.setup, "⚙").on_hover_text("the server's settings").clicked() {
+                if ui.selectable_label(c.setup, "⚙").on_hover_text(t!("the server's settings")).clicked() {
                     c.setup = !c.setup;
                 }
-                if ui.button("New").on_hover_text("a new conversation").clicked() {
+                if ui.button(t!("New")).on_hover_text(t!("a new conversation")).clicked() {
                     c.clear();
                 }
                 let below = ui.available_width() < 90.0;
@@ -1057,18 +1057,18 @@ fn server(ui: &mut Ui, c: &mut Chat) {
 /// The settings of the server chosen: its address, model, key, and a test of it.
 fn setup(ui: &mut Ui, c: &mut Chat) {
     egui::Frame::new().inner_margin(Margin::same(8)).show(ui, |ui| {
-        theme::section(ui, "The assistant's server");
+        theme::section(ui, t!("The assistant's server"));
         ui.label(
             RichText::new(
-                "Any server of OpenAI's chat completions API: a university's (as the HU Berlin's), one on this \
-                 computer (Ollama, LM Studio), or a commercial provider's. The model needs to call tools.",
+                t!("Any server of OpenAI's chat completions API: a university's (as the HU Berlin's), one on this \
+                 computer (Ollama, LM Studio), or a commercial provider's. The model needs to call tools."),
             )
             .weak(),
         );
         ui.add_space(6.0);
         let st = crate::settings::get();
         let Some(k) = st.provider.filter(|k| *k < st.providers.len()) else {
-            ui.label("Choose a server above.");
+            ui.label(t!("Choose a server above."));
             for (i, p) in st.providers.iter().enumerate() {
                 if ui.button(&p.name).on_hover_text(&p.about).clicked() {
                     crate::settings::update(|s| s.provider = Some(i));
@@ -1079,14 +1079,14 @@ fn setup(ui: &mut Ui, c: &mut Chat) {
         let before = st.providers[k].clone();
         let mut p = before.clone();
         egui::Grid::new("assistant server").num_columns(2).spacing([8.0, 6.0]).show(ui, |ui| {
-            ui.label("Name");
+            ui.label(t!("Name"));
             ui.add(egui::TextEdit::singleline(&mut p.name).desired_width(f32::INFINITY));
             ui.end_row();
-            ui.label("Address");
+            ui.label(t!("Address"));
             ui.add(egui::TextEdit::singleline(&mut p.base_url).desired_width(f32::INFINITY))
-                .on_hover_text("the API's address, up to its version: https://.../v1");
+                .on_hover_text(t!("the API's address, up to its version: https://.../v1"));
             ui.end_row();
-            ui.label("Model");
+            ui.label(t!("Model"));
             ui.horizontal(|ui| {
                 ui.add(egui::TextEdit::singleline(&mut p.model).desired_width(180.0));
                 if !c.listed.is_empty() {
@@ -1098,7 +1098,7 @@ fn setup(ui: &mut Ui, c: &mut Chat) {
                 }
                 if c.listing.is_some() {
                     ui.spinner();
-                } else if ui.button("List").on_hover_text("the server's models").clicked() {
+                } else if ui.button(t!("List")).on_hover_text(t!("the server's models")).clicked() {
                     let (tx, rx) = channel();
                     let e = Endpoint::of(&p);
                     std::thread::spawn(move || {
@@ -1108,9 +1108,9 @@ fn setup(ui: &mut Ui, c: &mut Chat) {
                 }
             });
             ui.end_row();
-            ui.label("Key");
+            ui.label(t!("Key"));
             ui.vertical(|ui| {
-                ui.checkbox(&mut p.key, "the server asks for a key");
+                ui.checkbox(&mut p.key, t!("the server asks for a key"));
                 if p.key {
                     ui.horizontal(|ui| {
                         let kept = llm::key(&p).is_some();
@@ -1120,14 +1120,14 @@ fn setup(ui: &mut Ui, c: &mut Chat) {
                                 .desired_width(180.0)
                                 .hint_text(if kept { "kept (a new one replaces it)" } else { "the key" }),
                         );
-                        if ui.add_enabled(!c.key_text.trim().is_empty(), egui::Button::new("Keep")).clicked() {
+                        if ui.add_enabled(!c.key_text.trim().is_empty(), egui::Button::new(t!("Keep"))).clicked() {
                             c.note = Some(match llm::set_key(&p, &c.key_text) {
                                 Ok(()) => "the key is kept in the system's store of credentials".into(),
                                 Err(e) => format!("the key was not kept: {e}"),
                             });
                             c.key_text.clear();
                         }
-                        if kept && ui.button("Forget").clicked() {
+                        if kept && ui.button(t!("Forget")).clicked() {
                             c.note = llm::set_key(&p, "").err();
                         }
                     });
@@ -1136,10 +1136,10 @@ fn setup(ui: &mut Ui, c: &mut Chat) {
             ui.end_row();
             ui.label("");
             ui.vertical(|ui| {
-                ui.checkbox(&mut p.thinking, "Think before answering")
-                    .on_hover_text("Qwen 3 and other models served by vLLM: slower, often better");
-                ui.checkbox(&mut p.few_tools, "Few tools")
-                    .on_hover_text("only to explain, change settings, run and check: for small models");
+                ui.checkbox(&mut p.thinking, t!("Think before answering"))
+                    .on_hover_text(t!("Qwen 3 and other models served by vLLM: slower, often better"));
+                ui.checkbox(&mut p.few_tools, t!("Few tools"))
+                    .on_hover_text(t!("only to explain, change settings, run and check: for small models"));
             });
             ui.end_row();
         });
@@ -1160,10 +1160,10 @@ fn setup(ui: &mut Ui, c: &mut Chat) {
         ui.horizontal(|ui| {
             if c.testing.is_some() {
                 ui.spinner();
-                ui.label("testing...");
+                ui.label(t!("testing..."));
             } else if ui
                 .add(crate::app::accent_button("Test the connection", true))
-                .on_hover_text("whether the server answers, has the model, and lets it call tools")
+                .on_hover_text(t!("whether the server answers, has the model, and lets it call tools"))
                 .clicked()
             {
                 let (tx, rx) = channel();
@@ -1174,7 +1174,7 @@ fn setup(ui: &mut Ui, c: &mut Chat) {
                 c.testing = Some(rx);
                 c.tested.clear();
             }
-            if ui.button("Done").clicked() {
+            if ui.button(t!("Done")).clicked() {
                 c.setup = false;
             }
         });
@@ -1190,7 +1190,7 @@ fn setup(ui: &mut Ui, c: &mut Chat) {
         evaluation_ui(ui, c, &p);
         ui.add_space(10.0);
         ui.horizontal(|ui| {
-            if ui.button("Add a server").clicked() {
+            if ui.button(t!("Add a server")).clicked() {
                 crate::settings::update(|s| {
                     let mut new = llm::presets().pop().expect("the presets");
                     new.name = format!("Server {}", s.providers.len() + 1);
@@ -1198,13 +1198,13 @@ fn setup(ui: &mut Ui, c: &mut Chat) {
                     s.provider = Some(s.providers.len() - 1);
                 });
             }
-            if ui.button("Remove this one").clicked() {
+            if ui.button(t!("Remove this one")).clicked() {
                 crate::settings::update(|s| {
                     s.providers.remove(k);
                     s.provider = None;
                 });
             }
-            if ui.button("The servers as they first were").clicked() {
+            if ui.button(t!("The servers as they first were")).clicked() {
                 crate::settings::update(|s| {
                     s.providers = llm::presets();
                     s.provider = None;
@@ -1217,19 +1217,16 @@ fn setup(ui: &mut Ui, c: &mut Chat) {
 /// The server's model evaluated on the fixed tasks ([`crate::eval`]): its last score, a new evaluation and how it
 /// goes.
 fn evaluation_ui(ui: &mut Ui, c: &mut Chat, p: &Provider) {
-    theme::section(ui, "Evaluation");
+    theme::section(ui, t!("Evaluation"));
     ui.label(
-        RichText::new(format!(
-            "The same {} tasks for every model: drawing, changing, fixing, explaining and running models, each \
-             checked on what it made. A task can take minutes.",
-            crate::eval::TASKS.len()
-        ))
+        RichText::new(t!("The same {n} tasks for every model: drawing, changing, fixing, explaining and running models, each \
+             checked on what it made. A task can take minutes.", n = crate::eval::TASKS.len()))
         .weak()
         .small(),
     );
     let scores = c.scores.get_or_insert_with(crate::eval::kept);
     if let Some(sc) = scores.get(&crate::eval::key_of(p)) {
-        ui.label(format!("{}: {} of {} tasks, {}", p.model.trim(), sc.passed(), sc.outcomes.len(), sc.date));
+        ui.label(t!("{trim}: {passed} of {n} tasks, {date}", trim = p.model.trim(), passed = sc.passed(), n = sc.outcomes.len(), date = sc.date));
         for o in sc.outcomes.iter().filter(|o| !o.passed()) {
             let why = o.failed.clone().unwrap_or_default();
             ui.label(RichText::new(format!("✖ {}: {why}", o.task)).small().weak());
@@ -1240,16 +1237,16 @@ fn evaluation_ui(ui: &mut Ui, c: &mut Chat, p: &Provider) {
         if running {
             ui.spinner();
             if let Some(k) = c.evaluation.as_ref().and_then(|e| e.at) {
-                ui.label(format!("task {} of {}: {}", k + 1, crate::eval::TASKS.len(), crate::eval::TASKS[k].name));
+                ui.label(t!("task {value} of {n}: {eval}", value = k + 1, n = crate::eval::TASKS.len(), eval = crate::eval::TASKS[k].name));
             }
-            if ui.button("Stop").clicked()
+            if ui.button(t!("Stop")).clicked()
                 && let Some(e) = &c.evaluation
             {
                 e.stop.store(true, Ordering::Relaxed);
             }
         } else if ui
-            .button("Evaluate this model")
-            .on_hover_text("ask it the fixed tasks, one after another, each in a model of its own (not the one open)")
+            .button(t!("Evaluate this model"))
+            .on_hover_text(t!("ask it the fixed tasks, one after another, each in a model of its own (not the one open)"))
             .clicked()
         {
             c.evaluate(p, ui.ctx());
@@ -1261,7 +1258,7 @@ fn evaluation_ui(ui: &mut Ui, c: &mut Chat, p: &Provider) {
                 if o.passed() { ("✔", Color32::from_rgb(92, 196, 92)) } else { ("✖", ui.visuals().error_fg_color) };
             ui.horizontal_wrapped(|ui| {
                 ui.colored_label(colour, mark);
-                ui.label(format!("{} ({:.0} s, {} tools)", o.task, o.seconds, o.tools));
+                ui.label(t!("{task} ({seconds} s, {tools} tools)", task = o.task, seconds = format!("{:.0}", o.seconds), tools = o.tools));
                 if let Some(why) = &o.failed {
                     ui.label(RichText::new(why).small().weak());
                 }
@@ -1516,17 +1513,17 @@ fn input(ui: &mut Ui, c: &mut Chat, s: &mut Session) -> bool {
         } else {
             // (cut short in a pane narrower than it)
             ui.add(egui::Label::new(mono_small(ui, "enter sends · ↑ earlier · /help").weak()).truncate())
-                .on_hover_text("shift+enter: a new line; up and down: what was typed before");
+                .on_hover_text(t!("shift+enter: a new line; up and down: what was typed before"));
             if let Some(id) = s.selected.clone()
-                && ui.add(key_button(ui, &format!("Explain {id}"))).on_hover_text("what the node selected does, and why").clicked()
+                && ui.add(key_button(ui, &format!("Explain {id}"))).on_hover_text(t!("what the node selected does, and why")).clicked()
             {
                 c.send(explain(&id), s, ui.ctx());
             }
         }
         let mut tell = !c.quiet;
         if ui
-            .checkbox(&mut tell, mono_small(ui, "fix problems").weak())
-            .on_hover_text("tell the assistant of the problems that come up (a run that fails, the model's errors after its answer) for it to fix them, in a conversation going on")
+            .checkbox(&mut tell, mono_small(ui, t!("fix problems")).weak())
+            .on_hover_text(t!("tell the assistant of the problems that come up (a run that fails, the model's errors after its answer) for it to fix them, in a conversation going on"))
             .changed()
         {
             c.quiet = !tell;

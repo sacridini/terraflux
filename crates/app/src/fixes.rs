@@ -372,13 +372,13 @@ pub fn run(s: &mut Session, r: &Registry, fix: &Fix) -> bool {
 
 /// The dialog that picks the file for a read operator, with the filters of its kind.
 pub fn pick_file(op: &str) -> Option<String> {
-    let d = rfd::FileDialog::new().set_title("The file to read");
+    let d = rfd::FileDialog::new().set_title(t!("The file to read"));
     match op {
-        "vector.read" => d.add_filter("Vectors", &crate::builder::VECTOR_EXTENSIONS),
-        "table.read" => d.add_filter("Tables", &["csv", "tsv", "txt", "json"]),
-        _ => d.add_filter("Rasters", &terraflux_ops::files::RASTER_EXTENSIONS),
+        "vector.read" => d.add_filter(t!("Vectors"), &crate::builder::VECTOR_EXTENSIONS),
+        "table.read" => d.add_filter(t!("Tables"), &["csv", "tsv", "txt", "json"]),
+        _ => d.add_filter(t!("Rasters"), &terraflux_ops::files::RASTER_EXTENSIONS),
     }
-    .add_filter("Every file", &["*"])
+    .add_filter(t!("Every file"), &["*"])
     .pick_file()
     .map(|p| p.to_string_lossy().into_owned())
 }

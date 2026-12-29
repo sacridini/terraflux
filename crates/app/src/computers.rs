@@ -214,16 +214,16 @@ pub fn pane(ui: &mut Ui, c: &mut Computers) {
 }
 
 fn share_ui(ui: &mut Ui, c: &mut Computers) {
-    theme::section(ui, "Other computers help this one");
+    theme::section(ui, t!("Other computers help this one"));
     ui.label(
-        RichText::new(
+        RichText::new(t!(
             "The runs of \"Many runs\" also go to the computers of this network given this computer's code. Each \
-             gets the model and its data once; the results come back here.",
-        )
+             gets the model and its data once; the results come back here."
+        ))
         .weak(),
     );
     let mut share = crate::settings::get().share;
-    if ui.checkbox(&mut share, "Let other computers help").changed() {
+    if ui.checkbox(&mut share, t!("Let other computers help")).changed() {
         crate::settings::update(|s| s.share = share);
         let workers = c.pool.as_ref().map_or(0, |p| p.local_workers());
         match c.pool(workers) {
@@ -241,12 +241,13 @@ fn share_ui(ui: &mut Ui, c: &mut Computers) {
     let code = pool_code();
     ui.add_space(4.0);
     ui.horizontal(|ui| {
-        ui.label("This computer's code:");
+        ui.label(t!("This computer's code:"));
         ui.label(RichText::new(code.to_string()).monospace().size(22.0).strong().color(theme::accent()));
-        if ui.small_button("Copy").clicked() {
+        if ui.small_button(t!("Copy")).clicked() {
             ui.ctx().copy_text(code.to_string());
         }
-        if ui.small_button("New code").on_hover_text("the computers given the old code stop helping").clicked() {
+        if ui.small_button(t!("New code")).on_hover_text(t!("the computers given the old code stop helping")).clicked()
+        {
             let new = Code::generate();
             crate::settings::update(|s| s.share_code = Some(new.to_string()));
             if let Some(p) = &mut c.pool
@@ -257,20 +258,21 @@ fn share_ui(ui: &mut Ui, c: &mut Computers) {
         }
     });
     ui.label(
-        RichText::new(format!(
+        RichText::new(t!(
             "On each computer that helps: open Terraflux, Computers, \"Lend this computer\", and type {code}. Or, \
-             without the window: terraflux worker --code {code}"
+             without the window: terraflux worker --code {code}",
+            code
         ))
         .weak()
         .size(11.0),
     );
     if let Some(p) = &c.pool {
-        ui.label(RichText::new(format!("listening on the port {}", p.port())).weak().size(11.0));
+        ui.label(RichText::new(t!("listening on the port {port}", port = p.port())).weak().size(11.0));
     }
     let helpers = c.helpers();
     ui.add_space(4.0);
     if helpers.is_empty() {
-        ui.label(RichText::new("No other computer yet.").weak());
+        ui.label(RichText::new(t!("No other computer yet.")).weak());
     } else {
         egui::Grid::new("helpers").striped(true).spacing([14.0, 4.0]).show(ui, |ui| {
             for h in ["computer", "threads", "runs done", ""] {
@@ -289,22 +291,22 @@ fn share_ui(ui: &mut Ui, c: &mut Computers) {
 }
 
 fn lend_ui(ui: &mut Ui, c: &mut Computers) {
-    theme::section(ui, "This computer helps another");
+    theme::section(ui, t!("This computer helps another"));
     ui.label(
-        RichText::new("Type the code another computer shows (its Computers pane): this one runs some of its runs.")
+        RichText::new(t!("Type the code another computer shows (its Computers pane): this one runs some of its runs."))
             .weak(),
     );
     let mut st = crate::settings::get();
     let before = st.clone();
     let mut now = false;
     ui.horizontal(|ui| {
-        let label = ui.label("Code");
+        let label = ui.label(t!("Code"));
         let resp = ui
-            .add(egui::TextEdit::singleline(&mut c.typed).hint_text("K7QM-2XPA-9DTE").desired_width(160.0))
+            .add(egui::TextEdit::singleline(&mut c.typed).hint_text(t!("K7QM-2XPA-9DTE")).desired_width(160.0))
             .labelled_by(label.id);
         let valid = Code::parse(&c.typed).is_ok();
         if !c.typed.is_empty() && !valid && !resp.has_focus() {
-            ui.label(RichText::new("12 letters and digits").color(ui.visuals().warn_fg_color));
+            ui.label(RichText::new(t!("12 letters and digits")).color(ui.visuals().warn_fg_color));
         }
         let lending = c.lender.is_some();
         let label = if lending { "Stop lending" } else { "Lend this computer" };
@@ -321,7 +323,7 @@ fn lend_ui(ui: &mut Ui, c: &mut Computers) {
     });
     let most = terraflux_ops::threads::most();
     ui.horizontal(|ui| {
-        ui.label("Threads it uses");
+        ui.label(t!("Threads it uses"));
         let mut n = st.lend_threads.unwrap_or((most / 2).max(1)).clamp(1, most);
         if ui.add(egui::Slider::new(&mut n, 1..=most)).changed() {
             st.lend_threads = Some(n);
@@ -331,8 +333,8 @@ fn lend_ui(ui: &mut Ui, c: &mut Computers) {
     ui.add_enabled_ui(knows, |ui| {
         ui.horizontal(|ui| {
             let mut away = st.lend_idle.is_some();
-            ui.checkbox(&mut away, "Only when nobody uses this computer for")
-                .on_disabled_hover_text("this system does not tell when its user is away");
+            ui.checkbox(&mut away, t!("Only when nobody uses this computer for"))
+                .on_disabled_hover_text(t!("this system does not tell when its user is away"));
             let mut m = st.lend_idle.unwrap_or(10.0);
             ui.add_enabled(away, egui::DragValue::new(&mut m).range(1.0..=240.0).suffix(" min"));
             st.lend_idle = away.then_some(m);
@@ -378,12 +380,12 @@ fn lend_ui(ui: &mut Ui, c: &mut Computers) {
 
 fn clusters_ui(ui: &mut Ui, c: &mut Computers) {
     use terraflux_dist::remote::{self, Cluster, Profile, Scheduler};
-    theme::section(ui, "Clusters and servers");
+    theme::section(ui, t!("Clusters and servers"));
     ui.label(
-        RichText::new(
+        RichText::new(t!(
             "A cluster or a server reached by SSH (with a key, no password asked), with Terraflux of this version: \
-             \"Many runs\" may run there (Run on). Terraflux is started there for each batch and stopped after it.",
-        )
+             \"Many runs\" may run there (Run on). Terraflux is started there for each batch and stopped after it."
+        ))
         .weak(),
     );
     let dir = crate::settings::data_dir();
@@ -400,7 +402,7 @@ fn clusters_ui(ui: &mut Ui, c: &mut Computers) {
                         format!("Slurm: {nodes} nodes x {cpus} threads, {time}")
                     }
                 });
-                if ui.small_button("Check").on_hover_text("SSH and Terraflux's version there").clicked() {
+                if ui.small_button(t!("Check")).on_hover_text(t!("SSH and Terraflux's version there")).clicked() {
                     let (p, checks) = (p.clone(), c.checks.clone());
                     checks.lock().unwrap().insert(p.name.clone(), "checking...".into());
                     std::thread::spawn(move || {
@@ -418,7 +420,7 @@ fn clusters_ui(ui: &mut Ui, c: &mut Computers) {
                         checks.lock().unwrap().insert(p.name, said);
                     });
                 }
-                if ui.small_button("x").on_hover_text("forget it").clicked() {
+                if ui.small_button("x").on_hover_text(t!("forget it")).clicked() {
                     remove = Some(p.name.clone());
                 }
                 ui.label(RichText::new(c.checks.lock().unwrap().get(&p.name).cloned().unwrap_or_default()).weak());
@@ -433,7 +435,7 @@ fn clusters_ui(ui: &mut Ui, c: &mut Computers) {
         }
     }
     let Some(d) = &mut c.draft else {
-        if ui.button("Add a cluster or server...").clicked() {
+        if ui.button(t!("Add a cluster or server...")).clicked() {
             c.draft = Some(Draft::default());
         }
         return;
@@ -441,47 +443,49 @@ fn clusters_ui(ui: &mut Ui, c: &mut Computers) {
     let mut done = None;
     egui::Frame::new().fill(ui.visuals().faint_bg_color).inner_margin(egui::Margin::same(8)).show(ui, |ui| {
         egui::Grid::new("cluster draft").num_columns(2).spacing([10.0, 6.0]).show(ui, |ui| {
-            ui.label("Name");
-            ui.add(egui::TextEdit::singleline(&mut d.name).hint_text("hpc").desired_width(160.0));
+            ui.label(t!("Name"));
+            ui.add(egui::TextEdit::singleline(&mut d.name).hint_text(t!("hpc")).desired_width(160.0));
             ui.end_row();
-            ui.label("User and host");
+            ui.label(t!("User and host"));
             ui.add(egui::TextEdit::singleline(&mut d.host).hint_text("me@login.cluster.edu").desired_width(220.0));
             ui.end_row();
-            ui.label("SSH port");
+            ui.label(t!("SSH port"));
             ui.add(egui::TextEdit::singleline(&mut d.ssh_port).hint_text("22").desired_width(60.0));
             ui.end_row();
-            ui.label("Terraflux there");
+            ui.label(t!("Terraflux there"));
             ui.add(
-                egui::TextEdit::singleline(&mut d.program).hint_text("terraflux (on its PATH)").desired_width(220.0),
+                egui::TextEdit::singleline(&mut d.program)
+                    .hint_text(t!("terraflux (on its PATH)"))
+                    .desired_width(220.0),
             );
             ui.end_row();
-            ui.label("Where the runs go");
+            ui.label(t!("Where the runs go"));
             ui.horizontal(|ui| {
-                ui.radio_value(&mut d.slurm, false, "the host itself");
-                ui.radio_value(&mut d.slurm, true, "the nodes of a Slurm allocation");
+                ui.radio_value(&mut d.slurm, false, t!("the host itself"));
+                ui.radio_value(&mut d.slurm, true, t!("the nodes of a Slurm allocation"));
             });
             ui.end_row();
             if d.slurm {
-                ui.label("Nodes");
+                ui.label(t!("Nodes"));
                 ui.add(egui::DragValue::new(&mut d.nodes).range(1..=10_000));
                 ui.end_row();
-                ui.label("Threads per node");
+                ui.label(t!("Threads per node"));
                 ui.add(egui::DragValue::new(&mut d.cpus).range(1..=1024));
                 ui.end_row();
-                ui.label("Runs at once per node");
+                ui.label(t!("Runs at once per node"));
                 ui.add(egui::DragValue::new(&mut d.per_node).range(1..=1024));
                 ui.end_row();
-                ui.label("Time");
+                ui.label(t!("Time"));
                 ui.add(egui::TextEdit::singleline(&mut d.time).desired_width(90.0));
                 ui.end_row();
-                ui.label("Partition");
-                ui.add(egui::TextEdit::singleline(&mut d.partition).hint_text("the default").desired_width(120.0));
+                ui.label(t!("Partition"));
+                ui.add(egui::TextEdit::singleline(&mut d.partition).hint_text(t!("the default")).desired_width(120.0));
                 ui.end_row();
-                ui.label("Account");
-                ui.add(egui::TextEdit::singleline(&mut d.account).hint_text("none").desired_width(120.0));
+                ui.label(t!("Account"));
+                ui.add(egui::TextEdit::singleline(&mut d.account).hint_text(t!("none")).desired_width(120.0));
                 ui.end_row();
             } else {
-                ui.label("Runs at once");
+                ui.label(t!("Runs at once"));
                 ui.add(egui::DragValue::new(&mut d.workers).range(1..=1024));
                 ui.end_row();
             }
@@ -491,7 +495,7 @@ fn clusters_ui(ui: &mut Ui, c: &mut Computers) {
             if ui.add_enabled(ok, accent_button("Save", ok)).clicked() {
                 done = Some(true);
             }
-            if ui.button("Cancel").clicked() {
+            if ui.button(t!("Cancel")).clicked() {
                 done = Some(false);
             }
         });
@@ -528,17 +532,17 @@ fn clusters_ui(ui: &mut Ui, c: &mut Computers) {
 
 fn cloud_ui(ui: &mut Ui, c: &mut Computers) {
     use terraflux_dist::cloud::{Role, package_url, user_data};
-    theme::section(ui, "Machines rented in the cloud");
+    theme::section(ui, t!("Machines rented in the cloud"));
     ui.label(
         RichText::new(
-            "At any provider (AWS, Google Cloud, Azure, DigitalOcean, Hetzner...): create a Linux machine and paste this \
+            t!("At any provider (AWS, Google Cloud, Azure, DigitalOcean, Hetzner...): create a Linux machine and paste this \
              script as its \"user data\" (cloud-init); it installs Terraflux. Then add it above as a server (its \
-             address, the user the provider gives) and choose it in Run on.",
+             address, the user the provider gives) and choose it in Run on."),
         )
         .weak(),
     );
     let url = package_url(terraflux_dist::coordinator::VERSION);
-    if ui.button("Copy the server's script").clicked() {
+    if ui.button(t!("Copy the server's script")).clicked() {
         ui.ctx().copy_text(user_data(&Role::Server, &url));
     }
     let servers = terraflux_dist::remote::load(&crate::settings::data_dir());
@@ -547,10 +551,10 @@ fn cloud_ui(ui: &mut Ui, c: &mut Computers) {
     }
     ui.add_space(4.0);
     ui.label(
-        RichText::new(
+        RichText::new(t!(
             "More machines working for a server: the server's address on the provider's network (its private IP; the \
-             provider's firewall must let them reach its port).",
-        )
+             provider's firewall must let them reach its port)."
+        ))
         .weak(),
     );
     ui.horizontal(|ui| {
@@ -563,7 +567,7 @@ fn cloud_ui(ui: &mut Ui, c: &mut Computers) {
         ui.add(egui::TextEdit::singleline(&mut c.cloud_at).hint_text("10.0.0.5").desired_width(120.0));
         let server = servers.iter().find(|p| Some(&p.name) == c.cloud_on.as_ref());
         let ok = server.is_some() && !c.cloud_at.trim().is_empty();
-        if ui.add_enabled(ok, egui::Button::new("Copy a worker's script")).clicked()
+        if ui.add_enabled(ok, egui::Button::new(t!("Copy a worker's script"))).clicked()
             && let Some(p) = server
         {
             let role = Role::Worker {
@@ -574,7 +578,7 @@ fn cloud_ui(ui: &mut Ui, c: &mut Computers) {
             ui.ctx().copy_text(user_data(&role, &url));
         }
         if let Some(p) = server {
-            ui.label(RichText::new(format!("port {}", p.port)).weak());
+            ui.label(RichText::new(t!("port {port}", port = p.port)).weak());
         }
     });
 }

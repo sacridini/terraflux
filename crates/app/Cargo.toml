@@ -85,6 +85,10 @@ name = "keymap"
 path = "tests/keymap.rs"
 
 [[test]]
+name = "language"
+path = "tests/language.rs"
+
+[[test]]
 name = "vision"
 path = "tests/vision.rs"
 

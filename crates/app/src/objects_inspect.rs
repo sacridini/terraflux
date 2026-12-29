@@ -420,9 +420,11 @@ impl ObjectsUi {
     pub fn inspector(&mut self, ui: &mut Ui, s: &Session, o: &Objects, below: Option<&Objects>) {
         let Some(&id) = self.selected.iter().next_back().filter(|&&i| i != 0 && i as usize <= o.count) else {
             ui.label(
-                RichText::new("click an object to inspect it (N: its neighbours, P: its parent, C: its children, Esc)")
-                    .weak()
-                    .size(11.0),
+                RichText::new(t!(
+                    "click an object to inspect it (N: its neighbours, P: its parent, C: its children, Esc)"
+                ))
+                .weak()
+                .size(11.0),
             );
             crate::series_view::clear(ui.ctx());
             self.edit_block(ui);
@@ -432,12 +434,12 @@ impl ObjectsUi {
         ui.label(RichText::new(object_text(o, id)).strong());
         if self.selected.len() > 1 {
             ui.label(
-                RichText::new(format!("{} objects selected, the last one told", self.selected.len())).weak().size(11.0),
+                RichText::new(t!("{n} objects selected, the last one told", n = self.selected.len())).weak().size(11.0),
             );
         }
         let margin = margin_of(s, &self.key, o, id);
         if let Some(m) = margin {
-            ui.label(format!("margin {m:.3} (the largest membership minus the next)"));
+            ui.label(t!("margin {m} (the largest membership minus the next)", m = format!("{m:.3}")));
         }
         let mut family = Vec::new();
         if let Some(p) = o.parent_id(id) {
@@ -452,7 +454,7 @@ impl ObjectsUi {
         // the membership to every class, as bars in the class's colour
         if !o.membership.is_empty() {
             ui.add_space(4.0);
-            ui.label(RichText::new("Membership").size(11.5));
+            ui.label(RichText::new(t!("Membership")).size(11.5));
             for (c, class) in o.classes.iter().enumerate() {
                 let m = o.membership[c][k].clamp(0.0, 1.0);
                 ui.horizontal(|ui| {
@@ -473,7 +475,7 @@ impl ObjectsUi {
         crate::series_view::profile(ui, s, o, id, second);
         // the attributes (the table's row)
         ui.add_space(4.0);
-        egui::CollapsingHeader::new(RichText::new("Attributes").size(11.5)).default_open(true).show(ui, |ui| {
+        egui::CollapsingHeader::new(RichText::new(t!("Attributes")).size(11.5)).default_open(true).show(ui, |ui| {
             egui::Grid::new("object attributes").num_columns(2).spacing([10.0, 2.0]).show(ui, |ui| {
                 for (j, (name, v)) in o.table.columns.iter().zip(&o.table.rows[k]).enumerate().skip(1) {
                     ui.label(RichText::new(name).weak().size(11.0));
@@ -505,9 +507,9 @@ impl ObjectsUi {
     fn similar_block(&mut self, ui: &mut Ui, s: &Session, o: &Objects) {
         ui.add_space(4.0);
         let was = self.finding.on;
-        ui.checkbox(&mut self.finding.on, "Find similar").on_hover_text(
-            "the objects whose attributes look like those of the selected ones, lit on the map above a threshold",
-        );
+        ui.checkbox(&mut self.finding.on, t!("Find similar")).on_hover_text(t!(
+            "the objects whose attributes look like those of the selected ones, lit on the map above a threshold"
+        ));
         if !self.finding.on {
             if was {
                 self.finding.made = None;
@@ -542,9 +544,9 @@ impl ObjectsUi {
             }
         }
         ui.horizontal(|ui| {
-            ui.selectable_value(&mut self.finding.cosine, true, "cosine");
-            ui.selectable_value(&mut self.finding.cosine, false, "euclidean");
-            ui.add(egui::Slider::new(&mut self.finding.threshold, 0.0..=1.0).text("threshold").fixed_decimals(2));
+            ui.selectable_value(&mut self.finding.cosine, true, t!("cosine"));
+            ui.selectable_value(&mut self.finding.cosine, false, t!("euclidean"));
+            ui.add(egui::Slider::new(&mut self.finding.threshold, 0.0..=1.0).text(t!("threshold")).fixed_decimals(2));
         });
         if let Some(e) = &self.finding.error {
             ui.label(RichText::new(e).color(ui.visuals().warn_fg_color).size(11.0));
@@ -552,21 +554,26 @@ impl ObjectsUi {
         let lit = self.lit();
         if let Some(m) = &self.finding.made {
             ui.label(
-                RichText::new(format!("{} objects like the {} selected, on {}", lit.len(), m.examples.len(), m.used))
-                    .weak()
-                    .size(11.0),
+                RichText::new(t!(
+                    "{n} objects like the {n2} selected, on {used}",
+                    n = lit.len(),
+                    n2 = m.examples.len(),
+                    used = m.used
+                ))
+                .weak()
+                .size(11.0),
             );
         }
         ui.horizontal(|ui| {
             let typed = self.new_class.trim().to_string();
-            ui.add(egui::TextEdit::singleline(&mut self.new_class).hint_text("class").desired_width(90.0));
+            ui.add(egui::TextEdit::singleline(&mut self.new_class).hint_text(t!("class")).desired_width(90.0));
             let name = if typed.is_empty() { self.classes.get(self.active).cloned() } else { Some(typed.clone()) };
             let text = format!("Label all as {}", name.as_deref().unwrap_or("..."));
             let go = ui
                 .add_enabled(name.is_some() && !lit.is_empty(), egui::Button::new(text))
-                .on_hover_text(
-                    "the lit objects and the selected ones become samples of the class, written into the model",
-                )
+                .on_hover_text(t!(
+                    "the lit objects and the selected ones become samples of the class, written into the model"
+                ))
                 .clicked();
             if go && let Some(name) = name {
                 self.label_all(s, o, &name, &lit);
@@ -604,21 +611,23 @@ impl ObjectsUi {
     /// drawn on the map (clicks, then Enter). What is asked is left in `pending` (or `cutting`) for the Viewer.
     fn edit_block(&mut self, ui: &mut Ui) {
         ui.add_space(4.0);
-        ui.label(RichText::new("Edit").size(11.5)).on_hover_text(
-            "corrections kept in an objects.edit node of the model, as places on the map, so that they hold when the segmentation above changes",
+        ui.label(RichText::new(t!("Edit")).size(11.5)).on_hover_text(
+            t!("corrections kept in an objects.edit node of the model, as places on the map, so that they hold when the segmentation above changes"),
         );
         let n = self.selected.len();
         ui.horizontal_wrapped(|ui| {
             if ui
-                .add_enabled(n >= 2, egui::Button::new("Merge"))
-                .on_hover_text("the selected objects become one (select two or more: ctrl+click)")
+                .add_enabled(n >= 2, egui::Button::new(t!("Merge")))
+                .on_hover_text(t!("the selected objects become one (select two or more: ctrl+click)"))
                 .clicked()
             {
                 self.pending = Some(crate::objects_edit::Edit::Merge(self.selected.iter().copied().collect()));
             }
             if ui
-                .add_enabled(n >= 1, egui::Button::new("Delete"))
-                .on_hover_text("the selected objects are left with no object, or taken by the most similar neighbour")
+                .add_enabled(n >= 1, egui::Button::new(t!("Delete")))
+                .on_hover_text(t!(
+                    "the selected objects are left with no object, or taken by the most similar neighbour"
+                ))
                 .clicked()
             {
                 self.pending = Some(crate::objects_edit::Edit::Delete(
@@ -626,21 +635,21 @@ impl ObjectsUi {
                     self.into_neighbour,
                 ));
             }
-            ui.checkbox(&mut self.into_neighbour, "into a neighbour")
-                .on_hover_text("a deleted object joins its most similar neighbour (else it has no object)");
+            ui.checkbox(&mut self.into_neighbour, t!("into a neighbour"))
+                .on_hover_text(t!("a deleted object joins its most similar neighbour (else it has no object)"));
             let text = if self.cutting { "Cancel cut" } else { "Cut" };
             if ui
                 .add(egui::Button::selectable(self.cutting, text))
-                .on_hover_text(
-                    "draw a line on the map (a click a vertex, Enter ends it): the objects it crosses are split",
-                )
+                .on_hover_text(t!(
+                    "draw a line on the map (a click a vertex, Enter ends it): the objects it crosses are split"
+                ))
                 .clicked()
             {
                 self.cutting = !self.cutting;
             }
         });
         if self.cutting {
-            ui.label(RichText::new("click the vertices of the line on the map, then Enter").weak().size(11.0));
+            ui.label(RichText::new(t!("click the vertices of the line on the map, then Enter")).weak().size(11.0));
         }
         if !self.sampling
             && let Some(m) = &self.message
@@ -675,7 +684,7 @@ impl ObjectsUi {
                     self.rules = Some((key, rule_values(&input, below.as_deref(), &tree)));
                 }
                 ui.add_space(4.0);
-                ui.label(RichText::new("What decided").size(11.5));
+                ui.label(RichText::new(t!("What decided")).size(11.5));
                 let values = &self.rules.as_ref().unwrap().1;
                 for (c, class) in tree.iter().enumerate() {
                     let won = o.class_of[k] as usize == c + 1;
@@ -694,7 +703,7 @@ impl ObjectsUi {
                 let mut top: Vec<(usize, f64)> = (0..o.classes.len()).map(|c| (c, o.membership[c][k])).collect();
                 top.sort_by(|a, b| b.1.total_cmp(&a.1));
                 ui.add_space(4.0);
-                ui.label(RichText::new("What decided").size(11.5));
+                ui.label(RichText::new(t!("What decided")).size(11.5));
                 let said: Vec<String> =
                     top.iter().take(3).map(|(c, p)| format!("{} {:.0}%", o.classes[*c].name, p * 100.0)).collect();
                 ui.label(small(format!("the forest's votes: {}", said.join(", "))));
@@ -707,7 +716,7 @@ impl ObjectsUi {
                 }
                 let kk = (1.0 / slope).ln();
                 ui.add_space(4.0);
-                ui.label(RichText::new("What decided").size(11.5));
+                ui.label(RichText::new(t!("What decided")).size(11.5));
                 for (c, class) in o.classes.iter().enumerate() {
                     let m = o.membership[c][k];
                     if m > 0.0 {
@@ -726,9 +735,9 @@ impl ObjectsUi {
     /// Whether *Apply* was clicked, or the live mode has waited long enough.
     pub fn samples_ui(&mut self, ui: &mut Ui, s: &Session, o: &Objects) -> bool {
         let was = self.sampling;
-        ui.checkbox(&mut self.sampling, "Samples").on_hover_text(
-            "click an object to give it the class chosen, drag to paint several, right click to take it away",
-        );
+        ui.checkbox(&mut self.sampling, t!("Samples")).on_hover_text(t!(
+            "click an object to give it the class chosen, drag to paint several, right click to take it away"
+        ));
         if self.sampling && !was {
             self.prefill(s, o);
         }
@@ -796,9 +805,10 @@ impl ObjectsUi {
         }
         let add = ui
             .horizontal(|ui| {
-                let e =
-                    ui.add(egui::TextEdit::singleline(&mut self.new_class).hint_text("new class").desired_width(110.0));
-                let go = ui.add_enabled(!self.new_class.trim().is_empty(), egui::Button::new("Add")).clicked();
+                let e = ui.add(
+                    egui::TextEdit::singleline(&mut self.new_class).hint_text(t!("new class")).desired_width(110.0),
+                );
+                let go = ui.add_enabled(!self.new_class.trim().is_empty(), egui::Button::new(t!("Add"))).clicked();
                 go || (e.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)))
             })
             .inner;
@@ -815,10 +825,10 @@ impl ObjectsUi {
         let mut apply = false;
         ui.horizontal(|ui| {
             apply = ui
-                .add_enabled(!self.samples.is_empty(), egui::Button::new("Apply"))
-                .on_hover_text("the samples written into the model: a table of points feeding objects.samples")
+                .add_enabled(!self.samples.is_empty(), egui::Button::new(t!("Apply")))
+                .on_hover_text(t!("the samples written into the model: a table of points feeding objects.samples"))
                 .clicked();
-            ui.checkbox(&mut self.live, "Live").on_hover_text("written after a pause, as they are given");
+            ui.checkbox(&mut self.live, t!("Live")).on_hover_text(t!("written after a pause, as they are given"));
         });
         if let Some(m) = &self.message {
             ui.label(RichText::new(m).color(ui.visuals().warn_fg_color).size(11.0));

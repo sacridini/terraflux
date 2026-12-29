@@ -199,58 +199,63 @@ pub fn window(ctx: &egui::Context, s: &mut Session, r: &Registry) {
     d.poll();
     let mut open = true;
     let mut add = false;
-    egui::Window::new("Add a layer from a URL").open(&mut open).resizable(false).collapsible(false).show(ctx, |ui| {
-        ui.label("A COG or any raster GDAL reads over the web, or vector features (GeoJSON, FlatGeobuf...).");
-        ui.label(
-            RichText::new("https://..., s3://..., gs://..., /vsicurl/... or WMTS:https://...,layer=name")
-                .weak()
-                .size(11.5),
-        );
-        ui.add_space(4.0);
-        let resp = ui.add(
-            egui::TextEdit::singleline(&mut d.url)
-                .hint_text("https://example.org/map.tif")
-                .desired_width(420.0)
-                .id(egui::Id::new("url layer address")),
-        );
-        let enter = resp.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
-        ui.horizontal(|ui| {
-            let typed = !d.url.trim().is_empty();
-            if (ui
-                .add_enabled(typed && !d.checking(), egui::Button::new("Check"))
-                .on_hover_text("open it as the layer will: its size, bands and coordinate system, or why not")
-                .clicked()
-                || enter)
-                && typed
-            {
-                d.check(ui.ctx());
-            }
-            let ok = matches!(d.found(), Some(Ok(_)));
-            if ui
-                .add_enabled(ok, crate::app::accent_button("Add as a layer", ok))
-                .on_hover_text("a node of the model reads it, its layer on top: read by windows as the map asks")
-                .clicked()
-            {
-                add = true;
-            }
-        });
-        if d.checking() {
+    egui::Window::new(t!("Add a layer from a URL")).open(&mut open).resizable(false).collapsible(false).show(
+        ctx,
+        |ui| {
+            ui.label(t!("A COG or any raster GDAL reads over the web, or vector features (GeoJSON, FlatGeobuf...)."));
+            ui.label(
+                RichText::new(t!("https://..., s3://..., gs://..., /vsicurl/... or WMTS:https://...,layer=name"))
+                    .weak()
+                    .size(11.5),
+            );
+            ui.add_space(4.0);
+            let resp = ui.add(
+                egui::TextEdit::singleline(&mut d.url)
+                    .hint_text("https://example.org/map.tif")
+                    .desired_width(420.0)
+                    .id(egui::Id::new("url layer address")),
+            );
+            let enter = resp.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
             ui.horizontal(|ui| {
-                ui.spinner();
-                ui.label(RichText::new("opening it...").weak());
+                let typed = !d.url.trim().is_empty();
+                if (ui
+                    .add_enabled(typed && !d.checking(), egui::Button::new(t!("Check")))
+                    .on_hover_text(t!("open it as the layer will: its size, bands and coordinate system, or why not"))
+                    .clicked()
+                    || enter)
+                    && typed
+                {
+                    d.check(ui.ctx());
+                }
+                let ok = matches!(d.found(), Some(Ok(_)));
+                if ui
+                    .add_enabled(ok, crate::app::accent_button("Add as a layer", ok))
+                    .on_hover_text(t!(
+                        "a node of the model reads it, its layer on top: read by windows as the map asks"
+                    ))
+                    .clicked()
+                {
+                    add = true;
+                }
             });
-            ui.ctx().request_repaint_after(std::time::Duration::from_millis(100));
-        }
-        match d.found() {
-            Some(Ok(info)) => {
-                ui.label(info.describe());
+            if d.checking() {
+                ui.horizontal(|ui| {
+                    ui.spinner();
+                    ui.label(RichText::new(t!("opening it...")).weak());
+                });
+                ui.ctx().request_repaint_after(std::time::Duration::from_millis(100));
             }
-            Some(Err(e)) => {
-                ui.label(RichText::new(e.as_str()).color(ui.visuals().error_fg_color));
+            match d.found() {
+                Some(Ok(info)) => {
+                    ui.label(info.describe());
+                }
+                Some(Err(e)) => {
+                    ui.label(RichText::new(e.as_str()).color(ui.visuals().error_fg_color));
+                }
+                None => {}
             }
-            None => {}
-        }
-    });
+        },
+    );
     if add && let Some(Ok(info)) = d.found().cloned() {
         match crate::builder::add_url(s, r, &info.path) {
             Ok(_) => return,

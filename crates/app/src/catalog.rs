@@ -1336,17 +1336,17 @@ fn plain(options: &[&'static str]) -> Vec<(&'static str, &'static str)> {
 /// The boxes of the bioclimatic variables (their names on hover), with all and none.
 fn bio_boxes(ui: &mut Ui, on: &mut [bool; 19]) {
     ui.horizontal(|ui| {
-        ui.label("Variables");
-        if ui.small_button("all").clicked() {
+        ui.label(t!("Variables"));
+        if ui.small_button(t!("all")).clicked() {
             *on = [true; 19];
         }
-        if ui.small_button("none").clicked() {
+        if ui.small_button(t!("none")).clicked() {
             *on = [false; 19];
         }
-        if ui.small_button("temperature").on_hover_text("BIO1 to BIO11").clicked() {
+        if ui.small_button(t!("temperature")).on_hover_text(t!("BIO1 to BIO11")).clicked() {
             *on = std::array::from_fn(|k| k < 11);
         }
-        if ui.small_button("precipitation").on_hover_text("BIO12 to BIO19").clicked() {
+        if ui.small_button(t!("precipitation")).on_hover_text(t!("BIO12 to BIO19")).clicked() {
             *on = std::array::from_fn(|k| k >= 11);
         }
     });
@@ -1354,7 +1354,7 @@ fn bio_boxes(ui: &mut Ui, on: &mut [bool; 19]) {
         for k in 0..10 {
             for j in [k, k + 10] {
                 if j < 19 {
-                    ui.checkbox(&mut on[j], format!("BIO{} {}", j + 1, BIO[j]));
+                    ui.checkbox(&mut on[j], t!("BIO{value} {value2}", value = j + 1, value2 = BIO[j]));
                 }
             }
             ui.end_row();
@@ -1364,7 +1364,7 @@ fn bio_boxes(ui: &mut Ui, on: &mut [bool; 19]) {
 
 fn month_boxes(ui: &mut Ui, on: &mut [bool; 12]) {
     ui.horizontal_wrapped(|ui| {
-        ui.label("Months");
+        ui.label(t!("Months"));
         for (k, m) in MONTHS.iter().enumerate() {
             ui.checkbox(&mut on[k], *m);
         }
@@ -1409,8 +1409,8 @@ fn form(ui: &mut Ui, d: &Dataset, c: &mut Choices) {
             bio_boxes(ui, &mut c.bio);
         }
         "copernicus_dem" => row(ui, "Resolution", &mut |ui| {
-            ui.radio_value(&mut c.dem_resolution, 30, "GLO-30 (30 m)");
-            ui.radio_value(&mut c.dem_resolution, 90, "GLO-90 (90 m)");
+            ui.radio_value(&mut c.dem_resolution, 30, t!("GLO-30 (30 m)"));
+            ui.radio_value(&mut c.dem_resolution, 90, t!("GLO-90 (90 m)"));
         }),
         "soilgrids" => {
             row(ui, "Property", &mut |ui| combo(ui, "catalog property", &mut c.property, &SOIL_PROPERTIES));
@@ -1464,15 +1464,15 @@ fn form(ui: &mut Ui, d: &Dataset, c: &mut Choices) {
             row(ui, "Assets", &mut |ui| {
                 ui.add(
                     egui::TextEdit::singleline(&mut c.stac_assets)
-                        .hint_text("red, green, blue, nir")
+                        .hint_text(t!("red, green, blue, nir"))
                         .desired_width(220.0),
                 )
-                .on_hover_text("the assets' names in the collection (its bands), one layer each");
+                .on_hover_text(t!("the assets' names in the collection (its bands), one layer each"));
             });
             row(ui, "Dates", &mut |ui| {
                 ui.add(
                     egui::TextEdit::singleline(&mut c.stac_dates)
-                        .hint_text("2024-06-01/2024-08-31 (all: empty)")
+                        .hint_text(t!("2024-06-01/2024-08-31 (all: empty)"))
                         .desired_width(220.0),
                 );
             });
@@ -1485,24 +1485,24 @@ fn form(ui: &mut Ui, d: &Dataset, c: &mut Choices) {
                             .prefix("below ")
                             .suffix(" %"),
                     )
-                    .on_hover_text("only the scenes with less cloud (100: all)");
+                    .on_hover_text(t!("only the scenes with less cloud (100: all)"));
                 });
             }
             if !p.mask.is_empty() {
                 row(ui, "Mask clouds per pixel", &mut |ui| {
-                    ui.checkbox(&mut c.stac_mask, "on").on_hover_text(
+                    ui.checkbox(&mut c.stac_mask, t!("on")).on_hover_text(t!(
                         "each scene's clouds, their shadows and cirrus taken out before the composite, from its \
-                         SCL / QA_PIXEL (a median alone keeps the clouds where they persist)",
-                    );
+                         SCL / QA_PIXEL (a median alone keeps the clouds where they persist)"
+                    ));
                     ui.add_enabled_ui(c.stac_mask, |ui| {
-                        ui.checkbox(&mut c.stac_snow, "and snow");
+                        ui.checkbox(&mut c.stac_snow, t!("and snow"));
                         ui.add(
                             egui::DragValue::new(&mut c.stac_buffer).range(0..=10).prefix("grow by ").suffix(" cells"),
                         )
-                        .on_hover_text(
+                        .on_hover_text(t!(
                             "cells the mask is grown by: the edges of clouds and shadows are not marked well, \
-                             so 1 cell is the usual advice (0: none)",
-                        );
+                             so 1 cell is the usual advice (0: none)"
+                        ));
                     });
                 });
             }
@@ -1522,17 +1522,19 @@ fn form(ui: &mut Ui, d: &Dataset, c: &mut Choices) {
         }
         GBIF => {
             row(ui, "Species", &mut |ui| {
-                ui.add(egui::TextEdit::singleline(&mut c.species).hint_text("Puma concolor").desired_width(220.0));
+                ui.add(egui::TextEdit::singleline(&mut c.species).hint_text(t!("Puma concolor")).desired_width(220.0));
             });
             row(ui, "Countries", &mut |ui| {
                 ui.add(
-                    egui::TextEdit::singleline(&mut c.country).hint_text("BR, AR (all: empty)").desired_width(150.0),
+                    egui::TextEdit::singleline(&mut c.country)
+                        .hint_text(t!("BR, AR (all: empty)"))
+                        .desired_width(150.0),
                 );
             });
             row(ui, "Years", &mut |ui| {
                 ui.add(
                     egui::TextEdit::singleline(&mut c.gbif_years)
-                        .hint_text("2000-2024 (all: empty)")
+                        .hint_text(t!("2000-2024 (all: empty)"))
                         .desired_width(150.0),
                 );
             });
@@ -1563,13 +1565,15 @@ fn grid_form(ui: &mut Ui, c: &mut Choices, maps: &[String], areas: &[String], po
         ui.label(RichText::new(if points { "IN THE AREA" } else { "CUT TO THE AREA" }).size(10.5).strong().color(weak));
         let shown = c.area.clone().unwrap_or_else(|| "none: all the grid".into());
         egui::ComboBox::from_id_salt("catalog area").selected_text(shown).width(250.0).show_ui(ui, |ui| {
-            ui.selectable_value(&mut c.area, None, "none: all the grid");
+            ui.selectable_value(&mut c.area, None, t!("none: all the grid"));
             for a in areas {
                 ui.selectable_value(&mut c.area, Some(a.clone()), a);
             }
         });
         if areas.is_empty() {
-            ui.label(RichText::new("an area drawn on a map (Draw on the map) or read: its polygons").weak().size(11.0));
+            ui.label(
+                RichText::new(t!("an area drawn on a map (Draw on the map) or read: its polygons")).weak().size(11.0),
+            );
         } else if c.area.is_some() {
             let said = if points { "the records within its bounds" } else { "no data outside its polygons" };
             ui.label(RichText::new(said).weak().size(11.0));
@@ -1585,7 +1589,7 @@ fn grid_form(ui: &mut Ui, c: &mut Choices, maps: &[String], areas: &[String], po
         c.on_area = false;
     }
     ui.add_space(4.0);
-    ui.label(RichText::new("ON THE GRID OF").size(10.5).strong().color(weak));
+    ui.label(RichText::new(t!("ON THE GRID OF")).size(10.5).strong().color(weak));
     let shown = match (&c.like, c.on_area) {
         (Some(l), _) => l.clone(),
         (None, true) => BOUNDS.into(),
@@ -1606,7 +1610,7 @@ fn grid_form(ui: &mut Ui, c: &mut Choices, maps: &[String], areas: &[String], po
     });
     if c.like.is_some() {
         ui.label(
-            RichText::new("its extent, cells and coordinate system: the data warped onto it, cell for cell")
+            RichText::new(t!("its extent, cells and coordinate system: the data warped onto it, cell for cell"))
                 .weak()
                 .size(11.0),
         );
@@ -1614,31 +1618,31 @@ fn grid_form(ui: &mut Ui, c: &mut Choices, maps: &[String], areas: &[String], po
     }
     if c.on_area {
         ui.horizontal(|ui| {
-            ui.label("cells");
+            ui.label(t!("cells"));
             cells_combo(ui, &mut c.cellsize);
         });
-        ui.label(RichText::new("longitudes and latitudes, widened to whole cells").weak().size(11.0));
+        ui.label(RichText::new(t!("longitudes and latitudes, widened to whole cells")).weak().size(11.0));
         return;
     }
     let [w, s, e, n] = &mut c.extent;
     ui.horizontal(|ui| {
-        ui.label("west");
+        ui.label(t!("west"));
         ui.add(egui::DragValue::new(w).range(-180.0..=180.0).speed(0.05).suffix("°"));
-        ui.label("east");
+        ui.label(t!("east"));
         ui.add(egui::DragValue::new(e).range(-180.0..=180.0).speed(0.05).suffix("°"));
     });
     ui.horizontal(|ui| {
-        ui.label("south");
+        ui.label(t!("south"));
         ui.add(egui::DragValue::new(s).range(-90.0..=90.0).speed(0.05).suffix("°"));
-        ui.label("north");
+        ui.label(t!("north"));
         ui.add(egui::DragValue::new(n).range(-90.0..=90.0).speed(0.05).suffix("°"));
     });
     ui.horizontal(|ui| {
-        ui.label("cells");
+        ui.label(t!("cells"));
         cells_combo(ui, &mut c.cellsize);
         let (cols, rows) = (((*e - *w) / c.cellsize).round(), ((*n - *s) / c.cellsize).round());
         if cols > 0.0 && rows > 0.0 {
-            ui.label(RichText::new(format!("{cols} × {rows} cells")).weak());
+            ui.label(RichText::new(t!("{cols} × {rows} cells", cols, rows)).weak());
         }
     });
 }
@@ -1696,7 +1700,7 @@ pub fn window(ctx: &egui::Context, s: &mut Session, r: &Registry) {
             s.catalog.status = Some((key, said, std::time::Instant::now()));
         }
     }
-    egui::Window::new("Data catalog")
+    egui::Window::new(t!("Data catalog"))
         .open(&mut open)
         .default_size([820.0, 600.0])
         .resizable(true)
@@ -1706,11 +1710,11 @@ pub fn window(ctx: &egui::Context, s: &mut Session, r: &Registry) {
             egui::Panel::left("catalog list").resizable(true).default_size(330.0).show(ui, |ui| {
                 ui.add(
                     egui::TextEdit::singleline(&mut cat.query)
-                        .hint_text("search: rain, soil, Brazil, future...")
+                        .hint_text(t!("search: rain, soil, Brazil, future..."))
                         .desired_width(f32::INFINITY),
                 );
                 ui.horizontal_wrapped(|ui| {
-                    if ui.selectable_label(cat.theme.is_none(), "all").clicked() {
+                    if ui.selectable_label(cat.theme.is_none(), t!("all")).clicked() {
                         cat.theme = None;
                     }
                     for t in Theme::ALL {
@@ -1722,7 +1726,7 @@ pub fn window(ctx: &egui::Context, s: &mut Session, r: &Registry) {
                 ui.add_space(4.0);
                 let shown = matching(&cat.query, cat.theme);
                 if shown.is_empty() {
-                    ui.label(RichText::new("no dataset matches").weak());
+                    ui.label(RichText::new(t!("no dataset matches")).weak());
                 }
                 egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
                     for k in shown {
@@ -1795,11 +1799,15 @@ pub fn window(ctx: &egui::Context, s: &mut Session, r: &Registry) {
                         ui.add(egui::Label::new(v).wrap());
                         ui.end_row();
                     }
-                    ui.label(RichText::new("cite").color(weak));
+                    ui.label(RichText::new(t!("cite")).color(weak));
                     ui.vertical(|ui| {
                         ui.add(egui::Label::new(RichText::new(cite).size(11.5)).wrap());
                         ui.horizontal(|ui| {
-                            if ui.small_button("copy").on_hover_text("the reference, to the clipboard").clicked() {
+                            if ui
+                                .small_button(t!("copy"))
+                                .on_hover_text(t!("the reference, to the clipboard"))
+                                .clicked()
+                            {
                                 ui.ctx().copy_text(cite.to_string());
                             }
                             ui.hyperlink_to("home page", d.home);
@@ -1808,7 +1816,7 @@ pub fn window(ctx: &egui::Context, s: &mut Session, r: &Registry) {
                     ui.end_row();
                 });
                 ui.separator();
-                ui.label(RichText::new("WHAT TO FETCH").size(10.5).strong().color(ui.visuals().weak_text_color()));
+                ui.label(RichText::new(t!("WHAT TO FETCH")).size(10.5).strong().color(ui.visuals().weak_text_color()));
                 form(ui, d, &mut cat.choices);
                 ui.add_space(6.0);
                 if std::mem::take(&mut cat.to_grid) {
@@ -1819,7 +1827,7 @@ pub fn window(ctx: &egui::Context, s: &mut Session, r: &Registry) {
                 let ready = params(d, &cat.choices);
                 ui.horizontal(|ui| {
                     if ui
-                        .add_enabled(ready.is_ok(), egui::Button::new(RichText::new("Add to the model").strong()))
+                        .add_enabled(ready.is_ok(), egui::Button::new(RichText::new(t!("Add to the model")).strong()))
                         .on_hover_text(if d.source == STAC {
                             "a data.stac node so set: it searches the catalogue and reads the scenes when it runs \
                              (kept in the cache)"
@@ -1833,7 +1841,7 @@ pub fn window(ctx: &egui::Context, s: &mut Session, r: &Registry) {
                     if ui
                         .add_enabled(
                             ready.is_ok() && cat.preview.job.is_none() && d.source != STAC,
-                            egui::Button::new("Preview"),
+                            egui::Button::new(t!("Preview")),
                         )
                         .on_hover_text(if d.source == GBIF {
                             "how many records GBIF has for these choices"
@@ -1867,7 +1875,7 @@ pub fn window(ctx: &egui::Context, s: &mut Session, r: &Registry) {
                         Err(std::sync::mpsc::TryRecvError::Empty) => {
                             ui.horizontal(|ui| {
                                 ui.spinner();
-                                ui.label("fetching the preview...");
+                                ui.label(t!("fetching the preview..."));
                             });
                         }
                         Err(_) => cat.preview.job = None,
@@ -1908,10 +1916,10 @@ pub fn window(ctx: &egui::Context, s: &mut Session, r: &Registry) {
                     None => {}
                 }
                 ui.label(
-                    RichText::new(
+                    RichText::new(t!(
                         "Only the part the grid covers is read from the servers, once: the files stay in Terraflux's \
-                         cache. The reference goes with the node (Methods and citations cites it).",
-                    )
+                         cache. The reference goes with the node (Methods and citations cites it)."
+                    ))
                     .weak()
                     .size(11.0),
                 );

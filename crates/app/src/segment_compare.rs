@@ -460,7 +460,7 @@ pub(crate) fn section(ui: &mut Ui, s: &mut Session, node: &Node, image: &Image, 
     let mut c = st.lock().unwrap_or_else(|e| e.into_inner());
     let c = &mut *c;
     ui.toggle_value(&mut c.open, "Compare...")
-        .on_hover_text("the same window of the image segmented by several segmenters, side by side");
+        .on_hover_text(t!("the same window of the image segmented by several segmenters, side by side"));
     if c.open {
         let from = Origin {
             key: node.id.clone(),
@@ -578,7 +578,7 @@ fn window(ctx: &egui::Context, s: &mut Session, from: &Origin, image: &Image, vi
     }
     let mut open = true;
     let mut chosen_now = None;
-    egui::Window::new("Compare segmenters")
+    egui::Window::new(t!("Compare segmenters"))
         .id(egui::Id::new(("segment comparison window", &from.key)))
         .open(&mut open)
         .default_width(4.0 * (SIDE as f32 + 16.0))
@@ -597,11 +597,11 @@ fn window(ctx: &egui::Context, s: &mut Session, from: &Origin, image: &Image, vi
                 }
             });
             if planned.is_none() {
-                ui.label(RichText::new("nothing of the image is in view").weak().size(11.0));
+                ui.label(RichText::new(t!("nothing of the image is in view")).weak().size(11.0));
             } else if let Some((win, step)) = planned {
                 let every = if step > 1 { format!(", every {} cell", step) } else { String::new() };
                 ui.label(
-                    RichText::new(format!("window: {} x {} cells{every}; settings of the model's nodes, else the defaults", win.width, win.height))
+                    RichText::new(t!("window: {width} x {height} cells{every}; settings of the model's nodes, else the defaults", width = win.width, height = win.height, every))
                         .weak()
                         .size(11.0),
                 );
@@ -623,17 +623,17 @@ fn window(ctx: &egui::Context, s: &mut Session, from: &Origin, image: &Image, vi
                                 });
                                 let [w, h] = t.image.size;
                                 ui.image((tex.id(), egui::vec2(w as f32, h as f32)));
-                                ui.label(RichText::new(format!("{} objects, {:.2} s", t.count, t.secs)).size(11.0));
+                                ui.label(RichText::new(t!("{count} objects, {secs} s", count = t.count, secs = format!("{:.2}", t.secs))).size(11.0));
                                 match &from.shown {
                                     Some(node) if op == node.op => {
-                                        ui.label(RichText::new("shown").weak().size(11.0));
+                                        ui.label(RichText::new(t!("shown")).weak().size(11.0));
                                     }
                                     Some(node) => {
                                         let hint = format!(
                                             "{name} in place of {}: what reads its objects reads this one's (one step of undo)",
                                             node.id
                                         );
-                                        if ui.button("Use").on_hover_text(hint).clicked() {
+                                        if ui.button(t!("Use")).on_hover_text(hint).clicked() {
                                             chosen_now = Some(op.clone());
                                         }
                                     }
@@ -641,7 +641,7 @@ fn window(ctx: &egui::Context, s: &mut Session, from: &Origin, image: &Image, vi
                                         let hint = format!(
                                             "a {name} node that reads this image, with these settings, and its objects shown (one step of undo)"
                                         );
-                                        if ui.button("Add").on_hover_text(hint).clicked() {
+                                        if ui.button(t!("Add")).on_hover_text(hint).clicked() {
                                             chosen_now = Some(op.clone());
                                         }
                                     }
@@ -653,7 +653,7 @@ fn window(ctx: &egui::Context, s: &mut Session, from: &Origin, image: &Image, vi
                             _ => {
                                 ui.horizontal(|ui| {
                                     ui.spinner();
-                                    ui.label(RichText::new("segmenting...").weak().size(11.0));
+                                    ui.label(RichText::new(t!("segmenting...")).weak().size(11.0));
                                 });
                             }
                         }

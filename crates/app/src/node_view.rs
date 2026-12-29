@@ -122,7 +122,7 @@ fn submodel_about(ui: &mut Ui, s: &Session, n: &Node) {
                 ui.label(RichText::new(line).size(11.5).color(weak)).on_hover_text(i.note.clone().unwrap_or_default());
             }
             for (k, from) in &a.outputs {
-                ui.label(RichText::new(format!("gives {k} (from {from})")).size(11.5).color(weak));
+                ui.label(RichText::new(t!("gives {k} (from {from})", k, from)).size(11.5).color(weak));
             }
         }
     }
@@ -197,7 +197,7 @@ fn many_panel(ui: &mut Ui, s: &mut Session, r: &Registry, nodes: &[Node]) {
     let weak = ui.visuals().weak_text_color();
     match r.sig(&nodes[0].op).filter(|_| same) {
         None => {
-            ui.label(RichText::new("Click one to select it alone, with its own pane.").color(weak));
+            ui.label(RichText::new(t!("Click one to select it alone, with its own pane.")).color(weak));
             for n in nodes {
                 ui.horizontal(|ui| {
                     if ui.link(RichText::new(&n.id).monospace()).clicked() {
@@ -211,7 +211,7 @@ fn many_panel(ui: &mut Ui, s: &mut Session, r: &Registry, nodes: &[Node]) {
         }
         Some(sig) => {
             ui.label(
-                RichText::new("A setting changed here is changed in all of them; the inputs and notes of each are in its own pane.")
+                RichText::new(t!("A setting changed here is changed in all of them; the inputs and notes of each are in its own pane."))
                     .color(weak),
             );
             let mut params: Vec<(String, String, Option<terraflux_graph::PortSpec>)> =
@@ -238,7 +238,7 @@ fn many_panel(ui: &mut Ui, s: &mut Session, r: &Registry, nodes: &[Node]) {
                 }
                 if !advanced.is_empty() {
                     ui.add_space(2.0);
-                    egui::CollapsingHeader::new(RichText::new(format!("Advanced ({})", advanced.len())).size(11.5))
+                    egui::CollapsingHeader::new(RichText::new(t!("Advanced ({n})", n = advanced.len())).size(11.5))
                         .id_salt(("advanced settings of many", &nodes[0].op))
                         .default_open(false)
                         .show(ui, |ui| {
@@ -322,7 +322,7 @@ fn many_setting(
                     .width(ui.available_width() - 8.0)
                     .show_ui(ui, |ui| {
                         if spec.is_some_and(|p| !p.required)
-                            && ui.selectable_label(!several && init.is_empty(), "default").clicked()
+                            && ui.selectable_label(!several && init.is_empty(), t!("default")).clicked()
                         {
                             out = Some((name.to_string(), String::new()));
                         }
@@ -352,12 +352,12 @@ fn many_setting(
                     list.push("…".into());
                 }
                 ui.label(
-                    RichText::new(format!("several values: {}", list.join(", ")))
+                    RichText::new(t!("several values: {join}", join = list.join(", ")))
                         .small()
                         .color(ui.visuals().weak_text_color()),
                 );
             }
-            if given && ui.small_button("x").on_hover_text("back to the default, in all of them").clicked() {
+            if given && ui.small_button("x").on_hover_text(t!("back to the default, in all of them")).clicked() {
                 out = Some((name.to_string(), String::new()));
             }
         });
@@ -383,8 +383,8 @@ pub fn panel(ui: &mut Ui, s: &mut Session, r: &Registry) {
     let Some(id) = s.selected.clone() else {
         ui.label(
             RichText::new(
-                "Click a node to edit it; drag from an output (right) to an input (left) to connect them; \
-                 double-click a container to edit its body.",
+                t!("Click a node to edit it; drag from an output (right) to an input (left) to connect them; \
+                 double-click a container to edit its body."),
             )
             .color(ui.visuals().weak_text_color()),
         );
@@ -422,7 +422,7 @@ pub fn panel(ui: &mut Ui, s: &mut Session, r: &Registry) {
         };
         s.fields.insert("id".into(), name.clone());
         let entered = modern && resp.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
-        if ((!modern || edited) && ui.button("Rename").clicked()) || (entered && name != n.id) {
+        if ((!modern || edited) && ui.button(t!("Rename")).clicked()) || (entered && name != n.id) {
             change = Some(crate::editor::rename_node(&mut s.source, &path, &n.id, &name).map(|_| {
                 if path.is_empty() {
                     crate::builder::preview_follow(s, Some((&n.id, &name)));
@@ -456,7 +456,7 @@ pub fn panel(ui: &mut Ui, s: &mut Session, r: &Registry) {
         ui.colored_label(ui.visuals().error_fg_color, e);
         if ui
             .add(crate::app::accent_button("Why it failed", true))
-            .on_hover_text("the Problems pane: what it was given, side by side, and what likely does not fit")
+            .on_hover_text(t!("the Problems pane: what it was given, side by side, and what likely does not fit"))
             .clicked()
         {
             s.ask_problems = true;
@@ -467,7 +467,7 @@ pub fn panel(ui: &mut Ui, s: &mut Session, r: &Registry) {
     let quiet = s.quiet_failed.as_deref().is_some_and(|at| previewed || at.split('/').next() == Some(id.as_str()));
     if path.is_empty() && !failed && quiet {
         ui.label(
-            RichText::new("Its preview could not be made yet: run the model (F5) to see why.")
+            RichText::new(t!("Its preview could not be made yet: run the model (F5) to see why."))
                 .color(ui.visuals().weak_text_color()),
         );
     }
@@ -496,9 +496,9 @@ pub fn panel(ui: &mut Ui, s: &mut Session, r: &Registry) {
                 ui.data_mut(|d| d.insert_temp(open_id, open));
             }
             if ui
-                .add(egui::Label::new(RichText::new("Documentation").small().color(ui.visuals().hyperlink_color)))
+                .add(egui::Label::new(RichText::new(t!("Documentation")).small().color(ui.visuals().hyperlink_color)))
                 .on_hover_cursor(egui::CursorIcon::PointingHand)
-                .on_hover_text("this operator's page in the operator reference, in the browser")
+                .on_hover_text(t!("this operator's page in the operator reference, in the browser"))
                 .interact(egui::Sense::click())
                 .clicked()
             {
@@ -563,7 +563,7 @@ pub fn panel(ui: &mut Ui, s: &mut Session, r: &Registry) {
                                 } else {
                                     ui.small_button("x")
                                 };
-                                if x.on_hover_text("disconnect").clicked() {
+                                if x.on_hover_text(t!("disconnect")).clicked() {
                                     change = Some(crate::editor::disconnect(&mut s.source, &path, &n.id, port));
                                 }
                                 if modern {
@@ -589,7 +589,7 @@ pub fn panel(ui: &mut Ui, s: &mut Session, r: &Registry) {
                             let mut text = field(s, &key, init.clone());
                             let edit = egui::TextEdit::singleline(&mut text)
                                 .desired_width(ui.available_width())
-                                .hint_text("value");
+                                .hint_text(t!("value"));
                             let resp = ui.add(edit);
                             s.fields.insert(key, text.clone());
                             if resp.lost_focus() && text != init {
@@ -601,19 +601,19 @@ pub fn panel(ui: &mut Ui, s: &mut Session, r: &Registry) {
             }
         };
         if shown.is_empty() && folded.is_empty() {
-            ui.label(RichText::new("none").color(ui.visuals().weak_text_color()));
+            ui.label(RichText::new(t!("none")).color(ui.visuals().weak_text_color()));
         }
         input_rows(ui, &shown);
         if !folded.is_empty() {
-            egui::CollapsingHeader::new(RichText::new(format!("Optional inputs ({})", folded.len())).size(11.5))
+            egui::CollapsingHeader::new(RichText::new(t!("Optional inputs ({n})", n = folded.len())).size(11.5))
                 .id_salt(("optional inputs", &n.op))
                 .default_open(false)
                 .show(ui, |ui| input_rows(ui, &folded));
         }
         // a folder of rasters through it: it runs once per file
         if crate::editor::folder_port(&n, r).is_some()
-            && ui.button("Run on a folder...").on_hover_text(FOLDER_HELP).clicked()
-            && let Some(folder) = rfd::FileDialog::new().set_title("The folder of the rasters").pick_folder()
+            && ui.button(t!("Run on a folder...")).on_hover_text(FOLDER_HELP).clicked()
+            && let Some(folder) = rfd::FileDialog::new().set_title(t!("The folder of the rasters")).pick_folder()
         {
             let folder = folder.to_string_lossy().into_owned();
             change = Some(crate::editor::run_on_folder(&mut s.source, r, &path, &n.id, &folder).map(|_| ()));
@@ -624,7 +624,7 @@ pub fn panel(ui: &mut Ui, s: &mut Session, r: &Registry) {
     if let Some(failed) = s.failures.get(&at).cloned() {
         ui.separator();
         ui.label(
-            RichText::new(format!("Files that failed ({})", failed.len())).strong().color(ui.visuals().warn_fg_color),
+            RichText::new(t!("Files that failed ({n})", n = failed.len())).strong().color(ui.visuals().warn_fg_color),
         );
         egui::ScrollArea::vertical().id_salt("failed files").max_height(180.0).show(ui, |ui| {
             for (name, why) in &failed {
@@ -635,17 +635,17 @@ pub fn panel(ui: &mut Ui, s: &mut Session, r: &Registry) {
             }
         });
         ui.horizontal(|ui| {
-            if ui.button("Run again").on_hover_text(FAILED_HELP).clicked() {
+            if ui.button(t!("Run again")).on_hover_text(FAILED_HELP).clicked() {
                 crate::builder::run_selected(ui.ctx(), s);
             }
-            if ui.button("Copy the list").clicked() {
+            if ui.button(t!("Copy the list")).clicked() {
                 let text: Vec<String> = failed.iter().map(|(name, why)| format!("{name}\t{why}")).collect();
                 ui.ctx().copy_text(text.join("\n"));
             }
         });
     }
     // the old way of a folder: made the new one
-    if n.op == "batch.run" && ui.button("Make it a chain of nodes").on_hover_text(CHAIN_HELP).clicked() {
+    if n.op == "batch.run" && ui.button(t!("Make it a chain of nodes")).on_hover_text(CHAIN_HELP).clicked() {
         change = Some(crate::editor::batch_to_chain(&mut s.source, r, &path, &n.id).map(|id| {
             s.editor.chosen = [id.clone()].into();
             s.selected = Some(id);
@@ -663,12 +663,12 @@ pub fn panel(ui: &mut Ui, s: &mut Session, r: &Registry) {
     if sig.as_ref().is_some_and(|g| g.extra.is_some() || g.container) && n.uses.is_none() {
         ui.horizontal_wrapped(|ui| {
             let mut name = field(s, "new_input", String::new());
-            ui.add(egui::TextEdit::singleline(&mut name).desired_width(100.0).hint_text("name"));
+            ui.add(egui::TextEdit::singleline(&mut name).desired_width(100.0).hint_text(t!("name")));
             let mut value = field(s, "new_value", String::new());
-            ui.add(egui::TextEdit::singleline(&mut value).desired_width(100.0).hint_text("$input, node.port or value"));
+            ui.add(egui::TextEdit::singleline(&mut value).desired_width(100.0).hint_text(t!("$input, node.port or value")));
             s.fields.insert("new_input".into(), name.clone());
             s.fields.insert("new_value".into(), value.clone());
-            if ui.button("Add input").clicked() && !name.is_empty() {
+            if ui.button(t!("Add input")).clicked() && !name.is_empty() {
                 let v = value.trim();
                 change = Some(if v.starts_with('$') || v.starts_with('@') || terraflux_graph::Ref::parse(v).is_ok() {
                     crate::editor::connect(&mut s.source, r, &path, v, &n.id, &name)
@@ -757,18 +757,18 @@ pub fn panel(ui: &mut Ui, s: &mut Session, r: &Registry) {
                                         .id_salt(("output name", &n.id, k))
                                         .desired_width(room),
                                 )
-                                .on_hover_text("the output's name: Enter renames it, and what reads it follows");
+                                .on_hover_text(t!("the output's name: Enter renames it, and what reads it follows"));
                             s.fields.insert(format!("output_name {k}"), text.clone());
                             if resp.lost_focus() && text.trim() != k && ui.input(|i| i.key_pressed(egui::Key::Enter)) {
                                 change =
                                     Some(crate::editor::rename_output(&mut s.source, r, &path, &n.id, k, text.trim()));
                             }
-                            if ui.add_enabled(i > 0, egui::Button::new("↑").small()).on_hover_text("up").clicked() {
+                            if ui.add_enabled(i > 0, egui::Button::new("↑").small()).on_hover_text(t!("up")).clicked() {
                                 change = Some(crate::editor::move_output(&mut s.source, &path, &n.id, k, true));
                             }
                             if ui
                                 .add_enabled(i + 1 < names.len(), egui::Button::new("↓").small())
-                                .on_hover_text("down")
+                                .on_hover_text(t!("down"))
                                 .clicked()
                             {
                                 change = Some(crate::editor::move_output(&mut s.source, &path, &n.id, k, false));
@@ -793,14 +793,14 @@ pub fn panel(ui: &mut Ui, s: &mut Session, r: &Registry) {
                     });
                     s.fields.insert("body_which".into(), which.clone());
                     let mut name = field(s, "body_name", String::new());
-                    ui.add(egui::TextEdit::singleline(&mut name).desired_width(80.0).hint_text("name"));
+                    ui.add(egui::TextEdit::singleline(&mut name).desired_width(80.0).hint_text(t!("name")));
                     let mut reference = field(s, "body_ref", String::new());
                     ui.add(
-                        egui::TextEdit::singleline(&mut reference).desired_width(110.0).hint_text("node.port inside"),
+                        egui::TextEdit::singleline(&mut reference).desired_width(110.0).hint_text(t!("node.port inside")),
                     );
                     s.fields.insert("body_name".into(), name.clone());
                     s.fields.insert("body_ref".into(), reference.clone());
-                    if ui.button("Set").clicked() {
+                    if ui.button(t!("Set")).clicked() {
                         let mut inner = path.clone();
                         inner.push(n.id.clone());
                         change = Some(crate::editor::set_body_map(
@@ -814,11 +814,11 @@ pub fn panel(ui: &mut Ui, s: &mut Session, r: &Registry) {
                     }
                 });
             }
-            let open = egui::Button::new(RichText::new("Open inside ›").color(crate::theme::on_accent()).strong())
+            let open = egui::Button::new(RichText::new(t!("Open inside ›")).color(crate::theme::on_accent()).strong())
                 .fill(crate::theme::accent());
             if ui
                 .add(open)
-                .on_hover_text("its nodes on the canvas (a double-click on it does it too); ‹ Back or Esc to come out")
+                .on_hover_text(t!("its nodes on the canvas (a double-click on it does it too); ‹ Back or Esc to come out"))
                 .clicked()
             {
                 s.editor.path.push(n.id.clone());
@@ -833,7 +833,7 @@ pub fn panel(ui: &mut Ui, s: &mut Session, r: &Registry) {
             let mut off = n.bypass;
             if ui
                 .add(crate::theme::toggle(&mut off, "Bypass"))
-                .on_hover_text("turned off without being taken away: it does not run, each of its outputs the first of its inputs of the same type (B on the canvas)")
+                .on_hover_text(t!("turned off without being taken away: it does not run, each of its outputs the first of its inputs of the same type (B on the canvas)"))
                 .changed()
             {
                 change = Some(crate::editor::toggle_bypass(&mut s.source, &path, std::slice::from_ref(&n.id)));
@@ -844,8 +844,8 @@ pub fn panel(ui: &mut Ui, s: &mut Session, r: &Registry) {
                 let mut frozen = n.frozen;
                 if ui
                     .add_enabled(s.path.is_some(), crate::theme::toggle(&mut frozen, "Freeze"))
-                    .on_hover_text("its result kept on disk next to the model (name.frozen) and used instead of running it, in later sessions too, whatever it reads; what only it reads does not run either. Unchecked: it runs again")
-                    .on_disabled_hover_text("save the model first: a frozen result is kept next to its file")
+                    .on_hover_text(t!("its result kept on disk next to the model (name.frozen) and used instead of running it, in later sessions too, whatever it reads; what only it reads does not run either. Unchecked: it runs again"))
+                    .on_disabled_hover_text(t!("save the model first: a frozen result is kept next to its file"))
                     .changed()
                 {
                     change = Some(s.freeze(&path, &n.id, frozen));
@@ -856,7 +856,7 @@ pub fn panel(ui: &mut Ui, s: &mut Session, r: &Registry) {
             let mut stops = s.gate.breaks_at(&at);
             if ui
                 .add(crate::theme::toggle(&mut stops, "Breakpoint"))
-                .on_hover_text("the run pauses before this node (a red dot on the canvas), what ran before it shown; in a loop's body, at every step. Next node or Continue in the status bar goes on")
+                .on_hover_text(t!("the run pauses before this node (a red dot on the canvas), what ran before it shown; in a loop's body, at every step. Next node or Continue in the status bar goes on"))
                 .changed()
             {
                 s.gate.set_breakpoint(&at, stops);
@@ -868,8 +868,8 @@ pub fn panel(ui: &mut Ui, s: &mut Session, r: &Registry) {
                     b if b < 1 << 30 => format!(" · {:.1} MB", b as f64 / 1048576.0),
                     b => format!(" · {:.2} GB", b as f64 / 1073741824.0),
                 };
-                ui.add(egui::Label::new(RichText::new(format!("last run {}{size}", seconds_text(*secs))).weak()).extend())
-                    .on_hover_text("how long it took when it last ran (a loop's body: every step summed), and about how much memory what it gave holds");
+                ui.add(egui::Label::new(RichText::new(t!("last run {secs}{size}", secs = seconds_text(*secs), size)).weak()).extend())
+                    .on_hover_text(t!("how long it took when it last ran (a loop's body: every step summed), and about how much memory what it gave holds"));
             }
             // how long it will take, from the size of the image, and the tiles when they shorten it
             crate::time_estimate::line(ui, s, &n, &path);
@@ -895,7 +895,7 @@ pub fn panel(ui: &mut Ui, s: &mut Session, r: &Registry) {
         ];
         let given = lists.iter().any(|(_, _, _, l)| !l.is_empty());
         // (its title short, for a narrow pane; the three named when the pointer is over it)
-        let record = egui::CollapsingHeader::new(RichText::new("References").strong())
+        let record = egui::CollapsingHeader::new(RichText::new(t!("References")).strong())
             .id_salt(("node record", &n.id))
             .default_open(given)
             .show(ui, |ui| {
@@ -905,7 +905,7 @@ pub fn panel(ui: &mut Ui, s: &mut Session, r: &Registry) {
                     }
                 }
             });
-        record.header_response.on_hover_text("References, assumptions, alternatives");
+        record.header_response.on_hover_text(t!("References, assumptions, alternatives"));
         if let Some(d) = data_block(ui, s, &n, &path) {
             change = Some(d);
         }
@@ -913,11 +913,11 @@ pub fn panel(ui: &mut Ui, s: &mut Session, r: &Registry) {
     let delete = if modern {
         ui.add_space(6.0);
         let red = ui.visuals().error_fg_color;
-        egui::Button::new(RichText::new("Delete node").color(red))
+        egui::Button::new(RichText::new(t!("Delete node")).color(red))
             .stroke(egui::Stroke::new(1.0, red.gamma_multiply(0.5)))
     } else {
         ui.separator();
-        egui::Button::new("Delete node")
+        egui::Button::new(t!("Delete node"))
     };
     if ui.add(delete).clicked() {
         change = Some(crate::editor::remove_node(&mut s.source, &path, &n.id).map(|_| s.selected = None));
@@ -954,7 +954,7 @@ fn source_panel(ui: &mut Ui, s: &mut Session, r: &Registry, key: &str) {
         let room = (ui.available_width() - crate::theme::button_room(ui, "Rename")).clamp(40.0, 140.0);
         ui.add(egui::TextEdit::singleline(&mut text).desired_width(room));
         s.fields.insert("input_name".into(), text.clone());
-        if ui.button("Rename").clicked() {
+        if ui.button(t!("Rename")).clicked() {
             change = Some(crate::editor::rename_input(&mut s.source, &name, text.trim()));
             renamed = Some(format!("${}", text.trim()));
         }
@@ -966,22 +966,22 @@ fn source_panel(ui: &mut Ui, s: &mut Session, r: &Registry, key: &str) {
     };
     ui.label(RichText::new(kind).color(ui.visuals().weak_text_color()));
     ui.label(
-        RichText::new("what the command line (--set), Many runs and the scenarios change; drag its box to move it")
+        RichText::new(t!("what the command line (--set), Many runs and the scenarios change; drag its box to move it"))
             .small()
             .color(ui.visuals().weak_text_color()),
     );
     ui.separator();
     match &input {
         Input::Map { path, .. } | Input::Stack { path, .. } => {
-            ui.label(RichText::new("File").strong());
+            ui.label(RichText::new(t!("File")).strong());
             let mut text = field(s, "input_path", path.clone());
             let resp = ui.add(egui::TextEdit::singleline(&mut text).desired_width(f32::INFINITY));
             s.fields.insert("input_path".into(), text.clone());
             let mut chosen = (resp.lost_focus() && text != *path).then_some(text);
             if ui.add(crate::app::accent_button("Choose...", true)).clicked()
                 && let Some(p) = rfd::FileDialog::new()
-                    .add_filter("Rasters", &terraflux_ops::files::RASTER_EXTENSIONS)
-                    .add_filter("Every file", &["*"])
+                    .add_filter(t!("Rasters"), &terraflux_ops::files::RASTER_EXTENSIONS)
+                    .add_filter(t!("Every file"), &["*"])
                     .pick_file()
             {
                 chosen = Some(p.to_string_lossy().into_owned());
@@ -996,7 +996,7 @@ fn source_panel(ui: &mut Ui, s: &mut Session, r: &Registry, key: &str) {
             }
         }
         Input::Value { value, .. } => {
-            ui.label(RichText::new("Value").strong());
+            ui.label(RichText::new(t!("Value")).strong());
             let init = value.to_string();
             let mut text = field(s, "input_value", init.clone());
             let resp = ui.add(egui::TextEdit::singleline(&mut text).desired_width(f32::INFINITY));
@@ -1020,9 +1020,9 @@ fn source_panel(ui: &mut Ui, s: &mut Session, r: &Registry, key: &str) {
     // what the file stands for, when Use my data read it in place of the data a template draws
     if let Some(d) = input.data() {
         ui.horizontal_wrapped(|ui| {
-            ui.label(RichText::new("Stands for your data:").strong());
+            ui.label(RichText::new(t!("Stands for your data:")).strong());
             ui.label(d.summary());
-            if ui.small_button("Not data of yours").on_hover_text("take the mark off this input").clicked() {
+            if ui.small_button(t!("Not data of yours")).on_hover_text(t!("take the mark off this input")).clicked() {
                 let mut i = input.clone();
                 if let Input::Map { data, .. } | Input::Stack { data, .. } = &mut i {
                     *data = None;
@@ -1035,13 +1035,13 @@ fn source_panel(ui: &mut Ui, s: &mut Session, r: &Registry, key: &str) {
     ui.separator();
     ui.horizontal(|ui| {
         if !matches!(input, Input::Value { .. })
-            && ui.button("Make it a node").on_hover_text(crate::editor_view::MAKE_NODE_HELP).clicked()
+            && ui.button(t!("Make it a node")).on_hover_text(crate::editor_view::MAKE_NODE_HELP).clicked()
         {
             change = Some(crate::editor::input_to_node(&mut s.source, r, &name).map(|id| {
                 renamed = Some(id);
             }));
         }
-        if ui.button("Delete the input").clicked() {
+        if ui.button(t!("Delete the input")).clicked() {
             change = Some(crate::editor::remove_input(&mut s.source, &name).map(|_| s.selected = None));
         }
     });
@@ -1092,8 +1092,8 @@ fn field(s: &mut Session, key: &str, init: String) -> String {
 fn data_block(ui: &mut Ui, s: &mut Session, n: &Node, path: &[String]) -> Option<Result<(), String>> {
     let mut out = None;
     let Some(d) = &n.data else {
-        let mark = ui.small_button("Mark as data of yours...").on_hover_text(
-            "this node stands for a map or a stack of yours (the model draws it, your file takes its place): say what it is, so that Use my data and the assistants know what to put here",
+        let mark = ui.small_button(t!("Mark as data of yours...")).on_hover_text(
+            t!("this node stands for a map or a stack of yours (the model draws it, your file takes its place): say what it is, so that Use my data and the assistants know what to put here"),
         );
         if mark.clicked() {
             let first = Data::new("a map of yours", DataKind::Values);
@@ -1104,9 +1104,9 @@ fn data_block(ui: &mut Ui, s: &mut Session, n: &Node, path: &[String]) -> Option
     ui.add_space(4.0);
     let weak = ui.visuals().weak_text_color();
     ui.horizontal_wrapped(|ui| {
-        ui.label(RichText::new("Stands for your data:").strong());
+        ui.label(RichText::new(t!("Stands for your data:")).strong());
         ui.label(&d.what);
-        if ui.small_button("Not data of yours").on_hover_text("take the mark off this node").clicked() {
+        if ui.small_button(t!("Not data of yours")).on_hover_text(t!("take the mark off this node")).clicked() {
             out = Some(crate::editor::set_data(&mut s.source, path, &n.id, None));
         }
     });
@@ -1122,14 +1122,14 @@ fn data_block(ui: &mut Ui, s: &mut Session, n: &Node, path: &[String]) -> Option
     ui.label(RichText::new(line).small().color(weak));
     let mut new = d.clone();
     let mut set = None;
-    egui::CollapsingHeader::new(RichText::new("Your data").strong()).id_salt(("node data", &n.id)).show(ui, |ui| {
+    egui::CollapsingHeader::new(RichText::new(t!("Your data")).strong()).id_salt(("node data", &n.id)).show(ui, |ui| {
         if let Some(t) =
             text_field(ui, s, "data what", "What it is", "a land use map, the first date", d.what.clone(), 1)
         {
             new.what = t.trim().to_string();
             set = Some(Ok(()));
         }
-        ui.label(RichText::new("Kind").strong());
+        ui.label(RichText::new(t!("Kind")).strong());
         let mut kind = d.kind;
         egui::ComboBox::from_id_salt(("data kind", &n.id)).selected_text(kind.name()).show_ui(ui, |ui| {
             for k in DataKind::ALL {
@@ -1190,7 +1190,7 @@ fn text_field(
 /// to it, its author.
 fn model_record(ui: &mut Ui, s: &mut Session) {
     ui.add_space(8.0);
-    crate::theme::section(ui, "The model");
+    crate::theme::section(ui, t!("The model"));
     let m = &s.source;
     let fields = [
         ("name", "Name", "the model's name", m.name.clone(), 1),
@@ -1293,12 +1293,12 @@ fn name_cell(
     }
     let mut out = None;
     resp.on_hover_text(hover).context_menu(|ui| {
-        if ui.add_enabled(given, egui::Button::new("Back to the default")).clicked() {
+        if ui.add_enabled(given, egui::Button::new(t!("Back to the default"))).clicked() {
             out = Some(crate::editor::set_param(&mut s.source, path, &n.id, name, ""));
             ui.close();
         }
         ui.add_enabled_ui(!readable.is_empty(), |ui| {
-            ui.menu_button("Read a value", |ui| {
+            ui.menu_button(t!("Read a value"), |ui| {
                 for x in readable {
                     if ui.button(RichText::new(x).monospace()).clicked() {
                         let text = if x.starts_with(['$', '@']) {
@@ -1441,13 +1441,13 @@ fn script(
             change = Some(c);
         }
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            let expand = egui::Button::new(RichText::new("↗ Expand").strong().color(crate::theme::on_orange()))
+            let expand = egui::Button::new(RichText::new(t!("↗ Expand")).strong().color(crate::theme::on_orange()))
                 .fill(crate::theme::orange());
             if ui
                 .add(expand)
                 .on_hover_text(
-                    "the full editor, in a pane of its own: the names completed as they are typed, each output \
-                     shown at once, the lines numbered, a console",
+                    t!("the full editor, in a pane of its own: the names completed as they are typed, each output \
+                     shown at once, the lines numbered, a console"),
                 )
                 .clicked()
             {
@@ -1551,8 +1551,8 @@ fn setting(
                 change = Some(c);
             }
             ui.label(RichText::new(format!("← {r}")).monospace().color(crate::theme::accent()))
-                .on_hover_text(format!("the value of {r}, read when the model runs"));
-            if ui.small_button("x").on_hover_text("a value of its own instead (the default)").clicked() {
+                .on_hover_text(t!("the value of {r}, read when the model runs", r));
+            if ui.small_button("x").on_hover_text(t!("a value of its own instead (the default)")).clicked() {
                 change = Some(crate::editor::set_param(&mut s.source, path, &n.id, name, ""));
             }
         });
@@ -1692,20 +1692,20 @@ pub fn choose_path(s: &mut Session, op: &str) -> Option<String> {
         return Some(p);
     }
     let dialog = match op {
-        terraflux_graph::PLUGIN => rfd::FileDialog::new().add_filter("WebAssembly", &["wasm", "wat"]),
+        terraflux_graph::PLUGIN => rfd::FileDialog::new().add_filter(t!("WebAssembly"), &["wasm", "wat"]),
         "vector.read" | "vector.write" => rfd::FileDialog::new()
-            .add_filter("Vectors", &crate::builder::VECTOR_EXTENSIONS)
-            .add_filter("Every file", &["*"]),
+            .add_filter(t!("Vectors"), &crate::builder::VECTOR_EXTENSIONS)
+            .add_filter(t!("Every file"), &["*"]),
         "table.read" | "table.write" => rfd::FileDialog::new()
-            .add_filter("Tables", &["csv", "tsv", "txt", "json"])
-            .add_filter("Every file", &["*"]),
-        "swat.run" | "swat.load" => rfd::FileDialog::new().add_filter("A zipped TxtInOut folder", &["zip"]),
+            .add_filter(t!("Tables"), &["csv", "tsv", "txt", "json"])
+            .add_filter(t!("Every file"), &["*"]),
+        "swat.run" | "swat.load" => rfd::FileDialog::new().add_filter(t!("A zipped TxtInOut folder"), &["zip"]),
         "move.read_tracks" => rfd::FileDialog::new()
-            .add_filter("Movebank files", &["csv", "gz", "zip"])
-            .add_filter("Every file", &["*"]),
+            .add_filter(t!("Movebank files"), &["csv", "gz", "zip"])
+            .add_filter(t!("Every file"), &["*"]),
         _ => rfd::FileDialog::new()
-            .add_filter("Rasters", &terraflux_ops::files::RASTER_EXTENSIONS)
-            .add_filter("Every file", &["*"]),
+            .add_filter(t!("Rasters"), &terraflux_ops::files::RASTER_EXTENSIONS)
+            .add_filter(t!("Every file"), &["*"]),
     };
     let picked = if writes_path(op) { dialog.save_file() } else { dialog.pick_file() };
     picked.map(|p| p.to_string_lossy().into_owned())
@@ -1767,7 +1767,7 @@ fn summary(v: &serde_json::Value) -> String {
 fn nested_button(ui: &mut Ui, s: &mut Session, key: &str, v: &serde_json::Value) -> bool {
     let open = s.fields.get(key).is_some_and(|t| t == "1");
     let label = format!("{} {}", if open { "▾" } else { "▸" }, summary(v));
-    if ui.small_button(label).on_hover_text("a table inside: edited below").clicked() {
+    if ui.small_button(label).on_hover_text(t!("a table inside: edited below")).clicked() {
         s.fields.insert(key.to_string(), if open { String::new() } else { "1".into() });
     }
     open
@@ -1826,7 +1826,7 @@ pub fn values(ui: &mut Ui, s: &mut Session, at: &str, name: &str, v: &serde_json
                 if nested_button(ui, s, &format!("{at}open.{name}.{k}"), value) {
                     open.push((k, 0, label, value.clone()));
                 }
-                if ui.small_button("x").on_hover_text("take it away").clicked() {
+                if ui.small_button("x").on_hover_text(t!("take it away")).clicked() {
                     let mut r = rows.clone();
                     r.remove(k);
                     next = Some(r);
@@ -1844,7 +1844,7 @@ pub fn values(ui: &mut Ui, s: &mut Session, at: &str, name: &str, v: &serde_json
                 r[k].1 = typed(&text);
                 next = Some(r);
             }
-            if ui.small_button("x").on_hover_text("take it away").clicked() {
+            if ui.small_button("x").on_hover_text(t!("take it away")).clicked() {
                 let mut r = rows.clone();
                 r.remove(k);
                 next = Some(r);
@@ -1865,18 +1865,18 @@ pub fn values(ui: &mut Ui, s: &mut Session, at: &str, name: &str, v: &serde_json
     ui.horizontal(|ui| {
         if table {
             let mut key = field(s, &format!("{at}newkey.{name}"), String::new());
-            ui.add(egui::TextEdit::singleline(&mut key).desired_width(80.0).hint_text("name"));
+            ui.add(egui::TextEdit::singleline(&mut key).desired_width(80.0).hint_text(t!("name")));
             s.fields.insert(format!("{at}newkey.{name}"), key.clone());
             let mut value = field(s, &format!("{at}newvalue.{name}"), String::new());
-            ui.add(egui::TextEdit::singleline(&mut value).desired_width(80.0).hint_text("value"));
+            ui.add(egui::TextEdit::singleline(&mut value).desired_width(80.0).hint_text(t!("value")));
             s.fields.insert(format!("{at}newvalue.{name}"), value.clone());
-            if ui.button("Add").clicked() && !key.trim().is_empty() {
+            if ui.button(t!("Add")).clicked() && !key.trim().is_empty() {
                 let mut r = rows.clone();
                 r.retain(|(k, _)| k.as_deref() != Some(key.trim()));
                 r.push((Some(key.trim().to_string()), typed(&value)));
                 next = Some(r);
             }
-        } else if ui.small_button("+ add").on_hover_text("one more, as the last").clicked() {
+        } else if ui.small_button(t!("+ add")).on_hover_text(t!("one more, as the last")).clicked() {
             let mut r = rows.clone();
             r.push(rows.last().cloned().unwrap_or((None, serde_json::Value::from(0))));
             next = Some(r);
@@ -2037,7 +2037,7 @@ pub fn grid_ui(ui: &mut Ui, s: &mut Session, at: &str, name: &str, g: &Grid) -> 
         // (the columns' names: a list of rows has none)
         if !rows_only {
             if named {
-                ui.label(RichText::new("name").small().color(ui.visuals().weak_text_color()));
+                ui.label(RichText::new(t!("name")).small().color(ui.visuals().weak_text_color()));
             }
             for c in &g.columns {
                 ui.label(RichText::new(c).small().strong());
@@ -2086,7 +2086,7 @@ pub fn grid_ui(ui: &mut Ui, s: &mut Session, at: &str, name: &str, g: &Grid) -> 
                     next = Some(n);
                 }
             }
-            if ui.small_button("x").on_hover_text("take the row away").clicked() {
+            if ui.small_button("x").on_hover_text(t!("take the row away")).clicked() {
                 let mut n = g.clone();
                 n.rows.remove(i);
                 next = Some(n);
@@ -2103,10 +2103,10 @@ pub fn grid_ui(ui: &mut Ui, s: &mut Session, at: &str, name: &str, g: &Grid) -> 
         if named {
             let f = format!("{at}gridnew.{name}");
             let mut key = field(s, &f, String::new());
-            ui.add(egui::TextEdit::singleline(&mut key).desired_width(80.0).hint_text("name"));
+            ui.add(egui::TextEdit::singleline(&mut key).desired_width(80.0).hint_text(t!("name")));
             s.fields.insert(f, key.clone());
             let k = key.trim().to_string();
-            if ui.small_button("+ row").on_hover_text("a row of this name, a copy of the last").clicked()
+            if ui.small_button(t!("+ row")).on_hover_text(t!("a row of this name, a copy of the last")).clicked()
                 && !k.is_empty()
                 && !g.rows.iter().any(|(r, _)| r.as_deref() == Some(k.as_str()))
             {
@@ -2115,7 +2115,7 @@ pub fn grid_ui(ui: &mut Ui, s: &mut Session, at: &str, name: &str, g: &Grid) -> 
                 n.rows.push((Some(k), cells));
                 next = Some(n);
             }
-        } else if ui.small_button("+ row").on_hover_text("one more, a copy of the last").clicked() {
+        } else if ui.small_button(t!("+ row")).on_hover_text(t!("one more, a copy of the last")).clicked() {
             let mut n = g.clone();
             n.rows.push(g.rows.last().cloned().unwrap_or((None, vec![None; g.columns.len()])));
             next = Some(n);
@@ -2123,12 +2123,12 @@ pub fn grid_ui(ui: &mut Ui, s: &mut Session, at: &str, name: &str, g: &Grid) -> 
         let f = format!("{at}gridcol.{name}");
         let mut col = field(s, &f, String::new());
         if !rows_only {
-            ui.add(egui::TextEdit::singleline(&mut col).desired_width(80.0).hint_text("column"));
+            ui.add(egui::TextEdit::singleline(&mut col).desired_width(80.0).hint_text(t!("column")));
             s.fields.insert(f, col.clone());
         }
         let c = col.trim().to_string();
         let free = rows_only || (!c.is_empty() && !g.columns.contains(&c));
-        if ui.small_button("+ column").on_hover_text("a column, its cells empty (0 in a list of rows)").clicked()
+        if ui.small_button(t!("+ column")).on_hover_text(t!("a column, its cells empty (0 in a list of rows)")).clicked()
             && free
         {
             let mut n = g.clone();

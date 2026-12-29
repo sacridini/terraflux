@@ -224,10 +224,10 @@ impl TerrafluxApp {
         let n = self.tab_count();
         ui.horizontal_wrapped(|ui| {
             ui.spacing_mut().item_spacing.x = 6.0;
-            ui.label(RichText::new(format!("{n} models open")).weak().size(12.0)).on_hover_text(format!(
-                "each in its colour; {} and {} go from one to the next",
-                crate::keymap::text("next_tab"),
-                crate::keymap::text("prev_tab")
+            ui.label(RichText::new(t!("{n} models open", n)).weak().size(12.0)).on_hover_text(t!(
+                "each in its colour; {text} and {text2} go from one to the next",
+                text = crate::keymap::text("next_tab"),
+                text2 = crate::keymap::text("prev_tab")
             ));
             for k in 0..n {
                 let Some(s) = self.tab(k) else { continue };
@@ -254,7 +254,7 @@ impl TerrafluxApp {
                         ui.horizontal(|ui| {
                             ui.spacing_mut().item_spacing.x = 8.0;
                             if running {
-                                ui.add(egui::Spinner::new().size(11.0)).on_hover_text("running");
+                                ui.add(egui::Spinner::new().size(11.0)).on_hover_text(t!("running"));
                             }
                             let label = RichText::new(&text).size(13.5);
                             let label =

@@ -352,11 +352,11 @@ pub fn menu(ui: &mut Ui, model: &Model, map: bool, can_save: bool, asks: &mut Ve
     let c = crate::commands::cmd();
     let places: Vec<&Place> = model.bookmarks_of(map).collect();
     if places.is_empty() {
-        ui.label(RichText::new("no place kept yet").weak());
+        ui.label(RichText::new(t!("no place kept yet")).weak());
     }
     for p in places {
         ui.horizontal(|ui| {
-            if ui.button(label(p)).on_hover_text("go to this place").clicked() {
+            if ui.button(label(p)).on_hover_text(t!("go to this place")).clicked() {
                 asks.push(Ask::Go(p.name.clone()));
                 ui.close();
             }
@@ -365,7 +365,7 @@ pub fn menu(ui: &mut Ui, model: &Model, map: bool, can_save: bool, asks: &mut Ve
                 let mut text: String = ui.data(|d| d.get_temp(id)).unwrap_or_else(|| p.name.clone());
                 ui.horizontal(|ui| {
                     let edit = ui.add(egui::TextEdit::singleline(&mut text).desired_width(140.0));
-                    let go = ui.button("Rename").clicked()
+                    let go = ui.button(t!("Rename")).clicked()
                         || (edit.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)));
                     if go && text.trim() != p.name {
                         asks.push(Ask::Rename(p.name.clone(), text.clone()));
@@ -375,10 +375,10 @@ pub fn menu(ui: &mut Ui, model: &Model, map: bool, can_save: bool, asks: &mut Ve
                 });
                 ui.data_mut(|d| d.insert_temp(id, text));
                 ui.horizontal_wrapped(|ui| {
-                    ui.label(RichText::new(format!("slot ({c}1 to {c}9 keep, 1 to 9 go)")).weak());
+                    ui.label(RichText::new(t!("slot ({c}1 to {c}9 keep, 1 to 9 go)", c)).weak());
                 });
                 ui.horizontal(|ui| {
-                    if ui.selectable_label(p.slot.is_none(), "none").clicked() {
+                    if ui.selectable_label(p.slot.is_none(), t!("none")).clicked() {
                         asks.push(Ask::Slot(p.name.clone(), None));
                         ui.close();
                     }
@@ -389,7 +389,7 @@ pub fn menu(ui: &mut Ui, model: &Model, map: bool, can_save: bool, asks: &mut Ve
                         }
                     }
                 });
-                if ui.button("Delete this place").clicked() {
+                if ui.button(t!("Delete this place")).clicked() {
                     asks.push(Ask::Delete(p.name.clone()));
                     ui.close();
                 }
@@ -404,7 +404,7 @@ pub fn menu(ui: &mut Ui, model: &Model, map: bool, can_save: bool, asks: &mut Ve
     ui.horizontal(|ui| {
         ui.add(egui::TextEdit::singleline(&mut name).hint_text(hint).desired_width(140.0));
         if ui
-            .add_enabled(can_save, egui::Button::new("Save this place..."))
+            .add_enabled(can_save, egui::Button::new(t!("Save this place...")))
             .on_hover_text(if map {
                 "the part of the map in view, kept under this name (the same name replaces its place)"
             } else {
@@ -417,8 +417,8 @@ pub fn menu(ui: &mut Ui, model: &Model, map: bool, can_save: bool, asks: &mut Ve
         }
     });
     if map {
-        ui.checkbox(&mut layers, "with the layers shown")
-            .on_hover_text("going to the place shows these layers and hides the others");
+        ui.checkbox(&mut layers, t!("with the layers shown"))
+            .on_hover_text(t!("going to the place shows these layers and hides the others"));
         ui.data_mut(|d| d.insert_temp(egui::Id::new(("place layers", map)), layers));
     }
     ui.data_mut(|d| d.insert_temp(id, name));

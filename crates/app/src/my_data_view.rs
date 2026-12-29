@@ -77,18 +77,18 @@ pub fn banner(ui: &mut Ui, s: &mut Session, r: &Registry, canvas: Rect) -> bool 
         .show(&mut strip, |ui| {
             ui.set_width(width - 20.0);
             ui.horizontal(|ui| {
-                ui.label("This model runs on drawn data.");
+                ui.label(t!("This model runs on drawn data."));
                 if ui
-                    .small_button("Use my data...")
-                    .on_hover_text(
-                        "your files in place of the data it draws: the grids put right, your classes into its",
-                    )
+                    .small_button(t!("Use my data..."))
+                    .on_hover_text(t!(
+                        "your files in place of the data it draws: the grids put right, your classes into its"
+                    ))
                     .clicked()
                 {
                     asked = true;
                 }
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                    if ui.small_button("Hide").on_hover_text("until this model is closed").clicked() {
+                    if ui.small_button(t!("Hide")).on_hover_text(t!("until this model is closed")).clicked() {
                         s.my_data.hidden = true;
                     }
                 });
@@ -362,10 +362,6 @@ fn bands_of(file: &Path) -> Result<Vec<String>, String> {
 /// The node a finding is about (`$name/band` is the input `name`).
 fn finding_node(f: &Finding) -> &str {
     f.at.trim_start_matches('$').split('/').next().unwrap_or("")
-}
-
-fn plural(n: usize, one: &str, many: &str) -> String {
-    format!("{n} {}", if n == 1 { one } else { many })
 }
 
 /// What the settings made are, a line each, for the review: the label and the value.
@@ -1150,10 +1146,10 @@ impl State {
     /// The page of *Your data*: a row for each thing the model draws.
     fn data_page(&mut self, ui: &mut Ui, model: &Model, sources: &[Source], dates: &[String]) {
         ui.label(
-            RichText::new(
+            RichText::new(t!(
                 "A file for each thing the model draws; what you leave out stays drawn. Each choice is checked as soon \
-                 as it is made.",
-            )
+                 as it is made."
+            ))
             .weak(),
         );
         let first = sources
@@ -1183,7 +1179,7 @@ impl State {
             });
             let pick = self.picks.get(&src.node);
             ui.horizontal_wrapped(|ui| {
-                if ui.button("Choose a file...").clicked()
+                if ui.button(t!("Choose a file...")).clicked()
                     && let Some(p) = if my_data::is_polygons(src) {
                         pick_polygons()
                     } else if my_data::takes_polygons(model, sources, src) {
@@ -1199,31 +1195,34 @@ impl State {
                 // an image: a band to a file, a folder of them, or a scene of an area for the one who has no image
                 if my_data::is_image(src) {
                     if ui
-                        .button("Choose band files...")
-                        .on_hover_text(
-                            "single-band files (Sentinel-2 B02, B03...; Landsat SR_B2...): stacked in band order",
-                        )
+                        .button(t!("Choose band files..."))
+                        .on_hover_text(t!(
+                            "single-band files (Sentinel-2 B02, B03...; Landsat SR_B2...): stacked in band order"
+                        ))
                         .clicked()
                         && let Some(p) = rfd::FileDialog::new()
-                            .set_title("The band files of the image")
-                            .add_filter("Rasters", &terraflux_ops::files::RASTER_EXTENSIONS)
+                            .set_title(t!("The band files of the image"))
+                            .add_filter(t!("Rasters"), &terraflux_ops::files::RASTER_EXTENSIONS)
                             .pick_files()
                     {
                         files = Some((src.node.clone(), p));
                     }
                     if ui
-                        .button("Choose a folder of bands...")
-                        .on_hover_text("the single-band files of a folder (a Sentinel-2 or Landsat product), by band")
+                        .button(t!("Choose a folder of bands..."))
+                        .on_hover_text(t!(
+                            "the single-band files of a folder (a Sentinel-2 or Landsat product), by band"
+                        ))
                         .clicked()
-                        && let Some(p) = rfd::FileDialog::new().set_title("The folder of the band files").pick_folder()
+                        && let Some(p) =
+                            rfd::FileDialog::new().set_title(t!("The folder of the band files")).pick_folder()
                     {
                         files = Some((src.node.clone(), vec![p]));
                     }
                     if ui
-                        .button("No image of your own?")
-                        .on_hover_text(
-                            "choose an area and a cloud-free Sentinel-2 scene of it is read from a STAC catalogue",
-                        )
+                        .button(t!("No image of your own?"))
+                        .on_hover_text(t!(
+                            "choose an area and a cloud-free Sentinel-2 scene of it is read from a STAC catalogue"
+                        ))
                         .clicked()
                     {
                         open_form = Some(src.node.clone());
@@ -1231,14 +1230,14 @@ impl State {
                 }
                 let Some(p) = pick else {
                     match &src.file {
-                        Some(f) => ui.label(RichText::new(format!("keeps your file {f}")).weak()),
-                        None => ui.label(RichText::new("kept drawn").weak()),
+                        Some(f) => ui.label(RichText::new(t!("keeps your file {f}", f)).weak()),
+                        None => ui.label(RichText::new(t!("kept drawn")).weak()),
                     };
                     // two dates of one file of bands: the other band of the file chosen for the other date
                     if let Some((from, b)) = self.same_file_offer(dates, &src.node)
                         && ui
-                            .button(format!("The same file, band {b}"))
-                            .on_hover_text("the file chosen for the other date, in the band of this one")
+                            .button(t!("The same file, band {b}", b))
+                            .on_hover_text(t!("the file chosen for the other date, in the band of this one"))
                             .clicked()
                     {
                         same = Some((src.node.clone(), from, b));
@@ -1246,11 +1245,11 @@ impl State {
                     // CLUE-S's model: every band of that file as the dates
                     if let Some((from, n)) = self.all_dates_offer(&src.node)
                         && ui
-                            .button(format!("All {n} bands as the dates"))
-                            .on_hover_text(
+                            .button(t!("All {n} bands as the dates", n))
+                            .on_hover_text(t!(
                                 "the file chosen for the other date, every band one date: the first band is the first \
-                                 date, the last band the last",
-                            )
+                                 date, the last band the last"
+                            ))
                             .clicked()
                     {
                         all = Some((src.node.clone(), from));
@@ -1276,11 +1275,11 @@ impl State {
                 };
                 ui.label(RichText::new(name).strong()).on_hover_text(tip);
                 if p.points && !my_data::is_points(src) {
-                    ui.label(RichText::new("polygons").weak());
+                    ui.label(RichText::new(t!("polygons")).weak());
                 } else if p.points {
                     // the column of the file that holds the class
                     let shown = p.band.clone().unwrap_or_default();
-                    ui.label(RichText::new("class in column").weak());
+                    ui.label(RichText::new(t!("class in column")).weak());
                     egui::ComboBox::from_id_salt(("my data class column", &src.node))
                         .selected_text(shown.clone())
                         .show_ui(ui, |ui| {
@@ -1291,7 +1290,7 @@ impl State {
                             }
                         });
                 } else if src.needs == Type::Stack {
-                    ui.label(RichText::new(format!("all {} bands", p.bands.len())).weak());
+                    ui.label(RichText::new(t!("all {n} bands", n = p.bands.len())).weak());
                 } else if p.bands.len() > 1 {
                     let shown = p.band.clone().unwrap_or_else(|| p.bands[0].clone());
                     egui::ComboBox::from_id_salt(("my data band", &src.node))
@@ -1307,13 +1306,16 @@ impl State {
                 if many
                     && !p.points
                     && ui
-                        .radio(reference.as_deref() == Some(src.node.as_str()), "grid of reference")
-                        .on_hover_text("the grid the other files are put on (cells, extent, CRS)")
+                        .radio(reference.as_deref() == Some(src.node.as_str()), t!("grid of reference"))
+                        .on_hover_text(t!("the grid the other files are put on (cells, extent, CRS)"))
                         .clicked()
                 {
                     refer = Some(src.node.clone());
                 }
-                if ui.small_button("Keep drawn").on_hover_text("no file for it: the model draws it as before").clicked()
+                if ui
+                    .small_button(t!("Keep drawn"))
+                    .on_hover_text(t!("no file for it: the model draws it as before"))
+                    .clicked()
                 {
                     keep = Some(src.node.clone());
                 }
@@ -1335,10 +1337,13 @@ impl State {
         }
         ui.separator();
         if let Some((_, bands)) = self.dates_file() {
-            ui.checkbox(&mut self.all_dates, format!("All {} bands are the dates ({})", bands.len(), bands.join(", ")))
-                .on_hover_text(
-                    "every band of the file one date for the demand; your classes are read as they are, with no table",
-                );
+            ui.checkbox(
+                &mut self.all_dates,
+                t!("All {n} bands are the dates ({join})", n = bands.len(), join = bands.join(", ")),
+            )
+            .on_hover_text(t!(
+                "every band of the file one date for the demand; your classes are read as they are, with no table"
+            ));
         }
         if let Some(c) = &self.done
             && self.current
@@ -1357,7 +1362,7 @@ impl State {
         } else if !self.picks.is_empty() {
             ui.horizontal(|ui| {
                 ui.spinner();
-                ui.label("Checking the data...");
+                ui.label(t!("Checking the data..."));
             });
         }
         if let Some((n, p)) = choose {
@@ -1434,15 +1439,15 @@ impl State {
             let Some(img) = p.image.as_mut() else { continue };
             ui.label(
                 RichText::new(
-                    "The role of each band, as the model reads it: its attributes are named for them (mean_nir, ndvi...). \
+                    t!("The role of each band, as the model reads it: its attributes are named for them (mean_nir, ndvi...). \
                      A band with the role other is left out. Guessed from the names of the bands (Sentinel-2 B02, B03, \
-                     B04, B08, B11, B12; Landsat 8/9 SR_B2 to SR_B7).",
+                     B04, B08, B11, B12; Landsat 8/9 SR_B2 to SR_B7)."),
                 )
                 .weak(),
             );
             egui::Grid::new(("my data bands", &src.node)).striped(true).show(ui, |ui| {
-                ui.label(RichText::new("Band").strong());
-                ui.label(RichText::new("Role").strong());
+                ui.label(RichText::new(t!("Band")).strong());
+                ui.label(RichText::new(t!("Role")).strong());
                 ui.end_row();
                 for (k, name) in bands.iter().enumerate() {
                     ui.label(name);
@@ -1468,11 +1473,11 @@ impl State {
             }
             ui.add_space(4.0);
             ui.horizontal_wrapped(|ui| {
-                ui.label(RichText::new("Reflectance").strong());
+                ui.label(RichText::new(t!("Reflectance")).strong());
                 match img.detected {
                     None => {
                         ui.spinner();
-                        ui.label("Reading its values...");
+                        ui.label(t!("Reading its values..."));
                     }
                     Some(d) => {
                         let now = img.scale.unwrap_or(d);
@@ -1493,7 +1498,7 @@ impl State {
             });
         }
         if !any {
-            ui.label(RichText::new("No file chosen is an image.").weak());
+            ui.label(RichText::new(t!("No file chosen is an image.")).weak());
         }
     }
 
@@ -1509,12 +1514,12 @@ impl State {
             let Some(p) = self.picks.get(&src.node) else { continue };
             if self.all_dates_now() && self.dates.contains(&src.node) {
                 ui.label(
-                    RichText::new("every band is a date: your classes are read as they are, with no table").weak(),
+                    RichText::new(t!("every band is a date: your classes are read as they are, with no table")).weak(),
                 );
                 continue;
             }
             let Some(template) = p.template.clone() else {
-                ui.label(RichText::new("any classes: your classes are kept as they are").weak());
+                ui.label(RichText::new(t!("any classes: your classes are kept as they are")).weak());
                 continue;
             };
             let found = match &p.classes {
@@ -1526,7 +1531,7 @@ impl State {
                 _ => {
                     ui.horizontal(|ui| {
                         ui.spinner();
-                        ui.label("Reading its classes...");
+                        ui.label(t!("Reading its classes..."));
                     });
                     continue;
                 }
@@ -1550,7 +1555,7 @@ impl State {
                         egui::ComboBox::from_id_salt(("my data class", &src.node, code)).selected_text(shown).show_ui(
                             ui,
                             |ui| {
-                                if ui.selectable_label(to.is_none(), "no data").clicked() {
+                                if ui.selectable_label(to.is_none(), t!("no data")).clicked() {
                                     cross.insert(*code, None);
                                 }
                                 for (t, n) in &template {
@@ -1566,7 +1571,7 @@ impl State {
             });
             let (none, total) = no_data_cells(&found, &cross);
             let pct = if total == 0 { 0.0 } else { 100.0 * none as f64 / total as f64 };
-            ui.label(format!("{none} of {total} cells go to no data ({pct:.1}%)."));
+            ui.label(t!("{none} of {total} cells go to no data ({pct}%).", none, total, pct = format!("{pct:.1}")));
             if let Some(p) = self.picks.get_mut(&src.node) {
                 p.crosswalk = cross;
             }
@@ -1576,7 +1581,7 @@ impl State {
             self.image_classes(ui);
         }
         if !any {
-            ui.label(RichText::new("No file chosen has classes to translate.").weak());
+            ui.label(RichText::new(t!("No file chosen has classes to translate.")).weak());
         }
     }
 
@@ -1586,21 +1591,21 @@ impl State {
     /// their names are the ones of the samples.
     fn image_classes(&mut self, ui: &mut Ui) {
         ui.separator();
-        ui.label(RichText::new("The classes of the image").strong());
+        ui.label(RichText::new(t!("The classes of the image")).strong());
         ui.label(
-            RichText::new(
+            RichText::new(t!(
                 "Your classes in place of the template's: rename, recolour, remove, add. A class keeps the rule it \
                  had (edit the rules in the model afterwards); a new class has the rule 0 until you write one. Where \
                  you classify by samples, the classes are the values of the class column of the points you bring \
-                 (Your data page), not these rules' names; the template's own points name the template's classes.",
-            )
+                 (Your data page), not these rules' names; the template's own points name the template's classes."
+            ))
             .weak(),
         );
         let mut changes: Vec<(String, Option<Vec<UserClass>>)> = Vec::new();
         for (node, start) in &self.rules {
             let mut list = self.classes.get(node).cloned().unwrap_or_else(|| start.clone());
             let before = list.clone();
-            ui.label(RichText::new(format!("Rules of {node}")).strong());
+            ui.label(RichText::new(t!("Rules of {node}", node)).strong());
             let mut gone = None;
             egui::Grid::new(("my data image classes", node)).striped(true).show(ui, |ui| {
                 for h in ["Name", "Colour", "Was", ""] {
@@ -1614,7 +1619,7 @@ impl State {
                         c.colour = Some(format!("#{:02x}{:02x}{:02x}", rgb[0], rgb[1], rgb[2]));
                     }
                     ui.label(RichText::new(c.from.clone().unwrap_or_else(|| "new".into())).weak());
-                    if ui.small_button("Remove").clicked() {
+                    if ui.small_button(t!("Remove")).clicked() {
                         gone = Some(k);
                     }
                     ui.end_row();
@@ -1624,7 +1629,7 @@ impl State {
                 list.remove(k);
             }
             ui.horizontal(|ui| {
-                if ui.small_button("Add a class").clicked() {
+                if ui.small_button(t!("Add a class")).clicked() {
                     let mut name = "class".to_string();
                     for k in 2.. {
                         if !list.iter().any(|c| c.name == name) {
@@ -1634,7 +1639,7 @@ impl State {
                     }
                     list.push(UserClass { from: None, name, colour: None });
                 }
-                if ui.small_button("Back to the template's").clicked() {
+                if ui.small_button(t!("Back to the template's")).clicked() {
                     list = start.clone();
                 }
             });
@@ -1655,14 +1660,14 @@ impl State {
     fn parameters_page(&mut self, ui: &mut Ui, s: &mut Session) {
         let all = self.settings_of(&s.source);
         if all.is_empty() {
-            ui.label(RichText::new("This model has no parameters to set.").weak());
+            ui.label(RichText::new(t!("This model has no parameters to set.")).weak());
             return;
         }
         ui.label(
-            RichText::new(
+            RichText::new(t!(
                 "What the model does, apart from the data. Where your files have dates (their bands' names) the steps \
-                 and dates start from them; a value you set stays.",
-            )
+                 and dates start from them; a value you set stays."
+            ))
             .weak(),
         );
         let method = all
@@ -1701,13 +1706,13 @@ impl State {
     /// The page of *Review*: what will be done, what was refused, the findings.
     fn review_page(&mut self, ui: &mut Ui, before: &Model) {
         let Some(c) = &self.done else {
-            ui.label(RichText::new("Choose the file of at least one data first.").weak());
+            ui.label(RichText::new(t!("Choose the file of at least one data first.")).weak());
             return;
         };
         if !self.current {
             ui.horizontal(|ui| {
                 ui.spinner();
-                ui.label("Checking the data...");
+                ui.label(t!("Checking the data..."));
             });
             return;
         }
@@ -1720,31 +1725,31 @@ impl State {
         };
         let (data, added, taken) = summary(before, plan);
         ui.label(
-            RichText::new(format!(
-                "{} replaced, {} added, {} taken away.",
-                plural(data, "data", "data"),
-                plural(added, "node", "nodes"),
+            RichText::new(t!(
+                "Data replaced: {data}. Nodes added: {added}. Nodes taken away: {taken}.",
+                data,
+                added,
                 taken
             ))
             .strong(),
         );
         ui.add_space(4.0);
-        ui.label(RichText::new("What will be done").strong());
+        ui.label(RichText::new(t!("What will be done")).strong());
         for n in &plan.notes {
             ui.label(RichText::new(format!("\u{b7} {n}")).small());
         }
         if !plan.refused.is_empty() {
             ui.add_space(4.0);
-            ui.label(RichText::new("Not done").strong());
+            ui.label(RichText::new(t!("Not done")).strong());
             for r in &plan.refused {
                 ui.colored_label(ui.visuals().warn_fg_color, r);
             }
         }
         ui.add_space(4.0);
         if findings.is_empty() {
-            ui.label("The data was checked and nothing looks wrong.");
+            ui.label(t!("The data was checked and nothing looks wrong."));
         } else {
-            ui.label(RichText::new("What the check found").strong());
+            ui.label(RichText::new(t!("What the check found")).strong());
             for f in findings {
                 finding_line(ui, f);
             }
@@ -1765,14 +1770,14 @@ fn scene_form(
     node: &str,
 ) {
     ui.group(|ui| {
-        ui.label(RichText::new("A cloud-free Sentinel-2 scene of your area").strong());
+        ui.label(RichText::new(t!("A cloud-free Sentinel-2 scene of your area")).strong());
         ui.label(
-            RichText::new(
+            RichText::new(t!(
                 "Nothing is downloaded now. When the model runs, Terraflux searches Earth Search (Sentinel-2 L2A) \
                  for the scenes of those dates with less than 20% of cloud, takes the clouds, shadows and cirrus of \
                  each out pixel by pixel, and combines them (the median) into the bands blue, green, red, nir, swir1 \
-                 and swir2, read only for your area. The area is a small one: at 10 m, a side of 5 km is 500 cells.",
-            )
+                 and swir2, read only for your area. The area is a small one: at 10 m, a side of 5 km is 500 cells."
+            ))
             .weak(),
         );
         let [w, s, e, n] = &mut sc.extent;
@@ -1780,17 +1785,17 @@ fn scene_form(
             egui::DragValue::new(v).range(lo..=hi).speed(0.001).max_decimals(5).suffix("\u{b0}")
         }
         ui.horizontal(|ui| {
-            ui.label("west");
+            ui.label(t!("west"));
             ui.add(drag(w, -180.0, 180.0));
-            ui.label("east");
+            ui.label(t!("east"));
             ui.add(drag(e, -180.0, 180.0));
-            ui.label("south");
+            ui.label(t!("south"));
             ui.add(drag(s, -90.0, 90.0));
-            ui.label("north");
+            ui.label(t!("north"));
             ui.add(drag(n, -90.0, 90.0));
         });
         ui.horizontal(|ui| {
-            ui.label("cells");
+            ui.label(t!("cells"));
             let shown =
                 my_data::SCENE_CELLS.iter().find(|(c, _)| (c - sc.cellsize).abs() < 1e-9).map_or("", |(_, n)| *n);
             egui::ComboBox::from_id_salt(("my data scene cells", node)).selected_text(shown).show_ui(ui, |ui| {
@@ -1798,10 +1803,10 @@ fn scene_form(
                     ui.selectable_value(&mut sc.cellsize, c, name);
                 }
             });
-            ui.label("dates");
-            ui.add(egui::TextEdit::singleline(&mut sc.dates).desired_width(190.0)).on_hover_text(
-                "a day (2025-06-01) or an interval (2025-06-01/2025-08-31); the last 12 months by default",
-            );
+            ui.label(t!("dates"));
+            ui.add(egui::TextEdit::singleline(&mut sc.dates).desired_width(190.0)).on_hover_text(t!(
+                "a day (2025-06-01) or an interval (2025-06-01/2025-08-31); the last 12 months by default"
+            ));
         });
         let problem = sc.problem();
         match &problem {
@@ -1809,14 +1814,14 @@ fn scene_form(
                 ui.colored_label(ui.visuals().error_fg_color, p);
             }
             None => {
-                ui.label(RichText::new(format!("{} \u{d7} {} cells", sc.cols(), sc.rows())).weak());
+                ui.label(RichText::new(t!("{cols} \u{d7} {rows} cells", cols = sc.cols(), rows = sc.rows())).weak());
             }
         }
         ui.horizontal(|ui| {
-            if ui.add_enabled(problem.is_none(), egui::Button::new("Use this area")).clicked() {
+            if ui.add_enabled(problem.is_none(), egui::Button::new(t!("Use this area"))).clicked() {
                 *use_scene = Some((node.to_string(), sc.clone()));
             }
-            if ui.button("Cancel").clicked() {
+            if ui.button(t!("Cancel")).clicked() {
                 *close = true;
             }
         });
@@ -1828,20 +1833,20 @@ fn pick_points() -> Option<PathBuf> {
     let mut both: Vec<&str> = crate::builder::VECTOR_EXTENSIONS.to_vec();
     both.extend(["csv", "tsv", "txt"]);
     rfd::FileDialog::new()
-        .set_title("Your points, with the class of each")
-        .add_filter("Points", &both)
-        .add_filter("Vectors", &crate::builder::VECTOR_EXTENSIONS)
-        .add_filter("Tables of x, y and the class", &["csv", "tsv", "txt"])
-        .add_filter("Every file", &["*"])
+        .set_title(t!("Your points, with the class of each"))
+        .add_filter(t!("Points"), &both)
+        .add_filter(t!("Vectors"), &crate::builder::VECTOR_EXTENSIONS)
+        .add_filter(t!("Tables of x, y and the class"), &["csv", "tsv", "txt"])
+        .add_filter(t!("Every file"), &["*"])
         .pick_file()
 }
 
 /// The file of polygons of the parcels or the reference objects: features (GeoPackage, GeoJSON, Shapefile...).
 fn pick_polygons() -> Option<PathBuf> {
     rfd::FileDialog::new()
-        .set_title("Your polygons")
-        .add_filter("Vectors", &crate::builder::VECTOR_EXTENSIONS)
-        .add_filter("Every file", &["*"])
+        .set_title(t!("Your polygons"))
+        .add_filter(t!("Vectors"), &crate::builder::VECTOR_EXTENSIONS)
+        .add_filter(t!("Every file"), &["*"])
         .pick_file()
 }
 
@@ -1850,11 +1855,11 @@ fn pick_parcels() -> Option<PathBuf> {
     let mut both: Vec<&str> = terraflux_ops::files::RASTER_EXTENSIONS.to_vec();
     both.extend(crate::builder::VECTOR_EXTENSIONS);
     rfd::FileDialog::new()
-        .set_title("Your parcels: a map of numbers or polygons")
-        .add_filter("Parcels", &both)
-        .add_filter("Rasters", &terraflux_ops::files::RASTER_EXTENSIONS)
-        .add_filter("Vectors", &crate::builder::VECTOR_EXTENSIONS)
-        .add_filter("Every file", &["*"])
+        .set_title(t!("Your parcels: a map of numbers or polygons"))
+        .add_filter(t!("Parcels"), &both)
+        .add_filter(t!("Rasters"), &terraflux_ops::files::RASTER_EXTENSIONS)
+        .add_filter(t!("Vectors"), &crate::builder::VECTOR_EXTENSIONS)
+        .add_filter(t!("Every file"), &["*"])
         .pick_file()
 }
 
@@ -1868,19 +1873,19 @@ fn finding_line(ui: &mut Ui, f: &Finding) {
     let at = if f.at.is_empty() { String::new() } else { format!("{}: ", f.at) };
     ui.colored_label(colour, format!("{word}: {at}{}", f.message));
     if let Some(fix) = &f.fix {
-        ui.label(RichText::new(format!("what to do: {fix}")).weak().small());
+        ui.label(RichText::new(t!("what to do: {fix}", fix)).weak().small());
     }
 }
 
 /// The first page of the land change entry points: which model; the one clicked, if any.
 fn model_page(ui: &mut Ui) -> Option<Kind> {
     let mut chosen = None;
-    ui.label(RichText::new("Which land change model").strong().size(15.0));
+    ui.label(RichText::new(t!("Which land change model")).strong().size(15.0));
     ui.label(
-        RichText::new(
+        RichText::new(t!(
             "Choose the model: its template opens, and the next page asks for your maps and drivers in place of the \
-             data it draws.",
-        )
+             data it draws."
+        ))
         .weak(),
     );
     for k in Kind::ALL {
@@ -1895,7 +1900,7 @@ fn model_page(ui: &mut Ui) -> Option<Kind> {
 
 /// The page when the model draws nothing to replace: the templates, to start one (its drawn data is then replaced).
 fn templates_page(ui: &mut Ui, act: &mut Option<Act>, empty: bool) {
-    ui.label(RichText::new("Open a template first").strong().size(15.0));
+    ui.label(RichText::new(t!("Open a template first")).strong().size(15.0));
     ui.label(
         RichText::new(if empty {
             "Use my data puts your files in place of the data a template draws. Start one here, then choose your files."
@@ -1934,7 +1939,7 @@ pub fn window(
     let mut open = true;
     let mut applied = false;
     let screen = ctx.content_rect();
-    egui::Window::new("Use my data")
+    egui::Window::new(t!("Use my data"))
         .open(&mut open)
         .collapsible(false)
         .resizable(true)
@@ -2005,26 +2010,26 @@ pub fn window(
                 let pages = st.pages(has_settings);
                 let at = pages.iter().position(|p| *p == st.page).unwrap_or(0);
                 if st.page != Page::Review {
-                    if at > 0 && ui.button("Back").clicked() {
+                    if at > 0 && ui.button(t!("Back")).clicked() {
                         st.page = pages[at - 1];
                     }
                     let enabled = any || st.page != Page::Data;
                     if ui
-                        .add_enabled(enabled, egui::Button::new("Next"))
-                        .on_disabled_hover_text("choose the file of at least one data")
+                        .add_enabled(enabled, egui::Button::new(t!("Next")))
+                        .on_disabled_hover_text(t!("choose the file of at least one data"))
                         .clicked()
                     {
                         st.page = pages[(at + 1).min(pages.len() - 1)];
                     }
                 } else {
-                    if ui.button("Back").clicked() {
+                    if ui.button(t!("Back")).clicked() {
                         st.page = pages[at.saturating_sub(1)];
                     }
                     let can = st.can_apply();
                     if ui
                         .add_enabled(can, crate::app::accent_button("Apply", can))
-                        .on_hover_text("the model with your data, as one step of undo, seen in the Changes pane")
-                        .on_disabled_hover_text("the choices are being checked, or have an error")
+                        .on_hover_text(t!("the model with your data, as one step of undo, seen in the Changes pane"))
+                        .on_disabled_hover_text(t!("the choices are being checked, or have an error"))
                         .clicked()
                     {
                         match st.apply(s) {
@@ -2032,7 +2037,8 @@ pub fn window(
                             Err(e) => st.error = Some(e),
                         }
                     }
-                    ui.checkbox(&mut st.run_now, "Run it now").on_hover_text("run the model once its data is read");
+                    ui.checkbox(&mut st.run_now, t!("Run it now"))
+                        .on_hover_text(t!("run the model once its data is read"));
                 }
                 if let Some(e) = &st.error {
                     ui.colored_label(ui.visuals().error_fg_color, e);

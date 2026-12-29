@@ -847,10 +847,10 @@ pub fn panel(ui: &mut Ui, p: &mut Panel, map: &mut BTreeMap<String, Vec<String>>
     }
     let weak = crate::theme::weak();
     ui.horizontal(|ui| {
-        ui.add(egui::TextEdit::singleline(&mut p.filter).hint_text("filter the actions").desired_width(200.0));
+        ui.add(egui::TextEdit::singleline(&mut p.filter).hint_text(t!("filter the actions")).desired_width(200.0));
         if ui
-            .add_enabled(!map.is_empty(), egui::Button::new("Reset all"))
-            .on_hover_text("every shortcut back to its default")
+            .add_enabled(!map.is_empty(), egui::Button::new(t!("Reset all")))
+            .on_hover_text(t!("every shortcut back to its default"))
             .clicked()
         {
             map.clear();
@@ -858,7 +858,7 @@ pub fn panel(ui: &mut Ui, p: &mut Panel, map: &mut BTreeMap<String, Vec<String>>
         }
     });
     ui.label(
-        RichText::new("click a shortcut, then press the keys (esc cancels, backspace takes it away)")
+        RichText::new(t!("click a shortcut, then press the keys (esc cancels, backspace takes it away)"))
             .size(11.0)
             .color(weak),
     );
@@ -889,7 +889,7 @@ pub fn panel(ui: &mut Ui, p: &mut Panel, map: &mut BTreeMap<String, Vec<String>>
                         if a.fixed {
                             let t = if list.is_empty() { "none".to_string() } else { list_text(&list) };
                             ui.label(RichText::new(t).monospace().color(weak)).on_hover_text(
-                                "this one is part of editing a text or of how the widget works: it cannot be changed",
+                                t!("this one is part of editing a text or of how the widget works: it cannot be changed"),
                             );
                             return;
                         }
@@ -899,7 +899,7 @@ pub fn panel(ui: &mut Ui, p: &mut Panel, map: &mut BTreeMap<String, Vec<String>>
                                 if on { "press the keys...".to_string() } else { s.show(cfg!(target_os = "macos")) };
                             let r = ui
                                 .add(egui::Button::selectable(on, RichText::new(t).monospace()))
-                                .on_hover_text("click, then press the new shortcut");
+                                .on_hover_text(t!("click, then press the new shortcut"));
                             if r.clicked() {
                                 p.recording = if on { None } else { Some((a.id, k)) };
                             }
@@ -909,7 +909,7 @@ pub fn panel(ui: &mut Ui, p: &mut Panel, map: &mut BTreeMap<String, Vec<String>>
                             let t = if on { "press the keys..." } else { "none" };
                             if ui
                                 .add(egui::Button::selectable(on, RichText::new(t).monospace().color(weak)))
-                                .on_hover_text("click, then press a shortcut")
+                                .on_hover_text(t!("click, then press a shortcut"))
                                 .clicked()
                             {
                                 p.recording = if on { None } else { Some((a.id, 0)) };
@@ -918,7 +918,7 @@ pub fn panel(ui: &mut Ui, p: &mut Panel, map: &mut BTreeMap<String, Vec<String>>
                             let on = p.recording == Some((a.id, list.len()));
                             if ui
                                 .add(egui::Button::selectable(on, if on { "press the keys..." } else { "+" }))
-                                .on_hover_text("a second shortcut")
+                                .on_hover_text(t!("a second shortcut"))
                                 .clicked()
                             {
                                 p.recording = if on { None } else { Some((a.id, list.len())) };
@@ -926,7 +926,7 @@ pub fn panel(ui: &mut Ui, p: &mut Panel, map: &mut BTreeMap<String, Vec<String>>
                         }
                     });
                     if map.contains_key(a.id) {
-                        if ui.small_button("Reset").on_hover_text("back to the default").clicked() {
+                        if ui.small_button(t!("Reset")).on_hover_text(t!("back to the default")).clicked() {
                             map.remove(a.id);
                             if p.recording.is_some_and(|(id, _)| id == a.id) {
                                 p.recording = None;

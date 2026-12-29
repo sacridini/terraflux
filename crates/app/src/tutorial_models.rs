@@ -168,7 +168,7 @@ pub fn window(ctx: &egui::Context, state: &mut Option<State>) -> Option<Act> {
         }
     }
     let screen = ctx.content_rect();
-    egui::Window::new("Tutorials with a model")
+    egui::Window::new(t!("Tutorials with a model"))
         .open(&mut open)
         .collapsible(false)
         .resizable(true)
@@ -177,25 +177,25 @@ pub fn window(ctx: &egui::Context, state: &mut Option<State>) -> Option<Act> {
         .default_pos(screen.center())
         .show(ctx, |ui| {
             ui.label(
-                RichText::new(
+                RichText::new(t!(
                     "A tutorial's model opens here: a template of the application, or the files of the tutorial \
-                     downloaded from the website (the data they read next to them).",
-                )
+                     downloaded from the website (the data they read next to them)."
+                ))
                 .weak()
                 .size(11.0),
             );
             ui.horizontal(|ui| {
                 let edit = ui.add(
                     egui::TextEdit::singleline(&mut st.filter)
-                        .hint_text("filter by title, category or template")
+                        .hint_text(t!("filter by title, category or template"))
                         .desired_width(300.0),
                 );
                 if st.fresh {
                     edit.request_focus();
                     st.fresh = false;
                 }
-                ui.checkbox(&mut st.all, "all tutorials")
-                    .on_hover_text("also the tutorials without a model to open (to read only)");
+                ui.checkbox(&mut st.all, t!("all tutorials"))
+                    .on_hover_text(t!("also the tutorials without a model to open (to read only)"));
             });
             ui.separator();
             let (filter, all) = (st.filter.clone(), st.all);
@@ -223,7 +223,7 @@ pub fn window(ctx: &egui::Context, state: &mut Option<State>) -> Option<Act> {
                     });
                 }
                 if !any {
-                    ui.label(RichText::new("No tutorial matches.").weak());
+                    ui.label(RichText::new(t!("No tutorial matches.")).weak());
                 }
             });
         });
@@ -239,7 +239,7 @@ fn row(ui: &mut egui::Ui, jobs: &mut HashMap<String, Job>, t: &'static Tutorial)
     let ways = ways(t);
     ui.horizontal_wrapped(|ui| {
         ui.label(&t.title);
-        if ui.small_button("Read").on_hover_text("the tutorial's page on the website").clicked() {
+        if ui.small_button(t!("Read")).on_hover_text(t!("the tutorial's page on the website")).clicked() {
             crate::docs::open(&tutorials::url(t));
         }
         for way in &ways {
@@ -257,7 +257,7 @@ fn row(ui: &mut egui::Ui, jobs: &mut HashMap<String, Job>, t: &'static Tutorial)
             };
             if matches!(jobs.get(&key), Some(Job::Running(_))) {
                 ui.spinner();
-                ui.label(RichText::new("downloading...").weak().size(11.0));
+                ui.label(RichText::new(t!("downloading...")).weak().size(11.0));
                 continue;
             }
             if !ui.small_button(label).on_hover_text(hover).clicked() {

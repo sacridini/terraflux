@@ -117,7 +117,7 @@ pub fn profile(ui: &mut Ui, s: &Session, o: &Objects, id: u32, second: Option<u3
         return;
     };
     ui.add_space(4.0);
-    ui.label(RichText::new("Profile").size(11.5));
+    ui.label(RichText::new(t!("Profile")).size(11.5));
     let (k, accent) = (id as usize - 1, crate::palette::seen(crate::theme::accent()));
     let other = crate::palette::seen(crate::palette::class_colour(2));
     let mine = p.of(id);
@@ -181,7 +181,7 @@ pub fn profile(ui: &mut Ui, s: &Session, o: &Objects, id: u32, second: Option<u3
     };
     ui.label(RichText::new(text).weak().size(11.0));
     if second.is_none() {
-        ui.label(RichText::new("ctrl+click another object to compare").weak().size(11.0));
+        ui.label(RichText::new(t!("ctrl+click another object to compare")).weak().size(11.0));
     }
     let drawn = Drawn {
         id,

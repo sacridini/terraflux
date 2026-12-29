@@ -22,7 +22,7 @@ os.environ["TERRAFLUX_QGIS_LANGUAGE"] = "en"
 
 import every_tool
 import numpy as np
-import qgis_words
+import words as kept
 from osgeo import gdal, osr
 from qgis.core import (
     Qgis,
@@ -195,7 +195,7 @@ class Tools(unittest.TestCase):
         from terraflux_processing import words
 
         tools = self.plugin.provider.tools
-        texts = qgis_words.texts()
+        texts = kept.of_qgis()
         self.addCleanup(os.environ.__setitem__, "TERRAFLUX_QGIS_LANGUAGE", "en")
         for language, inputs in (("pt", "Entradas"), ("es", "Entradas")):
             os.environ["TERRAFLUX_QGIS_LANGUAGE"] = language

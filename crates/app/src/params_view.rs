@@ -561,19 +561,19 @@ pub fn pane(ui: &mut Ui, st: &mut State, s: &mut Session, r: &Registry) -> Optio
     }
     egui::ScrollArea::vertical().id_salt("parameters pane").show(ui, |ui| {
         egui::Frame::new().inner_margin(egui::Margin::same(8)).show(ui, |ui| {
-            theme::section(ui, "Parameters");
+            theme::section(ui, t!("Parameters"));
             if s.source.parameters.is_empty() {
                 ui.label(
-                    RichText::new(
+                    RichText::new(t!(
                         "The values to change a scenario with, as a form: add an input of the model or a node's \
-                         setting below (a range, a unit and a help each), without touching the graph.",
-                    )
+                         setting below (a range, a unit and a help each), without touching the graph."
+                    ))
                     .weak(),
                 );
             }
             parameters_ui(ui, st, s, r);
             ui.add_space(8.0);
-            theme::section(ui, "Scenarios");
+            theme::section(ui, t!("Scenarios"));
             scenarios_ui(ui, st, s, r, &mut asked);
             if let Some(e) = &st.error {
                 ui.colored_label(ui.visuals().error_fg_color, e);
@@ -637,23 +637,23 @@ fn parameters_ui(ui: &mut Ui, st: &mut State, s: &mut Session, r: &Registry) {
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                         if ui
                             .small_button("x")
-                            .on_hover_text("take it out of the form (the model keeps its value)")
+                            .on_hover_text(t!("take it out of the form (the model keeps its value)"))
                             .clicked()
                         {
                             removed = Some(k);
                         }
                         let editing = st.editing.as_deref() == Some(p.key.as_str());
-                        if ui.small_button("✏").on_hover_text("its label, unit, range, choices and help").clicked() {
+                        if ui.small_button("✏").on_hover_text(t!("its label, unit, range, choices and help")).clicked() {
                             st.editing = if editing { None } else { Some(p.key.clone()) };
                         }
-                        if k > 0 && ui.small_button("⏶").on_hover_text("up").clicked() {
+                        if k > 0 && ui.small_button("⏶").on_hover_text(t!("up")).clicked() {
                             moved = Some((k, k - 1));
                         }
                         if numeric
                             && ui
-                                .small_button("Vary")
+                                .small_button(t!("Vary"))
                                 .on_hover_text(
-                                    "a factor of a sensitivity analysis (Many runs), in its range, else 20 % either side",
+                                    t!("a factor of a sensitivity analysis (Many runs), in its range, else 20 % either side"),
                                 )
                                 .clicked()
                         {
@@ -670,7 +670,7 @@ fn parameters_ui(ui: &mut Ui, st: &mut State, s: &mut Session, r: &Registry) {
                         ui.label(RichText::new(u).weak());
                     }
                     if now.is_none() {
-                        ui.label(RichText::new("(the operator's default)").small().weak());
+                        ui.label(RichText::new(t!("(the operator's default)")).small().weak());
                     }
                 });
                 if let Some(h) = &p.help {
@@ -699,8 +699,10 @@ fn parameters_ui(ui: &mut Ui, st: &mut State, s: &mut Session, r: &Registry) {
     let numbers = numeric_parameters(&s.source, r);
     if !numbers.is_empty()
         && ui
-            .button("Sensitivity of these parameters...")
-            .on_hover_text("the numbers of the form as the factors of a sensitivity analysis (Many runs), those with a range first")
+            .button(t!("Sensitivity of these parameters..."))
+            .on_hover_text(t!(
+                "the numbers of the form as the factors of a sensitivity analysis (Many runs), those with a range first"
+            ))
             .clicked()
     {
         s.ask_vary.extend(numbers);
@@ -727,11 +729,11 @@ fn parameters_ui(ui: &mut Ui, st: &mut State, s: &mut Session, r: &Registry) {
 fn scenarios_ui(ui: &mut Ui, st: &mut State, s: &mut Session, r: &Registry, asked: &mut Option<Asked>) {
     // the values now, kept as a scenario
     ui.horizontal_wrapped(|ui| {
-        ui.add(egui::TextEdit::singleline(&mut st.name).desired_width(150.0).hint_text("a scenario's name"));
+        ui.add(egui::TextEdit::singleline(&mut st.name).desired_width(150.0).hint_text(t!("a scenario's name")));
         let can = !st.name.trim().is_empty() && !s.source.parameters.is_empty();
         if ui
-            .add_enabled(can, egui::Button::new("Save the values"))
-            .on_hover_text("the parameters' values now, as a scenario of this name (replaced if it is one)")
+            .add_enabled(can, egui::Button::new(t!("Save the values")))
+            .on_hover_text(t!("the parameters' values now, as a scenario of this name (replaced if it is one)"))
             .clicked()
         {
             let values: BTreeMap<String, Json> =
@@ -746,7 +748,7 @@ fn scenarios_ui(ui: &mut Ui, st: &mut State, s: &mut Session, r: &Registry, aske
         }
     });
     if s.source.scenarios.is_empty() {
-        ui.label(RichText::new("No scenario yet: set the parameters, then save their values under a name.").weak());
+        ui.label(RichText::new(t!("No scenario yet: set the parameters, then save their values under a name.")).weak());
         return;
     }
     let labels: BTreeMap<String, String> = s.source.parameters.iter().map(|p| (p.key.clone(), label(p))).collect();
@@ -755,7 +757,7 @@ fn scenarios_ui(ui: &mut Ui, st: &mut State, s: &mut Session, r: &Registry, aske
     for sc in &s.source.scenarios {
         ui.horizontal_wrapped(|ui| {
             let mut on = st.chosen.contains(&sc.name);
-            if ui.checkbox(&mut on, RichText::new(&sc.name).strong()).on_hover_text("compare it").changed() {
+            if ui.checkbox(&mut on, RichText::new(&sc.name).strong()).on_hover_text(t!("compare it")).changed() {
                 if on {
                     st.chosen.insert(sc.name.clone());
                 } else {
@@ -768,10 +770,10 @@ fn scenarios_ui(ui: &mut Ui, st: &mut State, s: &mut Session, r: &Registry, aske
                 .map(|(k, v)| format!("{} {}", labels.get(k).cloned().unwrap_or_else(|| k.clone()), words(v)))
                 .collect();
             ui.label(RichText::new(values.join(" · ")).small().weak());
-            if ui.small_button("Apply").on_hover_text("its values in the model (ctrl+Z undoes it)").clicked() {
+            if ui.small_button(t!("Apply")).on_hover_text(t!("its values in the model (ctrl+Z undoes it)")).clicked() {
                 apply = Some((sc.name.clone(), sc.values.clone()));
             }
-            if ui.small_button("x").on_hover_text("forget it").clicked() {
+            if ui.small_button("x").on_hover_text(t!("forget it")).clicked() {
                 delete = Some(sc.name.clone());
             }
         });
@@ -823,8 +825,8 @@ fn scenarios_ui(ui: &mut Ui, st: &mut State, s: &mut Session, r: &Registry, aske
         if ui
             .add_enabled(can, crate::app::accent_button("Compare", true))
             .on_hover_text(
-                "run each scenario checked up to the outputs checked, side by side, with their differences from the \
-                 first",
+                t!("run each scenario checked up to the outputs checked, side by side, with their differences from the \
+                 first"),
             )
             .clicked()
         {
@@ -832,10 +834,10 @@ fn scenarios_ui(ui: &mut Ui, st: &mut State, s: &mut Session, r: &Registry, aske
             compare(st, s, &outputs, ui.ctx());
         }
         if ui
-            .add_enabled(can, egui::Button::new("Compare in Many runs"))
+            .add_enabled(can, egui::Button::new(t!("Compare in Many runs")))
             .on_hover_text(
-                "the same, the scenarios run at once as a batch: on this computer and those helping it, or a cluster \
-                 (Many runs' choice)",
+                t!("the same, the scenarios run at once as a batch: on this computer and those helping it, or a cluster \
+                 (Many runs' choice)"),
             )
             .clicked()
         {
@@ -845,15 +847,15 @@ fn scenarios_ui(ui: &mut Ui, st: &mut State, s: &mut Session, r: &Registry, aske
             ui.spinner();
         }
         if st.in_batch {
-            ui.label(RichText::new("running in Many runs").small().weak());
+            ui.label(RichText::new(t!("running in Many runs")).small().weak());
         }
-        if ui.button("To Many runs").on_hover_text("the scenarios as Many runs' table, to run them all at once (on other computers too)").clicked() {
+        if ui.button(t!("To Many runs")).on_hover_text(t!("the scenarios as Many runs' table, to run them all at once (on other computers too)")).clicked() {
             *asked = Some(Asked::ManyRuns);
         }
         let ranged = s.source.parameters.iter().any(|p| p.min.is_some() && p.max.is_some());
         if ui
-            .add_enabled(ranged, egui::Button::new("Calibrate"))
-            .on_hover_text("the parameters of a range as Many runs' calibration: tried in their ranges, scored against an observed map")
+            .add_enabled(ranged, egui::Button::new(t!("Calibrate")))
+            .on_hover_text(t!("the parameters of a range as Many runs' calibration: tried in their ranges, scored against an observed map"))
             .clicked()
         {
             *asked = Some(Asked::Calibrate);
@@ -912,13 +914,20 @@ fn comparison_ui(ui: &mut Ui, c: &Comparison) {
                             // a map of classes: how many cells changed, and the changes the most first
                             if let Some((changed, of, list)) = class_changes(f, v).filter(|_| c.classes) {
                                 let share = 100.0 * changed as f64 / of.max(1) as f64;
-                                ui.label(RichText::new(format!("{changed} cells changed class ({share:.1}%)")).small());
+                                ui.label(
+                                    RichText::new(t!(
+                                        "{changed} cells changed class ({share}%)",
+                                        changed,
+                                        share = format!("{share:.1}")
+                                    ))
+                                    .small(),
+                                );
                                 for ((from, to), n) in list.iter().take(5) {
                                     ui.label(RichText::new(format!("{from} → {to}: {n}")).small().monospace().weak());
                                 }
                                 if list.len() > 5 {
                                     ui.label(
-                                        RichText::new(format!("and {} more changes", list.len() - 5)).small().weak(),
+                                        RichText::new(t!("and {n} more changes", n = list.len() - 5)).small().weak(),
                                     );
                                 }
                                 if let Some((classes, m)) = transitions(f, v) {
@@ -927,7 +936,7 @@ fn comparison_ui(ui: &mut Ui, c: &Comparison) {
                             }
                         }
                         None => {
-                            ui.label(RichText::new("not comparable").small().weak());
+                            ui.label(RichText::new(t!("not comparable")).small().weak());
                         }
                     }
                 });
@@ -941,10 +950,10 @@ fn comparison_ui(ui: &mut Ui, c: &Comparison) {
 /// of the first (a row) that are of each class in the other (a column), the cells that kept their class weak, with
 /// the totals.
 fn matrix_ui(ui: &mut Ui, salt: (&str, &str), classes: &[i64], m: &[Vec<usize>]) {
-    egui::CollapsingHeader::new(RichText::new("the whole transition matrix").small())
+    egui::CollapsingHeader::new(RichText::new(t!("the whole transition matrix")).small())
         .id_salt(("transition matrix", salt))
         .show(ui, |ui| {
-            ui.label(RichText::new("cells of each class (a row: the first; a column: this one)").small().weak());
+            ui.label(RichText::new(t!("cells of each class (a row: the first; a column: this one)")).small().weak());
             egui::Grid::new(("transition matrix grid", salt)).striped(true).spacing([6.0, 1.0]).show(ui, |ui| {
                 let cell = |ui: &mut Ui, t: String, weak: bool| {
                     let t = RichText::new(t).small().monospace();
@@ -954,7 +963,7 @@ fn matrix_ui(ui: &mut Ui, salt: (&str, &str), classes: &[i64], m: &[Vec<usize>])
                 for c in classes {
                     ui.label(RichText::new(c.to_string()).small().strong());
                 }
-                ui.label(RichText::new("total").small().strong());
+                ui.label(RichText::new(t!("total")).small().strong());
                 ui.end_row();
                 for (i, row) in m.iter().enumerate() {
                     ui.label(RichText::new(classes[i].to_string()).small().strong());
@@ -964,7 +973,7 @@ fn matrix_ui(ui: &mut Ui, salt: (&str, &str), classes: &[i64], m: &[Vec<usize>])
                     cell(ui, row.iter().sum::<usize>().to_string(), true);
                     ui.end_row();
                 }
-                ui.label(RichText::new("total").small().strong());
+                ui.label(RichText::new(t!("total")).small().strong());
                 for j in 0..classes.len() {
                     cell(ui, m.iter().map(|r| r[j]).sum::<usize>().to_string(), true);
                 }

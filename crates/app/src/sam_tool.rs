@@ -530,12 +530,12 @@ pub fn frame(
 
 /// The tool's block in the objects' side panel: the switch, how to use it, the class and what it has done.
 pub fn panel(ui: &mut Ui, st: &mut crate::objects_inspect::ObjectsUi, image: Result<(), String>, node: &str) {
-    crate::theme::section(ui, "SAM");
+    crate::theme::section(ui, t!("SAM"));
     let mut on = st.sam.on;
     ui.horizontal(|ui| {
-        let b = ui.selectable_label(on, "SAM tool").on_hover_text(
-            "Segment Anything: click an object in the map to cut it, with the encoder run once on the view",
-        );
+        let b = ui.selectable_label(on, t!("SAM tool")).on_hover_text(t!(
+            "Segment Anything: click an object in the map to cut it, with the encoder run once on the view"
+        ));
         if b.clicked() {
             on = !on;
         }
@@ -559,17 +559,17 @@ pub fn panel(ui: &mut Ui, st: &mut crate::objects_inspect::ObjectsUi, image: Res
         return;
     }
     ui.label(
-        RichText::new("left click: inside; right click: outside; drag: a box (middle button moves the map)")
+        RichText::new(t!("left click: inside; right click: outside; drag: a box (middle button moves the map)"))
             .weak()
             .size(11.0),
     );
-    ui.label(RichText::new("Enter keeps the object, Esc drops it").weak().size(11.0));
+    ui.label(RichText::new(t!("Enter keeps the object, Esc drops it")).weak().size(11.0));
     ui.horizontal(|ui| {
         if st.sam.encoding() {
             ui.spinner();
-            ui.label(RichText::new("the encoder is reading the window").size(11.0));
+            ui.label(RichText::new(t!("the encoder is reading the window")).size(11.0));
         } else if st.sam.ready() {
-            ui.label(RichText::new("ready").color(crate::theme::accent()).size(11.0));
+            ui.label(RichText::new(t!("ready")).color(crate::theme::accent()).size(11.0));
         }
     });
     if let Some(e) = &st.sam.error {
@@ -580,7 +580,7 @@ pub fn panel(ui: &mut Ui, st: &mut crate::objects_inspect::ObjectsUi, image: Res
     if !classes.is_empty() {
         let shown = st.sam.class.clone().unwrap_or_else(|| "no class".into());
         egui::ComboBox::from_label("class").selected_text(shown).show_ui(ui, |ui| {
-            ui.selectable_value(&mut st.sam.class, None, "no class");
+            ui.selectable_value(&mut st.sam.class, None, t!("no class"));
             for c in &classes {
                 ui.selectable_value(&mut st.sam.class, Some(c.clone()), c);
             }
@@ -588,17 +588,18 @@ pub fn panel(ui: &mut Ui, st: &mut crate::objects_inspect::ObjectsUi, image: Res
     }
     ui.horizontal(|ui| {
         let busy = st.sam.mask.is_none() || st.sam.accepting;
-        if ui.add_enabled(!busy, egui::Button::new("Keep (Enter)")).clicked() {
+        if ui.add_enabled(!busy, egui::Button::new(t!("Keep (Enter)"))).clicked() {
             st.sam.accepting = true;
         }
-        if ui.add_enabled(st.sam.has_prompt(), egui::Button::new("Drop (Esc)")).clicked() {
+        if ui.add_enabled(st.sam.has_prompt(), egui::Button::new(t!("Drop (Esc)"))).clicked() {
             st.sam.drop_prompt();
         }
     });
     if !st.sam.kept.is_empty() {
         let n = st.sam.kept.len();
-        ui.label(RichText::new(format!("{n} object{} kept", if n == 1 { "" } else { "s" })).weak().size(11.0))
-            .on_hover_text(format!("their prompts are in {node}'s SAM node"));
+        let text = if n == 1 { t!("1 object kept").to_string() } else { t!("{n} objects kept", n) };
+        ui.label(RichText::new(text).weak().size(11.0))
+            .on_hover_text(t!("their prompts are in {node}'s SAM node", node));
     }
 }
 

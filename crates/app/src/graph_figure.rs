@@ -631,7 +631,7 @@ pub fn window(ctx: &egui::Context, s: &mut crate::app::Session) {
         let w = &mut s.graph_figure;
         let format = *w.format.get_or_insert(Format::Svg);
         let width = *w.width.get_or_insert(Width::Mm(180.0));
-        egui::Window::new("Export the model as a figure")
+        egui::Window::new(t!("Export the model as a figure"))
             .open(&mut open)
             .default_size([380.0, 300.0])
             .resizable(false)
@@ -643,13 +643,13 @@ pub fn window(ctx: &egui::Context, s: &mut crate::app::Session) {
                     (None, None) => "the whole model".to_string(),
                 };
                 ui.label(
-                    egui::RichText::new(format!("The graph of {what}, as the canvas draws it, in the light theme."))
+                    egui::RichText::new(t!("The graph of {what}, as the canvas draws it, in the light theme.", what))
                         .size(11.5)
                         .weak(),
                 );
                 ui.add_space(4.0);
                 ui.horizontal(|ui| {
-                    ui.label("Format");
+                    ui.label(t!("Format"));
                     egui::ComboBox::from_id_salt("graph figure format").selected_text(format.name()).show_ui(
                         ui,
                         |ui| {
@@ -660,7 +660,7 @@ pub fn window(ctx: &egui::Context, s: &mut crate::app::Session) {
                     );
                 });
                 ui.horizontal(|ui| {
-                    ui.label("Width");
+                    ui.label(t!("Width"));
                     egui::ComboBox::from_id_salt("graph figure width")
                         .selected_text(Width::CHOICES.iter().find(|c| c.0 == width).map_or("custom", |c| c.1))
                         .show_ui(ui, |ui| {
@@ -672,19 +672,19 @@ pub fn window(ctx: &egui::Context, s: &mut crate::app::Session) {
                 let mut notes = !w.no_notes;
                 let mut settings = !w.no_settings;
                 let mut groups = !w.no_groups;
-                ui.checkbox(&mut notes, "Include the notes and frames");
-                ui.checkbox(&mut settings, "Include the settings shown on the boxes");
-                ui.checkbox(&mut groups, "Show what is inside the groups, framed under the graph");
+                ui.checkbox(&mut notes, t!("Include the notes and frames"));
+                ui.checkbox(&mut settings, t!("Include the settings shown on the boxes"));
+                ui.checkbox(&mut groups, t!("Show what is inside the groups, framed under the graph"));
                 (w.no_notes, w.no_settings, w.no_groups) = (!notes, !settings, !groups);
                 ui.add_space(6.0);
-                if ui.button("Save the figure...").clicked() {
+                if ui.button(t!("Save the figure...")).clicked() {
                     let (ext, kind) = match format {
                         Format::Svg => ("svg", "SVG drawing"),
                         Format::Pdf => ("pdf", "PDF document"),
                         Format::Png => ("png", "PNG picture"),
                     };
                     if let Some(p) = rfd::FileDialog::new()
-                        .set_title("Save the figure")
+                        .set_title(t!("Save the figure"))
                         .add_filter(kind, &[ext])
                         .set_file_name(format!("graph.{ext}"))
                         .save_file()
@@ -704,7 +704,7 @@ pub fn window(ctx: &egui::Context, s: &mut crate::app::Session) {
                     Some(Ok(t)) => ui.label(egui::RichText::new(t).size(11.0).weak()),
                     Some(Err(t)) => ui.label(egui::RichText::new(t).size(11.0).color(ui.visuals().error_fg_color)),
                     None => ui.label(
-                        egui::RichText::new("SVG and PDF keep the text as text and the lines as lines.")
+                        egui::RichText::new(t!("SVG and PDF keep the text as text and the lines as lines."))
                             .size(11.0)
                             .weak(),
                     ),

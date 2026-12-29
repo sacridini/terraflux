@@ -181,7 +181,7 @@ pub fn show(ctx: &egui::Context, s: &mut Session, r: &Registry) {
                 ui.set_width(width);
                 let edit = ui.add(
                     egui::TextEdit::singleline(&mut f.query)
-                        .hint_text("find a node: its id, operator, note or file")
+                        .hint_text(t!("find a node: its id, operator, note or file"))
                         .desired_width(f32::INFINITY),
                 );
                 if !f.focused {
@@ -193,7 +193,7 @@ pub fn show(ctx: &egui::Context, s: &mut Session, r: &Registry) {
                 }
                 ui.add_space(4.0);
                 if found.is_empty() {
-                    ui.label(RichText::new("no node has it").weak());
+                    ui.label(RichText::new(t!("no node has it")).weak());
                 }
                 let at = f.at.min(found.len().saturating_sub(1));
                 for (k, h) in found.iter().enumerate() {
@@ -218,7 +218,7 @@ pub fn show(ctx: &egui::Context, s: &mut Session, r: &Registry) {
                 }
                 ui.add_space(2.0);
                 ui.label(
-                    RichText::new("up, down: choose · enter: go to it · esc: close")
+                    RichText::new(t!("up, down: choose · enter: go to it · esc: close"))
                         .size(10.5)
                         .color(ui.visuals().weak_text_color()),
                 );

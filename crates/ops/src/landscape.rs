@@ -309,7 +309,7 @@ impl Product {
             Product::Accounting => find(&ACCOUNTING_CLASSES),
             Product::FadClasses => FAD_CLASSES.iter().find(|(k, ..)| *k == b).map(|(_, n, _)| n.to_string()),
             Product::Geomorphons => GEOMORPHONS.iter().find(|(k, ..)| *k == b).map(|(_, n, _)| n.to_string()),
-            Product::Spots | Product::LocalMoran | Product::Trend => return None,
+            Product::Spots | Product::LocalMoran | Product::Trend => None,
             Product::Density { five } => Some(
                 match b {
                     0..=9 => "Rare (0-9%)",
