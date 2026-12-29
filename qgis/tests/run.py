@@ -342,6 +342,28 @@ class Tools(unittest.TestCase):
         print(f"[{each:.2f} s for a tool on 25 cells] ", end="", file=sys.stderr)
         self.assertLess(each, 3)
 
+    def test_a_matrix_keeps_its_names(self):
+        """The columns of a matrix are numbers, which GDAL would read as a row of values."""
+        points = np.zeros((20, 20))
+        points[3, 3], points[16, 16] = 4, 7
+        r = self.run_tool("circuit_pairwise", {
+            "INPUT_HABITAT": raster(self.dir / "one.tif", np.ones((20, 20)), gdal.GDT_Float32),
+            "INPUT_POINTS": raster(self.dir / "points.tif", points, gdal.GDT_Byte),
+            "OUTPUT_RESISTANCES": "TEMPORARY_OUTPUT", "OUTPUT_CUM": str(self.dir / "cum.tif")})
+        rows = self.rows(r["OUTPUT_RESISTANCES"])
+        self.assertEqual([(w["id"], w["id_4"] > 0, w["id_7"] > 0) for w in rows], [(4, False, True), (7, True, False)])
+
+        # and the next tool has the numbers back
+        from terraflux_processing.base import number_columns
+
+        back = Path(number_columns(r["OUTPUT_RESISTANCES"]))
+        self.assertEqual(back.read_text(encoding="utf-8").splitlines()[0], "id,4,7")
+        self.assertEqual(back.read_text(encoding="utf-8").splitlines()[1:],
+                         Path(r["OUTPUT_RESISTANCES"]).read_text(encoding="utf-8").splitlines()[1:])
+        pairs = self.dir / "pairs.csv"
+        pairs.write_text("from,to,id_1\n1,2,3\n", encoding="utf-8")
+        self.assertEqual(str(number_columns(str(pairs))), str(pairs))
+
     def test_a_band_and_a_table(self):
         lulc = np.ones((2, 20, 20))
         lulc[1, :, 10:] = 2
@@ -379,6 +401,7 @@ class Tools(unittest.TestCase):
         """The operator run by terraflux with only the settings `given` in the form (and those an output turns on),
         its own defaults for the rest: what each output that differs from the plugin's is, or nothing."""
         from terraflux_processing import model, process
+        from terraflux_processing.base import name_columns
 
         tool, inputs, params, outputs = made
         turned = {k for o in tool["outputs"] if o["name"] in outputs for k in o["sets"]}
@@ -394,6 +417,9 @@ class Tools(unittest.TestCase):
         for k, kind in model.left_in_the_run(tool).items():
             if k in outputs:
                 again[k] = again[k] if model.as_table(kind, wrote[k], again[k]) else wrote[k]
+        for o in tool["outputs"]:
+            if o["kind"] == "table" and o["name"] in outputs:
+                name_columns(again[o["name"]])
         return [k for k in outputs if not same(outputs[k], again[k])]
 
     @staticmethod

@@ -13,6 +13,7 @@ The file lists the pages and, for each, its pictures (written to static/img/<pag
         extent: [x0, y0, x1, y1]                          # as shares of the layer, from its bottom left (default: all, with a margin)
         search: density                                   # what is typed in the toolbox
         band: CANAPE_CODE                                 # the band these colours are for (default: the first)
+        max: 0.1                                          # the ramp's end, when the text has the reader set it
         by: ProtConn                                      # polygons or points: Graduated on this field (`classes`, `ramp`)
         colours: { 1: ["#1f7a3d", Interior] }             # a value's colour and name, when the text has the reader give them
 
@@ -135,6 +136,15 @@ def main():
                     first.setRenderer(QgsPalettedRasterRenderer(first.dataProvider(), band, [
                         QgsPalettedRasterRenderer.Class(float(v), QColor(c), t) for v, (c, t) in shot["colours"].items()]))
                     first.triggerRepaint(); iface.layerTreeView().refreshLayerSymbology(first.id())
+                if "max" in shot:    # (Symbology > Max, the ramp's end)
+                    r = first.renderer().clone(); shader = r.shader().rasterShaderFunction()
+                    low, high = shader.minimumValue(), shader.maximumValue()
+                    items = shader.colorRampItemList()
+                    for it in items:
+                        it.value = low + (it.value - low) * (shot["max"] - low) / (high - low); it.label = f"{it.value:g}"
+                    shader.setColorRampItemList(items); shader.setMaximumValue(shot["max"])
+                    r.setClassificationMax(shot["max"]); first.setRenderer(r); first.triggerRepaint()
+                    iface.layerTreeView().refreshLayerSymbology(first.id())
                 e, (x0, y0, x1, y1) = first.extent(), shot.get("extent", (-0.04, -0.04, 1.04, 1.04))
                 w, h = e.width(), e.height()
                 iface.setActiveLayer(first)

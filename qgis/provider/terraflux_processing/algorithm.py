@@ -29,7 +29,7 @@ from qgis.core import (
 )
 
 from . import compat, model
-from .base import TerrafluxAlgorithm, tell_types
+from .base import TerrafluxAlgorithm, number_columns, tell_types
 
 VALUES = {"number": QgsProcessingOutputNumber, "text": QgsProcessingOutputString, "bool": QgsProcessingOutputBoolean}
 MODELS = "Fitted models (*.json)"
@@ -237,7 +237,9 @@ class CatalogAlgorithm(TerrafluxAlgorithm):
         if not path:
             raise QgsProcessingException(self.invalidSourceError(parameters, key))
         path = _whole(path)
-        return {"path": path, "layer": layer} if layer and not table else {"path": path}
+        if table:
+            return {"path": number_columns(path)}
+        return {"path": path, "layer": layer} if layer else {"path": path}
 
     def _keep(self, kind, made, wanted, folder, feedback):
         """A result the run left in its folder, put where the user wants it."""

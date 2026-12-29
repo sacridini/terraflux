@@ -1,6 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """What every tool shares: terraflux run with the panel's messages, its folder of work made and removed."""
 
+import csv
+import math
 import re
 import shutil
 import tempfile
@@ -22,8 +24,53 @@ from . import process
 _CSVT = {ogr.OFTInteger: "Integer", ogr.OFTInteger64: "Integer64", ogr.OFTReal: "Real"}
 
 
+def name_columns(table):
+    """Names for the columns a table calls by a number (the pairs of a matrix: id, 1.0, 3.0): id_1, id_3. GDAL takes a
+    first line with a number for a row of values, and the columns would be field_1, field_2... `number_columns` gives a
+    tool that takes the table the numbers back."""
+    if Path(table).suffix.lower() != ".csv":
+        return
+    with open(table, encoding="utf-8", newline="") as f:
+        head = next(csv.reader([f.readline()]), [])
+        named = [h if not _number(h) else f"{head[0]}_{float(h):g}" if k and not _number(head[0]) else f"column_{float(h):g}"
+                 for k, h in enumerate(head)]
+        if named == head:
+            return
+        rest = f.read()
+    with open(table, "w", encoding="utf-8", newline="") as f:
+        csv.writer(f, lineterminator="\n").writerow(named)
+        f.write(rest)
+
+
+def number_columns(table):
+    """The table a tool reads: itself, or a copy with the numbers `name_columns` took from its columns' names."""
+    if Path(table).suffix.lower() != ".csv":
+        return table
+    with open(table, encoding="utf-8-sig", errors="replace", newline="") as f:
+        head = next(csv.reader([f.readline()]), [])
+        named = [h.rpartition("_") for h in head]
+        back = [n if stem in ((head[0], "column") if k else ("column",)) and _number(n) else h
+                for k, (h, (stem, _, n)) in enumerate(zip(head, named))]
+        if back == head:
+            return table
+        rest = f.read()
+    copy = QgsProcessingUtils.generateTempFilename(Path(table).name)
+    with open(copy, "w", encoding="utf-8", newline="") as f:
+        csv.writer(f, lineterminator="\n").writerow(back)
+        f.write(rest)
+    return copy
+
+
+def _number(text):
+    try:
+        return math.isfinite(float(text))
+    except ValueError:
+        return False
+
+
 def tell_types(table):
     """The types of a CSV's columns in the .csvt beside it, which GDAL and QGIS read: without it every number is text."""
+    name_columns(table)
     try:
         d = gdal.OpenEx(str(table), gdal.OF_VECTOR, allowed_drivers=["CSV"],
                         open_options=["AUTODETECT_TYPE=YES", "AUTODETECT_SIZE_LIMIT=0"])

@@ -149,7 +149,7 @@ def draft(nodes: dict, done: dict, tools: list) -> tuple[list, list]:
                 continue
             lines.append(f"  {key}: {json.dumps(v, ensure_ascii=False)}")
         if make:
-            lines.append(f"make: [{', '.join([o['name'] for o in t['outputs'] if o['create']] + make)}]")
+            lines.append(f"make: [{', '.join(dict.fromkeys([o['name'] for o in t['outputs'] if o['create']] + make))}]")
         results = ", ".join(o["name"] + ("" if o["create"] else "*") for o in t["outputs"])
         text.append(f"# {t['title']} <- {', '.join(taken)} | results: {results}" + (f"\n# NOT IN THE TOOL: {'; '.join(lost)}" if lost else "")
                     + "\n```tfqgisrun\n" + "\n".join(lines) + "\n```")
