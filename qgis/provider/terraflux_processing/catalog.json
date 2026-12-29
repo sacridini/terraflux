@@ -1145,6 +1145,735 @@
    ]
   },
   {
+   "op": "change.count",
+   "name": "change_count",
+   "title": "Number of changes of each cell",
+   "group": "Change detection",
+   "group_id": "change_detection",
+   "help": "How many times each cell changed class along a series of maps, and the cells of each count, as OpenLand's acc_changes.",
+   "tags": [
+    "openland",
+    "change frequency",
+    "time series",
+    "land cover"
+   ],
+   "url": "https://sacridini.github.io/terraflux/operators/change-detection/#op-change-count",
+   "inputs": [
+    {
+     "name": "maps",
+     "kind": "layers",
+     "required": true,
+     "label": "Land cover maps",
+     "doc": "The maps of classes, a layer per date (two at least). The year in each layer's name is its date (land_2010); without one, the order of the list counts.",
+     "named": "dates"
+    }
+   ],
+   "params": [
+    {
+     "name": "times",
+     "kind": "list",
+     "required": false,
+     "label": "Dates",
+     "doc": "The maps' dates, separated by commas, in the order of the list. Empty: the year in each layer's name.",
+     "advanced": true
+    },
+    {
+     "name": "cell_area",
+     "kind": "number",
+     "required": false,
+     "label": "Area of a cell (m²)",
+     "doc": "A cell's area in m2 (default: the cells' sides)",
+     "advanced": true
+    }
+   ],
+   "outputs": [
+    {
+     "name": "map",
+     "kind": "raster",
+     "label": "Changes of each cell",
+     "doc": "The changes of each cell",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "table",
+     "kind": "table",
+     "label": "Cells of each count",
+     "doc": "PxValue (the count), Qt (cells), Percent",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    }
+   ]
+  },
+  {
+   "op": "change.suggest",
+   "name": "change_suggest",
+   "title": "Transitions worth modelling",
+   "group": "Change detection",
+   "group_id": "change_detection",
+   "help": "Every change from one class to another between the first and last maps of a series, with its area and share, those large enough to model marked.",
+   "tags": [
+    "land change",
+    "transitions",
+    "modelling",
+    "lucc"
+   ],
+   "url": "https://sacridini.github.io/terraflux/operators/change-detection/#op-change-suggest",
+   "inputs": [
+    {
+     "name": "maps",
+     "kind": "layers",
+     "required": true,
+     "label": "Land cover maps",
+     "doc": "The maps of classes, a layer per date (two at least). The year in each layer's name is its date (land_2010); without one, the order of the list counts.",
+     "named": "dates"
+    }
+   ],
+   "params": [
+    {
+     "name": "least",
+     "kind": "number",
+     "required": false,
+     "label": "Least share of the change to suggest (%)",
+     "doc": "The least share of the change to suggest, % (default 1)",
+     "advanced": false,
+     "default": 1.0
+    },
+    {
+     "name": "times",
+     "kind": "list",
+     "required": false,
+     "label": "Dates",
+     "doc": "The maps' dates, separated by commas, in the order of the list. Empty: the year in each layer's name.",
+     "advanced": true
+    },
+    {
+     "name": "cell_area",
+     "kind": "number",
+     "required": false,
+     "label": "Area of a cell (m²)",
+     "doc": "A cell's area in m2 (default: the cells' sides)",
+     "advanced": true
+    }
+   ],
+   "outputs": [
+    {
+     "name": "table",
+     "kind": "table",
+     "label": "Transitions",
+     "doc": "From, to, cells, km2, of_change, of_class (%), suggested (1)",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    }
+   ]
+  },
+  {
+   "op": "change.memberships",
+   "name": "change_memberships",
+   "title": "Share of each class in coarser blocks",
+   "group": "Change detection",
+   "group_id": "change_detection",
+   "help": "A layer per class with its share of each block of cells, as diffeR's memberships: the start of a comparison at a coarser resolution.",
+   "tags": [
+    "differ",
+    "aggregate",
+    "proportions",
+    "resolution"
+   ],
+   "url": "https://sacridini.github.io/terraflux/operators/change-detection/#op-change-memberships",
+   "inputs": [
+    {
+     "name": "map",
+     "kind": "raster",
+     "required": true,
+     "label": "Map of classes",
+     "doc": "A map of classes"
+    }
+   ],
+   "params": [
+    {
+     "name": "factor",
+     "kind": "integer",
+     "required": false,
+     "label": "Cells per side of a block",
+     "doc": "Cells per side of a block (default 2)",
+     "advanced": false,
+     "default": 2,
+     "min": 1,
+     "max": 100000
+    }
+   ],
+   "outputs": [
+    {
+     "name": "stack",
+     "kind": "raster",
+     "label": "Share of each class",
+     "doc": "A layer per class, on the grid of the blocks",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    }
+   ]
+  },
+  {
+   "op": "change.morphological",
+   "name": "change_morphological",
+   "title": "Morphological change of habitat between two dates",
+   "group": "Change detection",
+   "group_id": "change_detection",
+   "help": "Real gain and loss of the foreground told apart from the change at its edges from a small shift, as GuidosToolbox. Codes: 11 background, 12 gain, 21 loss, 22 foreground, 176 spurious, 255 missing.",
+   "tags": [
+    "guidos",
+    "gtb",
+    "change detection",
+    "morphology",
+    "spurious change"
+   ],
+   "url": "https://sacridini.github.io/terraflux/operators/change-detection/#op-change-morphological",
+   "inputs": [
+    {
+     "name": "before",
+     "kind": "raster",
+     "required": true,
+     "label": "Map at the first date",
+     "doc": "The map at the first date"
+    },
+    {
+     "name": "after",
+     "kind": "raster",
+     "required": true,
+     "label": "Map at the second date",
+     "doc": "The map at the second date"
+    }
+   ],
+   "params": [
+    {
+     "name": "foreground",
+     "kind": "list",
+     "required": false,
+     "label": "Foreground classes",
+     "doc": "Class numbers separated by commas. Empty: maps coded 0 missing, 1 background, 2 foreground.",
+     "advanced": false
+    }
+   ],
+   "outputs": [
+    {
+     "name": "map",
+     "kind": "raster",
+     "label": "Change",
+     "doc": "The change in GTB's codes",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "stats",
+     "kind": "table",
+     "label": "Change statistics",
+     "doc": "The foreground at each date, the net change, the cells of each kind of change, and the elasticity (the rate of the core's change over the foreground's)",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    }
+   ]
+  },
+  {
+   "op": "change.mosaic",
+   "name": "change_mosaic",
+   "title": "Change of the landscape mosaic between two dates",
+   "group": "Change detection",
+   "group_id": "change_detection",
+   "help": "The change of the shares of agriculture, natural and developed land around each cell between two dates, as GuidosToolbox's Landscape Mosaic heatmap change.",
+   "tags": [
+    "guidos",
+    "gtb",
+    "landscape mosaic",
+    "heatmap",
+    "change"
+   ],
+   "url": "https://sacridini.github.io/terraflux/operators/change-detection/#op-change-mosaic",
+   "inputs": [
+    {
+     "name": "before",
+     "kind": "raster",
+     "required": true,
+     "label": "Map at the first date",
+     "doc": "The land cover at the first date"
+    },
+    {
+     "name": "after",
+     "kind": "raster",
+     "required": true,
+     "label": "Map at the second date",
+     "doc": "The land cover at the second date"
+    }
+   ],
+   "params": [
+    {
+     "name": "agriculture",
+     "kind": "list",
+     "required": false,
+     "label": "Agriculture classes",
+     "doc": "Class numbers separated by commas.",
+     "advanced": false
+    },
+    {
+     "name": "natural",
+     "kind": "list",
+     "required": false,
+     "label": "Natural classes",
+     "doc": "Class numbers separated by commas.",
+     "advanced": false
+    },
+    {
+     "name": "developed",
+     "kind": "list",
+     "required": false,
+     "label": "Developed classes",
+     "doc": "Class numbers separated by commas.",
+     "advanced": false
+    },
+    {
+     "name": "window",
+     "kind": "integer",
+     "required": false,
+     "label": "Window side (cells, odd)",
+     "doc": "The window's side in cells, odd (default 27)",
+     "advanced": false,
+     "default": 27
+    }
+   ],
+   "outputs": [
+    {
+     "name": "heatmap",
+     "kind": "table",
+     "label": "Change by mosaic class",
+     "doc": "Per class of 103: its share at A and B, the change, its class of 19",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "triangle",
+     "kind": "raster",
+     "label": "Change on the mosaic triangle",
+     "doc": "The change on GTB's triangle (12 x 21)",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    }
+   ]
+  },
+  {
+   "op": "change.resolutions",
+   "name": "change_resolutions",
+   "title": "Difference of two maps at several resolutions",
+   "group": "Change detection",
+   "group_id": "change_detection",
+   "help": "Quantity, exchange and shift differences between two maps at coarser and coarser resolutions, as diffeR's differenceMR.",
+   "tags": [
+    "differ",
+    "multiresolution",
+    "quantity",
+    "shift",
+    "comparison"
+   ],
+   "url": "https://sacridini.github.io/terraflux/operators/change-detection/#op-change-resolutions",
+   "inputs": [
+    {
+     "name": "comp",
+     "kind": "raster",
+     "required": true,
+     "label": "Comparison map",
+     "doc": "The comparison map"
+    },
+    {
+     "name": "ref",
+     "kind": "raster",
+     "required": true,
+     "label": "Reference map",
+     "doc": "The reference map"
+    },
+    {
+     "name": "population",
+     "kind": "table",
+     "required": false,
+     "label": "Population of each class",
+     "doc": "Table of category and size, to scale the matrix to a population. Empty: none."
+    }
+   ],
+   "params": [
+    {
+     "name": "factor",
+     "kind": "integer",
+     "required": false,
+     "label": "Growth of a block's side",
+     "doc": "The growth of a block's side (default 2)",
+     "advanced": false,
+     "default": 2
+    },
+    {
+     "name": "percent",
+     "kind": "bool",
+     "required": false,
+     "label": "In percent of the area",
+     "doc": "In % of the domain (default) or proportions",
+     "advanced": false,
+     "default": true
+    }
+   ],
+   "outputs": [
+    {
+     "name": "table",
+     "kind": "table",
+     "label": "Differences by resolution",
+     "doc": "Multiples, Resolution, Quantity, Exchange, Shift, Overall",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    }
+   ]
+  },
+  {
+   "op": "change.sample_to_population",
+   "name": "change_sample_to_population",
+   "title": "Scale a sample matrix to the population",
+   "group": "Change detection",
+   "group_id": "change_detection",
+   "help": "A cross-tabulation of a sample scaled so that each class (row) has the size of the population, as diffeR's sample2pop.",
+   "tags": [
+    "differ",
+    "sample",
+    "population",
+    "accuracy",
+    "confusion matrix"
+   ],
+   "url": "https://sacridini.github.io/terraflux/operators/change-detection/#op-change-sample-to-population",
+   "inputs": [
+    {
+     "name": "matrix",
+     "kind": "table",
+     "required": true,
+     "label": "Cross-tabulation of the sample",
+     "doc": "A column class, then the counts, as the transition matrix of two maps."
+    },
+    {
+     "name": "population",
+     "kind": "table",
+     "required": true,
+     "label": "Population of each class",
+     "doc": "Columns category and size."
+    }
+   ],
+   "params": [],
+   "outputs": [
+    {
+     "name": "table",
+     "kind": "table",
+     "label": "Scaled matrix",
+     "doc": "The matrix scaled",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    }
+   ]
+  },
+  {
+   "op": "validate.agreement",
+   "name": "validate_agreement",
+   "title": "Agreement of a simulated map (figure of merit)",
+   "group": "Land change simulation",
+   "group_id": "land_change_simulation",
+   "help": "The share of cells of the same class and the figure of merit, with hits, misses, false alarms and wrong hits, of a simulated map against the observed one, both from the same starting map.",
+   "tags": [
+    "validation",
+    "figure of merit",
+    "simulation",
+    "land change",
+    "accuracy"
+   ],
+   "url": "https://sacridini.github.io/terraflux/operators/land-change-simulation/#op-validate-agreement",
+   "inputs": [
+    {
+     "name": "start",
+     "kind": "raster",
+     "required": true,
+     "label": "Map at the start",
+     "doc": "The map both start from"
+    },
+    {
+     "name": "observed",
+     "kind": "raster",
+     "required": true,
+     "label": "Observed map at the end",
+     "doc": "The observed map"
+    },
+    {
+     "name": "simulated",
+     "kind": "raster",
+     "required": true,
+     "label": "Simulated map at the end",
+     "doc": "The simulated map"
+    }
+   ],
+   "params": [],
+   "outputs": [
+    {
+     "name": "table",
+     "kind": "table",
+     "label": "Agreement",
+     "doc": "Overall, figure_of_merit, hits, misses, false_alarms, wrong_hits",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    }
+   ]
+  },
+  {
+   "op": "validate.error_budget",
+   "name": "validate_error_budget",
+   "title": "Error budget at several resolutions",
+   "group": "Land change simulation",
+   "group_id": "land_change_simulation",
+   "help": "The agreement of a simulated map with the reference under no, medium and perfect information of quantity and location, at coarser and coarser resolutions (Pontius 2002, as MOLUSCE).",
+   "tags": [
+    "validation",
+    "pontius",
+    "molusce",
+    "error budget",
+    "resolution"
+   ],
+   "url": "https://sacridini.github.io/terraflux/operators/land-change-simulation/#op-validate-error-budget",
+   "inputs": [
+    {
+     "name": "reference",
+     "kind": "raster",
+     "required": true,
+     "label": "Observed map",
+     "doc": "The reference map"
+    },
+    {
+     "name": "simulated",
+     "kind": "raster",
+     "required": true,
+     "label": "Simulated map",
+     "doc": "The simulated map (no classes the reference lacks)"
+    }
+   ],
+   "params": [
+    {
+     "name": "iterations",
+     "kind": "integer",
+     "required": false,
+     "label": "Number of resolutions",
+     "doc": "The resolutions (default 3)",
+     "advanced": false,
+     "default": 3
+    },
+    {
+     "name": "scale",
+     "kind": "integer",
+     "required": false,
+     "label": "Cells merged per side each time",
+     "doc": "Cells merged per side each time (default 2)",
+     "advanced": false,
+     "default": 2
+    }
+   ],
+   "outputs": [
+    {
+     "name": "table",
+     "kind": "table",
+     "label": "Error budget",
+     "doc": "Per resolution: cells, no_no, no_medium, medium_medium, medium_perfect, perfect_perfect",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    }
+   ]
+  },
+  {
+   "op": "validate.futures",
+   "name": "validate_futures",
+   "title": "FUTURES validation of a simulated map",
+   "group": "Land change simulation",
+   "group_id": "land_change_simulation",
+   "help": "Quantity and allocation disagreement per class and in total, kappa and, with the starting map, kappa simulation, as r.futures.validation.",
+   "tags": [
+    "futures",
+    "validation",
+    "kappa",
+    "quantity disagreement",
+    "simulation"
+   ],
+   "url": "https://sacridini.github.io/terraflux/operators/land-change-simulation/#op-validate-futures",
+   "inputs": [
+    {
+     "name": "reference",
+     "kind": "raster",
+     "required": true,
+     "label": "Observed map",
+     "doc": "The observed map (integer classes)"
+    },
+    {
+     "name": "simulated",
+     "kind": "raster",
+     "required": true,
+     "label": "Simulated map",
+     "doc": "The simulated map"
+    },
+    {
+     "name": "original",
+     "kind": "raster",
+     "required": false,
+     "label": "Map at the start",
+     "doc": "The map at the start"
+    }
+   ],
+   "params": [],
+   "outputs": [
+    {
+     "name": "metrics",
+     "kind": "table",
+     "label": "Metrics",
+     "doc": "The scalar metrics (empty where they cannot be computed)",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "classes",
+     "kind": "table",
+     "label": "Disagreement by class",
+     "doc": "Per class: quantity and allocation disagreement",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    }
+   ]
+  },
+  {
+   "op": "validate.futures_grid",
+   "name": "validate_futures_grid",
+   "title": "FUTURES validation by tile",
+   "group": "Land change simulation",
+   "group_id": "land_change_simulation",
+   "help": "The validation metrics of r.futures.gridvalidation for each square tile of the map.",
+   "tags": [
+    "futures",
+    "validation",
+    "grid",
+    "tiles",
+    "simulation"
+   ],
+   "url": "https://sacridini.github.io/terraflux/operators/land-change-simulation/#op-validate-futures-grid",
+   "inputs": [
+    {
+     "name": "reference",
+     "kind": "raster",
+     "required": true,
+     "label": "Observed map",
+     "doc": "The observed map (integer classes)"
+    },
+    {
+     "name": "simulated",
+     "kind": "raster",
+     "required": true,
+     "label": "Simulated map",
+     "doc": "The simulated map"
+    },
+    {
+     "name": "original",
+     "kind": "raster",
+     "required": false,
+     "label": "Map at the start",
+     "doc": "The map at the start"
+    }
+   ],
+   "params": [
+    {
+     "name": "size",
+     "kind": "integer",
+     "required": false,
+     "label": "Side of a tile (cells)",
+     "doc": "The tiles' side in cells",
+     "advanced": false,
+     "default": 20
+    }
+   ],
+   "outputs": [
+    {
+     "name": "table",
+     "kind": "table",
+     "label": "Metrics by tile",
+     "doc": "Per tile or region: where, cells, the metrics",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    }
+   ]
+  },
+  {
+   "op": "validate.futures_grid",
+   "name": "validate_futures_regions",
+   "title": "FUTURES validation by region",
+   "group": "Land change simulation",
+   "group_id": "land_change_simulation",
+   "help": "The validation metrics of r.futures.gridvalidation for each region of a region map.",
+   "tags": [
+    "futures",
+    "validation",
+    "regions",
+    "simulation"
+   ],
+   "url": "https://sacridini.github.io/terraflux/operators/land-change-simulation/#op-validate-futures-grid",
+   "inputs": [
+    {
+     "name": "reference",
+     "kind": "raster",
+     "required": true,
+     "label": "Observed map",
+     "doc": "The observed map (integer classes)"
+    },
+    {
+     "name": "simulated",
+     "kind": "raster",
+     "required": true,
+     "label": "Simulated map",
+     "doc": "The simulated map"
+    },
+    {
+     "name": "original",
+     "kind": "raster",
+     "required": false,
+     "label": "Map at the start",
+     "doc": "The map at the start"
+    },
+    {
+     "name": "regions",
+     "kind": "raster",
+     "required": true,
+     "label": "Regions",
+     "doc": "Region ids."
+    }
+   ],
+   "params": [],
+   "outputs": [
+    {
+     "name": "table",
+     "kind": "table",
+     "label": "Metrics by region",
+     "doc": "Per tile or region: where, cells, the metrics",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    }
+   ]
+  },
+  {
    "op": "conn.protconn",
    "name": "conn_protconn",
    "title": "Protected and connected land (ProtConn)",
@@ -8720,6 +9449,70 @@
    ]
   },
   {
+   "op": "networks.conefor",
+   "name": "networks_conefor",
+   "title": "Conefor inputs from an MSPA map",
+   "group": "Habitat networks",
+   "group_id": "habitat_networks",
+   "help": "Turns the cores and bridges of an MSPA map into the nodes and links that Conefor Sensinode reads, as tables and as text.",
+   "tags": [
+    "conefor",
+    "network",
+    "mspa",
+    "graph",
+    "guidos"
+   ],
+   "url": "https://sacridini.github.io/terraflux/operators/habitat-networks/#op-networks-conefor",
+   "inputs": [
+    {
+     "name": "map",
+     "kind": "raster",
+     "required": true,
+     "label": "MSPA map",
+     "doc": "The MSPA map (landscape.mspa)"
+    }
+   ],
+   "params": [],
+   "outputs": [
+    {
+     "name": "nodes",
+     "kind": "table",
+     "label": "Nodes",
+     "doc": "Id and pixels per node",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "links",
+     "kind": "table",
+     "label": "Links",
+     "doc": "Link, node and distance per link",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "nodes_txt",
+     "kind": "text",
+     "label": "Conefor's nodes file",
+     "doc": "Conefor's nodes file",
+     "create": false,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "links_txt",
+     "kind": "text",
+     "label": "Conefor's links file",
+     "doc": "Conefor's links file",
+     "create": false,
+     "needs": [],
+     "sets": {}
+    }
+   ]
+  },
+  {
    "op": "dinamica.step",
    "name": "simulate_dinamica",
    "title": "Simulate land change (Dinamica EGO)",
@@ -16237,786 +17030,6 @@
    ]
   },
   {
-   "op": "ml.fit",
-   "name": "ml_fit_maps",
-   "title": "Train a random forest or gradient boosting (maps)",
-   "group": "Machine learning",
-   "group_id": "machine_learning",
-   "help": "Learns a map of classes or of values from maps of predictors, as scikit-learn. The fitted model is a file that the tool that applies it reads, for these maps or others.",
-   "tags": [
-    "machine learning",
-    "random forest",
-    "gradient boosting",
-    "scikit-learn",
-    "classification",
-    "regression",
-    "supervised"
-   ],
-   "url": "https://sacridini.github.io/terraflux/operators/machine-learning/#op-ml-fit",
-   "inputs": [
-    {
-     "name": "predictors",
-     "kind": "layers",
-     "required": true,
-     "label": "Predictor maps",
-     "doc": "A layer per predictor. Keep the layers' names when the model is used on other maps: it knows the predictors by them. Each layer goes by its name.",
-     "named": "names"
-    },
-    {
-     "name": "target",
-     "kind": "raster",
-     "required": true,
-     "label": "Map of classes or values to learn",
-     "doc": "With maps: the classes or values to learn"
-    },
-    {
-     "name": "cells",
-     "kind": "raster",
-     "required": false,
-     "label": "Cells to learn from",
-     "doc": "Only the cells other than 0 are used. Empty: all of them."
-    }
-   ],
-   "params": [
-    {
-     "name": "method",
-     "kind": "choice",
-     "required": false,
-     "label": "Method",
-     "doc": "Random_forest (default; scikit-learn's RandomForest) or gradient_boosting (its HistGradientBoosting, without early stopping)",
-     "advanced": false,
-     "choices": [
-      "random_forest",
-      "gradient_boosting"
-     ],
-     "whole": false,
-     "default": "random_forest"
-    },
-    {
-     "name": "task",
-     "kind": "choice",
-     "required": false,
-     "label": "What is learnt",
-     "doc": "Classes or values; auto (default): classes when the target holds 50 whole numbers or fewer",
-     "advanced": false,
-     "choices": [
-      "auto",
-      "classes",
-      "values"
-     ],
-     "whole": false,
-     "default": "auto"
-    },
-    {
-     "name": "sample",
-     "kind": "number",
-     "required": false,
-     "label": "Records to learn from (a number, or a share below 1)",
-     "doc": "The records to learn from: a number (1 or more) or a share (below 1) drawn at random (default all)",
-     "advanced": false,
-     "default": "10000"
-    },
-    {
-     "name": "n_estimators",
-     "kind": "integer",
-     "required": false,
-     "label": "Trees",
-     "doc": "Random_forest: the trees (default 100)",
-     "advanced": false,
-     "default": 100
-    },
-    {
-     "name": "cv",
-     "kind": "integer",
-     "required": false,
-     "label": "Folds of the cross-validation",
-     "doc": "2 or more. Empty: no cross-validation.",
-     "advanced": false
-    },
-    {
-     "name": "stratify",
-     "kind": "bool",
-     "required": false,
-     "label": "Draw the sample from each class apart",
-     "doc": "Draw the sample from each class apart (default false)",
-     "advanced": true,
-     "default": false
-    },
-    {
-     "name": "seed",
-     "kind": "integer",
-     "required": false,
-     "label": "Seed of the sample",
-     "doc": "The seed of the sample's draw (numpy's; default 1)",
-     "advanced": true
-    },
-    {
-     "name": "max_depth",
-     "kind": "integer",
-     "required": false,
-     "label": "Deepest tree",
-     "doc": "The trees' depth at most (default none)",
-     "advanced": true
-    },
-    {
-     "name": "min_samples_split",
-     "kind": "integer",
-     "required": false,
-     "label": "Records a node needs to split",
-     "doc": "Random_forest: the records a node needs to split (default 2)",
-     "advanced": true,
-     "default": 2
-    },
-    {
-     "name": "min_samples_leaf",
-     "kind": "integer",
-     "required": false,
-     "label": "Fewest records of a leaf",
-     "doc": "The records of a leaf at least (default: 1 for a forest, 20 for boosting)",
-     "advanced": true,
-     "default": 1
-    },
-    {
-     "name": "max_features",
-     "kind": "list",
-     "required": false,
-     "label": "Predictors tried at each split",
-     "doc": "The predictors tried at each split: sqrt, log2, all, a number or a share (default: sqrt for classes, all for values, as scikit-learn); gradient_boosting: a share (default 1)",
-     "advanced": true
-    },
-    {
-     "name": "bootstrap",
-     "kind": "bool",
-     "required": false,
-     "label": "Each tree on a sample of the records",
-     "doc": "Random_forest: each tree on a bootstrap (default true)",
-     "advanced": true,
-     "default": true
-    },
-    {
-     "name": "learning_rate",
-     "kind": "number",
-     "required": false,
-     "label": "Learning rate (gradient boosting)",
-     "doc": "Gradient_boosting: the shrinkage of the leaves (0.1)",
-     "advanced": true,
-     "default": 0.1
-    },
-    {
-     "name": "max_iter",
-     "kind": "integer",
-     "required": false,
-     "label": "Iterations (gradient boosting)",
-     "doc": "Gradient_boosting: the iterations (100)",
-     "advanced": true,
-     "default": 100
-    },
-    {
-     "name": "max_leaf_nodes",
-     "kind": "integer",
-     "required": false,
-     "label": "Most leaves of a tree (gradient boosting)",
-     "doc": "Gradient_boosting: the leaves of a tree at most (31; null for no limit)",
-     "advanced": true
-    },
-    {
-     "name": "l2_regularization",
-     "kind": "number",
-     "required": false,
-     "label": "Leaves' penalty (gradient boosting)",
-     "doc": "Gradient_boosting: the leaves' L2 penalty (0)",
-     "advanced": true,
-     "default": 0.0
-    },
-    {
-     "name": "max_bins",
-     "kind": "integer",
-     "required": false,
-     "label": "Bins of a predictor (gradient boosting)",
-     "doc": "Gradient_boosting: the bins of a predictor, 2-255 (255)",
-     "advanced": true,
-     "default": 255
-    },
-    {
-     "name": "random_state",
-     "kind": "integer",
-     "required": false,
-     "label": "Seed of the model",
-     "doc": "Scikit-learn's seed of the model (default 0)",
-     "advanced": true,
-     "default": 0
-    }
-   ],
-   "outputs": [
-    {
-     "name": "model",
-     "kind": "model",
-     "label": "Fitted model",
-     "doc": "The fitted forest",
-     "create": true,
-     "needs": [],
-     "sets": {}
-    },
-    {
-     "name": "importance",
-     "kind": "table",
-     "label": "Importance of the predictors",
-     "doc": "The importance of each predictor (they add up to 1)",
-     "create": true,
-     "needs": [],
-     "sets": {}
-    },
-    {
-     "name": "cv",
-     "kind": "table",
-     "label": "Cross-validation",
-     "doc": "With fold or cv: the cross-validation, a row per fold and a last for all the predictions together: n, then for classes the accuracy, kappa, macro F1 and the F1 of each class (f1_<class>), for values the RMSE, MAE and R2",
-     "create": false,
-     "needs": [
-      "cv"
-     ],
-     "sets": {}
-    },
-    {
-     "name": "cv_matrix",
-     "kind": "table",
-     "label": "Confusion matrix of the cross-validation",
-     "doc": "With fold or cv, for classes: the confusion matrix of all the folds' predictions, a row per predicted class and a column per reference class, as objects.accuracy's matrix",
-     "create": false,
-     "needs": [
-      "cv"
-     ],
-     "sets": {}
-    },
-    {
-     "name": "oob",
-     "kind": "table",
-     "label": "Out-of-bag error",
-     "doc": "With oob: the out-of-bag error, a row with n, then the same scores as cv (accuracy, kappa, macro F1 and f1_<class> for classes; RMSE, MAE and R2 for values)",
-     "create": false,
-     "needs": [],
-     "sets": {
-      "oob": true
-     }
-    }
-   ]
-  },
-  {
-   "op": "ml.predict",
-   "name": "ml_predict_maps",
-   "title": "Apply a fitted model (maps)",
-   "group": "Machine learning",
-   "group_id": "machine_learning",
-   "help": "The classes or values a fitted model gives to maps, with the probability of each class and where the maps are unlike what the model learnt from.",
-   "tags": [
-    "machine learning",
-    "random forest",
-    "classification",
-    "prediction"
-   ],
-   "url": "https://sacridini.github.io/terraflux/operators/machine-learning/#op-ml-predict",
-   "inputs": [
-    {
-     "name": "model",
-     "kind": "model",
-     "required": true,
-     "label": "Fitted model",
-     "doc": "The fitted model"
-    },
-    {
-     "name": "predictors",
-     "kind": "layers",
-     "required": true,
-     "label": "Predictor maps",
-     "doc": "A layer per predictor. Keep the layers' names when the model is used on other maps: it knows the predictors by them. Each layer goes by its name.",
-     "named": "names"
-    }
-   ],
-   "params": [
-    {
-     "name": "novelty",
-     "kind": "choice",
-     "required": false,
-     "label": "Novelty",
-     "doc": "How far the records lie from the training of a model of ml.fit: mess (default, Elith's MESS: negative outside the range of a predictor), mop (the mean distance to the nearest training rows, and the records outside the ranges) or none. A warning says the share outside (from 5 %) and the predictors that weigh most, and when the scene's predictors are all higher or all lower than the training's (raster.match_histogram brings a scene to another's)",
-     "advanced": false,
-     "choices": [
-      "mess",
-      "mop",
-      "none"
-     ],
-     "whole": false,
-     "default": "mess"
-    }
-   ],
-   "outputs": [
-    {
-     "name": "map",
-     "kind": "raster",
-     "label": "Classes or values",
-     "doc": "With maps: the value, or the class of the largest probability, or a k-means model's cluster, or a map model's node",
-     "create": true,
-     "needs": [],
-     "sets": {}
-    },
-    {
-     "name": "probability",
-     "kind": "raster",
-     "label": "Probability of each class",
-     "doc": "With maps: the probability of each class",
-     "create": false,
-     "needs": [],
-     "sets": {}
-    },
-    {
-     "name": "novelty",
-     "kind": "raster",
-     "label": "Novelty",
-     "doc": "With maps and a model of ml.fit: the layers mess (or mop) and novel (1 where a predictor is outside what the model was fitted on)",
-     "create": false,
-     "needs": [],
-     "sets": {}
-    }
-   ]
-  },
-  {
-   "op": "change.count",
-   "name": "change_count",
-   "title": "Number of changes of each cell",
-   "group": "Change detection",
-   "group_id": "change_detection",
-   "help": "How many times each cell changed class along a series of maps, and the cells of each count, as OpenLand's acc_changes.",
-   "tags": [
-    "openland",
-    "change frequency",
-    "time series",
-    "land cover"
-   ],
-   "url": "https://sacridini.github.io/terraflux/operators/change-detection/#op-change-count",
-   "inputs": [
-    {
-     "name": "maps",
-     "kind": "layers",
-     "required": true,
-     "label": "Land cover maps",
-     "doc": "The maps of classes, a layer per date (two at least). The year in each layer's name is its date (land_2010); without one, the order of the list counts.",
-     "named": "dates"
-    }
-   ],
-   "params": [
-    {
-     "name": "times",
-     "kind": "list",
-     "required": false,
-     "label": "Dates",
-     "doc": "The maps' dates, separated by commas, in the order of the list. Empty: the year in each layer's name.",
-     "advanced": true
-    },
-    {
-     "name": "cell_area",
-     "kind": "number",
-     "required": false,
-     "label": "Area of a cell (m²)",
-     "doc": "A cell's area in m2 (default: the cells' sides)",
-     "advanced": true
-    }
-   ],
-   "outputs": [
-    {
-     "name": "map",
-     "kind": "raster",
-     "label": "Changes of each cell",
-     "doc": "The changes of each cell",
-     "create": true,
-     "needs": [],
-     "sets": {}
-    },
-    {
-     "name": "table",
-     "kind": "table",
-     "label": "Cells of each count",
-     "doc": "PxValue (the count), Qt (cells), Percent",
-     "create": true,
-     "needs": [],
-     "sets": {}
-    }
-   ]
-  },
-  {
-   "op": "change.suggest",
-   "name": "change_suggest",
-   "title": "Transitions worth modelling",
-   "group": "Change detection",
-   "group_id": "change_detection",
-   "help": "Every change from one class to another between the first and last maps of a series, with its area and share, those large enough to model marked.",
-   "tags": [
-    "land change",
-    "transitions",
-    "modelling",
-    "lucc"
-   ],
-   "url": "https://sacridini.github.io/terraflux/operators/change-detection/#op-change-suggest",
-   "inputs": [
-    {
-     "name": "maps",
-     "kind": "layers",
-     "required": true,
-     "label": "Land cover maps",
-     "doc": "The maps of classes, a layer per date (two at least). The year in each layer's name is its date (land_2010); without one, the order of the list counts.",
-     "named": "dates"
-    }
-   ],
-   "params": [
-    {
-     "name": "least",
-     "kind": "number",
-     "required": false,
-     "label": "Least share of the change to suggest (%)",
-     "doc": "The least share of the change to suggest, % (default 1)",
-     "advanced": false,
-     "default": 1.0
-    },
-    {
-     "name": "times",
-     "kind": "list",
-     "required": false,
-     "label": "Dates",
-     "doc": "The maps' dates, separated by commas, in the order of the list. Empty: the year in each layer's name.",
-     "advanced": true
-    },
-    {
-     "name": "cell_area",
-     "kind": "number",
-     "required": false,
-     "label": "Area of a cell (m²)",
-     "doc": "A cell's area in m2 (default: the cells' sides)",
-     "advanced": true
-    }
-   ],
-   "outputs": [
-    {
-     "name": "table",
-     "kind": "table",
-     "label": "Transitions",
-     "doc": "From, to, cells, km2, of_change, of_class (%), suggested (1)",
-     "create": true,
-     "needs": [],
-     "sets": {}
-    }
-   ]
-  },
-  {
-   "op": "change.memberships",
-   "name": "change_memberships",
-   "title": "Share of each class in coarser blocks",
-   "group": "Change detection",
-   "group_id": "change_detection",
-   "help": "A layer per class with its share of each block of cells, as diffeR's memberships: the start of a comparison at a coarser resolution.",
-   "tags": [
-    "differ",
-    "aggregate",
-    "proportions",
-    "resolution"
-   ],
-   "url": "https://sacridini.github.io/terraflux/operators/change-detection/#op-change-memberships",
-   "inputs": [
-    {
-     "name": "map",
-     "kind": "raster",
-     "required": true,
-     "label": "Map of classes",
-     "doc": "A map of classes"
-    }
-   ],
-   "params": [
-    {
-     "name": "factor",
-     "kind": "integer",
-     "required": false,
-     "label": "Cells per side of a block",
-     "doc": "Cells per side of a block (default 2)",
-     "advanced": false,
-     "default": 2,
-     "min": 1,
-     "max": 100000
-    }
-   ],
-   "outputs": [
-    {
-     "name": "stack",
-     "kind": "raster",
-     "label": "Share of each class",
-     "doc": "A layer per class, on the grid of the blocks",
-     "create": true,
-     "needs": [],
-     "sets": {}
-    }
-   ]
-  },
-  {
-   "op": "change.morphological",
-   "name": "change_morphological",
-   "title": "Morphological change of habitat between two dates",
-   "group": "Change detection",
-   "group_id": "change_detection",
-   "help": "Real gain and loss of the foreground told apart from the change at its edges from a small shift, as GuidosToolbox. Codes: 11 background, 12 gain, 21 loss, 22 foreground, 176 spurious, 255 missing.",
-   "tags": [
-    "guidos",
-    "gtb",
-    "change detection",
-    "morphology",
-    "spurious change"
-   ],
-   "url": "https://sacridini.github.io/terraflux/operators/change-detection/#op-change-morphological",
-   "inputs": [
-    {
-     "name": "before",
-     "kind": "raster",
-     "required": true,
-     "label": "Map at the first date",
-     "doc": "The map at the first date"
-    },
-    {
-     "name": "after",
-     "kind": "raster",
-     "required": true,
-     "label": "Map at the second date",
-     "doc": "The map at the second date"
-    }
-   ],
-   "params": [
-    {
-     "name": "foreground",
-     "kind": "list",
-     "required": false,
-     "label": "Foreground classes",
-     "doc": "Class numbers separated by commas. Empty: maps coded 0 missing, 1 background, 2 foreground.",
-     "advanced": false
-    }
-   ],
-   "outputs": [
-    {
-     "name": "map",
-     "kind": "raster",
-     "label": "Change",
-     "doc": "The change in GTB's codes",
-     "create": true,
-     "needs": [],
-     "sets": {}
-    },
-    {
-     "name": "stats",
-     "kind": "table",
-     "label": "Change statistics",
-     "doc": "The foreground at each date, the net change, the cells of each kind of change, and the elasticity (the rate of the core's change over the foreground's)",
-     "create": true,
-     "needs": [],
-     "sets": {}
-    }
-   ]
-  },
-  {
-   "op": "change.mosaic",
-   "name": "change_mosaic",
-   "title": "Change of the landscape mosaic between two dates",
-   "group": "Change detection",
-   "group_id": "change_detection",
-   "help": "The change of the shares of agriculture, natural and developed land around each cell between two dates, as GuidosToolbox's Landscape Mosaic heatmap change.",
-   "tags": [
-    "guidos",
-    "gtb",
-    "landscape mosaic",
-    "heatmap",
-    "change"
-   ],
-   "url": "https://sacridini.github.io/terraflux/operators/change-detection/#op-change-mosaic",
-   "inputs": [
-    {
-     "name": "before",
-     "kind": "raster",
-     "required": true,
-     "label": "Map at the first date",
-     "doc": "The land cover at the first date"
-    },
-    {
-     "name": "after",
-     "kind": "raster",
-     "required": true,
-     "label": "Map at the second date",
-     "doc": "The land cover at the second date"
-    }
-   ],
-   "params": [
-    {
-     "name": "agriculture",
-     "kind": "list",
-     "required": false,
-     "label": "Agriculture classes",
-     "doc": "Class numbers separated by commas.",
-     "advanced": false
-    },
-    {
-     "name": "natural",
-     "kind": "list",
-     "required": false,
-     "label": "Natural classes",
-     "doc": "Class numbers separated by commas.",
-     "advanced": false
-    },
-    {
-     "name": "developed",
-     "kind": "list",
-     "required": false,
-     "label": "Developed classes",
-     "doc": "Class numbers separated by commas.",
-     "advanced": false
-    },
-    {
-     "name": "window",
-     "kind": "integer",
-     "required": false,
-     "label": "Window side (cells, odd)",
-     "doc": "The window's side in cells, odd (default 27)",
-     "advanced": false,
-     "default": 27
-    }
-   ],
-   "outputs": [
-    {
-     "name": "heatmap",
-     "kind": "table",
-     "label": "Change by mosaic class",
-     "doc": "Per class of 103: its share at A and B, the change, its class of 19",
-     "create": true,
-     "needs": [],
-     "sets": {}
-    },
-    {
-     "name": "triangle",
-     "kind": "raster",
-     "label": "Change on the mosaic triangle",
-     "doc": "The change on GTB's triangle (12 x 21)",
-     "create": true,
-     "needs": [],
-     "sets": {}
-    }
-   ]
-  },
-  {
-   "op": "change.resolutions",
-   "name": "change_resolutions",
-   "title": "Difference of two maps at several resolutions",
-   "group": "Change detection",
-   "group_id": "change_detection",
-   "help": "Quantity, exchange and shift differences between two maps at coarser and coarser resolutions, as diffeR's differenceMR.",
-   "tags": [
-    "differ",
-    "multiresolution",
-    "quantity",
-    "shift",
-    "comparison"
-   ],
-   "url": "https://sacridini.github.io/terraflux/operators/change-detection/#op-change-resolutions",
-   "inputs": [
-    {
-     "name": "comp",
-     "kind": "raster",
-     "required": true,
-     "label": "Comparison map",
-     "doc": "The comparison map"
-    },
-    {
-     "name": "ref",
-     "kind": "raster",
-     "required": true,
-     "label": "Reference map",
-     "doc": "The reference map"
-    },
-    {
-     "name": "population",
-     "kind": "table",
-     "required": false,
-     "label": "Population of each class",
-     "doc": "Table of category and size, to scale the matrix to a population. Empty: none."
-    }
-   ],
-   "params": [
-    {
-     "name": "factor",
-     "kind": "integer",
-     "required": false,
-     "label": "Growth of a block's side",
-     "doc": "The growth of a block's side (default 2)",
-     "advanced": false,
-     "default": 2
-    },
-    {
-     "name": "percent",
-     "kind": "bool",
-     "required": false,
-     "label": "In percent of the area",
-     "doc": "In % of the domain (default) or proportions",
-     "advanced": false,
-     "default": true
-    }
-   ],
-   "outputs": [
-    {
-     "name": "table",
-     "kind": "table",
-     "label": "Differences by resolution",
-     "doc": "Multiples, Resolution, Quantity, Exchange, Shift, Overall",
-     "create": true,
-     "needs": [],
-     "sets": {}
-    }
-   ]
-  },
-  {
-   "op": "change.sample_to_population",
-   "name": "change_sample_to_population",
-   "title": "Scale a sample matrix to the population",
-   "group": "Change detection",
-   "group_id": "change_detection",
-   "help": "A cross-tabulation of a sample scaled so that each class (row) has the size of the population, as diffeR's sample2pop.",
-   "tags": [
-    "differ",
-    "sample",
-    "population",
-    "accuracy",
-    "confusion matrix"
-   ],
-   "url": "https://sacridini.github.io/terraflux/operators/change-detection/#op-change-sample-to-population",
-   "inputs": [
-    {
-     "name": "matrix",
-     "kind": "table",
-     "required": true,
-     "label": "Cross-tabulation of the sample",
-     "doc": "A column class, then the counts, as the transition matrix of two maps."
-    },
-    {
-     "name": "population",
-     "kind": "table",
-     "required": true,
-     "label": "Population of each class",
-     "doc": "Columns category and size."
-    }
-   ],
-   "params": [],
-   "outputs": [
-    {
-     "name": "table",
-     "kind": "table",
-     "label": "Scaled matrix",
-     "doc": "The matrix scaled",
-     "create": true,
-     "needs": [],
-     "sets": {}
-    }
-   ]
-  },
-  {
    "op": "metrics.correlation",
    "name": "metrics_correlation",
    "title": "Correlation between metrics",
@@ -17366,502 +17379,6 @@
    ]
   },
   {
-   "op": "validate.agreement",
-   "name": "validate_agreement",
-   "title": "Agreement of a simulated map (figure of merit)",
-   "group": "Land change simulation",
-   "group_id": "land_change_simulation",
-   "help": "The share of cells of the same class and the figure of merit, with hits, misses, false alarms and wrong hits, of a simulated map against the observed one, both from the same starting map.",
-   "tags": [
-    "validation",
-    "figure of merit",
-    "simulation",
-    "land change",
-    "accuracy"
-   ],
-   "url": "https://sacridini.github.io/terraflux/operators/land-change-simulation/#op-validate-agreement",
-   "inputs": [
-    {
-     "name": "start",
-     "kind": "raster",
-     "required": true,
-     "label": "Map at the start",
-     "doc": "The map both start from"
-    },
-    {
-     "name": "observed",
-     "kind": "raster",
-     "required": true,
-     "label": "Observed map at the end",
-     "doc": "The observed map"
-    },
-    {
-     "name": "simulated",
-     "kind": "raster",
-     "required": true,
-     "label": "Simulated map at the end",
-     "doc": "The simulated map"
-    }
-   ],
-   "params": [],
-   "outputs": [
-    {
-     "name": "table",
-     "kind": "table",
-     "label": "Agreement",
-     "doc": "Overall, figure_of_merit, hits, misses, false_alarms, wrong_hits",
-     "create": true,
-     "needs": [],
-     "sets": {}
-    }
-   ]
-  },
-  {
-   "op": "validate.error_budget",
-   "name": "validate_error_budget",
-   "title": "Error budget at several resolutions",
-   "group": "Land change simulation",
-   "group_id": "land_change_simulation",
-   "help": "The agreement of a simulated map with the reference under no, medium and perfect information of quantity and location, at coarser and coarser resolutions (Pontius 2002, as MOLUSCE).",
-   "tags": [
-    "validation",
-    "pontius",
-    "molusce",
-    "error budget",
-    "resolution"
-   ],
-   "url": "https://sacridini.github.io/terraflux/operators/land-change-simulation/#op-validate-error-budget",
-   "inputs": [
-    {
-     "name": "reference",
-     "kind": "raster",
-     "required": true,
-     "label": "Observed map",
-     "doc": "The reference map"
-    },
-    {
-     "name": "simulated",
-     "kind": "raster",
-     "required": true,
-     "label": "Simulated map",
-     "doc": "The simulated map (no classes the reference lacks)"
-    }
-   ],
-   "params": [
-    {
-     "name": "iterations",
-     "kind": "integer",
-     "required": false,
-     "label": "Number of resolutions",
-     "doc": "The resolutions (default 3)",
-     "advanced": false,
-     "default": 3
-    },
-    {
-     "name": "scale",
-     "kind": "integer",
-     "required": false,
-     "label": "Cells merged per side each time",
-     "doc": "Cells merged per side each time (default 2)",
-     "advanced": false,
-     "default": 2
-    }
-   ],
-   "outputs": [
-    {
-     "name": "table",
-     "kind": "table",
-     "label": "Error budget",
-     "doc": "Per resolution: cells, no_no, no_medium, medium_medium, medium_perfect, perfect_perfect",
-     "create": true,
-     "needs": [],
-     "sets": {}
-    }
-   ]
-  },
-  {
-   "op": "validate.futures",
-   "name": "validate_futures",
-   "title": "FUTURES validation of a simulated map",
-   "group": "Land change simulation",
-   "group_id": "land_change_simulation",
-   "help": "Quantity and allocation disagreement per class and in total, kappa and, with the starting map, kappa simulation, as r.futures.validation.",
-   "tags": [
-    "futures",
-    "validation",
-    "kappa",
-    "quantity disagreement",
-    "simulation"
-   ],
-   "url": "https://sacridini.github.io/terraflux/operators/land-change-simulation/#op-validate-futures",
-   "inputs": [
-    {
-     "name": "reference",
-     "kind": "raster",
-     "required": true,
-     "label": "Observed map",
-     "doc": "The observed map (integer classes)"
-    },
-    {
-     "name": "simulated",
-     "kind": "raster",
-     "required": true,
-     "label": "Simulated map",
-     "doc": "The simulated map"
-    },
-    {
-     "name": "original",
-     "kind": "raster",
-     "required": false,
-     "label": "Map at the start",
-     "doc": "The map at the start"
-    }
-   ],
-   "params": [],
-   "outputs": [
-    {
-     "name": "metrics",
-     "kind": "table",
-     "label": "Metrics",
-     "doc": "The scalar metrics (empty where they cannot be computed)",
-     "create": true,
-     "needs": [],
-     "sets": {}
-    },
-    {
-     "name": "classes",
-     "kind": "table",
-     "label": "Disagreement by class",
-     "doc": "Per class: quantity and allocation disagreement",
-     "create": true,
-     "needs": [],
-     "sets": {}
-    }
-   ]
-  },
-  {
-   "op": "validate.futures_grid",
-   "name": "validate_futures_grid",
-   "title": "FUTURES validation by tile",
-   "group": "Land change simulation",
-   "group_id": "land_change_simulation",
-   "help": "The validation metrics of r.futures.gridvalidation for each square tile of the map.",
-   "tags": [
-    "futures",
-    "validation",
-    "grid",
-    "tiles",
-    "simulation"
-   ],
-   "url": "https://sacridini.github.io/terraflux/operators/land-change-simulation/#op-validate-futures-grid",
-   "inputs": [
-    {
-     "name": "reference",
-     "kind": "raster",
-     "required": true,
-     "label": "Observed map",
-     "doc": "The observed map (integer classes)"
-    },
-    {
-     "name": "simulated",
-     "kind": "raster",
-     "required": true,
-     "label": "Simulated map",
-     "doc": "The simulated map"
-    },
-    {
-     "name": "original",
-     "kind": "raster",
-     "required": false,
-     "label": "Map at the start",
-     "doc": "The map at the start"
-    }
-   ],
-   "params": [
-    {
-     "name": "size",
-     "kind": "integer",
-     "required": false,
-     "label": "Side of a tile (cells)",
-     "doc": "The tiles' side in cells",
-     "advanced": false,
-     "default": 20
-    }
-   ],
-   "outputs": [
-    {
-     "name": "table",
-     "kind": "table",
-     "label": "Metrics by tile",
-     "doc": "Per tile or region: where, cells, the metrics",
-     "create": true,
-     "needs": [],
-     "sets": {}
-    }
-   ]
-  },
-  {
-   "op": "validate.futures_grid",
-   "name": "validate_futures_regions",
-   "title": "FUTURES validation by region",
-   "group": "Land change simulation",
-   "group_id": "land_change_simulation",
-   "help": "The validation metrics of r.futures.gridvalidation for each region of a region map.",
-   "tags": [
-    "futures",
-    "validation",
-    "regions",
-    "simulation"
-   ],
-   "url": "https://sacridini.github.io/terraflux/operators/land-change-simulation/#op-validate-futures-grid",
-   "inputs": [
-    {
-     "name": "reference",
-     "kind": "raster",
-     "required": true,
-     "label": "Observed map",
-     "doc": "The observed map (integer classes)"
-    },
-    {
-     "name": "simulated",
-     "kind": "raster",
-     "required": true,
-     "label": "Simulated map",
-     "doc": "The simulated map"
-    },
-    {
-     "name": "original",
-     "kind": "raster",
-     "required": false,
-     "label": "Map at the start",
-     "doc": "The map at the start"
-    },
-    {
-     "name": "regions",
-     "kind": "raster",
-     "required": true,
-     "label": "Regions",
-     "doc": "Region ids."
-    }
-   ],
-   "params": [],
-   "outputs": [
-    {
-     "name": "table",
-     "kind": "table",
-     "label": "Metrics by region",
-     "doc": "Per tile or region: where, cells, the metrics",
-     "create": true,
-     "needs": [],
-     "sets": {}
-    }
-   ]
-  },
-  {
-   "op": "distance.proximity",
-   "name": "distance_proximity",
-   "title": "Distance to cells of given values",
-   "group": "Distance & restoration",
-   "group_id": "distance_restoration",
-   "help": "The distance from every cell to the nearest cell of the values given, such as roads, rivers or forest, in map units or cells (gdal_proximity).",
-   "tags": [
-    "proximity",
-    "distance",
-    "euclidean",
-    "gdal_proximity",
-    "buffer"
-   ],
-   "url": "https://sacridini.github.io/terraflux/operators/distance-restoration/#op-distance-proximity",
-   "inputs": [
-    {
-     "name": "raster",
-     "kind": "raster",
-     "required": true,
-     "label": "Raster",
-     "doc": "The raster (its band chosen)"
-    }
-   ],
-   "params": [
-    {
-     "name": "values",
-     "kind": "list",
-     "required": true,
-     "label": "Values to measure from",
-     "doc": "One value or several, separated by commas.",
-     "advanced": false,
-     "default": "1"
-    },
-    {
-     "name": "units",
-     "kind": "choice",
-     "required": false,
-     "label": "Units",
-     "doc": "Geo (default: the units of the raster) or cells",
-     "advanced": false,
-     "choices": [
-      "geo",
-      "cells"
-     ],
-     "whole": false,
-     "default": "geo"
-    },
-    {
-     "name": "max_distance",
-     "kind": "number",
-     "required": false,
-     "label": "Farthest distance",
-     "doc": "Beyond it the cells have no value. Empty: no limit.",
-     "advanced": false
-    }
-   ],
-   "outputs": [
-    {
-     "name": "raster",
-     "kind": "raster",
-     "label": "Distance",
-     "doc": "The distances",
-     "create": true,
-     "needs": [],
-     "sets": {}
-    }
-   ]
-  },
-  {
-   "op": "distance.objects_proximity",
-   "name": "distance_objects_proximity",
-   "title": "Gaps between neighbouring patches (proximity)",
-   "group": "Distance & restoration",
-   "group_id": "distance_restoration",
-   "help": "Splits the map into zones around each object and measures, along the lines between zones, the gap between objects and the area their joining would connect, as GuidosToolbox.",
-   "tags": [
-    "guidos",
-    "proximity",
-    "connectivity",
-    "gap",
-    "patches"
-   ],
-   "url": "https://sacridini.github.io/terraflux/operators/distance-restoration/#op-distance-objects-proximity",
-   "inputs": [
-    {
-     "name": "map",
-     "kind": "raster",
-     "required": true,
-     "label": "Map",
-     "doc": "The map"
-    }
-   ],
-   "params": [
-    {
-     "name": "foreground",
-     "kind": "list",
-     "required": false,
-     "label": "Foreground classes",
-     "doc": "Separated by commas. Empty: the operator's own foreground.",
-     "advanced": false
-    },
-    {
-     "name": "min_area",
-     "kind": "integer",
-     "required": false,
-     "label": "Smallest object (cells)",
-     "doc": "Empty: 5000, as GuidosToolbox.",
-     "advanced": false
-    },
-    {
-     "name": "prox_max",
-     "kind": "integer",
-     "required": false,
-     "label": "Mark lines up to this proximity",
-     "doc": "Lines up to this proximity marked 165 (0)",
-     "advanced": false,
-     "default": 0
-    },
-    {
-     "name": "core_buffer",
-     "kind": "integer",
-     "required": false,
-     "label": "Edge cells dropped from the objects",
-     "doc": "The objects reduced to their core first: this many cells of their edge dropped (0)",
-     "advanced": false,
-     "default": 0
-    }
-   ],
-   "outputs": [
-    {
-     "name": "distance",
-     "kind": "raster",
-     "label": "Twice the distance to an object",
-     "doc": "Round(2 x the distance to the nearest object), the lines' updated",
-     "create": false,
-     "needs": [],
-     "sets": {}
-    },
-    {
-     "name": "cag",
-     "kind": "raster",
-     "label": "Connected area gain",
-     "doc": "The connected area gain on the lines",
-     "create": false,
-     "needs": [],
-     "sets": {}
-    },
-    {
-     "name": "lines",
-     "kind": "table",
-     "label": "Lines between objects",
-     "doc": "Per line cell: its column and row (1-based), the zones it touches, the connector length, the CAG, the first two objects and their areas",
-     "create": false,
-     "needs": [],
-     "sets": {}
-    },
-    {
-     "name": "csv",
-     "kind": "text",
-     "label": "GuidosToolbox's report",
-     "doc": "GTB's proximity CSV",
-     "create": false,
-     "needs": [],
-     "sets": {}
-    },
-    {
-     "name": "map",
-     "kind": "raster",
-     "label": "Proximity classes",
-     "doc": "GTB's codes: objects, zones, lines, buffer, missing",
-     "create": true,
-     "needs": [],
-     "sets": {}
-    },
-    {
-     "name": "ids",
-     "kind": "raster",
-     "label": "Object of every cell",
-     "doc": "The object of every cell (holes included); 0 zones, -1 holes, -2 foreground of no object, -3 lines, -4 missing, -5 the buffer's edge, -6 buffer",
-     "create": false,
-     "needs": [],
-     "sets": {}
-    },
-    {
-     "name": "zones",
-     "kind": "raster",
-     "label": "Zones of influence",
-     "doc": "The zone (watershed basin) of every cell, 0 on the lines",
-     "create": false,
-     "needs": [],
-     "sets": {}
-    },
-    {
-     "name": "objects",
-     "kind": "table",
-     "label": "Objects",
-     "doc": "Per object (1..): its area in cells (holes not counted)",
-     "create": true,
-     "needs": [],
-     "sets": {}
-    }
-   ]
-  },
-  {
    "op": "fragmentation.gray_convolution",
    "name": "fragmentation_gray_convolution",
    "title": "Moving window over a percentage cover",
@@ -18034,641 +17551,342 @@
    ]
   },
   {
-   "op": "networks.conefor",
-   "name": "networks_conefor",
-   "title": "Conefor inputs from an MSPA map",
-   "group": "Habitat networks",
-   "group_id": "habitat_networks",
-   "help": "Turns the cores and bridges of an MSPA map into the nodes and links that Conefor Sensinode reads, as tables and as text.",
+   "op": "ml.fit",
+   "name": "ml_fit_maps",
+   "title": "Train a random forest or gradient boosting (maps)",
+   "group": "Machine learning",
+   "group_id": "machine_learning",
+   "help": "Learns a map of classes or of values from maps of predictors, as scikit-learn. The fitted model is a file that the tool that applies it reads, for these maps or others.",
    "tags": [
-    "conefor",
-    "network",
-    "mspa",
-    "graph",
-    "guidos"
+    "machine learning",
+    "random forest",
+    "gradient boosting",
+    "scikit-learn",
+    "classification",
+    "regression",
+    "supervised"
    ],
-   "url": "https://sacridini.github.io/terraflux/operators/habitat-networks/#op-networks-conefor",
+   "url": "https://sacridini.github.io/terraflux/operators/machine-learning/#op-ml-fit",
    "inputs": [
     {
-     "name": "map",
-     "kind": "raster",
-     "required": true,
-     "label": "MSPA map",
-     "doc": "The MSPA map (landscape.mspa)"
-    }
-   ],
-   "params": [],
-   "outputs": [
-    {
-     "name": "nodes",
-     "kind": "table",
-     "label": "Nodes",
-     "doc": "Id and pixels per node",
-     "create": true,
-     "needs": [],
-     "sets": {}
-    },
-    {
-     "name": "links",
-     "kind": "table",
-     "label": "Links",
-     "doc": "Link, node and distance per link",
-     "create": true,
-     "needs": [],
-     "sets": {}
-    },
-    {
-     "name": "nodes_txt",
-     "kind": "text",
-     "label": "Conefor's nodes file",
-     "doc": "Conefor's nodes file",
-     "create": false,
-     "needs": [],
-     "sets": {}
-    },
-    {
-     "name": "links_txt",
-     "kind": "text",
-     "label": "Conefor's links file",
-     "doc": "Conefor's links file",
-     "create": false,
-     "needs": [],
-     "sets": {}
-    }
-   ]
-  },
-  {
-   "op": "stats.idw",
-   "name": "stats_idw",
-   "title": "Inverse distance weighting",
-   "group": "Spatial statistics",
-   "group_id": "spatial_statistics",
-   "help": "Fills a map from the values of points, each cell their mean weighted by the inverse of the distance to a power, as R's gstat.",
-   "tags": [
-    "idw",
-    "interpolation",
-    "gstat",
-    "points"
-   ],
-   "url": "https://sacridini.github.io/terraflux/operators/spatial-statistics/#op-stats-idw",
-   "inputs": [
-    {
-     "name": "points",
-     "kind": "vector",
-     "required": true,
-     "label": "Points",
-     "doc": "The points, their values in an attribute",
-     "geometry": "point"
-    },
-    {
-     "name": "like",
-     "kind": "raster",
-     "required": true,
-     "label": "Map whose cells to fill",
-     "doc": "The map whose cells to fill (those with a value)"
-    }
-   ],
-   "params": [
-    {
-     "name": "field",
-     "kind": "field",
-     "required": false,
-     "label": "Field of the values",
-     "doc": "The field with the values. Empty: the only field of numbers.",
-     "advanced": false,
-     "of": "points"
-    },
-    {
-     "name": "power",
-     "kind": "number",
-     "required": false,
-     "label": "Power of the distance",
-     "doc": "The distance's power (default 2)",
-     "advanced": false,
-     "default": 2
-    },
-    {
-     "name": "nmax",
-     "kind": "integer",
-     "required": false,
-     "label": "Nearest points used",
-     "doc": "How many of the nearest points make each cell. Empty: all of them.",
-     "advanced": false
-    }
-   ],
-   "outputs": [
-    {
-     "name": "map",
-     "kind": "raster",
-     "label": "Interpolated",
-     "doc": "The values interpolated",
-     "create": true,
-     "needs": [],
-     "sets": {}
-    }
-   ]
-  },
-  {
-   "op": "restoration.status",
-   "name": "restoration_status",
-   "title": "Restoration status of a habitat map",
-   "group": "Distance & restoration",
-   "group_id": "distance_restoration",
-   "help": "How connected the habitat is (ECA, coherence) and how much reconnecting could add (restoration potential), as GuidosToolbox.",
-   "tags": [
-    "guidos",
-    "eca",
-    "coherence",
-    "connectivity",
-    "restoration"
-   ],
-   "url": "https://sacridini.github.io/terraflux/operators/distance-restoration/#op-restoration-status",
-   "inputs": [
-    {
-     "name": "map",
-     "kind": "raster",
-     "required": true,
-     "label": "Habitat map (1 background, 2 habitat)",
-     "doc": "The habitat map (0 missing, 1 background, 2 habitat)"
-    }
-   ],
-   "params": [
-    {
-     "name": "foreground",
-     "kind": "list",
-     "required": false,
-     "label": "Habitat classes",
-     "doc": "Separated by commas. Empty: 2.",
-     "advanced": false
-    }
-   ],
-   "outputs": [
-    {
-     "name": "stats",
-     "kind": "table",
-     "label": "Restoration status",
-     "doc": "The area with data, objects, habitat, largest object, APS, CNOA, ECA, coherence (%), restoration potential (%), RAC (%)",
-     "create": true,
-     "needs": [],
-     "sets": {}
-    }
-   ]
-  },
-  {
-   "op": "restoration.intactness_gradient",
-   "name": "restoration_intactness_gradient",
-   "title": "Gain in intactness from restoring each cell",
-   "group": "Distance & restoration",
-   "group_id": "distance_restoration",
-   "help": "How much the total ecological intactness grows for each unit of a cell restored, from the human footprint and what restoring removes from it.",
-   "tags": [
-    "intactness",
-    "footprint",
-    "restoration",
-    "priority",
-    "gradient"
-   ],
-   "url": "https://sacridini.github.io/terraflux/operators/distance-restoration/#op-restoration-intactness-gradient",
-   "inputs": [
-    {
-     "name": "footprint",
-     "kind": "raster",
-     "required": true,
-     "label": "Human footprint",
-     "doc": "The human footprint"
-    },
-    {
-     "name": "reduction",
-     "kind": "raster",
-     "required": true,
-     "label": "Footprint lost per unit restored",
-     "doc": "The footprint a cell loses per unit restored"
-    },
-    {
-     "name": "restored",
-     "kind": "raster",
-     "required": false,
-     "label": "Share already restored",
-     "doc": "The share of each cell restored already"
-    }
-   ],
-   "params": [
-    {
-     "name": "radius",
-     "kind": "integer",
-     "required": false,
-     "label": "Radius of the neighbourhood (cells)",
-     "doc": "The neighbourhood's radius in cells (default 3)",
-     "advanced": false,
-     "default": 3
-    },
-    {
-     "name": "gamma",
-     "kind": "number",
-     "required": false,
-     "label": "Decay of quality with the footprint",
-     "doc": "Empty: -ln(0.2)/4.",
-     "advanced": true
-    },
-    {
-     "name": "beta",
-     "kind": "number",
-     "required": false,
-     "label": "Decay with distance (per km)",
-     "doc": "The distance's decay per km (default -0.2)",
-     "advanced": true,
-     "default": -0.2
-    },
-    {
-     "name": "z",
-     "kind": "number",
-     "required": false,
-     "label": "Exponent of the pairs' quality",
-     "doc": "The exponent of the pairs' quality (default 0.5)",
-     "advanced": true,
-     "default": 0.5
-    },
-    {
-     "name": "cell_size",
-     "kind": "value",
-     "required": false,
-     "label": "Cell size (km)",
-     "doc": "One number, or width, height. Empty: the grid's.",
-     "advanced": true
-    }
-   ],
-   "outputs": [
-    {
-     "name": "map",
-     "kind": "raster",
-     "label": "Intactness gain",
-     "doc": "D(total intactness) / d(share restored) of each cell",
-     "create": true,
-     "needs": [],
-     "sets": {}
-    }
-   ]
-  },
-  {
-   "op": "restoration.original_vegetation",
-   "name": "restoration_original_vegetation",
-   "title": "Original vegetation of converted land",
-   "group": "Distance & restoration",
-   "group_id": "distance_restoration",
-   "help": "The shares of the natural classes each converted cell had, from past cover, ecoregions or the map's mean, and the shares restored land returns to (Strassburg et al. 2020).",
-   "tags": [
-    "restoration",
-    "natural vegetation",
-    "land cover",
-    "strassburg",
-    "ecoregion"
-   ],
-   "url": "https://sacridini.github.io/terraflux/operators/distance-restoration/#op-restoration-original-vegetation",
-   "inputs": [
-    {
-     "name": "land_cover",
+     "name": "predictors",
      "kind": "layers",
      "required": true,
-     "label": "Share of each class now (a layer per class, named)",
-     "doc": "The share of each class, by name. Each layer goes by its name.",
+     "label": "Predictor maps",
+     "doc": "A layer per predictor. Keep the layers' names when the model is used on other maps: it knows the predictors by them. Each layer goes by its name.",
      "named": "names"
     },
-    {
-     "name": "past",
-     "kind": "layers",
-     "required": false,
-     "label": "Past share of each natural class",
-     "doc": "The past share of each natural class. Each layer goes by its name.",
-     "named": "names"
-    },
-    {
-     "name": "ecoregions",
-     "kind": "layers",
-     "required": false,
-     "label": "Ecoregion's share of each natural class",
-     "doc": "The ecoregion's share of each natural class. Each layer goes by its name.",
-     "named": "names"
-    }
-   ],
-   "params": [
-    {
-     "name": "natural",
-     "kind": "list",
-     "required": true,
-     "label": "Natural classes (layers' names)",
-     "doc": "The natural classes (names of the land cover's layers)",
-     "advanced": false
-    },
-    {
-     "name": "anthropic",
-     "kind": "list",
-     "required": true,
-     "label": "Anthropic classes (layers' names)",
-     "doc": "The anthropic classes",
-     "advanced": false
-    },
-    {
-     "name": "restore_to",
-     "kind": "choice",
-     "required": false,
-     "label": "Restored land returns to",
-     "doc": "Original (default) or current: restored land returns to the current natural cover where it has some",
-     "advanced": false,
-     "choices": [
-      "original",
-      "current"
-     ],
-     "whole": false,
-     "default": "original"
-    },
-    {
-     "name": "failsafe",
-     "kind": "list",
-     "required": false,
-     "label": "Classes the mean fills",
-     "doc": "The natural classes the failsafe fills (default all)",
-     "advanced": true
-    },
-    {
-     "name": "threshold",
-     "kind": "number",
-     "required": false,
-     "label": "Share of the land a source must explain",
-     "doc": "The share of land a source must explain (default 0.95)",
-     "advanced": true,
-     "default": 0.95,
-     "min": 0,
-     "max": 1
-    }
-   ],
-   "outputs": [
-    {
-     "name": "original",
-     "kind": "raster",
-     "label": "Original shares",
-     "doc": "The original share of each natural class",
-     "create": true,
-     "needs": [],
-     "sets": {}
-    },
-    {
-     "name": "restore",
-     "kind": "raster",
-     "label": "Shares after restoring",
-     "doc": "The shares of the natural classes restored land returns to",
-     "create": true,
-     "needs": [],
-     "sets": {}
-    },
-    {
-     "name": "source",
-     "kind": "raster",
-     "label": "Source of the original",
-     "doc": "Where the original came from: 0 past, 1 ecoregion, 2 failsafe",
-     "create": false,
-     "needs": [],
-     "sets": {}
-    },
-    {
-     "name": "anthropic",
-     "kind": "raster",
-     "label": "Share of anthropic land",
-     "doc": "The share of anthropic land",
-     "create": false,
-     "needs": [],
-     "sets": {}
-    },
-    {
-     "name": "failsafe",
-     "kind": "table",
-     "label": "Failsafe shares",
-     "doc": "The failsafe share of each class filled (in natural's order)",
-     "create": false,
-     "needs": [],
-     "sets": {}
-    }
-   ]
-  },
-  {
-   "op": "restoration.ecosystem_areas",
-   "name": "restoration_ecosystem_areas",
-   "title": "Natural area of each ecoregion",
-   "group": "Distance & restoration",
-   "group_id": "distance_restoration",
-   "help": "The natural area of each ecoregion now and before conversion, and what restoring a cell gives it: the inputs of the risk of collapse (Strassburg et al. 2020).",
-   "tags": [
-    "restoration",
-    "ecoregion",
-    "collapse",
-    "ecosystem",
-    "strassburg"
-   ],
-   "url": "https://sacridini.github.io/terraflux/operators/distance-restoration/#op-restoration-ecosystem-areas",
-   "inputs": [
-    {
-     "name": "land_cover",
-     "kind": "layers",
-     "required": true,
-     "label": "Share of each class (a layer per class, named)",
-     "doc": "The share of each class, by name. Each layer goes by its name.",
-     "named": "names"
-    },
-    {
-     "name": "ecoregions",
-     "kind": "raster",
-     "required": true,
-     "label": "Ecoregion codes",
-     "doc": "Ecoregion codes (no value: none)"
-    }
-   ],
-   "params": [
-    {
-     "name": "natural",
-     "kind": "list",
-     "required": true,
-     "label": "Natural classes (layers' names)",
-     "doc": "The natural classes",
-     "advanced": false
-    },
-    {
-     "name": "anthropic",
-     "kind": "list",
-     "required": true,
-     "label": "Anthropic classes (layers' names)",
-     "doc": "The anthropic classes",
-     "advanced": false
-    },
-    {
-     "name": "cell_area",
-     "kind": "number",
-     "required": false,
-     "label": "Area of a cell (km2)",
-     "doc": "Empty: from the grid.",
-     "advanced": true
-    }
-   ],
-   "outputs": [
-    {
-     "name": "table",
-     "kind": "table",
-     "label": "Areas by ecoregion",
-     "doc": "Per ecoregion: its code, natural area (current), natural and anthropic (potential), cells, valid",
-     "create": true,
-     "needs": [],
-     "sets": {}
-    },
-    {
-     "name": "gain",
-     "kind": "raster",
-     "label": "Area gained per cell restored",
-     "doc": "Per ecoregion: the area a unit of a cell restored gives it",
-     "create": false,
-     "needs": [],
-     "sets": {}
-    }
-   ]
-  },
-  {
-   "op": "restoration.ecosystem_targets",
-   "name": "restoration_ecosystem_targets",
-   "title": "Share a restoration target among ecoregions",
-   "group": "Distance & restoration",
-   "group_id": "distance_restoration",
-   "help": "Divides an area to restore among ecoregions for the least risk of collapse (Strassburg et al. 2020). Takes the table of the tool Natural area of each ecoregion.",
-   "tags": [
-    "restoration",
-    "target",
-    "ecoregion",
-    "collapse",
-    "strassburg"
-   ],
-   "url": "https://sacridini.github.io/terraflux/operators/distance-restoration/#op-restoration-ecosystem-targets",
-   "inputs": [
-    {
-     "name": "table",
-     "kind": "table",
-     "required": true,
-     "label": "Areas by ecoregion",
-     "doc": "Restoration.ecosystem_areas's table"
-    }
-   ],
-   "params": [
     {
      "name": "target",
-     "kind": "number",
+     "kind": "raster",
      "required": true,
-     "label": "Area to restore (km2)",
-     "doc": "The area to share (km²)",
-     "advanced": false,
-     "default": 1
+     "label": "Map of classes or values to learn",
+     "doc": "With maps: the classes or values to learn"
     },
+    {
+     "name": "cells",
+     "kind": "raster",
+     "required": false,
+     "label": "Cells to learn from",
+     "doc": "Only the cells other than 0 are used. Empty: all of them."
+    }
+   ],
+   "params": [
     {
      "name": "method",
      "kind": "choice",
      "required": false,
      "label": "Method",
-     "doc": "Exact (default) or steps",
+     "doc": "Random_forest (default; scikit-learn's RandomForest) or gradient_boosting (its HistGradientBoosting, without early stopping)",
      "advanced": false,
      "choices": [
-      "exact",
-      "steps"
+      "random_forest",
+      "gradient_boosting"
      ],
      "whole": false,
-     "default": "exact"
+     "default": "random_forest"
     },
     {
-     "name": "z",
-     "kind": "number",
+     "name": "task",
+     "kind": "choice",
      "required": false,
-     "label": "Species-area exponent",
-     "doc": "The species-area exponent (0.25)",
+     "label": "What is learnt",
+     "doc": "Classes or values; auto (default): classes when the target holds 50 whole numbers or fewer",
      "advanced": false,
-     "default": 0.25
+     "choices": [
+      "auto",
+      "classes",
+      "values"
+     ],
+     "whole": false,
+     "default": "auto"
     },
     {
-     "name": "minimum",
+     "name": "sample",
      "kind": "number",
      "required": false,
-     "label": "Every ecoregion's least share (of an equal split)",
-     "doc": "Every ecosystem's least share, of an equal split (0)",
+     "label": "Records to learn from (a number, or a share below 1)",
+     "doc": "The records to learn from: a number (1 or more) or a share (below 1) drawn at random (default all)",
      "advanced": false,
-     "default": 0.0
+     "default": "10000"
     },
     {
-     "name": "half_life",
-     "kind": "number",
+     "name": "n_estimators",
+     "kind": "integer",
      "required": false,
-     "label": "Damping exponent",
-     "doc": "The damping exponent (0: none; below 1 - z)",
+     "label": "Trees",
+     "doc": "Random_forest: the trees (default 100)",
+     "advanced": false,
+     "default": 100
+    },
+    {
+     "name": "cv",
+     "kind": "integer",
+     "required": false,
+     "label": "Folds of the cross-validation",
+     "doc": "2 or more. Empty: no cross-validation.",
+     "advanced": false
+    },
+    {
+     "name": "stratify",
+     "kind": "bool",
+     "required": false,
+     "label": "Draw the sample from each class apart",
+     "doc": "Draw the sample from each class apart (default false)",
+     "advanced": true,
+     "default": false
+    },
+    {
+     "name": "seed",
+     "kind": "integer",
+     "required": false,
+     "label": "Seed of the sample",
+     "doc": "The seed of the sample's draw (numpy's; default 1)",
      "advanced": true
     },
     {
-     "name": "steps",
+     "name": "max_depth",
      "kind": "integer",
      "required": false,
-     "label": "Parts of the target (steps)",
-     "doc": "Steps: the parts of the target (10)",
+     "label": "Deepest tree",
+     "doc": "The trees' depth at most (default none)",
+     "advanced": true
+    },
+    {
+     "name": "min_samples_split",
+     "kind": "integer",
+     "required": false,
+     "label": "Records a node needs to split",
+     "doc": "Random_forest: the records a node needs to split (default 2)",
      "advanced": true,
-     "default": 10
+     "default": 2
+    },
+    {
+     "name": "min_samples_leaf",
+     "kind": "integer",
+     "required": false,
+     "label": "Fewest records of a leaf",
+     "doc": "The records of a leaf at least (default: 1 for a forest, 20 for boosting)",
+     "advanced": true,
+     "default": 1
+    },
+    {
+     "name": "max_features",
+     "kind": "list",
+     "required": false,
+     "label": "Predictors tried at each split",
+     "doc": "The predictors tried at each split: sqrt, log2, all, a number or a share (default: sqrt for classes, all for values, as scikit-learn); gradient_boosting: a share (default 1)",
+     "advanced": true
+    },
+    {
+     "name": "bootstrap",
+     "kind": "bool",
+     "required": false,
+     "label": "Each tree on a sample of the records",
+     "doc": "Random_forest: each tree on a bootstrap (default true)",
+     "advanced": true,
+     "default": true
+    },
+    {
+     "name": "learning_rate",
+     "kind": "number",
+     "required": false,
+     "label": "Learning rate (gradient boosting)",
+     "doc": "Gradient_boosting: the shrinkage of the leaves (0.1)",
+     "advanced": true,
+     "default": 0.1
+    },
+    {
+     "name": "max_iter",
+     "kind": "integer",
+     "required": false,
+     "label": "Iterations (gradient boosting)",
+     "doc": "Gradient_boosting: the iterations (100)",
+     "advanced": true,
+     "default": 100
+    },
+    {
+     "name": "max_leaf_nodes",
+     "kind": "integer",
+     "required": false,
+     "label": "Most leaves of a tree (gradient boosting)",
+     "doc": "Gradient_boosting: the leaves of a tree at most (31; null for no limit)",
+     "advanced": true
+    },
+    {
+     "name": "l2_regularization",
+     "kind": "number",
+     "required": false,
+     "label": "Leaves' penalty (gradient boosting)",
+     "doc": "Gradient_boosting: the leaves' L2 penalty (0)",
+     "advanced": true,
+     "default": 0.0
+    },
+    {
+     "name": "max_bins",
+     "kind": "integer",
+     "required": false,
+     "label": "Bins of a predictor (gradient boosting)",
+     "doc": "Gradient_boosting: the bins of a predictor, 2-255 (255)",
+     "advanced": true,
+     "default": 255
+    },
+    {
+     "name": "random_state",
+     "kind": "integer",
+     "required": false,
+     "label": "Seed of the model",
+     "doc": "Scikit-learn's seed of the model (default 0)",
+     "advanced": true,
+     "default": 0
     }
    ],
    "outputs": [
     {
-     "name": "targets",
-     "kind": "table",
-     "label": "Targets by ecoregion",
-     "doc": "Per ecosystem: its code (region) and its share (target)",
+     "name": "model",
+     "kind": "model",
+     "label": "Fitted model",
+     "doc": "The fitted forest",
      "create": true,
      "needs": [],
      "sets": {}
+    },
+    {
+     "name": "importance",
+     "kind": "table",
+     "label": "Importance of the predictors",
+     "doc": "The importance of each predictor (they add up to 1)",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "cv",
+     "kind": "table",
+     "label": "Cross-validation",
+     "doc": "With fold or cv: the cross-validation, a row per fold and a last for all the predictions together: n, then for classes the accuracy, kappa, macro F1 and the F1 of each class (f1_<class>), for values the RMSE, MAE and R2",
+     "create": false,
+     "needs": [
+      "cv"
+     ],
+     "sets": {}
+    },
+    {
+     "name": "cv_matrix",
+     "kind": "table",
+     "label": "Confusion matrix of the cross-validation",
+     "doc": "With fold or cv, for classes: the confusion matrix of all the folds' predictions, a row per predicted class and a column per reference class, as objects.accuracy's matrix",
+     "create": false,
+     "needs": [
+      "cv"
+     ],
+     "sets": {}
+    },
+    {
+     "name": "oob",
+     "kind": "table",
+     "label": "Out-of-bag error",
+     "doc": "With oob: the out-of-bag error, a row with n, then the same scores as cv (accuracy, kappa, macro F1 and f1_<class> for classes; RMSE, MAE and R2 for values)",
+     "create": false,
+     "needs": [],
+     "sets": {
+      "oob": true
+     }
     }
    ]
   },
   {
-   "op": "redd.nrt",
-   "name": "redd_nrt",
-   "title": "Negligible risk threshold (REDD+)",
-   "group": "Carbon and REDD+",
-   "group_id": "carbon_and_redd",
-   "help": "The distance to the forest's edge within which 99.5% of a period's deforestation happened (VT0007, UDef-ARP).",
+   "op": "ml.predict",
+   "name": "ml_predict_maps",
+   "title": "Apply a fitted model (maps)",
+   "group": "Machine learning",
+   "group_id": "machine_learning",
+   "help": "The classes or values a fitted model gives to maps, with the probability of each class and where the maps are unlike what the model learnt from.",
    "tags": [
-    "redd",
-    "vt0007",
-    "udef-arp",
-    "deforestation",
-    "threshold"
+    "machine learning",
+    "random forest",
+    "classification",
+    "prediction"
    ],
-   "url": "https://sacridini.github.io/terraflux/operators/carbon-and-redd/#op-redd-nrt",
+   "url": "https://sacridini.github.io/terraflux/operators/machine-learning/#op-ml-predict",
    "inputs": [
     {
-     "name": "distance",
-     "kind": "raster",
+     "name": "model",
+     "kind": "model",
      "required": true,
-     "label": "Distance of the forest to its edge (map units)",
-     "doc": "The distance of the forest's cells to the edge, in map units"
+     "label": "Fitted model",
+     "doc": "The fitted model"
     },
     {
-     "name": "deforestation",
-     "kind": "raster",
+     "name": "predictors",
+     "kind": "layers",
      "required": true,
-     "label": "Deforestation of the period (1)",
-     "doc": "The deforestation of the period (1)"
-    },
-    {
-     "name": "mask",
-     "kind": "raster",
-     "required": false,
-     "label": "Jurisdiction",
-     "doc": "The jurisdiction (non-zero; default all the map)"
+     "label": "Predictor maps",
+     "doc": "A layer per predictor. Keep the layers' names when the model is used on other maps: it knows the predictors by them. Each layer goes by its name.",
+     "named": "names"
     }
    ],
-   "params": [],
+   "params": [
+    {
+     "name": "novelty",
+     "kind": "choice",
+     "required": false,
+     "label": "Novelty",
+     "doc": "How far the records lie from the training of a model of ml.fit: mess (default, Elith's MESS: negative outside the range of a predictor), mop (the mean distance to the nearest training rows, and the records outside the ranges) or none. A warning says the share outside (from 5 %) and the predictors that weigh most, and when the scene's predictors are all higher or all lower than the training's (raster.match_histogram brings a scene to another's)",
+     "advanced": false,
+     "choices": [
+      "mess",
+      "mop",
+      "none"
+     ],
+     "whole": false,
+     "default": "mess"
+    }
+   ],
    "outputs": [
     {
-     "name": "nrt",
-     "kind": "number",
-     "label": "Negligible risk threshold",
-     "doc": "The negligible risk threshold, in map units",
+     "name": "map",
+     "kind": "raster",
+     "label": "Classes or values",
+     "doc": "With maps: the value, or the class of the largest probability, or a k-means model's cluster, or a map model's node",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "probability",
+     "kind": "raster",
+     "label": "Probability of each class",
+     "doc": "With maps: the probability of each class",
+     "create": false,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "novelty",
+     "kind": "raster",
+     "label": "Novelty",
+     "doc": "With maps and a model of ml.fit: the layers mess (or mop) and novel (1 where a predictor is outside what the model was fitted on)",
      "create": false,
      "needs": [],
      "sets": {}
@@ -38898,6 +38116,666 @@
    ]
   },
   {
+   "op": "distance.proximity",
+   "name": "distance_proximity",
+   "title": "Distance to cells of given values",
+   "group": "Distance & restoration",
+   "group_id": "distance_restoration",
+   "help": "The distance from every cell to the nearest cell of the values given, such as roads, rivers or forest, in map units or cells (gdal_proximity).",
+   "tags": [
+    "proximity",
+    "distance",
+    "euclidean",
+    "gdal_proximity",
+    "buffer"
+   ],
+   "url": "https://sacridini.github.io/terraflux/operators/distance-restoration/#op-distance-proximity",
+   "inputs": [
+    {
+     "name": "raster",
+     "kind": "raster",
+     "required": true,
+     "label": "Raster",
+     "doc": "The raster (its band chosen)"
+    }
+   ],
+   "params": [
+    {
+     "name": "values",
+     "kind": "list",
+     "required": true,
+     "label": "Values to measure from",
+     "doc": "One value or several, separated by commas.",
+     "advanced": false,
+     "default": "1"
+    },
+    {
+     "name": "units",
+     "kind": "choice",
+     "required": false,
+     "label": "Units",
+     "doc": "Geo (default: the units of the raster) or cells",
+     "advanced": false,
+     "choices": [
+      "geo",
+      "cells"
+     ],
+     "whole": false,
+     "default": "geo"
+    },
+    {
+     "name": "max_distance",
+     "kind": "number",
+     "required": false,
+     "label": "Farthest distance",
+     "doc": "Beyond it the cells have no value. Empty: no limit.",
+     "advanced": false
+    }
+   ],
+   "outputs": [
+    {
+     "name": "raster",
+     "kind": "raster",
+     "label": "Distance",
+     "doc": "The distances",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    }
+   ]
+  },
+  {
+   "op": "distance.objects_proximity",
+   "name": "distance_objects_proximity",
+   "title": "Gaps between neighbouring patches (proximity)",
+   "group": "Distance & restoration",
+   "group_id": "distance_restoration",
+   "help": "Splits the map into zones around each object and measures, along the lines between zones, the gap between objects and the area their joining would connect, as GuidosToolbox.",
+   "tags": [
+    "guidos",
+    "proximity",
+    "connectivity",
+    "gap",
+    "patches"
+   ],
+   "url": "https://sacridini.github.io/terraflux/operators/distance-restoration/#op-distance-objects-proximity",
+   "inputs": [
+    {
+     "name": "map",
+     "kind": "raster",
+     "required": true,
+     "label": "Map",
+     "doc": "The map"
+    }
+   ],
+   "params": [
+    {
+     "name": "foreground",
+     "kind": "list",
+     "required": false,
+     "label": "Foreground classes",
+     "doc": "Separated by commas. Empty: the operator's own foreground.",
+     "advanced": false
+    },
+    {
+     "name": "min_area",
+     "kind": "integer",
+     "required": false,
+     "label": "Smallest object (cells)",
+     "doc": "Empty: 5000, as GuidosToolbox.",
+     "advanced": false
+    },
+    {
+     "name": "prox_max",
+     "kind": "integer",
+     "required": false,
+     "label": "Mark lines up to this proximity",
+     "doc": "Lines up to this proximity marked 165 (0)",
+     "advanced": false,
+     "default": 0
+    },
+    {
+     "name": "core_buffer",
+     "kind": "integer",
+     "required": false,
+     "label": "Edge cells dropped from the objects",
+     "doc": "The objects reduced to their core first: this many cells of their edge dropped (0)",
+     "advanced": false,
+     "default": 0
+    }
+   ],
+   "outputs": [
+    {
+     "name": "distance",
+     "kind": "raster",
+     "label": "Twice the distance to an object",
+     "doc": "Round(2 x the distance to the nearest object), the lines' updated",
+     "create": false,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "cag",
+     "kind": "raster",
+     "label": "Connected area gain",
+     "doc": "The connected area gain on the lines",
+     "create": false,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "lines",
+     "kind": "table",
+     "label": "Lines between objects",
+     "doc": "Per line cell: its column and row (1-based), the zones it touches, the connector length, the CAG, the first two objects and their areas",
+     "create": false,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "csv",
+     "kind": "text",
+     "label": "GuidosToolbox's report",
+     "doc": "GTB's proximity CSV",
+     "create": false,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "map",
+     "kind": "raster",
+     "label": "Proximity classes",
+     "doc": "GTB's codes: objects, zones, lines, buffer, missing",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "ids",
+     "kind": "raster",
+     "label": "Object of every cell",
+     "doc": "The object of every cell (holes included); 0 zones, -1 holes, -2 foreground of no object, -3 lines, -4 missing, -5 the buffer's edge, -6 buffer",
+     "create": false,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "zones",
+     "kind": "raster",
+     "label": "Zones of influence",
+     "doc": "The zone (watershed basin) of every cell, 0 on the lines",
+     "create": false,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "objects",
+     "kind": "table",
+     "label": "Objects",
+     "doc": "Per object (1..): its area in cells (holes not counted)",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    }
+   ]
+  },
+  {
+   "op": "restoration.status",
+   "name": "restoration_status",
+   "title": "Restoration status of a habitat map",
+   "group": "Distance & restoration",
+   "group_id": "distance_restoration",
+   "help": "How connected the habitat is (ECA, coherence) and how much reconnecting could add (restoration potential), as GuidosToolbox.",
+   "tags": [
+    "guidos",
+    "eca",
+    "coherence",
+    "connectivity",
+    "restoration"
+   ],
+   "url": "https://sacridini.github.io/terraflux/operators/distance-restoration/#op-restoration-status",
+   "inputs": [
+    {
+     "name": "map",
+     "kind": "raster",
+     "required": true,
+     "label": "Habitat map (1 background, 2 habitat)",
+     "doc": "The habitat map (0 missing, 1 background, 2 habitat)"
+    }
+   ],
+   "params": [
+    {
+     "name": "foreground",
+     "kind": "list",
+     "required": false,
+     "label": "Habitat classes",
+     "doc": "Separated by commas. Empty: 2.",
+     "advanced": false
+    }
+   ],
+   "outputs": [
+    {
+     "name": "stats",
+     "kind": "table",
+     "label": "Restoration status",
+     "doc": "The area with data, objects, habitat, largest object, APS, CNOA, ECA, coherence (%), restoration potential (%), RAC (%)",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    }
+   ]
+  },
+  {
+   "op": "restoration.intactness_gradient",
+   "name": "restoration_intactness_gradient",
+   "title": "Gain in intactness from restoring each cell",
+   "group": "Distance & restoration",
+   "group_id": "distance_restoration",
+   "help": "How much the total ecological intactness grows for each unit of a cell restored, from the human footprint and what restoring removes from it.",
+   "tags": [
+    "intactness",
+    "footprint",
+    "restoration",
+    "priority",
+    "gradient"
+   ],
+   "url": "https://sacridini.github.io/terraflux/operators/distance-restoration/#op-restoration-intactness-gradient",
+   "inputs": [
+    {
+     "name": "footprint",
+     "kind": "raster",
+     "required": true,
+     "label": "Human footprint",
+     "doc": "The human footprint"
+    },
+    {
+     "name": "reduction",
+     "kind": "raster",
+     "required": true,
+     "label": "Footprint lost per unit restored",
+     "doc": "The footprint a cell loses per unit restored"
+    },
+    {
+     "name": "restored",
+     "kind": "raster",
+     "required": false,
+     "label": "Share already restored",
+     "doc": "The share of each cell restored already"
+    }
+   ],
+   "params": [
+    {
+     "name": "radius",
+     "kind": "integer",
+     "required": false,
+     "label": "Radius of the neighbourhood (cells)",
+     "doc": "The neighbourhood's radius in cells (default 3)",
+     "advanced": false,
+     "default": 3
+    },
+    {
+     "name": "gamma",
+     "kind": "number",
+     "required": false,
+     "label": "Decay of quality with the footprint",
+     "doc": "Empty: -ln(0.2)/4.",
+     "advanced": true
+    },
+    {
+     "name": "beta",
+     "kind": "number",
+     "required": false,
+     "label": "Decay with distance (per km)",
+     "doc": "The distance's decay per km (default -0.2)",
+     "advanced": true,
+     "default": -0.2
+    },
+    {
+     "name": "z",
+     "kind": "number",
+     "required": false,
+     "label": "Exponent of the pairs' quality",
+     "doc": "The exponent of the pairs' quality (default 0.5)",
+     "advanced": true,
+     "default": 0.5
+    },
+    {
+     "name": "cell_size",
+     "kind": "value",
+     "required": false,
+     "label": "Cell size (km)",
+     "doc": "One number, or width, height. Empty: the grid's.",
+     "advanced": true
+    }
+   ],
+   "outputs": [
+    {
+     "name": "map",
+     "kind": "raster",
+     "label": "Intactness gain",
+     "doc": "D(total intactness) / d(share restored) of each cell",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    }
+   ]
+  },
+  {
+   "op": "restoration.original_vegetation",
+   "name": "restoration_original_vegetation",
+   "title": "Original vegetation of converted land",
+   "group": "Distance & restoration",
+   "group_id": "distance_restoration",
+   "help": "The shares of the natural classes each converted cell had, from past cover, ecoregions or the map's mean, and the shares restored land returns to (Strassburg et al. 2020).",
+   "tags": [
+    "restoration",
+    "natural vegetation",
+    "land cover",
+    "strassburg",
+    "ecoregion"
+   ],
+   "url": "https://sacridini.github.io/terraflux/operators/distance-restoration/#op-restoration-original-vegetation",
+   "inputs": [
+    {
+     "name": "land_cover",
+     "kind": "layers",
+     "required": true,
+     "label": "Share of each class now (a layer per class, named)",
+     "doc": "The share of each class, by name. Each layer goes by its name.",
+     "named": "names"
+    },
+    {
+     "name": "past",
+     "kind": "layers",
+     "required": false,
+     "label": "Past share of each natural class",
+     "doc": "The past share of each natural class. Each layer goes by its name.",
+     "named": "names"
+    },
+    {
+     "name": "ecoregions",
+     "kind": "layers",
+     "required": false,
+     "label": "Ecoregion's share of each natural class",
+     "doc": "The ecoregion's share of each natural class. Each layer goes by its name.",
+     "named": "names"
+    }
+   ],
+   "params": [
+    {
+     "name": "natural",
+     "kind": "list",
+     "required": true,
+     "label": "Natural classes (layers' names)",
+     "doc": "The natural classes (names of the land cover's layers)",
+     "advanced": false
+    },
+    {
+     "name": "anthropic",
+     "kind": "list",
+     "required": true,
+     "label": "Anthropic classes (layers' names)",
+     "doc": "The anthropic classes",
+     "advanced": false
+    },
+    {
+     "name": "restore_to",
+     "kind": "choice",
+     "required": false,
+     "label": "Restored land returns to",
+     "doc": "Original (default) or current: restored land returns to the current natural cover where it has some",
+     "advanced": false,
+     "choices": [
+      "original",
+      "current"
+     ],
+     "whole": false,
+     "default": "original"
+    },
+    {
+     "name": "failsafe",
+     "kind": "list",
+     "required": false,
+     "label": "Classes the mean fills",
+     "doc": "The natural classes the failsafe fills (default all)",
+     "advanced": true
+    },
+    {
+     "name": "threshold",
+     "kind": "number",
+     "required": false,
+     "label": "Share of the land a source must explain",
+     "doc": "The share of land a source must explain (default 0.95)",
+     "advanced": true,
+     "default": 0.95,
+     "min": 0,
+     "max": 1
+    }
+   ],
+   "outputs": [
+    {
+     "name": "original",
+     "kind": "raster",
+     "label": "Original shares",
+     "doc": "The original share of each natural class",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "restore",
+     "kind": "raster",
+     "label": "Shares after restoring",
+     "doc": "The shares of the natural classes restored land returns to",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "source",
+     "kind": "raster",
+     "label": "Source of the original",
+     "doc": "Where the original came from: 0 past, 1 ecoregion, 2 failsafe",
+     "create": false,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "anthropic",
+     "kind": "raster",
+     "label": "Share of anthropic land",
+     "doc": "The share of anthropic land",
+     "create": false,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "failsafe",
+     "kind": "table",
+     "label": "Failsafe shares",
+     "doc": "The failsafe share of each class filled (in natural's order)",
+     "create": false,
+     "needs": [],
+     "sets": {}
+    }
+   ]
+  },
+  {
+   "op": "restoration.ecosystem_areas",
+   "name": "restoration_ecosystem_areas",
+   "title": "Natural area of each ecoregion",
+   "group": "Distance & restoration",
+   "group_id": "distance_restoration",
+   "help": "The natural area of each ecoregion now and before conversion, and what restoring a cell gives it: the inputs of the risk of collapse (Strassburg et al. 2020).",
+   "tags": [
+    "restoration",
+    "ecoregion",
+    "collapse",
+    "ecosystem",
+    "strassburg"
+   ],
+   "url": "https://sacridini.github.io/terraflux/operators/distance-restoration/#op-restoration-ecosystem-areas",
+   "inputs": [
+    {
+     "name": "land_cover",
+     "kind": "layers",
+     "required": true,
+     "label": "Share of each class (a layer per class, named)",
+     "doc": "The share of each class, by name. Each layer goes by its name.",
+     "named": "names"
+    },
+    {
+     "name": "ecoregions",
+     "kind": "raster",
+     "required": true,
+     "label": "Ecoregion codes",
+     "doc": "Ecoregion codes (no value: none)"
+    }
+   ],
+   "params": [
+    {
+     "name": "natural",
+     "kind": "list",
+     "required": true,
+     "label": "Natural classes (layers' names)",
+     "doc": "The natural classes",
+     "advanced": false
+    },
+    {
+     "name": "anthropic",
+     "kind": "list",
+     "required": true,
+     "label": "Anthropic classes (layers' names)",
+     "doc": "The anthropic classes",
+     "advanced": false
+    },
+    {
+     "name": "cell_area",
+     "kind": "number",
+     "required": false,
+     "label": "Area of a cell (km2)",
+     "doc": "Empty: from the grid.",
+     "advanced": true
+    }
+   ],
+   "outputs": [
+    {
+     "name": "table",
+     "kind": "table",
+     "label": "Areas by ecoregion",
+     "doc": "Per ecoregion: its code, natural area (current), natural and anthropic (potential), cells, valid",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "gain",
+     "kind": "raster",
+     "label": "Area gained per cell restored",
+     "doc": "Per ecoregion: the area a unit of a cell restored gives it",
+     "create": false,
+     "needs": [],
+     "sets": {}
+    }
+   ]
+  },
+  {
+   "op": "restoration.ecosystem_targets",
+   "name": "restoration_ecosystem_targets",
+   "title": "Share a restoration target among ecoregions",
+   "group": "Distance & restoration",
+   "group_id": "distance_restoration",
+   "help": "Divides an area to restore among ecoregions for the least risk of collapse (Strassburg et al. 2020). Takes the table of the tool Natural area of each ecoregion.",
+   "tags": [
+    "restoration",
+    "target",
+    "ecoregion",
+    "collapse",
+    "strassburg"
+   ],
+   "url": "https://sacridini.github.io/terraflux/operators/distance-restoration/#op-restoration-ecosystem-targets",
+   "inputs": [
+    {
+     "name": "table",
+     "kind": "table",
+     "required": true,
+     "label": "Areas by ecoregion",
+     "doc": "Restoration.ecosystem_areas's table"
+    }
+   ],
+   "params": [
+    {
+     "name": "target",
+     "kind": "number",
+     "required": true,
+     "label": "Area to restore (km2)",
+     "doc": "The area to share (km²)",
+     "advanced": false,
+     "default": 1
+    },
+    {
+     "name": "method",
+     "kind": "choice",
+     "required": false,
+     "label": "Method",
+     "doc": "Exact (default) or steps",
+     "advanced": false,
+     "choices": [
+      "exact",
+      "steps"
+     ],
+     "whole": false,
+     "default": "exact"
+    },
+    {
+     "name": "z",
+     "kind": "number",
+     "required": false,
+     "label": "Species-area exponent",
+     "doc": "The species-area exponent (0.25)",
+     "advanced": false,
+     "default": 0.25
+    },
+    {
+     "name": "minimum",
+     "kind": "number",
+     "required": false,
+     "label": "Every ecoregion's least share (of an equal split)",
+     "doc": "Every ecosystem's least share, of an equal split (0)",
+     "advanced": false,
+     "default": 0.0
+    },
+    {
+     "name": "half_life",
+     "kind": "number",
+     "required": false,
+     "label": "Damping exponent",
+     "doc": "The damping exponent (0: none; below 1 - z)",
+     "advanced": true
+    },
+    {
+     "name": "steps",
+     "kind": "integer",
+     "required": false,
+     "label": "Parts of the target (steps)",
+     "doc": "Steps: the parts of the target (10)",
+     "advanced": true,
+     "default": 10
+    }
+   ],
+   "outputs": [
+    {
+     "name": "targets",
+     "kind": "table",
+     "label": "Targets by ecoregion",
+     "doc": "Per ecosystem: its code (region) and its share (target)",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    }
+   ]
+  },
+  {
    "op": "services.carbon",
    "name": "services_carbon",
    "title": "Carbon storage (InVEST)",
@@ -41555,6 +41433,57 @@
    ]
   },
   {
+   "op": "redd.nrt",
+   "name": "redd_nrt",
+   "title": "Negligible risk threshold (REDD+)",
+   "group": "Carbon and REDD+",
+   "group_id": "carbon_and_redd",
+   "help": "The distance to the forest's edge within which 99.5% of a period's deforestation happened (VT0007, UDef-ARP).",
+   "tags": [
+    "redd",
+    "vt0007",
+    "udef-arp",
+    "deforestation",
+    "threshold"
+   ],
+   "url": "https://sacridini.github.io/terraflux/operators/carbon-and-redd/#op-redd-nrt",
+   "inputs": [
+    {
+     "name": "distance",
+     "kind": "raster",
+     "required": true,
+     "label": "Distance of the forest to its edge (map units)",
+     "doc": "The distance of the forest's cells to the edge, in map units"
+    },
+    {
+     "name": "deforestation",
+     "kind": "raster",
+     "required": true,
+     "label": "Deforestation of the period (1)",
+     "doc": "The deforestation of the period (1)"
+    },
+    {
+     "name": "mask",
+     "kind": "raster",
+     "required": false,
+     "label": "Jurisdiction",
+     "doc": "The jurisdiction (non-zero; default all the map)"
+    }
+   ],
+   "params": [],
+   "outputs": [
+    {
+     "name": "nrt",
+     "kind": "number",
+     "label": "Negligible risk threshold",
+     "doc": "The negligible risk threshold, in map units",
+     "create": false,
+     "needs": [],
+     "sets": {}
+    }
+   ]
+  },
+  {
    "op": "sdm.fit",
    "name": "species_distribution",
    "title": "Species distribution model (Maxent)",
@@ -42590,6 +42519,77 @@
      "variogram": "variogram.table"
     }
    }
+  },
+  {
+   "op": "stats.idw",
+   "name": "stats_idw",
+   "title": "Inverse distance weighting",
+   "group": "Spatial statistics",
+   "group_id": "spatial_statistics",
+   "help": "Fills a map from the values of points, each cell their mean weighted by the inverse of the distance to a power, as R's gstat.",
+   "tags": [
+    "idw",
+    "interpolation",
+    "gstat",
+    "points"
+   ],
+   "url": "https://sacridini.github.io/terraflux/operators/spatial-statistics/#op-stats-idw",
+   "inputs": [
+    {
+     "name": "points",
+     "kind": "vector",
+     "required": true,
+     "label": "Points",
+     "doc": "The points, their values in an attribute",
+     "geometry": "point"
+    },
+    {
+     "name": "like",
+     "kind": "raster",
+     "required": true,
+     "label": "Map whose cells to fill",
+     "doc": "The map whose cells to fill (those with a value)"
+    }
+   ],
+   "params": [
+    {
+     "name": "field",
+     "kind": "field",
+     "required": false,
+     "label": "Field of the values",
+     "doc": "The field with the values. Empty: the only field of numbers.",
+     "advanced": false,
+     "of": "points"
+    },
+    {
+     "name": "power",
+     "kind": "number",
+     "required": false,
+     "label": "Power of the distance",
+     "doc": "The distance's power (default 2)",
+     "advanced": false,
+     "default": 2
+    },
+    {
+     "name": "nmax",
+     "kind": "integer",
+     "required": false,
+     "label": "Nearest points used",
+     "doc": "How many of the nearest points make each cell. Empty: all of them.",
+     "advanced": false
+    }
+   ],
+   "outputs": [
+    {
+     "name": "map",
+     "kind": "raster",
+     "label": "Interpolated",
+     "doc": "The values interpolated",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    }
+   ]
   },
   {
    "op": "swat.watershed",

@@ -644,3 +644,13 @@ names = { graph = "Edges (node, node, resistance)", sources = "Sources (node, cu
 defaults = { graph_is_resistance = true, ground_is_resistance = true, remove_src_or_gnd = "keepall" }
 output_names = { voltages = "Voltage of each node", node_currents = "Current on the nodes", branch_currents = "Current on the edges" }
 create = ["voltages", "node_currents", "branch_currents"]
+
+[[tool]]
+op = "networks.conefor"
+title = "Conefor inputs from an MSPA map"
+help = "Turns the cores and bridges of an MSPA map into the nodes and links that Conefor Sensinode reads, as tables and as text."
+tags = ["conefor", "network", "mspa", "graph", "guidos"]
+names = { map = "MSPA map" }
+create = ["nodes", "links"]
+said = ["nodes_txt", "links_txt"]
+output_names = { nodes = "Nodes", links = "Links", nodes_txt = "Conefor's nodes file", links_txt = "Conefor's links file" }

@@ -234,3 +234,78 @@ docs = { agriculture = "The classes of farmland, separated by commas.", natural 
 skip = ["triangle"]
 create = ["map", "stats"]
 output_names = { map = "Mosaic classes", stats = "Share of each class", heatmap = "Heatmap" }
+
+[shared.moremetrics]
+names = { table = "Table of metrics", columns = "Metrics to use" }
+docs = { columns = "Names of columns separated by commas. Empty: every column but the keys (zone, class, date...)." }
+
+# -- Metrics of tables ------------------------------------------------------------------------------------------------
+[[tool]]
+op = "metrics.correlation"
+title = "Correlation between metrics"
+help = "The correlation matrix of the metrics of a table, over its rows, as landscapemetrics' calculate_correlation."
+tags = ["landscapemetrics", "correlation", "pearson", "spearman", "metrics"]
+shared = ["moremetrics"]
+shown = ["method", "columns"]
+names = { method = "Method" }
+defaults = { method = "pearson" }
+output_names = { table = "Correlation matrix" }
+
+[[tool]]
+op = "metrics.pca"
+title = "Principal components of the metrics"
+help = "The principal components of a table of metrics or landscape signatures: scores of each row and loadings of each metric."
+tags = ["pca", "ordination", "spatial signatures", "metrics"]
+shared = ["moremetrics"]
+names = { components = "Number of components" }
+shown = ["components", "columns"]
+create = ["scores", "loadings"]
+output_names = { scores = "Scores", loadings = "Loadings" }
+
+[[tool]]
+op = "metrics.nmf"
+title = "Non-negative factors of the metrics"
+help = "Factors a table of metrics or landscape signatures into non-negative scores and weights (non-negative matrix factorization)."
+tags = ["nmf", "factorization", "spatial signatures", "metrics"]
+shared = ["moremetrics"]
+names = { factors = "Number of factors", max_iter = "Most iterations", tol = "Stop when the improvement is below" }
+defaults = { factors = 2 }
+shown = ["factors", "columns"]
+create = ["scores", "components"]
+output_names = { scores = "Scores", components = "Weights of the metrics", error = "Error of the fit", iterations = "Iterations made" }
+
+[[tool]]
+op = "metrics.clustergram"
+title = "Clusters for a range of numbers of clusters"
+help = "Clusters the rows of a table of metrics for every number of clusters in a range (Schonlau's clustergram), to help choose it."
+tags = ["clustergram", "kmeans", "hierarchical clustering", "number of clusters", "metrics"]
+shared = ["moremetrics"]
+names = { method = "Clustering method", k_min = "Fewest clusters", k_max = "Most clusters", components = "Components to cluster", n_init = "K-means starts", seed = "Seed", pca_weighted = "Means on the first principal axis" }
+docs = { components = "Empty: cluster the metrics themselves." }
+defaults = { method = "kmeans", seed = 0 }
+shown = ["method", "k_min", "k_max", "columns"]
+create = ["labels", "means"]
+output_names = { labels = "Cluster of each row", means = "Cluster means" }
+
+[[tool]]
+op = "fragmentation.gray_convolution"
+title = "Moving window over a percentage cover"
+help = "Mean, median, majority, diversity or other measure of a cover in percent (0 to 100) around every cell, as GuidosToolbox's GraySpatCon."
+tags = ["grayspatcon", "guidos", "cover", "moving window", "percent"]
+shown = ["metric", "window"]
+names = { map = "Cover (%)", metric = "Measure", window = "Window side (cells, odd)", mask_missing = "No value where the cover is missing" }
+defaults = { mask_missing = true }
+output_names = { map = "Cover around each cell" }
+
+[[tool]]
+op = "landscape.mspa_tiled"
+title = "Morphological pattern analysis of a large map (tiles)"
+help = "MSPA of a map larger than memory by overlapping tiles, as GuidosToolbox's MSPA tiling; near the seams the classes can differ where objects are larger than the overlap."
+tags = ["mspa", "tiles", "large map", "guidos"]
+shown = ["foreground", "edge_width", "tile_size"]
+hidden = ["path"]
+kinds_inputs = { map = "raster" }
+names = { map = "Map (1 background, 2 foreground)", foreground = "Foreground classes", connectivity = "Connectivity of the foreground", edge_width = "Width of the edge (cells)", internal = "Tell internal features apart", tile_size = "Side of a tile with its overlap (cells)", overlap = "Overlap of the tiles (cells)" }
+docs = { foreground = "Separated by commas. Empty: the operator's own foreground (2)." }
+defaults = { internal = true, edge_width = 1, connectivity = "8" }
+output_names = { map = "MSPA classes" }

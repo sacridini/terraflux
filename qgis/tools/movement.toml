@@ -498,7 +498,7 @@ title = "Integrated step selection (iSSF)"
 help = "From tracks and covariate maps: the steps, random steps, the values at their ends, the fitted integrated step selection function (Avgar et al. 2016, as amt), and from it resistance, selection and simulated paths."
 tags = ["amt", "issf", "ssf", "habitat selection", "resistance", "simulation", "conditional logistic"]
 name = "issf"
-group = "Movement"
+group = "Animal movement"
 shown = ["formula", "n_control", "track", "n_paths", "n_steps"]
 kinds = { time = "text" }
 fields = { track = "tracks", time = "tracks" }
@@ -582,7 +582,7 @@ title = "Simulate paths from selection coefficients"
 help = "Paths, resistance and use of the landscape from a step selection model given by its coefficients (from a paper or another fit), as amt and Signer et al. 2024."
 tags = ["amt", "issf", "simulation", "coefficients", "resistance", "paths"]
 name = "issf_coefficients"
-group = "Movement"
+group = "Animal movement"
 shown = ["coefficients", "n_paths", "n_steps", "n_candidates"]
 kinds = { coefficients = "by_class", time = "value" }
 names = { cov = "Covariate maps", start = "Starting points or tracks", like = "Map whose cells count the paths", coefficients = "Coefficients (term: value)", sl_name = "Step length distribution", sl_shape = "Shape of the step lengths (gamma)", sl_scale = "Scale of the step lengths (gamma)", sl_rate = "Rate of the step lengths (gamma, exp)", sl_meanlog = "Mean of the log lengths (lnorm)", sl_sdlog = "Standard deviation of the log lengths (lnorm)", sl_sd = "Standard deviation of the step lengths (hnorm)", ta_name = "Turning angle distribution", ta_kappa = "Concentration of the turns (vonmises)", ta_mu = "Mean turn (vonmises)", ta_min = "Smallest turn (unif)", ta_max = "Largest turn (unif)", x = "Start x (without starting points)", y = "Start y (without starting points)", direction = "Direction before the start (radians from east)", time = "Time of the start", dt = "Time between steps (seconds)", n_steps = "Steps of each path", n_paths = "Paths from each start", n_candidates = "Candidate steps per step (default 1000000: slow)", tolerance_outside = "Share of candidates allowed outside the maps", seed = "Seed of the simulation", transform = "Selection turned into resistance by", c = "Shape of the transformation", r_max = "Resistance of the least selected cell", scale = "Selection scaled by", include_start = "Count the start of each path" }

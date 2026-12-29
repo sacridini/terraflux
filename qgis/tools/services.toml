@@ -233,3 +233,12 @@ names = { dem = "Elevation model (m)", width = "Width of the strip (m)", flat = 
 defaults = { width = 100, flat = 10, min_area = 10, scarp = 45 }
 create = ["app", "table"]
 output_names = { app = "Edges", tableland = "Tablelands", table = "Tablelands with an edge" }
+
+# -- REDD+ --------------------------------------------------------------------------------------------------------------
+[[tool]]
+op = "redd.nrt"
+title = "Negligible risk threshold (REDD+)"
+help = "The distance to the forest's edge within which 99.5% of a period's deforestation happened (VT0007, UDef-ARP)."
+tags = ["redd", "vt0007", "udef-arp", "deforestation", "threshold"]
+names = { distance = "Distance of the forest to its edge (map units)", deforestation = "Deforestation of the period (1)", mask = "Jurisdiction" }
+output_names = { nrt = "Negligible risk threshold" }

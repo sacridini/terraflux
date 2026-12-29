@@ -1,4 +1,4 @@
-"""The data of the tools of qgis/tools/graphs.toml: a map and polygons of habitat patches, the tables of a small network
+"""The data of the tools of qgis/tools/habitat_networks.toml: a map and polygons of habitat patches, the tables of a small network
 and projects of Circuitscape, Omniscape and Conefor. Read by run.py."""
 
 import numpy as np

@@ -105,3 +105,14 @@ nmax = "kriging.nmax"
 prediction = "kriging.prediction"
 variance = "kriging.variance"
 variogram = "variogram.table"
+
+[[tool]]
+op = "stats.idw"
+title = "Inverse distance weighting"
+help = "Fills a map from the values of points, each cell their mean weighted by the inverse of the distance to a power, as R's gstat."
+tags = ["idw", "interpolation", "gstat", "points"]
+shared = ["spatial"]
+shown = ["field", "power", "nmax"]
+names = { power = "Power of the distance" }
+defaults = { power = 2 }
+output_names = { map = "Interpolated" }

@@ -99,3 +99,85 @@ docs = { target = "A number for the whole map, or one for each region: 1: 120, 2
 defaults = { relative = false, gamma = 0.40235947810852507, beta = -0.2, sense = "<=" }
 create = ["restored", "summary"]
 output_names = { restored = "Share restored", summary = "Summary", benefits = "Benefits" }
+
+[[tool]]
+op = "distance.proximity"
+title = "Distance to cells of given values"
+help = "The distance from every cell to the nearest cell of the values given, such as roads, rivers or forest, in map units or cells (gdal_proximity)."
+tags = ["proximity", "distance", "euclidean", "gdal_proximity", "buffer"]
+shown = ["values", "units", "max_distance"]
+hidden = ["path"]
+names = { raster = "Raster", values = "Values to measure from", units = "Units", max_distance = "Farthest distance" }
+docs = { values = "One value or several, separated by commas.", max_distance = "Beyond it the cells have no value. Empty: no limit." }
+defaults = { values = "1" }
+kinds = { values = "list" }
+output_names = { raster = "Distance" }
+
+[[tool]]
+op = "distance.objects_proximity"
+title = "Gaps between neighbouring patches (proximity)"
+help = "Splits the map into zones around each object and measures, along the lines between zones, the gap between objects and the area their joining would connect, as GuidosToolbox."
+tags = ["guidos", "proximity", "connectivity", "gap", "patches"]
+shown = ["foreground", "min_area", "prox_max", "core_buffer"]
+names = { map = "Map", prox_max = "Mark lines up to this proximity", min_area = "Smallest object (cells)", core_buffer = "Edge cells dropped from the objects", foreground = "Foreground classes" }
+docs = { foreground = "Separated by commas. Empty: the operator's own foreground.", min_area = "Empty: 5000, as GuidosToolbox." }
+create = ["map", "objects"]
+said = ["csv"]
+output_names = { distance = "Twice the distance to an object", cag = "Connected area gain", lines = "Lines between objects", csv = "GuidosToolbox's report", map = "Proximity classes", ids = "Object of every cell", zones = "Zones of influence", objects = "Objects" }
+
+# -- Restoration --------------------------------------------------------------------------------------------------------
+[[tool]]
+op = "restoration.status"
+title = "Restoration status of a habitat map"
+help = "How connected the habitat is (ECA, coherence) and how much reconnecting could add (restoration potential), as GuidosToolbox."
+tags = ["guidos", "eca", "coherence", "connectivity", "restoration"]
+shown = ["foreground"]
+names = { map = "Habitat map (1 background, 2 habitat)", foreground = "Habitat classes" }
+docs = { foreground = "Separated by commas. Empty: 2." }
+output_names = { stats = "Restoration status" }
+
+[[tool]]
+op = "restoration.intactness_gradient"
+title = "Gain in intactness from restoring each cell"
+help = "How much the total ecological intactness grows for each unit of a cell restored, from the human footprint and what restoring removes from it."
+tags = ["intactness", "footprint", "restoration", "priority", "gradient"]
+shown = ["radius"]
+names = { footprint = "Human footprint", reduction = "Footprint lost per unit restored", restored = "Share already restored", radius = "Radius of the neighbourhood (cells)", gamma = "Decay of quality with the footprint", beta = "Decay with distance (per km)", z = "Exponent of the pairs' quality", cell_size = "Cell size (km)" }
+docs = { gamma = "Empty: -ln(0.2)/4.", cell_size = "One number, or width, height. Empty: the grid's." }
+kinds = { cell_size = "value" }
+defaults = { radius = 3, gamma = "" }
+output_names = { map = "Intactness gain" }
+
+[[tool]]
+op = "restoration.original_vegetation"
+title = "Original vegetation of converted land"
+help = "The shares of the natural classes each converted cell had, from past cover, ecoregions or the map's mean, and the shares restored land returns to (Strassburg et al. 2020)."
+tags = ["restoration", "natural vegetation", "land cover", "strassburg", "ecoregion"]
+layers = { land_cover = "names", past = "names", ecoregions = "names" }
+shown = ["natural", "anthropic", "restore_to"]
+names = { land_cover = "Share of each class now (a layer per class, named)", past = "Past share of each natural class", ecoregions = "Ecoregion's share of each natural class", natural = "Natural classes (layers' names)", anthropic = "Anthropic classes (layers' names)", failsafe = "Classes the mean fills", threshold = "Share of the land a source must explain", restore_to = "Restored land returns to" }
+limits = { threshold = [0, 1] }
+create = ["original", "restore"]
+output_names = { original = "Original shares", restore = "Shares after restoring", source = "Source of the original", anthropic = "Share of anthropic land", failsafe = "Failsafe shares" }
+
+[[tool]]
+op = "restoration.ecosystem_areas"
+title = "Natural area of each ecoregion"
+help = "The natural area of each ecoregion now and before conversion, and what restoring a cell gives it: the inputs of the risk of collapse (Strassburg et al. 2020)."
+tags = ["restoration", "ecoregion", "collapse", "ecosystem", "strassburg"]
+layers = { land_cover = "names" }
+shown = ["natural", "anthropic"]
+names = { land_cover = "Share of each class (a layer per class, named)", ecoregions = "Ecoregion codes", natural = "Natural classes (layers' names)", anthropic = "Anthropic classes (layers' names)", cell_area = "Area of a cell (km2)" }
+docs = { cell_area = "Empty: from the grid." }
+create = ["table"]
+output_names = { table = "Areas by ecoregion", gain = "Area gained per cell restored" }
+
+[[tool]]
+op = "restoration.ecosystem_targets"
+title = "Share a restoration target among ecoregions"
+help = "Divides an area to restore among ecoregions for the least risk of collapse (Strassburg et al. 2020). Takes the table of the tool Natural area of each ecoregion."
+tags = ["restoration", "target", "ecoregion", "collapse", "strassburg"]
+shown = ["target", "method", "z", "minimum"]
+names = { table = "Areas by ecoregion", target = "Area to restore (km2)", minimum = "Every ecoregion's least share (of an equal split)", z = "Species-area exponent", half_life = "Damping exponent", method = "Method", steps = "Parts of the target (steps)" }
+defaults = { target = 1 }
+output_names = { targets = "Targets by ecoregion" }
