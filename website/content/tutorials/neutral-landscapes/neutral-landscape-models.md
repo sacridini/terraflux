@@ -166,6 +166,36 @@ And four utilities turn surfaces into maps: [[nlm.binarize]] (habitat and matrix
 (classes of given shares, of a real map's shares, or by natural breaks), [[nlm.merge]] (a surface plus others
 times a scaling: a gradient with noise) and [[nlm.rescale]] (to 0–1).
 
+### Every generator in QGIS
+
+The [QGIS plugin](/app/qgis-plugin/) has the fifteen generators and the utilities under **Terraflux > Neutral landscape
+models**. Each is one form: the size, the cell's side, the seed and the settings of the model. The same seed gives the same
+landscape as in the application. For instance the random clusters and the fractal surface of the graph:
+
+```tfqgisrun
+tool: nlm_random_cluster
+id: clusters
+with:
+  rows: 256
+  columns: 256
+  p: 0.4
+  weights: [0.25, 0.25, 0.5]
+  seed: 4
+```
+
+```tfqgisrun
+tool: nlm_fbm
+id: fractal
+with:
+  rows: 256
+  columns: 256
+  dimension: 1.5
+  seed: 4
+```
+
+A landscape made this way has no coordinate system. To draw it over a map of yours, give it in **Map to copy the size
+from**: the size and the place are then the map's.
+
 ### Every generator in Python
 
 All fifteen are in `tf.nlm`, with the names of the R package NLMR (the library is its port). A model returns an
@@ -285,6 +315,35 @@ caption: "The share of the habitat in its largest cluster, the mean of 10 random
 With & Crist (1995) and With (1997) showed that species respond to such thresholds, at amounts that depend on how
 they move: a species that crosses gaps of one cell sees the 8-neighbour curve, or an even lower one. And real habitat,
 being aggregated, connects at lower amounts than random habitat: the next sections draw such landscapes.
+
+### Percolation in QGIS
+
+```tfqgisrun
+tool: nlm_percolation
+id: random
+with:
+  rows: 200
+  columns: 200
+  prob: 0.575
+  seed: 1
+```
+
+The class metrics give the habitat's share (`pland`) and its largest cluster (`lpi`), both of the whole map:
+
+```tfqgisrun
+tool: metrics_class
+id: clusters_4
+with:
+  map: "@random.map"
+  metrics: [pland, lpi, np]
+  directions: "4"
+expect:
+  table: |
+    class,pland,lpi
+    1,57.6,18.4
+```
+
+The largest cluster holds 18.4 of the 57.6%, the 32% of the slider. **Run as Batch Process...** on both tools, a row for each share, gives the curve.
 
 ### Percolation in Python
 
@@ -449,6 +508,89 @@ note = "Classes 1, 2, 3 of 50, 30 and 20% of the cells."
 [[nlm.merge]] takes the main surface on `primary` and one or more on `secondary`; the `scaling` weighs the
 secondary ones, so 0.8 keeps the gradient visible under the noise. [[nlm.classify]]'s output is `classes`; with
 its input `real` connected to a real map, it takes the shares of that map's classes (part 2 uses it).
+
+### Settings in QGIS
+
+A fractal surface, cut to 40% habitat, and the metrics of the habitat (class 2):
+
+```tfqgisrun
+tool: nlm_fbm
+id: surface
+with:
+  rows: 200
+  columns: 200
+  resolution: 30
+  dimension: 1.4
+  seed: 3
+```
+
+```tfqgisrun
+tool: nlm_binarize
+id: habitat
+with:
+  map: "@surface.map"
+  breaks: 0.4
+```
+
+```tfqgisrun
+tool: metrics_class
+id: measured
+with:
+  map: "@habitat.map"
+  metrics: [pland, np, ai]
+expect:
+  table: |
+    class,pland,np,ai
+    2,40,343,83.7
+```
+
+And the gradient with noise, cut into three classes:
+
+```tfqgisrun
+tool: nlm_planar_gradient
+id: gradient
+with:
+  rows: 200
+  columns: 200
+  direction: 90
+```
+
+```tfqgisrun
+tool: nlm_fbm
+id: noise
+with:
+  rows: 200
+  columns: 200
+  dimension: 1.2
+  seed: 5
+```
+
+```tfqgisrun
+tool: nlm_merge
+id: merged
+with:
+  primary: "@gradient.map"
+  secondary: "@noise.map"
+  scaling: 0.8
+```
+
+```tfqgisrun
+tool: nlm_classify
+id: classes
+with:
+  map: "@merged.map"
+  weights: [0.5, 0.3, 0.2]
+expect:
+  classes: |
+    value,cells
+    1,20000
+    2,12000
+    3,8000
+```
+
+![A gradient with noise in three classes, in QGIS](/img/tutorials/neutral-landscapes/neutral-landscape-models/qgis-classes.png "The gradient with noise cut into three classes, in QGIS.")
+
+For natural breaks, leave the shares empty and give the number of classes.
 
 ### Settings in Python
 

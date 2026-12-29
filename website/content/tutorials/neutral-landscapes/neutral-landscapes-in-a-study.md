@@ -236,6 +236,84 @@ ylabel: Number of patches
 caption: "The number of patches of every one of the 270 landscapes. At 20% habitat, the ten fragmented replicates range from 1,193 to 1,368 patches, the aggregated ones from 214 to 346: a single landscape can be far from the mean. The replicates of the aggregated level vary most, relative to their mean, because they have fewer, larger patches."
 ```
 
+### The experiment in QGIS
+
+One level and one seed in the [QGIS plugin](/app/qgis-plugin/). The fragmented surface, cut at the nine amounts at once (a
+raster of nine bands), and measured, a row for each band:
+
+```tfqgisrun
+tool: nlm_fbm
+id: fragmented
+with:
+  rows: 200
+  columns: 200
+  resolution: 30
+  dimension: 0.5
+  seed: 1
+```
+
+```tfqgisrun
+tool: nlm_binarize
+id: cut_fragmented
+with:
+  map: "@fragmented.map"
+  breaks: [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9]
+```
+
+```tfqgisrun
+tool: metrics_signatures
+id: metrics_fragmented
+with:
+  maps: "@cut_fragmented.map"
+  class_metrics: [pland, np, ed, lpi, ai]
+  classes: [2]
+expect:
+  table: |
+    landscape,pland_2,np_2,ed_2,lpi_2,ai_2
+    2,20,1306,141,2.8,47.4
+    5,50,547,210,35.9,68.5
+    9,90,8,85,90.0,92.9
+```
+
+The aggregated level is the same with another dimension:
+
+```tfqgisrun
+tool: nlm_fbm
+id: aggregated
+with:
+  rows: 200
+  columns: 200
+  resolution: 30
+  dimension: 1.5
+  seed: 1
+```
+
+```tfqgisrun
+tool: nlm_binarize
+id: cut_aggregated
+with:
+  map: "@aggregated.map"
+  breaks: [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9]
+```
+
+```tfqgisrun
+tool: metrics_signatures
+id: metrics_aggregated
+with:
+  maps: "@cut_aggregated.map"
+  class_metrics: [pland, np, ed, lpi, ai]
+  classes: [2]
+expect:
+  table: |
+    landscape,pland_2,np_2,ed_2,lpi_2,ai_2
+    2,20,214,48,13.3,82.7
+    5,50,290,79,41.2,88.3
+    9,90,46,39,89.7,96.7
+```
+
+The whole design is a job for a model: put the three tools in QGIS's model designer, with the dimension and the seed as
+inputs, and run it with **Run as Batch Process...**, a row for each of the 30 surfaces.
+
 ### The experiment in Python
 
 The same design, with the same seeds, in a loop: [`tf.nlm.fbm`][terraflux.nlm.fbm] draws a surface (`fract_dim` is the
@@ -392,6 +470,63 @@ compact.
     moves. Remmel and Fortin (2013) drew many neutral landscapes with a map's
     estimated autocorrelation to tell whether two maps' patterns differ beyond chance.
 
+### The null model in QGIS
+
+The real forest and its metrics:
+
+```tfqgisrun
+tool: raster_reclassify
+id: forest
+with:
+  map: augusta.tif
+  rules: "42 -> 2\n* -> 1"
+```
+
+```tfqgisrun
+tool: metrics_class
+id: observed
+with:
+  map: "@forest.map"
+  metrics: [pland, np, ed, ai, lpi]
+expect:
+  table: |
+    class,pland,np,ai
+    2,37.54,139,77.4
+```
+
+A neutral forest of the same amount, on the grid of the map (**Map to copy the size from**):
+
+```tfqgisrun
+tool: nlm_fbm
+id: neutral
+with:
+  like: augusta.tif
+  dimension: 1.5
+  seed: 1
+```
+
+```tfqgisrun
+tool: nlm_binarize
+id: cut
+with:
+  map: "@neutral.map"
+  breaks: 0.3754
+```
+
+```tfqgisrun
+tool: metrics_class
+id: expected
+with:
+  map: "@cut.map"
+  metrics: [pland, np, ed, ai, lpi]
+expect:
+  table: |
+    class,pland,np,ai
+    2,37.54,163,84.2
+```
+
+For the 19 replicates, make a model of the last three tools with the seed as an input, and run it as a batch.
+
 ### The null model in Python
 
 Augusta's map is the part's `augusta.tif` (the file of the link above: save it next to the script). The forest is
@@ -497,6 +632,37 @@ after: { src: /img/tutorials/neutral-landscapes/neutral-landscapes-in-a-study/ne
 Diversity is identical (the composition is), and every configuration metric differs: the real landscape has three
 times fewer patches and much less edge. A copy cut from a smoother field (a larger `range`) would come closer; trying
 ranges until the copy matches one metric is a simple way to fit a neutral model to a real landscape.
+
+### A neutral copy in QGIS
+
+```tfqgisrun
+tool: nlm_gaussian_field
+id: field
+with:
+  like: augusta.tif
+  range: 8
+  seed: 7
+```
+
+```tfqgisrun
+tool: nlm_classify
+id: copy
+with:
+  map: "@field.map"
+  real: augusta.tif
+```
+
+```tfqgisrun
+tool: metrics_landscape
+id: copy_metrics
+with:
+  map: "@copy.classes"
+  metrics: [np, ed, shdi, contag]
+expect:
+  table: |
+    np,ed,shdi,contag
+    3512,373,1.901,39.0
+```
 
 ### A neutral copy in Python
 

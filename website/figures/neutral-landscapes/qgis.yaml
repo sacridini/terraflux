@@ -1,0 +1,3 @@
+# The pictures of QGIS in the neutral landscape tutorials (website/tools/qgis_shots.py).
+tutorials/neutral-landscapes/neutral-landscape-models:
+  - { name: qgis-classes, window: classes, show: [classes], search: neutral landscape }
