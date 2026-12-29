@@ -225,4 +225,8 @@ def read_by(step) -> list:
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.path.insert(0, str(HERE))
+    from one_at_a_time import held    # (heavy runs take turns)
+
+    with held():
+        sys.exit(main())

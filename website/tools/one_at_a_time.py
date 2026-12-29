@@ -5,7 +5,7 @@ take turns instead of sharing the processors.
     python website/tools/one_at_a_time.py -- python website/build.py --check
 
 The lock is website/.cache/run.lock (an OS lock on the file: it goes when the process ends, even killed).
-check_python_blocks.py takes the same lock for its whole run. The command gets at most 4 threads
+check_python_blocks.py, check_qgis_blocks.py and qgis_shots.py take the same lock for its whole run. The command gets at most 4 threads
 (OMP_NUM_THREADS, RAYON_NUM_THREADS, TERRAFLUX_THREADS...), unless it sets fewer.
 """
 
@@ -18,7 +18,10 @@ import subprocess
 import sys
 import time
 
-LOCK = pathlib.Path(__file__).resolve().parent.parent / ".cache" / "run.lock"
+SITE = pathlib.Path(__file__).resolve().parent.parent
+if SITE.parents[2].name == ".claude":    # (a worktree of the repository takes turns with it: .claude/worktrees/<name>/website)
+    SITE = SITE.parents[3] / "website"
+LOCK = SITE / ".cache" / "run.lock"
 THREAD_VARS = ("OMP_NUM_THREADS", "RAYON_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS",
                "NUMEXPR_NUM_THREADS", "TERRAFLUX_THREADS", "GDAL_NUM_THREADS")
 
