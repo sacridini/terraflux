@@ -2051,6 +2051,7 @@ escolha, abstração) sem código.
 - **Integração com o ecossistema:** um provedor de Processing para o QGIS (os modelos do Terraflux como algoritmos do
   QGIS; provavelmente o maior multiplicador de adoção) e uma API Python para montar e rodar grafos, além do caminho
   do landschaft.
+  O plugin do QGIS tem o plano em "O Terraflux dentro do QGIS", no fim deste documento.
 - **Dados em nuvem:** STAC e o Planetary Computer. **Feito** (Unreleased): `data.stac` e o cartão "STAC catalogue" do
   catálogo de dados (item 4 de "O que ainda falta entre os operadores").
 - **A interface em português e espanhol:** com o Código Florestal e o MapBiomas entre os operadores, o público
@@ -6228,3 +6229,81 @@ Na release, nesta ordem: a biblioteca (`vector-shapes` em `vector`, `vector` no 
 `refresh_python_api.py` e `refresh_data.py` (o site avisa de `vector.split`/`vector.shape` desconhecidos e falha em
 `::: terraflux.vector.split` até lá). Ideias seguintes: `by` no `nearest` (ENN por classe), `ST_Node` + `ST_LineMerge`,
 `ST_Snap`/`ST_ReducePrecision`, `ST_Segmentize`, Hausdorff/Fréchet.
+
+## O Terraflux dentro do QGIS: provedor do Processing (pedido de 2026-12-29)
+
+O pedido: usar as ferramentas do Terraflux no QGIS da forma mais profissional possível, com as categorias do Terraflux e
+só as ferramentas que fazem sentido lá. Decidido com o usuário em 2026-12-29:
+
+- **Um provedor "Terraflux" na caixa de ferramentas do Processing**, com as categorias do app como grupos. Assim as
+  ferramentas servem também no modelador, em lote e no Python do QGIS.
+- **O plugin vem com o Terraflux, como opção**, em vez de depender do repositório oficial: ele precisa do Terraflux
+  instalado de todo modo.
+- **O repositório oficial do QGIS fica para depois**, como uma casca: um plugin que diz o que é o Terraflux, que é
+  preciso instalá-lo, e leva ao download. As regras de lá: sem binários, código público, licença compatível com a GPLv2
+  ou posterior, no máximo 25 MB, a dependência externa dita no "About"
+  (<https://plugins.qgis.org/docs/approval>, <https://plugins.qgis.org/docs/publish>).
+
+### Como funciona
+
+- Só Python (PyQGIS), na pasta `qgis/` deste repositório, para o catálogo ser testado com os operadores. Chama o
+  Terraflux instalado em outro processo: escreve um modelo, roda `terraflux run`, carrega as saídas. Um erro nosso não
+  derruba o QGIS, e cancelar encerra só o processo que o plugin abriu.
+- **Instalação:** `terraflux qgis install` (e `uninstall`), o menu do app e uma opção nos instaladores fazem a mesma
+  coisa: copiam o plugin para a pasta de plugins de cada perfil do QGIS achado (3.x e 4.x) e só mexem na pasta dele. O
+  menu serve a quem instala o QGIS depois ou cria outro perfil. Atualizar o Terraflux atualiza o plugin; desinstalar o
+  tira. A pessoa o ativa uma vez no gerenciador de plugins: não mudar a configuração do QGIS por fora, que ele pode
+  regravar ao fechar.
+- **Formulários de um catálogo**, gerado de `terraflux ops --json` mais um arquivo revisado à mão (nome, ajuda, padrões,
+  parâmetros avançados, estilo da saída). Um teste falha quando o catálogo cita um operador ou uma porta que não existe.
+- **Entradas:** uma camada em arquivo vai pelo caminho; as em memória, com filtro ou só com as feições selecionadas são
+  gravadas antes num GeoPackage temporário. **Saídas:** GeoTIFF, GeoPackage e CSV, com as cores que o `qgis.rs` já faz.
+- Progresso, avisos e erros no painel do Processing; os núcleos no limite do Terraflux, nunca todos.
+- **Versões:** do QGIS 3.34 ao 4.x (`qgisMinimumVersion=3.34`, `qgisMaximumVersion=4.99`, enums por extenso para o PyQt5
+  e o PyQt6). Em 2026-12 a LTR era a 3.44 e a mais nova a 4.4.
+
+### O que exportar
+
+Dos 554 operadores do catálogo do site, uns 365 têm só mapas, vetores, tabelas e valores nas entradas obrigatórias e dão
+um arquivo: cabem num formulário. Caber não basta: entra o que o QGIS não faz bem.
+
+**Versão 1** (60 a 80 ferramentas; a lista abaixo é o ponto de partida, a revisar na etapa 2):
+
+- **Métricas de paisagem:** `metrics.` patch, class, landscape, window, sample, series, signatures, cluster.
+- **Padrões de habitat:** `landscape.` mspa, spa, parcellation, accounting, contortion.
+- **Fragmentação:** `fragmentation.` fad, fad_multiscale, fos, clustering, contagion, entropy, entropy_map,
+  landscape_mosaic.
+- **Conectividade por circuitos:** `circuit.` pairwise, one_to_all, advanced, omniscape; `linkage.` pathways, barriers,
+  pinchpoints; `conn.` protconn.
+- **Distância e restauração:** `distance.` euclidean, influence_zones, proximity; `restoration.` resistance,
+  cost_distance, least_cost_path, corridor, isochrone, intactness, plan.
+- **Detecção de mudança:** `change.` simple, crosstab, transitions, intensity, components, mad, composite, fad, fos.
+- **Acurácia e área:** `accuracy.` sample_size, sample, assess.
+- **Serviços ecossistêmicos:** `services.` carbon, habitat_quality, ndr, sdr, pollination, water_yield,
+  seasonal_water_yield, coastal_vulnerability.
+- **Carbono e REDD+:** `carbon.` emissions, release; `redd.` vulnerability, fit, allocate, assess.
+- **Código Florestal:** `forest_code.` app, reserve.
+- **Rios:** `hydro.` dci, remove_barriers, snap, network_distance, upstream.
+- **Executar modelo do Terraflux:** abre um `.toml` e mostra as entradas dele como formulário. Cobre o que ficou de fora.
+
+**Versão 2** (até umas 150): movimento animal, priorização espacial, métricas de superfície, estatística espacial,
+paisagens neutras, o resto da hidrologia e as distâncias de custo.
+
+**Ferramentas compostas** (depois da 1): distribuição de espécies, OBIA, redes de habitat e simulação de mudança de uso do
+solo passam objetos na memória de um operador a outro. Cada fluxo vira uma ferramenta de arquivo a arquivo, feita de um
+modelo.
+
+**Fora:** ler e escrever arquivos, tabelas, álgebra de mapas, a geometria vetorial comum, o controle do fluxo e o Plot. O
+QGIS já tem equivalentes, ou não fazem sentido lá.
+
+### Etapas (um commit por etapa)
+
+1. Este registro. **Feito** (2026-12-29).
+2. O protótipo com 5 ferramentas: uma de mapa, uma de vetor, uma de tabela, uma de várias saídas e "Executar modelo".
+3. No Terraflux: o progresso do `terraflux run` legível por um programa e o gerador do catálogo.
+4. A versão 1: ícones, ajuda com as referências e o link para o site, os estilos das saídas.
+5. Testes: cada ferramenta contra o resultado do `terraflux run`, no QGIS 3.34, 3.44 e 4.x; Windows, Linux e macOS.
+6. A instalação opcional: o comando, o menu do app e os instaladores; atualizar e remover testados.
+7. A página e o tutorial no site.
+8. A versão 2 e as compostas; o plugin em português e espanhol.
+9. Depois, quando o usuário pedir: a casca no repositório oficial.
