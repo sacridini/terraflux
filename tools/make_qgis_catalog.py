@@ -23,7 +23,8 @@ FILES = {"map": "raster", "raster": "raster", "stack": "raster", "vector": "vect
 KEYS = {"op", "title", "help", "tags", "shown", "hidden", "create", "names", "docs", "defaults", "kinds", "geometry",
         "limits", "needs", "output_names", "output_docs", "output_geometry", "shared", "group", "layers", "renamed",
         "kinds_inputs", "sets", "skip", "only", "only_outputs",
-        "fields", "required"}
+        "fields", "required", "kinds_outputs"}
+FLOW = {"name", "nodes", "wires", "fixed", "inputs", "settings", "results", "optional"}
 SITE = "https://sacridini.github.io/terraflux"
 
 
@@ -82,9 +83,43 @@ ORDERS = {"names": ". Each layer goes by its name.",
 DATES = "The maps' dates, separated by commas, in the order of the list. Empty: the year in each layer's name."
 
 
+def composed(tool: dict, sigs: dict) -> tuple[dict, dict]:
+    """A tool of several operators: its signature, of the ports it shows, and the flow the plugin builds."""
+    nodes = tool["nodes"]
+    lost = [op for op in nodes.values() if op not in sigs]
+    if lost:
+        raise SystemExit(f"{tool['name']}: operators Terraflux does not have: {lost}")
+
+    def port(part: str, place: str) -> dict:
+        node, _, name = place.partition(".")
+        found = next((p for p in sigs[nodes.get(node)][part] if p["name"] == name), None) if node in nodes else None
+        if found is None:
+            raise SystemExit(f"{tool['name']}: {place} is none of the {part}")
+        return found
+
+    several = {part: {k: [v] if isinstance(v, str) else v for k, v in tool.get(part, {}).items()}
+               for part in ("inputs", "settings")}
+    for to, of in tool.get("wires", {}).items():
+        port("inputs", to), port("outputs", of)
+    for place in tool.get("fixed", {}):
+        port("params", place)
+    sig = {of: [{**port(of, places[0]), "name": name, "required": name not in tool.get("optional", ())
+                 and any(port(of, p)["required"] for p in places)}
+                for name, places in several[part].items()] for part, of in (("inputs", "inputs"), ("settings", "params"))}
+    sig["outputs"] = [{**port("outputs", place), "name": name} for name, place in tool["results"].items()]
+    given = {p for places in several["inputs"].values() for p in places} | set(tool.get("wires", {}))
+    given |= {p for places in several["settings"].values() for p in places} | set(tool.get("fixed", {}))
+    for node, op in nodes.items():
+        for p in [*sigs[op]["inputs"], *sigs[op]["params"]]:
+            if p["required"] and f"{node}.{p['name']}" not in given:
+                raise SystemExit(f"{tool['name']}: {node}.{p['name']} is required and nothing gives it")
+    return sig, {"nodes": nodes, "wires": tool.get("wires", {}), "fixed": tool.get("fixed", {}),
+                 **several, "results": tool["results"]}
+
+
 def entry(tool: dict, sig: dict, labels: dict, subjects: list, shared: dict) -> dict:
     op = tool["op"]
-    bad = set(tool) - KEYS
+    bad = set(tool) - KEYS - (FLOW if "nodes" in tool else set())
     if bad:
         raise SystemExit(f"{op}: unknown keys in tools.toml: {sorted(bad)}")
     ports = {k: {p["name"]: p for p in sig[k]} for k in ("inputs", "params", "outputs")}
@@ -101,7 +136,7 @@ def entry(tool: dict, sig: dict, labels: dict, subjects: list, shared: dict) -> 
         known(key, tool.get(key, ()), given)
     for key in ("geometry", "layers", "renamed", "kinds_inputs", "required"):
         known(key, tool.get(key, ()), ports["inputs"])
-    for key in ("create", "needs", "sets", "skip", "output_names", "output_docs", "output_geometry", "only_outputs"):
+    for key in ("create", "needs", "sets", "skip", "kinds_outputs", "output_names", "output_docs", "output_geometry", "only_outputs"):
         known(key, tool.get(key, ()), ports["outputs"])
     for names in tool.get("needs", {}).values():
         known("needs", names, given)
@@ -180,7 +215,9 @@ def entry(tool: dict, sig: dict, labels: dict, subjects: list, shared: dict) -> 
 
     outputs = []
     written = {**FILES, "number": "number", "integer": "number"}
-    kept = [o for o in sig["outputs"] if o["type"] in written and o["name"] not in skip]
+    # (what may be of several types says here what it is)
+    typed = [{**o, "type": tool.get("kinds_outputs", {}).get(o["name"], o["type"])} for o in sig["outputs"]]
+    kept = [o for o in typed if o["type"] in written and o["name"] not in skip]
     first = next(o["name"] for o in kept if o["type"] in FILES)
     for o in kept:
         n = o["name"]
@@ -193,7 +230,7 @@ def entry(tool: dict, sig: dict, labels: dict, subjects: list, shared: dict) -> 
         outputs.append(e)
     group = tool.get("group") or subject(op, subjects)
     anchor = f"/operators/{slug(subject(op, subjects))}/#op-{op.replace('.', '-').replace('_', '-')}"
-    return {"op": op, "name": op.replace(".", "_"), "title": tool.get("title") or labels[op], "group": group,
+    return {"op": op, "name": tool.get("name") or op.replace(".", "_"), "title": tool.get("title") or labels[op], "group": group,
             "group_id": slug(group).replace("-", "_"), "help": tool["help"], "tags": tool.get("tags", []),
             "url": SITE + anchor, "inputs": inputs, "params": params, "outputs": outputs}
 
@@ -215,7 +252,11 @@ def main() -> int:
     entries, wrong = [], []
     for tool in tools:
         try:
-            entries.append(entry(tool, sigs[tool["op"]], labels, subjects, reviewed["shared"]))
+            if "nodes" in tool:
+                sig, flow = composed(tool, sigs)
+                entries.append({**entry(tool, sig, labels, subjects, reviewed["shared"]), "flow": flow})
+            else:
+                entries.append(entry(tool, sigs[tool["op"]], labels, subjects, reviewed["shared"]))
         except SystemExit as e:
             wrong.append(str(e))
     if wrong:

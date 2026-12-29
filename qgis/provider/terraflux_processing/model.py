@@ -32,16 +32,48 @@ def of_tool(tool, inputs, params, outputs):
             node = next(iter(given.values())) if i["kind"] == "layers" else given
             nodes.append({"id": f"in_{n}", "op": op, "params": node})
             wired[n] = f"in_{n}.{port}"
-    nodes.append({"id": "tool", "op": tool["op"], "inputs": wired, "params": params})
+    flow = tool.get("flow")
+    if flow:
+        numbers = [o["name"] for o in tool["outputs"] if o["kind"] == "number"]
+        nodes += _of_flow(flow, wired, params, [*outputs, *numbers])
+    else:
+        nodes.append({"id": "tool", "op": tool["op"], "inputs": wired, "params": params})
+    results = {k: f"do_{v}" for k, v in flow["results"].items()} if flow else {o["name"]: f"tool.{o['name']}" for o in tool["outputs"]}
     numbers = {}
     for o in tool["outputs"]:
         if o["kind"] == "number":
-            numbers[o["name"]] = {"from": f"tool.{o['name']}"}
+            numbers[o["name"]] = {"from": results[o["name"]]}
         elif o["name"] in outputs:
             op, port = WRITE[o["kind"]]
-            nodes.append({"id": f"out_{o['name']}", "op": op, "inputs": {port: f"tool.{o['name']}"},
+            nodes.append({"id": f"out_{o['name']}", "op": op, "inputs": {port: results[o["name"]]},
                           "params": {"path": str(outputs[o["name"]])}})
     return {"format": "terraflux/1", "name": tool["title"], "nodes": nodes, "outputs": numbers}
+
+
+def _of_flow(flow, wired, params, asked):
+    """The operators of a tool made of several: those the results asked for need, each with what it takes."""
+    made = {n: {"id": f"do_{n}", "op": op, "inputs": {}, "params": {}} for n, op in flow["nodes"].items()}
+
+    def put(part, places, value):
+        for place in places:
+            node, _, name = place.partition(".")
+            made[node][part][name] = value
+
+    for to, of in flow["wires"].items():
+        put("inputs", [to], f"do_{of}")
+    for name, value in wired.items():
+        put("inputs", flow["inputs"][name], value)
+    for place, value in flow["fixed"].items():
+        put("params", [place], value)
+    for name, value in params.items():
+        put("params", flow["settings"][name], value)
+    needed, waiting = set(), [flow["results"][n].partition(".")[0] for n in asked]
+    while waiting:
+        node = waiting.pop()
+        if node not in needed:
+            needed.add(node)
+            waiting += [of.partition(".")[0] for to, of in flow["wires"].items() if to.partition(".")[0] == node]
+    return [n for name, n in made.items() if name in needed]
 
 
 def layer_names(named, names):

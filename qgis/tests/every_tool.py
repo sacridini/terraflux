@@ -67,6 +67,19 @@ def build(t):
     tracks = {"INPUT_TRACKS": t.layer("Point", fixes, "&field=track:string&field=timestamp:datetime")}
     species = {"INPUT_FEATURES": [t.raster(f"species_{k}", (smooth(20 + k) + 1).clip(0)) for k in range(3)],
                "INPUT_COST": t.raster("cost", 1 + np.abs(smooth(30)))}
+    # a species of the warm and wet places, and the image of three covers with a sample of each in many places
+    warm, wet = smooth(40), smooth(41)
+    rank = np.argsort((warm + wet + 0.3 * np.random.default_rng(13).normal(size=(N, N))).ravel())
+    seen = np.random.default_rng(14).choice(rank[-900:], 80, replace=False)
+    env = [t.raster("warm", warm), t.raster("wet", wet), t.raster("slope", smooth(42))]
+    later = [t.raster("warm", warm + 0.5, folder="future"), t.raster("wet", wet, folder="future"),
+             t.raster("slope", smooth(42), folder="future")]
+    records = t.layer("Point", [(t.point(int(k % N), int(k // N)), []) for k in seen])
+    image = t.raster("image", 50.0 * land[1] + 2 * smooth(43))
+    picked = np.random.default_rng(15).integers(0, N, (90, 2))
+    samples = t.layer("Point", [(t.point(int(x), int(y)), [["", "forest", "field", "town"][int(land[1][y, x])]])
+                                for x, y in picked], "&field=cover:string")
+    walkers = {"INPUT_RESISTANCE": resistance, "INPUT_GOALS": t.layer("Point", [(t.point(50, 50), [])])}
     focal = {"INPUT_HABITAT": resistance, "INPUT_POINTS": core}
     usle = t.table("biophysical", ["lucode", "usle_c", "usle_p", "load_n", "eff_n", "crit_len_n",
                                    "proportion_subsurface_n", "load_p", "eff_p", "crit_len_p", "lulc_veg", "root_depth",
@@ -248,4 +261,16 @@ def build(t):
         "prioritize_optimize": {**species, "RELATIVE_TARGETS": "0.2, 0.3, 0.1"}, "prioritize_zonation": species,
         "prioritize_marxan": {**species, "PROP": "0.2", "NUM_REPS": 3, "NUM_ITERS": 20000},
         "prioritize_proxirr": {"INPUT_FEATURES": species["INPUT_FEATURES"], "PROP": "0.2"},
+        # of several operators
+        "habitat_network": {"INPUT_MAP": lulc[1], "HABITAT": "1", "DISPERSAL": 300, "INPUT_RESISTANCE": resistance,
+                            "BETWEEN": "edge", "AREA_UNIT": "ha"},
+        "habitat_network_polygons": {"INPUT_PATCHES": protected, "DISPERSAL": 1000, "AREA_UNIT": "ha"},
+        "least_cost_paths": {**walkers, "INPUT_ORIGIN": t.layer("Point", [(t.point(5, 5), [])])},
+        "random_walk_passages": {**walkers, "INPUT_ORIGINS": t.layer("Point", [(t.point(5, 5), [])]), "THETA": 0.01},
+        "kriging_fitted": {"INPUT_POINTS": gauges, "INPUT_LIKE": dem, "FIELD": "rain"},
+        "species_distribution": {"INPUT_OCCURRENCES": records, "INPUT_ENV": env, "INPUT_FUTURE": later,
+                                 "BACKGROUND": 500},
+        "image_objects": {"INPUT_IMAGE": image, "SCALE": 20},
+        "classify_objects": {"INPUT_IMAGE": image, "INPUT_SAMPLES": samples, "CLASS": "cover", "SCALE": 20,
+                             "TREES": 30, "CV": 3},
     }

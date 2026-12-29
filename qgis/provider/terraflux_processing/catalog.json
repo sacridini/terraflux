@@ -13496,6 +13496,1558 @@
      "sets": {}
     }
    ]
+  },
+  {
+   "op": "conn.node_importance",
+   "name": "habitat_network",
+   "title": "Habitat network (importance of patches, from a map)",
+   "group": "Habitat networks",
+   "group_id": "habitat_networks",
+   "help": "The patches of a habitat as a network: how connected the landscape is (IIC, PC) for a dispersal distance, and how much is lost without each patch, as Conefor and Makurhini.",
+   "tags": [
+    "conefor",
+    "makurhini",
+    "graph",
+    "pc",
+    "iic",
+    "dpc",
+    "connectivity",
+    "patches"
+   ],
+   "url": "https://sacridini.github.io/terraflux/operators/habitat-networks/#op-conn-node-importance",
+   "inputs": [
+    {
+     "name": "map",
+     "kind": "raster",
+     "required": false,
+     "label": "Land cover or patches map",
+     "doc": "The patches: a patch id per cell, or classes with `habitat`"
+    },
+    {
+     "name": "resistance",
+     "kind": "raster",
+     "required": false,
+     "label": "Resistance map",
+     "doc": "For the least-cost and commute-time distances."
+    }
+   ],
+   "params": [
+    {
+     "name": "habitat",
+     "kind": "list",
+     "required": false,
+     "label": "Habitat classes",
+     "doc": "The classes that are habitat, separated by commas (3 or 3, 4): each of their patches is a node. Empty: the map holds the patches' ids.",
+     "advanced": false
+    },
+    {
+     "name": "between",
+     "kind": "choice",
+     "required": false,
+     "label": "Distance between patches",
+     "doc": "centroid, edge, or over the resistance map: least-cost or commute-time.",
+     "advanced": false,
+     "choices": [
+      "centroid",
+      "edge",
+      "least-cost",
+      "commute-time"
+     ],
+     "whole": false,
+     "default": "centroid"
+    },
+    {
+     "name": "dispersal",
+     "kind": "number",
+     "required": false,
+     "label": "Median dispersal distance (m)",
+     "doc": "The distance the species covers with the probability below.",
+     "advanced": false,
+     "default": 1000
+    },
+    {
+     "name": "probability",
+     "kind": "number",
+     "required": false,
+     "label": "Probability at that distance",
+     "doc": "The probability at that distance (default 0.5)",
+     "advanced": false,
+     "default": 0.5,
+     "min": 0,
+     "max": 1
+    },
+    {
+     "name": "directions",
+     "kind": "choice",
+     "required": false,
+     "label": "Neighbours that join a patch",
+     "doc": "The patches' neighbours with `habitat`: 8 (default) or 4",
+     "advanced": true,
+     "choices": [
+      "4",
+      "8"
+     ],
+     "whole": true,
+     "default": "8"
+    },
+    {
+     "name": "area_unit",
+     "kind": "text",
+     "required": false,
+     "label": "Unit of area",
+     "doc": "M2 (default), km2, ha, Dam2, inch2, foot2, yard2 or mile2",
+     "advanced": true,
+     "default": "ha"
+    },
+    {
+     "name": "landscape_area",
+     "kind": "number",
+     "required": false,
+     "label": "Area of the landscape",
+     "doc": "In the unit of area. Empty: the indices that need it are left out.",
+     "advanced": true
+    },
+    {
+     "name": "cost_function",
+     "kind": "choice",
+     "required": false,
+     "label": "Cost of a step",
+     "doc": "The conductance between cells: makurhini (default, 1 / the destination's resistance) or mean",
+     "advanced": true,
+     "choices": [
+      "makurhini",
+      "mean"
+     ],
+     "whole": false,
+     "default": "makurhini"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "map",
+     "kind": "raster",
+     "label": "Importance of each patch (dPC)",
+     "doc": "The share of the probability of connectivity lost without each patch, %.",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "components",
+     "kind": "raster",
+     "label": "Components",
+     "doc": "The groups of patches the species can move among.",
+     "create": false,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "importance",
+     "kind": "table",
+     "label": "Importance of each patch (table)",
+     "doc": "The importances",
+     "create": false,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "indices",
+     "kind": "table",
+     "label": "Connectivity of the landscape",
+     "doc": "The indices",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    }
+   ],
+   "flow": {
+    "nodes": {
+     "graph": "conn.graph_from_raster",
+     "importance": "conn.node_importance",
+     "overall": "conn.overall",
+     "parts": "conn.components",
+     "map": "conn.to_map",
+     "parts_map": "conn.to_map"
+    },
+    "wires": {
+     "importance.graph": "graph.graph",
+     "overall.graph": "graph.graph",
+     "parts.graph": "graph.graph",
+     "map.graph": "graph.graph",
+     "map.table": "importance.table",
+     "parts_map.graph": "graph.graph",
+     "parts_map.table": "parts.table"
+    },
+    "fixed": {
+     "map.column": "dPC",
+     "parts_map.column": "component"
+    },
+    "inputs": {
+     "map": [
+      "graph.map"
+     ],
+     "resistance": [
+      "graph.resistance"
+     ]
+    },
+    "settings": {
+     "habitat": [
+      "graph.habitat"
+     ],
+     "directions": [
+      "graph.directions"
+     ],
+     "between": [
+      "graph.distance"
+     ],
+     "dispersal": [
+      "importance.distance",
+      "overall.distance",
+      "parts.distance"
+     ],
+     "probability": [
+      "importance.probability",
+      "overall.probability"
+     ],
+     "area_unit": [
+      "graph.area_unit"
+     ],
+     "landscape_area": [
+      "graph.landscape_area"
+     ],
+     "cost_function": [
+      "graph.cost_function"
+     ]
+    },
+    "results": {
+     "map": "map.map",
+     "components": "parts_map.map",
+     "importance": "importance.table",
+     "indices": "overall.table"
+    }
+   }
+  },
+  {
+   "op": "conn.node_importance",
+   "name": "habitat_network_polygons",
+   "title": "Habitat network (importance of patches, from polygons)",
+   "group": "Habitat networks",
+   "group_id": "habitat_networks",
+   "help": "Polygons of habitat as a network: how connected the landscape is (IIC, PC) for a dispersal distance, and how much is lost without each polygon, as Conefor and Makurhini.",
+   "tags": [
+    "conefor",
+    "makurhini",
+    "graph",
+    "pc",
+    "iic",
+    "dpc",
+    "connectivity",
+    "patches"
+   ],
+   "url": "https://sacridini.github.io/terraflux/operators/habitat-networks/#op-conn-node-importance",
+   "inputs": [
+    {
+     "name": "patches",
+     "kind": "vector",
+     "required": true,
+     "label": "Habitat patches",
+     "doc": "Or the nodes as features (polygons)",
+     "geometry": "polygon"
+    },
+    {
+     "name": "resistance",
+     "kind": "raster",
+     "required": false,
+     "label": "Resistance map",
+     "doc": "For the least-cost and commute-time distances."
+    }
+   ],
+   "params": [
+    {
+     "name": "id",
+     "kind": "field",
+     "required": false,
+     "label": "Field with the patches' ids",
+     "doc": "The features' id column (default 1, 2...)",
+     "advanced": false,
+     "of": "patches"
+    },
+    {
+     "name": "between",
+     "kind": "choice",
+     "required": false,
+     "label": "Distance between patches",
+     "doc": "centroid, edge, or over the resistance map: least-cost or commute-time.",
+     "advanced": false,
+     "choices": [
+      "centroid",
+      "edge",
+      "least-cost",
+      "commute-time"
+     ],
+     "whole": false,
+     "default": "centroid"
+    },
+    {
+     "name": "dispersal",
+     "kind": "number",
+     "required": false,
+     "label": "Median dispersal distance (m)",
+     "doc": "The distance the species covers with the probability below.",
+     "advanced": false,
+     "default": 1000
+    },
+    {
+     "name": "probability",
+     "kind": "number",
+     "required": false,
+     "label": "Probability at that distance",
+     "doc": "The probability at that distance (default 0.5)",
+     "advanced": false,
+     "default": 0.5,
+     "min": 0,
+     "max": 1
+    },
+    {
+     "name": "area_unit",
+     "kind": "text",
+     "required": false,
+     "label": "Unit of area",
+     "doc": "M2 (default), km2, ha, Dam2, inch2, foot2, yard2 or mile2",
+     "advanced": true,
+     "default": "ha"
+    },
+    {
+     "name": "landscape_area",
+     "kind": "number",
+     "required": false,
+     "label": "Area of the landscape",
+     "doc": "In the unit of area. Empty: the indices that need it are left out.",
+     "advanced": true
+    },
+    {
+     "name": "cost_function",
+     "kind": "choice",
+     "required": false,
+     "label": "Cost of a step",
+     "doc": "The conductance between cells: makurhini (default, 1 / the destination's resistance) or mean",
+     "advanced": true,
+     "choices": [
+      "makurhini",
+      "mean"
+     ],
+     "whole": false,
+     "default": "makurhini"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "polygons",
+     "kind": "vector",
+     "label": "Importance of each patch",
+     "doc": "The features with the table's columns",
+     "create": true,
+     "needs": [],
+     "sets": {},
+     "geometry": "polygon"
+    },
+    {
+     "name": "indices",
+     "kind": "table",
+     "label": "Connectivity of the landscape",
+     "doc": "The indices",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    }
+   ],
+   "flow": {
+    "nodes": {
+     "graph": "conn.graph_from_vector",
+     "importance": "conn.node_importance",
+     "overall": "conn.overall",
+     "join": "conn.to_vector"
+    },
+    "wires": {
+     "importance.graph": "graph.graph",
+     "overall.graph": "graph.graph",
+     "join.graph": "graph.graph",
+     "join.table": "importance.table"
+    },
+    "fixed": {},
+    "inputs": {
+     "patches": [
+      "graph.vector"
+     ],
+     "resistance": [
+      "graph.resistance"
+     ]
+    },
+    "settings": {
+     "id": [
+      "graph.id"
+     ],
+     "between": [
+      "graph.distance"
+     ],
+     "dispersal": [
+      "importance.distance",
+      "overall.distance"
+     ],
+     "probability": [
+      "importance.probability",
+      "overall.probability"
+     ],
+     "area_unit": [
+      "graph.area_unit"
+     ],
+     "landscape_area": [
+      "graph.landscape_area"
+     ],
+     "cost_function": [
+      "graph.cost_function"
+     ]
+    },
+    "results": {
+     "polygons": "join.vector",
+     "indices": "overall.table"
+    }
+   }
+  },
+  {
+   "op": "cost.shortest_path",
+   "name": "least_cost_paths",
+   "title": "Least-cost paths between points",
+   "group": "Distance & restoration",
+   "group_id": "distance_restoration",
+   "help": "The cheapest routes over a resistance map from an origin to one goal or more, and the cost of reaching every cell, as the R package gdistance.",
+   "tags": [
+    "gdistance",
+    "corridor",
+    "route",
+    "accumulated cost",
+    "resistance"
+   ],
+   "url": "https://sacridini.github.io/terraflux/operators/grid-distances/#op-cost-shortest-path",
+   "inputs": [
+    {
+     "name": "resistance",
+     "kind": "raster",
+     "required": true,
+     "label": "Resistance map",
+     "doc": "The cost of crossing each cell, above 0. No value: impassable."
+    },
+    {
+     "name": "origin",
+     "kind": "vector",
+     "required": true,
+     "label": "Origin",
+     "doc": "Points. The paths leave from the first one.",
+     "geometry": "point"
+    },
+    {
+     "name": "goals",
+     "kind": "vector",
+     "required": true,
+     "label": "Goals",
+     "doc": "Points.",
+     "geometry": "point"
+    }
+   ],
+   "params": [
+    {
+     "name": "directions",
+     "kind": "choice",
+     "required": false,
+     "label": "Neighbours of a cell",
+     "doc": "4, 8 (default) or 16",
+     "advanced": false,
+     "choices": [
+      "4",
+      "8",
+      "16"
+     ],
+     "whole": true,
+     "default": "8"
+    },
+    {
+     "name": "function",
+     "kind": "choice",
+     "required": false,
+     "label": "Resistance between two cells",
+     "doc": "How the values of two neighbouring cells make the resistance of the step between them.",
+     "advanced": true,
+     "choices": [
+      "mean",
+      "min",
+      "max",
+      "sum",
+      "prod",
+      "from",
+      "to",
+      "diff",
+      "harmonic",
+      "geometric"
+     ],
+     "whole": false,
+     "default": "mean"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "lines",
+     "kind": "vector",
+     "label": "Paths",
+     "doc": "A line per goal (id 1..)",
+     "create": true,
+     "needs": [],
+     "sets": {},
+     "geometry": "line"
+    },
+    {
+     "name": "share",
+     "kind": "raster",
+     "label": "Paths through each cell",
+     "doc": "The share of the paths through each cell",
+     "create": false,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "cost",
+     "kind": "raster",
+     "label": "Accumulated cost",
+     "doc": "The accumulated cost",
+     "create": false,
+     "needs": [],
+     "sets": {}
+    }
+   ],
+   "flow": {
+    "nodes": {
+     "steps": "cost.transition",
+     "corrected": "cost.geo_correction",
+     "path": "cost.shortest_path",
+     "reach": "cost.acc_cost"
+    },
+    "wires": {
+     "corrected.transition": "steps.transition",
+     "path.transition": "corrected.transition",
+     "reach.transition": "corrected.transition"
+    },
+    "fixed": {
+     "steps.reciprocal": true
+    },
+    "inputs": {
+     "resistance": [
+      "steps.map"
+     ],
+     "origin": [
+      "path.origin",
+      "reach.origins"
+     ],
+     "goals": [
+      "path.goals"
+     ]
+    },
+    "settings": {
+     "directions": [
+      "steps.directions"
+     ],
+     "function": [
+      "steps.function"
+     ]
+    },
+    "results": {
+     "lines": "path.lines",
+     "share": "path.map",
+     "cost": "reach.map"
+    }
+   }
+  },
+  {
+   "op": "cost.passage",
+   "name": "random_walk_passages",
+   "title": "Random walks between points (passages)",
+   "group": "Distance & restoration",
+   "group_id": "distance_restoration",
+   "help": "Where an animal that wanders from the origins to the goals passes most, as gdistance: not one best route but all of them, as in circuit theory.",
+   "tags": [
+    "gdistance",
+    "corridor",
+    "randomised shortest paths",
+    "theta",
+    "circuit",
+    "resistance"
+   ],
+   "url": "https://sacridini.github.io/terraflux/operators/grid-distances/#op-cost-passage",
+   "inputs": [
+    {
+     "name": "resistance",
+     "kind": "raster",
+     "required": true,
+     "label": "Resistance map",
+     "doc": "The cost of crossing each cell, above 0. No value: impassable."
+    },
+    {
+     "name": "origins",
+     "kind": "vector",
+     "required": true,
+     "label": "Origins",
+     "doc": "Points.",
+     "geometry": "point"
+    },
+    {
+     "name": "goals",
+     "kind": "vector",
+     "required": true,
+     "label": "Goals",
+     "doc": "Points.",
+     "geometry": "point"
+    }
+   ],
+   "params": [
+    {
+     "name": "theta",
+     "kind": "number",
+     "required": false,
+     "label": "Preference for cheap routes (theta)",
+     "doc": "From 0 to 20: the larger, the closer to the least-cost path. Empty: a pure random walk.",
+     "advanced": false,
+     "min": 0,
+     "max": 20
+    },
+    {
+     "name": "total_net",
+     "kind": "choice",
+     "required": false,
+     "label": "Passages",
+     "doc": "With theta: net (default) or total passages",
+     "advanced": true,
+     "choices": [
+      "net",
+      "total"
+     ],
+     "whole": false,
+     "default": "net"
+    },
+    {
+     "name": "directions",
+     "kind": "choice",
+     "required": false,
+     "label": "Neighbours of a cell",
+     "doc": "4, 8 (default) or 16",
+     "advanced": true,
+     "choices": [
+      "4",
+      "8",
+      "16"
+     ],
+     "whole": true,
+     "default": "8"
+    },
+    {
+     "name": "function",
+     "kind": "choice",
+     "required": false,
+     "label": "Resistance between two cells",
+     "doc": "How the values of two neighbouring cells make the resistance of the step between them.",
+     "advanced": true,
+     "choices": [
+      "mean",
+      "min",
+      "max",
+      "sum",
+      "prod",
+      "from",
+      "to",
+      "diff",
+      "harmonic",
+      "geometric"
+     ],
+     "whole": false,
+     "default": "mean"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "map",
+     "kind": "raster",
+     "label": "Passages",
+     "doc": "The passages",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    }
+   ],
+   "flow": {
+    "nodes": {
+     "steps": "cost.transition",
+     "corrected": "cost.geo_correction",
+     "walks": "cost.passage"
+    },
+    "wires": {
+     "corrected.transition": "steps.transition",
+     "walks.transition": "corrected.transition"
+    },
+    "fixed": {
+     "steps.reciprocal": true,
+     "corrected.type": "r"
+    },
+    "inputs": {
+     "resistance": [
+      "steps.map"
+     ],
+     "origins": [
+      "walks.origins"
+     ],
+     "goals": [
+      "walks.goals"
+     ]
+    },
+    "settings": {
+     "theta": [
+      "walks.theta"
+     ],
+     "total_net": [
+      "walks.total_net"
+     ],
+     "directions": [
+      "steps.directions"
+     ],
+     "function": [
+      "steps.function"
+     ]
+    },
+    "results": {
+     "map": "walks.map"
+    }
+   }
+  },
+  {
+   "op": "stats.kriging",
+   "name": "kriging_fitted",
+   "title": "Kriging (variogram fitted to the points)",
+   "group": "Spatial statistics",
+   "group_id": "spatial_statistics",
+   "help": "Fits the variogram of the points and fills a map with it by ordinary kriging, with the uncertainty of every cell, as R's gstat.",
+   "tags": [
+    "gstat",
+    "interpolation",
+    "variogram",
+    "geostatistics"
+   ],
+   "url": "https://sacridini.github.io/terraflux/operators/spatial-statistics/#op-stats-kriging",
+   "inputs": [
+    {
+     "name": "points",
+     "kind": "vector",
+     "required": true,
+     "label": "Points",
+     "doc": "The points, their values in an attribute",
+     "geometry": "point"
+    },
+    {
+     "name": "like",
+     "kind": "raster",
+     "required": true,
+     "label": "Map whose cells to fill",
+     "doc": "The map whose cells to fill (those with a value)"
+    }
+   ],
+   "params": [
+    {
+     "name": "field",
+     "kind": "field",
+     "required": false,
+     "label": "Field of the values",
+     "doc": "The field with the values. Empty: the only field of numbers.",
+     "advanced": false,
+     "of": "points"
+    },
+    {
+     "name": "model",
+     "kind": "choice",
+     "required": false,
+     "label": "Variogram model",
+     "doc": "The structure: spherical (default), exponential, gaussian, none",
+     "advanced": false,
+     "choices": [
+      "spherical",
+      "exponential",
+      "gaussian",
+      "none"
+     ],
+     "whole": false,
+     "default": "spherical"
+    },
+    {
+     "name": "cutoff",
+     "kind": "number",
+     "required": false,
+     "label": "Largest distance of the variogram (map units)",
+     "doc": "The largest distance (default a third of the diagonal)",
+     "advanced": true
+    },
+    {
+     "name": "width",
+     "kind": "number",
+     "required": false,
+     "label": "Width of its distance classes",
+     "doc": "The classes' width (default the cutoff / 15)",
+     "advanced": true
+    },
+    {
+     "name": "nmax",
+     "kind": "integer",
+     "required": false,
+     "label": "Nearest points used",
+     "doc": "How many of the nearest points make each cell. Empty: all of them.",
+     "advanced": true
+    }
+   ],
+   "outputs": [
+    {
+     "name": "prediction",
+     "kind": "raster",
+     "label": "Prediction",
+     "doc": "The values predicted",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "variance",
+     "kind": "raster",
+     "label": "Variance of the prediction",
+     "doc": "The prediction's variance",
+     "create": false,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "variogram",
+     "kind": "table",
+     "label": "Variogram",
+     "doc": "A row per class with pairs: np, dist, gamma, model",
+     "create": false,
+     "needs": [],
+     "sets": {}
+    }
+   ],
+   "flow": {
+    "nodes": {
+     "variogram": "stats.variogram",
+     "kriging": "stats.kriging"
+    },
+    "wires": {
+     "kriging.model": "variogram.model"
+    },
+    "fixed": {},
+    "inputs": {
+     "points": [
+      "variogram.points",
+      "kriging.points"
+     ],
+     "like": [
+      "kriging.like"
+     ]
+    },
+    "settings": {
+     "field": [
+      "variogram.field",
+      "kriging.field"
+     ],
+     "model": [
+      "variogram.model"
+     ],
+     "cutoff": [
+      "variogram.cutoff"
+     ],
+     "width": [
+      "variogram.width"
+     ],
+     "nmax": [
+      "kriging.nmax"
+     ]
+    },
+    "results": {
+     "prediction": "kriging.prediction",
+     "variance": "kriging.variance",
+     "variogram": "variogram.table"
+    }
+   }
+  },
+  {
+   "op": "sdm.fit",
+   "name": "species_distribution",
+   "title": "Species distribution model (Maxent)",
+   "group": "Species distributions",
+   "group_id": "species_distributions",
+   "help": "Where a species finds what it needs, from points of its presence and maps of the environment: records cleaned, one per cell, correlated predictors left out, background points, the model cross-validated in spatial blocks and mapped. Maxent (maxnet), a GLM or a random forest.",
+   "tags": [
+    "maxent",
+    "maxnet",
+    "sdm",
+    "enm",
+    "niche",
+    "habitat suitability",
+    "species",
+    "dismo"
+   ],
+   "url": "https://sacridini.github.io/terraflux/operators/species-distributions/#op-sdm-fit",
+   "inputs": [
+    {
+     "name": "occurrences",
+     "kind": "vector",
+     "required": true,
+     "label": "Presences of the species",
+     "doc": "A point for each record.",
+     "geometry": "point"
+    },
+    {
+     "name": "env",
+     "kind": "layers",
+     "required": true,
+     "label": "Environment (climate, terrain, vegetation...)",
+     "doc": "A map for each variable, of the same grid. Each layer goes by its name.",
+     "named": "names"
+    },
+    {
+     "name": "within",
+     "kind": "vector",
+     "required": false,
+     "label": "Area of study",
+     "doc": "Polygons. The background comes only from there.",
+     "geometry": "polygon"
+    },
+    {
+     "name": "future",
+     "kind": "layers",
+     "required": false,
+     "label": "Environment to project to",
+     "doc": "The same variables in another time or place, with the same names in the same order. Each layer goes by its name.",
+     "named": "names"
+    }
+   ],
+   "params": [
+    {
+     "name": "algorithm",
+     "kind": "choice",
+     "required": false,
+     "label": "Model",
+     "doc": "Maxnet (default), glm or random_forest",
+     "advanced": false,
+     "choices": [
+      "maxnet",
+      "glm",
+      "random_forest"
+     ],
+     "whole": false,
+     "default": "maxnet"
+    },
+    {
+     "name": "accessible",
+     "kind": "number",
+     "required": false,
+     "label": "Area within reach of the records (m)",
+     "doc": "The background points come from this far around the records. Empty: from the whole map.",
+     "advanced": false
+    },
+    {
+     "name": "background",
+     "kind": "integer",
+     "required": false,
+     "label": "Background points",
+     "doc": "Sdm.background: the points (10000) or settings",
+     "advanced": false,
+     "default": 10000
+    },
+    {
+     "name": "seed",
+     "kind": "integer",
+     "required": false,
+     "label": "Seed",
+     "doc": "The seed of every random step (default 1)",
+     "advanced": false,
+     "default": 1
+    },
+    {
+     "name": "thin",
+     "kind": "number",
+     "required": false,
+     "label": "Least distance between records (m)",
+     "doc": "Empty: records are not thinned.",
+     "advanced": true
+    },
+    {
+     "name": "vif",
+     "kind": "number",
+     "required": false,
+     "label": "Largest collinearity of the predictors (VIF)",
+     "doc": "Sdm.select_predictors: the VIF threshold (10) or settings",
+     "advanced": true,
+     "default": 10
+    },
+    {
+     "name": "folds",
+     "kind": "integer",
+     "required": false,
+     "label": "Spatial blocks of the cross-validation",
+     "doc": "K spatial blocks (5), or {method: blocks, quadrants, checkerboard, random, jackknife or clusters, and its settings}; blocks take size \"auto\" (the predictors' range of autocorrelation)",
+     "advanced": true,
+     "default": 5
+    },
+    {
+     "name": "regmult",
+     "kind": "number",
+     "required": false,
+     "label": "Regularisation (maxnet)",
+     "doc": "The regularisation multiplier (default 1)",
+     "advanced": true,
+     "default": 1.0
+    },
+    {
+     "name": "classes",
+     "kind": "text",
+     "required": false,
+     "label": "Feature classes (maxnet)",
+     "doc": "The feature classes: default (maxnet's, by the number of presences: l, lq, lqh or lqph; the folds of a cross-validation take the final model's), or letters of l, q, p, h, t",
+     "advanced": true
+    },
+    {
+     "name": "scale",
+     "kind": "choice",
+     "required": false,
+     "label": "Scale of the suitability",
+     "doc": "The output: cloglog (default), logistic",
+     "advanced": true,
+     "choices": [
+      "cloglog",
+      "logistic"
+     ],
+     "whole": false,
+     "default": "cloglog"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "map",
+     "kind": "raster",
+     "label": "Suitability",
+     "doc": "A map on the stack's grid, or a table",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "projected",
+     "kind": "raster",
+     "label": "Suitability projected",
+     "doc": "A map on the stack's grid, or a table",
+     "create": false,
+     "needs": [
+      "future"
+     ],
+     "sets": {}
+    },
+    {
+     "name": "metrics",
+     "kind": "table",
+     "label": "Cross-validation",
+     "doc": "Per fold: fold, auc_train, auc_test, auc_diff, tss, boyce, or_mtp, or_10p, n_test",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "summary",
+     "kind": "table",
+     "label": "Cross-validation in all",
+     "doc": "The metrics' means and standard deviations",
+     "create": false,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "importance",
+     "kind": "table",
+     "label": "Importance of the predictors",
+     "doc": "Importance and sd per predictor, the most important first",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "curves",
+     "kind": "table",
+     "label": "Response curves",
+     "doc": "<predictor> and <predictor>_suitability columns",
+     "create": false,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "records",
+     "kind": "table",
+     "label": "Records used",
+     "doc": "X, y, presence, the predictors and the fold",
+     "create": false,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "threshold",
+     "kind": "number",
+     "label": "Threshold of presence",
+     "doc": "The threshold of maximum sensitivity plus specificity",
+     "create": false,
+     "needs": [],
+     "sets": {}
+    }
+   ],
+   "flow": {
+    "nodes": {
+     "records": "sdm.prepare",
+     "model": "sdm.fit",
+     "map": "sdm.maxnet_predict",
+     "projected": "sdm.maxnet_predict",
+     "importance": "sdm.importance",
+     "curves": "sdm.response_curves"
+    },
+    "wires": {
+     "model.records": "records.records",
+     "map.model": "model.model",
+     "map.env": "records.env",
+     "projected.model": "model.model",
+     "importance.model": "model.model",
+     "importance.records": "records.records",
+     "curves.model": "model.model",
+     "curves.records": "records.records"
+    },
+    "fixed": {},
+    "inputs": {
+     "occurrences": [
+      "records.occurrences"
+     ],
+     "env": [
+      "records.env"
+     ],
+     "within": [
+      "records.within"
+     ],
+     "future": [
+      "projected.env"
+     ]
+    },
+    "settings": {
+     "algorithm": [
+      "model.model"
+     ],
+     "accessible": [
+      "records.area"
+     ],
+     "thin": [
+      "records.thin"
+     ],
+     "vif": [
+      "records.predictors"
+     ],
+     "background": [
+      "records.background"
+     ],
+     "folds": [
+      "records.folds"
+     ],
+     "regmult": [
+      "model.regmult"
+     ],
+     "classes": [
+      "model.classes"
+     ],
+     "scale": [
+      "model.type"
+     ],
+     "seed": [
+      "records.seed"
+     ]
+    },
+    "results": {
+     "map": "map.prediction",
+     "projected": "projected.prediction",
+     "metrics": "model.metrics",
+     "summary": "model.summary",
+     "importance": "importance.importance",
+     "curves": "curves.curves",
+     "records": "records.records",
+     "threshold": "model.threshold"
+    }
+   }
+  },
+  {
+   "op": "segment.multiresolution",
+   "name": "image_objects",
+   "title": "Objects of an image (multiresolution segmentation)",
+   "group": "Objects (OBIA)",
+   "group_id": "objects_obia",
+   "help": "Divides an image into objects of similar cells, fields, crowns, roofs, by multiresolution segmentation (Baatz and Schape 2000), as eCognition, with their spectral, shape and texture attributes.",
+   "tags": [
+    "obia",
+    "geobia",
+    "segmentation",
+    "ecognition",
+    "baatz",
+    "objects"
+   ],
+   "url": "https://sacridini.github.io/terraflux/operators/objects-obia/#op-segment-multiresolution",
+   "inputs": [
+    {
+     "name": "image",
+     "kind": "raster",
+     "required": true,
+     "label": "Image",
+     "doc": "One band or several."
+    }
+   ],
+   "params": [
+    {
+     "name": "scale",
+     "kind": "number",
+     "required": false,
+     "label": "Scale of the objects",
+     "doc": "The larger, the larger the objects; in the units of the image. Empty: suggested from the image.",
+     "advanced": false
+    },
+    {
+     "name": "shape",
+     "kind": "number",
+     "required": false,
+     "label": "Weight of the shape",
+     "doc": "Against the colour, from 0 to 0.9.",
+     "advanced": false,
+     "default": 0.1,
+     "min": 0,
+     "max": 0.9
+    },
+    {
+     "name": "compactness",
+     "kind": "number",
+     "required": false,
+     "label": "Weight of compactness in the shape",
+     "doc": "Against smoothness, from 0 to 1.",
+     "advanced": false,
+     "default": 0.5,
+     "min": 0,
+     "max": 1
+    },
+    {
+     "name": "smooth",
+     "kind": "integer",
+     "required": false,
+     "label": "Smoothing of the outlines",
+     "doc": "0 keeps the edges of the cells.",
+     "advanced": true,
+     "min": 0,
+     "max": 10
+    }
+   ],
+   "outputs": [
+    {
+     "name": "polygons",
+     "kind": "vector",
+     "label": "Objects",
+     "doc": "A polygon per object, in the objects' coordinate system",
+     "create": true,
+     "needs": [],
+     "sets": {},
+     "geometry": "polygon"
+    },
+    {
+     "name": "map",
+     "kind": "raster",
+     "label": "Objects (ids)",
+     "doc": "The value of each cell's object",
+     "create": false,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "scale_used",
+     "kind": "number",
+     "label": "Scale used",
+     "doc": "The scale used (the one given, or the one segment.scale suggests)",
+     "create": false,
+     "needs": [],
+     "sets": {}
+    }
+   ],
+   "flow": {
+    "nodes": {
+     "objects": "segment.multiresolution",
+     "attributes": "objects.features",
+     "outlines": "objects.to_vector",
+     "ids": "objects.to_map"
+    },
+    "wires": {
+     "attributes.objects": "objects.objects",
+     "outlines.objects": "attributes.objects",
+     "ids.objects": "objects.objects"
+    },
+    "fixed": {},
+    "inputs": {
+     "image": [
+      "objects.image",
+      "attributes.image"
+     ]
+    },
+    "settings": {
+     "scale": [
+      "objects.scale"
+     ],
+     "shape": [
+      "objects.shape"
+     ],
+     "compactness": [
+      "objects.compactness"
+     ],
+     "smooth": [
+      "outlines.smooth"
+     ]
+    },
+    "results": {
+     "polygons": "outlines.vector",
+     "map": "ids.map",
+     "scale_used": "objects.scale"
+    }
+   }
+  },
+  {
+   "op": "objects.classify",
+   "name": "classify_objects",
+   "title": "Classify an image by its objects (random forest)",
+   "group": "Objects (OBIA)",
+   "group_id": "objects_obia",
+   "help": "Divides an image into objects and gives each one a class, learnt from samples (points or polygons with a class) by a random forest: object-based image analysis (OBIA).",
+   "tags": [
+    "obia",
+    "geobia",
+    "land cover",
+    "classification",
+    "random forest",
+    "ecognition",
+    "objects"
+   ],
+   "url": "https://sacridini.github.io/terraflux/operators/objects-obia/#op-objects-classify",
+   "inputs": [
+    {
+     "name": "image",
+     "kind": "raster",
+     "required": true,
+     "label": "Image",
+     "doc": "One band or several."
+    },
+    {
+     "name": "samples",
+     "kind": "vector",
+     "required": true,
+     "label": "Samples",
+     "doc": "Points or polygons of each class.",
+     "geometry": "any"
+    }
+   ],
+   "params": [
+    {
+     "name": "class",
+     "kind": "field",
+     "required": false,
+     "label": "Field of the class",
+     "doc": "Empty: class.",
+     "advanced": false,
+     "of": "samples"
+    },
+    {
+     "name": "scale",
+     "kind": "number",
+     "required": false,
+     "label": "Scale of the objects",
+     "doc": "The larger, the larger the objects; in the units of the image. Empty: suggested from the image.",
+     "advanced": false
+    },
+    {
+     "name": "shape",
+     "kind": "number",
+     "required": false,
+     "label": "Weight of the shape",
+     "doc": "Against the colour, from 0 to 0.9.",
+     "advanced": false,
+     "default": 0.1,
+     "min": 0,
+     "max": 0.9
+    },
+    {
+     "name": "compactness",
+     "kind": "number",
+     "required": false,
+     "label": "Weight of compactness in the shape",
+     "doc": "Against smoothness, from 0 to 1.",
+     "advanced": false,
+     "default": 0.5,
+     "min": 0,
+     "max": 1
+    },
+    {
+     "name": "trees",
+     "kind": "integer",
+     "required": false,
+     "label": "Trees of the forest",
+     "doc": "More trees: steadier, and slower.",
+     "advanced": true,
+     "default": 100
+    },
+    {
+     "name": "cv",
+     "kind": "integer",
+     "required": false,
+     "label": "Folds of the cross-validation",
+     "doc": "Empty: no cross-validation.",
+     "advanced": true
+    },
+    {
+     "name": "least",
+     "kind": "number",
+     "required": false,
+     "label": "Least probability of a class",
+     "doc": "An object below it is left without a class.",
+     "advanced": true,
+     "default": 0.0,
+     "min": 0,
+     "max": 1
+    },
+    {
+     "name": "smooth",
+     "kind": "integer",
+     "required": false,
+     "label": "Smoothing of the outlines",
+     "doc": "0 keeps the edges of the cells.",
+     "advanced": true,
+     "min": 0,
+     "max": 10
+    }
+   ],
+   "outputs": [
+    {
+     "name": "map",
+     "kind": "raster",
+     "label": "Classes",
+     "doc": "The class (1..) of each cell's object, no value when unclassified",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "polygons",
+     "kind": "vector",
+     "label": "Objects with their classes",
+     "doc": "A polygon per object, in the objects' coordinate system",
+     "create": false,
+     "needs": [],
+     "sets": {},
+     "geometry": "polygon"
+    },
+    {
+     "name": "samples_used",
+     "kind": "table",
+     "label": "Samples by class",
+     "doc": "Class, objects and cells of the training objects",
+     "create": false,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "importance",
+     "kind": "table",
+     "label": "Importance of the attributes",
+     "doc": "The importance of each predictor (they add up to 1)",
+     "create": false,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "cross_validation",
+     "kind": "table",
+     "label": "Cross-validation",
+     "doc": "With fold or cv: the cross-validation, a row per fold and a last for all the predictions together: n, then for classes the accuracy, kappa, macro F1 and the F1 of each class (f1_<class>), for values the RMSE, MAE and R2",
+     "create": false,
+     "needs": [
+      "cv"
+     ],
+     "sets": {}
+    }
+   ],
+   "flow": {
+    "nodes": {
+     "objects": "segment.multiresolution",
+     "attributes": "objects.features",
+     "training": "objects.samples",
+     "forest": "ml.fit",
+     "classed": "objects.classify",
+     "outlines": "objects.to_vector"
+    },
+    "wires": {
+     "attributes.objects": "objects.objects",
+     "training.objects": "attributes.objects",
+     "forest.table": "training.table",
+     "classed.objects": "attributes.objects",
+     "classed.model": "forest.model",
+     "classed.samples": "training.table",
+     "outlines.objects": "classed.objects"
+    },
+    "fixed": {
+     "forest.column": "class"
+    },
+    "inputs": {
+     "image": [
+      "objects.image",
+      "attributes.image"
+     ],
+     "samples": [
+      "training.samples"
+     ]
+    },
+    "settings": {
+     "class": [
+      "training.class"
+     ],
+     "scale": [
+      "objects.scale"
+     ],
+     "shape": [
+      "objects.shape"
+     ],
+     "compactness": [
+      "objects.compactness"
+     ],
+     "trees": [
+      "forest.n_estimators"
+     ],
+     "cv": [
+      "forest.cv"
+     ],
+     "least": [
+      "classed.min"
+     ],
+     "smooth": [
+      "outlines.smooth"
+     ]
+    },
+    "results": {
+     "map": "classed.map",
+     "polygons": "outlines.vector",
+     "samples_used": "training.counts",
+     "importance": "forest.importance",
+     "cross_validation": "forest.cv"
+    }
+   }
   }
  ]
 }

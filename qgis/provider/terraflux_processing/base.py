@@ -126,7 +126,7 @@ class TerrafluxAlgorithm(QgsProcessingAlgorithm):
             return None
         except process.Failed as e:
             # (the node's place in the model made here says nothing to whoever filled in a form)
-            raise QgsProcessingException(re.sub(r'^(tool: )?node "tool": ', "", str(e))) from None
+            raise QgsProcessingException(re.sub(r'^(\w+: )?node "(tool|do_\w+)": ', "", str(e))) from None
         return wrote
 
     def paint(self, path, style, output, context):

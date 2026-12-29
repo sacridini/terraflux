@@ -2,7 +2,10 @@
 # operators' signatures, their labels and their subjects, into qgis/provider/terraflux_processing/catalog.json.
 #
 # [[tool]]
-# op            the operator
+# op            the operator (of several: the one whose page the help opens)
+# (a tool of several operators, a small model: its name; nodes, the operators; wires, "node.input" = "node.output";
+#  fixed, settings not shown; inputs, settings and results, what the form shows = "node.port", or a list of them;
+#  optional, inputs only some of the results need)
 # title         the tool's name (default: the operator's label in Terraflux)
 # help          what it does, in a sentence or two
 # tags          words to find it by
@@ -20,6 +23,7 @@
 #               order (as listed)
 # geometry      point, line or polygon; of the outputs: output_geometry
 # limits        [least, largest]
+# kinds_outputs of an output of any type, what it is: map, vector or table
 # needs         an output and the inputs or settings without which there is none
 # fields        a setting that is a field, and the input it is of
 # required      inputs a form must ask for though the operator can do without (it takes others in their place)
@@ -1545,3 +1549,401 @@ names = { prop = "Targets (share of each feature)", triage = "Leave out targets 
 docs = { prop = "One share for all (0.3) or one for each, in the order of the maps (0.3, 0.1)." }
 defaults = { prop = "0.3" }
 output_names = { beta = "Irreplaceability (beta)", gamma = "Irreplaceability (gamma)", targets = "Targets" }
+
+# == Tools of several operators ========================================================================================
+[shared.graph]
+names = { map = "Land cover or patches map", patches = "Habitat patches", resistance = "Resistance map", habitat = "Habitat classes", directions = "Neighbours that join a patch", between = "Distance between patches", dispersal = "Median dispersal distance (m)", probability = "Probability at that distance", area_unit = "Unit of area", landscape_area = "Area of the landscape", id = "Field with the patches' ids", cost_function = "Cost of a step" }
+docs = { habitat = "The classes that are habitat, separated by commas (3 or 3, 4): each of their patches is a node. Empty: the map holds the patches' ids.", between = "centroid, edge, or over the resistance map: least-cost or commute-time.", dispersal = "The distance the species covers with the probability below.", resistance = "For the least-cost and commute-time distances.", landscape_area = "In the unit of area. Empty: the indices that need it are left out." }
+kinds = { dispersal = "number" }
+defaults = { between = "centroid", dispersal = 1000, probability = 0.5, area_unit = "ha" }
+limits = { probability = [0, 1] }
+geometry = { patches = "polygon" }
+
+[[tool]]
+name = "habitat_network"
+op = "conn.node_importance"
+title = "Habitat network (importance of patches, from a map)"
+help = "The patches of a habitat as a network: how connected the landscape is (IIC, PC) for a dispersal distance, and how much is lost without each patch, as Conefor and Makurhini."
+tags = ["conefor", "makurhini", "graph", "pc", "iic", "dpc", "connectivity", "patches"]
+group = "Habitat networks"
+shared = ["graph"]
+shown = ["habitat", "between", "dispersal", "probability"]
+create = ["map", "indices"]
+output_names = { map = "Importance of each patch (dPC)", components = "Components", importance = "Importance of each patch (table)", indices = "Connectivity of the landscape" }
+output_docs = { map = "The share of the probability of connectivity lost without each patch, %.", components = "The groups of patches the species can move among." }
+
+[tool.nodes]
+graph = "conn.graph_from_raster"
+importance = "conn.node_importance"
+overall = "conn.overall"
+parts = "conn.components"
+map = "conn.to_map"
+parts_map = "conn.to_map"
+
+[tool.wires]
+"importance.graph" = "graph.graph"
+"overall.graph" = "graph.graph"
+"parts.graph" = "graph.graph"
+"map.graph" = "graph.graph"
+"map.table" = "importance.table"
+"parts_map.graph" = "graph.graph"
+"parts_map.table" = "parts.table"
+
+[tool.fixed]
+"map.column" = "dPC"
+"parts_map.column" = "component"
+
+[tool.inputs]
+map = "graph.map"
+resistance = "graph.resistance"
+
+[tool.settings]
+habitat = "graph.habitat"
+directions = "graph.directions"
+between = "graph.distance"
+dispersal = ["importance.distance", "overall.distance", "parts.distance"]
+probability = ["importance.probability", "overall.probability"]
+area_unit = "graph.area_unit"
+landscape_area = "graph.landscape_area"
+cost_function = "graph.cost_function"
+
+[tool.results]
+map = "map.map"
+components = "parts_map.map"
+importance = "importance.table"
+indices = "overall.table"
+
+[[tool]]
+name = "habitat_network_polygons"
+op = "conn.node_importance"
+title = "Habitat network (importance of patches, from polygons)"
+help = "Polygons of habitat as a network: how connected the landscape is (IIC, PC) for a dispersal distance, and how much is lost without each polygon, as Conefor and Makurhini."
+tags = ["conefor", "makurhini", "graph", "pc", "iic", "dpc", "connectivity", "patches"]
+group = "Habitat networks"
+shared = ["graph"]
+fields = { id = "patches" }
+required = ["patches"]
+shown = ["id", "between", "dispersal", "probability"]
+create = ["polygons", "indices"]
+output_geometry = { polygons = "polygon" }
+output_names = { polygons = "Importance of each patch", indices = "Connectivity of the landscape" }
+
+[tool.nodes]
+graph = "conn.graph_from_vector"
+importance = "conn.node_importance"
+overall = "conn.overall"
+join = "conn.to_vector"
+
+[tool.wires]
+"importance.graph" = "graph.graph"
+"overall.graph" = "graph.graph"
+"join.graph" = "graph.graph"
+"join.table" = "importance.table"
+
+[tool.inputs]
+patches = "graph.vector"
+resistance = "graph.resistance"
+
+[tool.settings]
+id = "graph.id"
+between = "graph.distance"
+dispersal = ["importance.distance", "overall.distance"]
+probability = ["importance.probability", "overall.probability"]
+area_unit = "graph.area_unit"
+landscape_area = "graph.landscape_area"
+cost_function = "graph.cost_function"
+
+[tool.results]
+polygons = "join.vector"
+indices = "overall.table"
+
+[shared.walk]
+names = { resistance = "Resistance map", origin = "Origin", origins = "Origins", goals = "Goals", directions = "Neighbours of a cell", function = "Resistance between two cells" }
+docs = { resistance = "The cost of crossing each cell, above 0. No value: impassable.", origin = "Points. The paths leave from the first one.", goals = "Points.", origins = "Points.", function = "How the values of two neighbouring cells make the resistance of the step between them." }
+geometry = { origin = "point", origins = "point", goals = "point" }
+kinds_inputs = { origins = "vector", goals = "vector" }
+
+[[tool]]
+name = "least_cost_paths"
+op = "cost.shortest_path"
+title = "Least-cost paths between points"
+help = "The cheapest routes over a resistance map from an origin to one goal or more, and the cost of reaching every cell, as the R package gdistance."
+tags = ["gdistance", "corridor", "route", "accumulated cost", "resistance"]
+group = "Distance & restoration"
+shared = ["walk"]
+shown = ["directions"]
+create = ["lines"]
+output_geometry = { lines = "line" }
+output_names = { lines = "Paths", share = "Paths through each cell", cost = "Accumulated cost" }
+
+[tool.nodes]
+steps = "cost.transition"
+corrected = "cost.geo_correction"
+path = "cost.shortest_path"
+reach = "cost.acc_cost"
+
+[tool.wires]
+"corrected.transition" = "steps.transition"
+"path.transition" = "corrected.transition"
+"reach.transition" = "corrected.transition"
+
+[tool.fixed]
+"steps.reciprocal" = true
+
+[tool.inputs]
+resistance = "steps.map"
+origin = ["path.origin", "reach.origins"]
+goals = "path.goals"
+
+[tool.settings]
+directions = "steps.directions"
+function = "steps.function"
+
+[tool.results]
+lines = "path.lines"
+share = "path.map"
+cost = "reach.map"
+
+[[tool]]
+name = "random_walk_passages"
+op = "cost.passage"
+title = "Random walks between points (passages)"
+help = "Where an animal that wanders from the origins to the goals passes most, as gdistance: not one best route but all of them, as in circuit theory."
+tags = ["gdistance", "corridor", "randomised shortest paths", "theta", "circuit", "resistance"]
+group = "Distance & restoration"
+shared = ["walk"]
+shown = ["theta"]
+names = { theta = "Preference for cheap routes (theta)", total_net = "Passages" }
+docs = { theta = "From 0 to 20: the larger, the closer to the least-cost path. Empty: a pure random walk." }
+limits = { theta = [0, 20] }
+output_names = { map = "Passages" }
+
+[tool.nodes]
+steps = "cost.transition"
+corrected = "cost.geo_correction"
+walks = "cost.passage"
+
+[tool.wires]
+"corrected.transition" = "steps.transition"
+"walks.transition" = "corrected.transition"
+
+[tool.fixed]
+"steps.reciprocal" = true
+"corrected.type" = "r"
+
+[tool.inputs]
+resistance = "steps.map"
+origins = "walks.origins"
+goals = "walks.goals"
+
+[tool.settings]
+theta = "walks.theta"
+total_net = "walks.total_net"
+directions = "steps.directions"
+function = "steps.function"
+
+[tool.results]
+map = "walks.map"
+
+[[tool]]
+name = "kriging_fitted"
+op = "stats.kriging"
+title = "Kriging (variogram fitted to the points)"
+help = "Fits the variogram of the points and fills a map with it by ordinary kriging, with the uncertainty of every cell, as R's gstat."
+tags = ["gstat", "interpolation", "variogram", "geostatistics"]
+group = "Spatial statistics"
+shared = ["spatial"]
+shown = ["field", "model"]
+names = { cutoff = "Largest distance of the variogram (map units)", width = "Width of its distance classes", model = "Variogram model" }
+create = ["prediction"]
+output_names = { prediction = "Prediction", variance = "Variance of the prediction", variogram = "Variogram" }
+
+[tool.nodes]
+variogram = "stats.variogram"
+kriging = "stats.kriging"
+
+[tool.wires]
+"kriging.model" = "variogram.model"
+
+[tool.inputs]
+points = ["variogram.points", "kriging.points"]
+like = "kriging.like"
+
+[tool.settings]
+field = ["variogram.field", "kriging.field"]
+model = "variogram.model"
+cutoff = "variogram.cutoff"
+width = "variogram.width"
+nmax = "kriging.nmax"
+
+[tool.results]
+prediction = "kriging.prediction"
+variance = "kriging.variance"
+variogram = "variogram.table"
+
+# -- Species distribution ---------------------------------------------------------------------------------------------
+[[tool]]
+name = "species_distribution"
+op = "sdm.fit"
+title = "Species distribution model (Maxent)"
+help = "Where a species finds what it needs, from points of its presence and maps of the environment: records cleaned, one per cell, correlated predictors left out, background points, the model cross-validated in spatial blocks and mapped. Maxent (maxnet), a GLM or a random forest."
+tags = ["maxent", "maxnet", "sdm", "enm", "niche", "habitat suitability", "species", "dismo"]
+shown = ["algorithm", "accessible", "background", "seed"]
+geometry = { occurrences = "point", within = "polygon" }
+kinds_inputs = { occurrences = "vector", env = "layers", future = "layers" }
+optional = ["future"]
+kinds = { thin = "number", accessible = "number", vif = "number", background = "integer", folds = "integer" }
+names = { occurrences = "Presences of the species", env = "Environment (climate, terrain, vegetation...)", within = "Area of study", future = "Environment to project to", algorithm = "Model", thin = "Least distance between records (m)", accessible = "Area within reach of the records (m)", vif = "Largest collinearity of the predictors (VIF)", background = "Background points", folds = "Spatial blocks of the cross-validation", regmult = "Regularisation (maxnet)", classes = "Feature classes (maxnet)", scale = "Scale of the suitability", seed = "Seed" }
+docs = { occurrences = "A point for each record.", env = "A map for each variable, of the same grid.", within = "Polygons. The background comes only from there.", future = "The same variables in another time or place, with the same names in the same order.", accessible = "The background points come from this far around the records. Empty: from the whole map.", thin = "Empty: records are not thinned." }
+defaults = { vif = 10, background = 10000, folds = 5, seed = 1 }
+kinds_outputs = { map = "map", projected = "map" }
+needs = { projected = ["future"] }
+create = ["map", "metrics", "importance"]
+output_names = { map = "Suitability", projected = "Suitability projected", metrics = "Cross-validation", summary = "Cross-validation in all", importance = "Importance of the predictors", curves = "Response curves", records = "Records used", threshold = "Threshold of presence" }
+
+[tool.nodes]
+records = "sdm.prepare"
+model = "sdm.fit"
+map = "sdm.maxnet_predict"
+projected = "sdm.maxnet_predict"
+importance = "sdm.importance"
+curves = "sdm.response_curves"
+
+[tool.wires]
+"model.records" = "records.records"
+"map.model" = "model.model"
+"map.env" = "records.env"
+"projected.model" = "model.model"
+"importance.model" = "model.model"
+"importance.records" = "records.records"
+"curves.model" = "model.model"
+"curves.records" = "records.records"
+
+[tool.inputs]
+occurrences = "records.occurrences"
+env = "records.env"
+within = "records.within"
+future = "projected.env"
+
+[tool.settings]
+algorithm = "model.model"
+accessible = "records.area"
+thin = "records.thin"
+vif = "records.predictors"
+background = "records.background"
+folds = "records.folds"
+regmult = "model.regmult"
+classes = "model.classes"
+scale = "model.type"
+seed = "records.seed"
+
+[tool.results]
+map = "map.prediction"
+projected = "projected.prediction"
+metrics = "model.metrics"
+summary = "model.summary"
+importance = "importance.importance"
+curves = "curves.curves"
+records = "records.records"
+threshold = "model.threshold"
+
+# -- Image objects ----------------------------------------------------------------------------------------------------
+[shared.objects]
+names = { image = "Image", scale = "Scale of the objects", shape = "Weight of the shape", compactness = "Weight of compactness in the shape", smooth = "Smoothing of the outlines" }
+docs = { image = "One band or several.", scale = "The larger, the larger the objects; in the units of the image. Empty: suggested from the image.", shape = "Against the colour, from 0 to 0.9.", compactness = "Against smoothness, from 0 to 1.", smooth = "0 keeps the edges of the cells." }
+limits = { shape = [0, 0.9], compactness = [0, 1], smooth = [0, 10] }
+
+[[tool]]
+name = "image_objects"
+op = "segment.multiresolution"
+title = "Objects of an image (multiresolution segmentation)"
+help = "Divides an image into objects of similar cells, fields, crowns, roofs, by multiresolution segmentation (Baatz and Schape 2000), as eCognition, with their spectral, shape and texture attributes."
+tags = ["obia", "geobia", "segmentation", "ecognition", "baatz", "objects"]
+shared = ["objects"]
+shown = ["scale", "shape", "compactness"]
+output_geometry = { polygons = "polygon" }
+output_names = { polygons = "Objects", map = "Objects (ids)", scale_used = "Scale used" }
+
+[tool.nodes]
+objects = "segment.multiresolution"
+attributes = "objects.features"
+outlines = "objects.to_vector"
+ids = "objects.to_map"
+
+[tool.wires]
+"attributes.objects" = "objects.objects"
+"outlines.objects" = "attributes.objects"
+"ids.objects" = "objects.objects"
+
+[tool.inputs]
+image = ["objects.image", "attributes.image"]
+
+[tool.settings]
+scale = "objects.scale"
+shape = "objects.shape"
+compactness = "objects.compactness"
+smooth = "outlines.smooth"
+
+[tool.results]
+polygons = "outlines.vector"
+map = "ids.map"
+scale_used = "objects.scale"
+
+[[tool]]
+name = "classify_objects"
+op = "objects.classify"
+title = "Classify an image by its objects (random forest)"
+help = "Divides an image into objects and gives each one a class, learnt from samples (points or polygons with a class) by a random forest: object-based image analysis (OBIA)."
+tags = ["obia", "geobia", "land cover", "classification", "random forest", "ecognition", "objects"]
+shared = ["objects"]
+fields = { class = "samples" }
+required = ["samples"]
+shown = ["class", "scale", "shape", "compactness"]
+names = { samples = "Samples", class = "Field of the class", trees = "Trees of the forest", least = "Least probability of a class", cv = "Folds of the cross-validation" }
+docs = { samples = "Points or polygons of each class.", class = "Empty: class.", least = "An object below it is left without a class.", trees = "More trees: steadier, and slower.", cv = "Empty: no cross-validation." }
+limits = { least = [0, 1] }
+needs = { cross_validation = ["cv"] }
+create = ["map"]
+output_geometry = { polygons = "polygon" }
+output_names = { map = "Classes", polygons = "Objects with their classes", samples_used = "Samples by class", importance = "Importance of the attributes", cross_validation = "Cross-validation" }
+
+[tool.nodes]
+objects = "segment.multiresolution"
+attributes = "objects.features"
+training = "objects.samples"
+forest = "ml.fit"
+classed = "objects.classify"
+outlines = "objects.to_vector"
+
+[tool.wires]
+"attributes.objects" = "objects.objects"
+"training.objects" = "attributes.objects"
+"forest.table" = "training.table"
+"classed.objects" = "attributes.objects"
+"classed.model" = "forest.model"
+"classed.samples" = "training.table"
+"outlines.objects" = "classed.objects"
+
+[tool.fixed]
+"forest.column" = "class"
+
+[tool.inputs]
+image = ["objects.image", "attributes.image"]
+samples = "training.samples"
+
+[tool.settings]
+class = "training.class"
+scale = "objects.scale"
+shape = "objects.shape"
+compactness = "objects.compactness"
+trees = "forest.n_estimators"
+cv = "forest.cv"
+least = "classed.min"
+smooth = "outlines.smooth"
+
+[tool.results]
+map = "classed.map"
+polygons = "outlines.vector"
+samples_used = "training.counts"
+importance = "forest.importance"
+cross_validation = "forest.cv"

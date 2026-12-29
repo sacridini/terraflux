@@ -25,6 +25,76 @@ fn setting_fits(kind: &str, p: &PortSpec) -> bool {
     }
 }
 
+/// A tool made of several operators: every port it shows, joins or sets exists, of the kind its form gives, and each
+/// node has what it requires.
+fn of_several(t: &serde_json::Value, registry: &Registry, bad: &mut Vec<String>) {
+    let (name, flow) = (t["name"].as_str().unwrap(), &t["flow"]);
+    let signature = |node: &str| registry.get(flow["nodes"][node].as_str()?).map(|o| o.signature());
+    let port = |part: &str, place: &str| -> Option<PortSpec> {
+        let (node, port) = place.split_once('.')?;
+        let sig = signature(node)?;
+        let ports = match part {
+            "inputs" => sig.inputs,
+            "params" => sig.params,
+            _ => sig.outputs,
+        };
+        ports.into_iter().find(|p| p.name == port)
+    };
+    let mut given = std::collections::BTreeSet::new();
+    for (part, shown, of) in [("inputs", "inputs", "inputs"), ("params", "settings", "params")] {
+        for e in t[part].as_array().unwrap() {
+            let kind = e["kind"].as_str().unwrap();
+            for place in flow[shown][e["name"].as_str().unwrap()].as_array().unwrap() {
+                let place = place.as_str().unwrap();
+                match port(of, place) {
+                    None => bad.push(format!("{name}: no {place}")),
+                    Some(p) if part == "params" && !setting_fits(kind, &p) => {
+                        bad.push(format!("{name}: the setting {place} is not a {kind}"));
+                    }
+                    Some(p)
+                        if part == "inputs" && p.ty != Type::Any && kind != "layers" && file_kind(&p.ty) != kind =>
+                    {
+                        bad.push(format!("{name}: {place} is not a {kind}"));
+                    }
+                    Some(_) => {
+                        given.insert(place.to_string());
+                    }
+                }
+            }
+        }
+    }
+    for (to, of) in flow["wires"].as_object().unwrap() {
+        if port("inputs", to).is_none() || port("outputs", of.as_str().unwrap()).is_none() {
+            bad.push(format!("{name}: no {to} or no {of}"));
+        }
+        given.insert(to.clone());
+    }
+    for place in flow["fixed"].as_object().unwrap().keys() {
+        if port("params", place).is_none() {
+            bad.push(format!("{name}: no {place}"));
+        }
+        given.insert(place.clone());
+    }
+    for e in t["outputs"].as_array().unwrap() {
+        let (kind, place) =
+            (e["kind"].as_str().unwrap(), flow["results"][e["name"].as_str().unwrap()].as_str().unwrap());
+        if !port("outputs", place).is_some_and(|p| p.ty == Type::Any || file_kind(&p.ty) == kind) {
+            bad.push(format!("{name}: {place} is not a {kind}"));
+        }
+    }
+    for node in flow["nodes"].as_object().unwrap().keys() {
+        let Some(sig) = signature(node) else {
+            bad.push(format!("{name}: {node} is of no operator"));
+            continue;
+        };
+        for p in sig.inputs.iter().chain(&sig.params).filter(|p| p.required) {
+            if !given.contains(&format!("{node}.{}", p.name)) {
+                bad.push(format!("{name}: nothing gives {node}.{}", p.name));
+            }
+        }
+    }
+}
+
 #[test]
 fn the_qgis_tools_are_the_operators_as_they_are() {
     let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../qgis/provider/terraflux_processing/catalog.json");
@@ -33,6 +103,10 @@ fn the_qgis_tools_are_the_operators_as_they_are() {
     let mut bad = Vec::new();
     for t in j["tools"].as_array().unwrap() {
         let op = t["op"].as_str().unwrap();
+        if !t["flow"].is_null() {
+            of_several(t, &registry, &mut bad);
+            continue;
+        }
         let Some(o) = registry.get(op) else {
             bad.push(format!("{op}: no such operator"));
             continue;
