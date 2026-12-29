@@ -859,6 +859,31 @@ fn rasters_are_prepared() {
     assert_eq!((c.grid.width, c.grid.height), (lu.grid.width / 2, lu.grid.height / 2));
 }
 
+/// Values without a declared no-data value: what is outside them after a warp has no value, it is not 0.
+#[test]
+fn outside_a_reprojected_raster_there_is_no_value() {
+    if let Err(e) = terraflux_gdal::gdal() {
+        eprintln!("{e}: not tested");
+        return;
+    }
+    let mut grid = terraflux_raster::Grid::new(160, 120);
+    grid.transform = [300_000.0, 1000.0, 0.0, 7_500_000.0, 0.0, -1000.0];
+    let file = std::env::temp_dir().join(format!("terraflux-outside-{}.tif", std::process::id()));
+    terraflux_raster::Raster::single(grid, vec![500.0; 19200], terraflux_raster::DataType::F32, None).write(&file).unwrap();
+    let read = run("raster.read", vec![], serde_json::json!({"path": file})).unwrap();
+    let geo = run(
+        "raster.reproject",
+        vec![("raster", read["raster"].clone())],
+        serde_json::json!({"crs": "EPSG:4326", "source_crs": "EPSG:31983"}),
+    )
+    .unwrap();
+    let Value::Raster(g) = &geo["raster"] else { panic!() };
+    let cells = g.read(0).unwrap();
+    assert!(cells.iter().any(|v| v.is_nan()), "the corners are outside");
+    assert!(cells.iter().all(|v| v.is_nan() || (v - 500.0).abs() < 1e-3));
+    std::fs::remove_file(&file).unwrap();
+}
+
 /// More of GDAL's preparation: resampled, converted, joined, measured as a surface, filled, distances.
 #[test]
 fn rasters_are_resampled_converted_joined_and_measured() {

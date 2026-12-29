@@ -6390,4 +6390,14 @@ QGIS já tem equivalentes, ou não fazem sentido lá.
    caminhos de menor custo, caminhadas aleatórias, krigagem com o variograma ajustado, distribuição de espécies, objetos
    de uma imagem e a sua classificação. A simulação de mudança de uso não virou ferramenta: tem escolhas demais para um
    formulário, e "Run a Terraflux model" abre os modelos prontos. Só em inglês, como o Terraflux.
+   **Todos os operadores** (pedido do usuário, 2026-12-29; revoga o "Fora" acima e a frase sobre as simulações): 510
+   ferramentas com 544 dos 559 operadores. Entraram as simulações de mudança de uso (Dinamica EGO, CLUE-S, PLUS, MOLUSCE,
+   CLUMondo, FUTURES, CRAFTY, agentes), SWAT+, vetores, tabelas, rasters, relevo, objetos (também as correções à mão, por
+   linhas e pontos desenhados, e as regras), movimento, espécies, Biodiverse, aprendizado de máquina, incerteza, lote,
+   downloads e SAM. "O QGIS já tem uma" não é razão para ficar de fora. Os 15 que ficaram estão em
+   `qgis/tools/left_out.toml`, cada um com a razão, e o gerador acusa um operador novo que não esteja num lugar nem no
+   outro. Um arquivo por assunto em `qgis/tools/`, com os dados de teste em `qgis/tests/data/`. Sete ferramentas não rodam
+   na suíte (`NOT_RUN` em `run.py`): cinco baixam da internet e duas pedem o ONNX Runtime. O que o usuário achou ao
+   testar: a janela da ferramenta recusava toda saída `.csv`, até a temporária (o QGIS procura a extensão de uma tabela
+   entre as das camadas); `processing.run` não faz essa pergunta, e por isso a suíte não via: agora há um teste dela.
 9. Depois, quando o usuário pedir: a mesma casca no repositório oficial, com o reparo e o link para o download.

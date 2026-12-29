@@ -158,6 +158,16 @@ class Maker:
         return raster(self.folder / folder / f"{name}.tif", np.asarray(values, dtype=float),
                       gdal.GDT_Byte if kind == "byte" else gdal.GDT_Float32)
 
+    def bands(self, path):
+        """A file for each band, by its name. (QGIS 4.4 cannot open some rasters of several bands: QgsRasterLayer itself
+        raises "unknown", as with inputs/sibuyan_drivers.tif.)"""
+        d, folder = gdal.Open(str(path)), self.folder / Path(path).stem
+        folder.mkdir(exist_ok=True)
+        made = [folder / f"{d.GetRasterBand(b + 1).GetDescription()}.tif" for b in range(d.RasterCount)]
+        for b, file in enumerate(made):
+            gdal.Translate(str(file), d, bandList=[b + 1])
+        return [str(file) for file in made]
+
     def line(self, *cells):
         points = ", ".join(f"{ORIGIN[0] + c * CELL} {ORIGIN[1] - r * CELL}" for c, r in cells)
         return QgsGeometry.fromWkt(f"LINESTRING ({points})")
@@ -319,7 +329,7 @@ class Tools(unittest.TestCase):
     def test_the_simulations_of_the_library(self):
         """CLUMondo and FUTURES with the settings of models the Python library saved: the maps it gives."""
         bridge = Path(__file__).parents[2] / "tests" / "data" / "bridge"
-        island = [str(bridge.parent / "inputs" / "sibuyan_drivers.tif")]
+        island = Maker(self.dir).bands(bridge.parent / "inputs" / "sibuyan_drivers.tif")
         table = Maker(self.dir).table
         saved = str(bridge / "clumondo" / "model.json")
         r = self.run_tool("simulate_clumondo", {

@@ -8340,7 +8340,8 @@
      "kind": "raster",
      "required": false,
      "label": "Map whose grid to fill",
-     "doc": "The map whose grid to fill (else extent and cellsize)"
+     "doc": "The map whose grid to fill (else extent and cellsize)",
+     "no_band": true
     },
     {
      "name": "area",
@@ -8545,7 +8546,8 @@
      "kind": "raster",
      "required": false,
      "label": "Map whose grid to fill",
-     "doc": "The map whose grid to fill (else extent and cellsize)"
+     "doc": "The map whose grid to fill (else extent and cellsize)",
+     "no_band": true
     }
    ],
    "params": [
@@ -22296,7 +22298,8 @@
      "kind": "raster",
      "required": false,
      "label": "Map whose cells to use",
-     "doc": "Kde: the raster whose cells the estimate takes (north up); else one made from the locations (res, factor)"
+     "doc": "Kde: the raster whose cells the estimate takes (north up); else one made from the locations (res, factor)",
+     "no_band": true
     }
    ],
    "params": [
@@ -22559,7 +22562,8 @@
      "kind": "raster",
      "required": false,
      "label": "Map whose cells to use",
-     "doc": "The raster whose grid to compute on (north up, projected in metres); else one made from the locations"
+     "doc": "The raster whose grid to compute on (north up, projected in metres); else one made from the locations",
+     "no_band": true
     }
    ],
    "params": [
@@ -25839,7 +25843,8 @@
      "kind": "raster",
      "required": true,
      "label": "Map whose cells to use",
-     "doc": "A raster whose grid is the result's"
+     "doc": "A raster whose grid is the result's",
+     "no_band": true
     }
    ],
    "params": [
@@ -25927,7 +25932,8 @@
      "kind": "raster",
      "required": false,
      "label": "Map whose cells count the paths",
-     "doc": "For the use of the landscape by the paths."
+     "doc": "For the use of the landscape by the paths.",
+     "no_band": true
     }
    ],
    "params": [
@@ -26349,7 +26355,8 @@
      "kind": "raster",
      "required": false,
      "label": "Map whose cells count the paths",
-     "doc": "For the use of the landscape by the paths."
+     "doc": "For the use of the landscape by the paths.",
+     "no_band": true
     }
    ],
    "params": [
@@ -27122,7 +27129,8 @@
      "kind": "raster",
      "required": false,
      "label": "Map whose cells to use",
-     "doc": "The raster whose grid to compute on (north up, projected in metres); else one made from the locations"
+     "doc": "The raster whose grid to compute on (north up, projected in metres); else one made from the locations",
+     "no_band": true
     }
    ],
    "params": [
@@ -27908,7 +27916,8 @@
      "kind": "raster",
      "required": false,
      "label": "Map to copy the size from",
-     "doc": "The new map takes this map's size, place and coordinate system; rows, columns and cell size are then not used."
+     "doc": "The new map takes this map's size, place and coordinate system; rows, columns and cell size are then not used.",
+     "no_band": true
     }
    ],
    "params": [
@@ -27999,7 +28008,8 @@
      "kind": "raster",
      "required": false,
      "label": "Map to copy the size from",
-     "doc": "The new map takes this map's size, place and coordinate system; rows, columns and cell size are then not used."
+     "doc": "The new map takes this map's size, place and coordinate system; rows, columns and cell size are then not used.",
+     "no_band": true
     }
    ],
    "params": [
@@ -28179,7 +28189,8 @@
      "kind": "raster",
      "required": false,
      "label": "Map to copy the size from",
-     "doc": "The new map takes this map's size, place and coordinate system; rows, columns and cell size are then not used."
+     "doc": "The new map takes this map's size, place and coordinate system; rows, columns and cell size are then not used.",
+     "no_band": true
     }
    ],
    "params": [
@@ -28270,7 +28281,8 @@
      "kind": "raster",
      "required": false,
      "label": "Map to copy the size from",
-     "doc": "The new map takes this map's size, place and coordinate system; rows, columns and cell size are then not used."
+     "doc": "The new map takes this map's size, place and coordinate system; rows, columns and cell size are then not used.",
+     "no_band": true
     }
    ],
    "params": [
@@ -28363,7 +28375,8 @@
      "kind": "raster",
      "required": false,
      "label": "Map to copy the size from",
-     "doc": "The new map takes this map's size, place and coordinate system; rows, columns and cell size are then not used."
+     "doc": "The new map takes this map's size, place and coordinate system; rows, columns and cell size are then not used.",
+     "no_band": true
     }
    ],
    "params": [
@@ -28473,7 +28486,8 @@
      "kind": "raster",
      "required": false,
      "label": "Map to copy the size from",
-     "doc": "The new map takes this map's size, place and coordinate system; rows, columns and cell size are then not used."
+     "doc": "The new map takes this map's size, place and coordinate system; rows, columns and cell size are then not used.",
+     "no_band": true
     }
    ],
    "params": [
@@ -28602,7 +28616,8 @@
      "kind": "raster",
      "required": false,
      "label": "Map to copy the size from",
-     "doc": "The new map takes this map's size, place and coordinate system; rows, columns and cell size are then not used."
+     "doc": "The new map takes this map's size, place and coordinate system; rows, columns and cell size are then not used.",
+     "no_band": true
     }
    ],
    "params": [
@@ -28710,7 +28725,8 @@
      "kind": "raster",
      "required": false,
      "label": "Map to copy the size from",
-     "doc": "The new map takes this map's size, place and coordinate system; rows, columns and cell size are then not used."
+     "doc": "The new map takes this map's size, place and coordinate system; rows, columns and cell size are then not used.",
+     "no_band": true
     }
    ],
    "params": [
@@ -28818,7 +28834,8 @@
      "kind": "raster",
      "required": false,
      "label": "Map to copy the size from",
-     "doc": "The new map takes this map's size, place and coordinate system; rows, columns and cell size are then not used."
+     "doc": "The new map takes this map's size, place and coordinate system; rows, columns and cell size are then not used.",
+     "no_band": true
     }
    ],
    "params": [
@@ -28927,7 +28944,8 @@
      "kind": "raster",
      "required": false,
      "label": "Map to copy the size from",
-     "doc": "The new map takes this map's size, place and coordinate system; rows, columns and cell size are then not used."
+     "doc": "The new map takes this map's size, place and coordinate system; rows, columns and cell size are then not used.",
+     "no_band": true
     }
    ],
    "params": [
@@ -29037,7 +29055,8 @@
      "kind": "raster",
      "required": false,
      "label": "Map to copy the size from",
-     "doc": "The new map takes this map's size, place and coordinate system; rows, columns and cell size are then not used."
+     "doc": "The new map takes this map's size, place and coordinate system; rows, columns and cell size are then not used.",
+     "no_band": true
     }
    ],
    "params": [
@@ -29148,7 +29167,8 @@
      "kind": "raster",
      "required": false,
      "label": "Map to copy the size from",
-     "doc": "The new map takes this map's size, place and coordinate system; rows, columns and cell size are then not used."
+     "doc": "The new map takes this map's size, place and coordinate system; rows, columns and cell size are then not used.",
+     "no_band": true
     }
    ],
    "params": [
@@ -29276,7 +29296,8 @@
      "kind": "raster",
      "required": false,
      "label": "Map to copy the size from",
-     "doc": "The new map takes this map's size, place and coordinate system; rows, columns and cell size are then not used."
+     "doc": "The new map takes this map's size, place and coordinate system; rows, columns and cell size are then not used.",
+     "no_band": true
     }
    ],
    "params": [
@@ -29426,7 +29447,8 @@
      "kind": "raster",
      "required": false,
      "label": "Map to copy the size from",
-     "doc": "The new map takes this map's size, place and coordinate system; rows, columns and cell size are then not used."
+     "doc": "The new map takes this map's size, place and coordinate system; rows, columns and cell size are then not used.",
+     "no_band": true
     }
    ],
    "params": [
@@ -41094,14 +41116,16 @@
      "kind": "raster",
      "required": true,
      "label": "Raster",
-     "doc": "The rasters"
+     "doc": "The rasters",
+     "no_band": true
     },
     {
      "name": "like",
      "kind": "raster",
      "required": true,
      "label": "Raster with the grid wanted",
-     "doc": "The raster whose grid to take"
+     "doc": "The raster whose grid to take",
+     "no_band": true
     }
    ],
    "params": [
@@ -41173,7 +41197,8 @@
      "kind": "raster",
      "required": true,
      "label": "Raster",
-     "doc": "The rasters"
+     "doc": "The rasters",
+     "no_band": true
     }
    ],
    "params": [
@@ -41277,7 +41302,8 @@
      "kind": "raster",
      "required": true,
      "label": "Raster",
-     "doc": "The rasters"
+     "doc": "The rasters",
+     "no_band": true
     }
    ],
    "params": [
@@ -41350,7 +41376,8 @@
      "kind": "raster",
      "required": true,
      "label": "Raster",
-     "doc": "The rasters"
+     "doc": "The rasters",
+     "no_band": true
     }
    ],
    "params": [
@@ -41396,7 +41423,8 @@
      "kind": "raster",
      "required": true,
      "label": "Raster",
-     "doc": "The rasters"
+     "doc": "The rasters",
+     "no_band": true
     }
    ],
    "params": [
@@ -41463,7 +41491,8 @@
      "kind": "raster",
      "required": true,
      "label": "Raster",
-     "doc": "The rasters"
+     "doc": "The rasters",
+     "no_band": true
     }
    ],
    "params": [
@@ -59437,7 +59466,8 @@
      "kind": "raster",
      "required": true,
      "label": "Map whose cells to use",
-     "doc": "A map on the grid to burn into (only its grid is read)"
+     "doc": "A map on the grid to burn into (only its grid is read)",
+     "no_band": true
     }
    ],
    "params": [
@@ -59532,7 +59562,8 @@
      "kind": "raster",
      "required": true,
      "label": "Map whose cells to use",
-     "doc": "A map on the grid of the distances (only its grid is read)"
+     "doc": "A map on the grid of the distances (only its grid is read)",
+     "no_band": true
     }
    ],
    "params": [

@@ -268,6 +268,14 @@ fn resampling(args: &Args, r: &Rasters, coarser: bool) -> Result<String> {
     .to_string())
 }
 
+/// What gdalwarp gives the cells outside the rasters: no value. It writes 0 there when the files declare no no-data
+/// value, which for an elevation or a temperature is a value like any other. (Rasters of whole numbers without one
+/// keep the 0: every number may be a class of theirs.)
+fn outside(r: &Rasters) -> Vec<String> {
+    let bare = r.dtype().is_float() && r.images.iter().all(|i| i.meta().nodata.is_none());
+    if bare { strings(&["-dstnodata", "nan"]) } else { Vec::new() }
+}
+
 /// Extra arguments of a GDAL utility, as on its command line.
 fn extra(args: &Args) -> Result<Vec<String>> {
     Ok(args
@@ -366,7 +374,11 @@ impl Operator for Reproject {
             a.push("-te".into());
             a.extend(e.iter().map(|v| v.to_string()));
         }
-        a.extend(extra(args)?);
+        let more = extra(args)?;
+        if !more.iter().any(|o| o == "-dstnodata") {
+            a.extend(outside(&src));
+        }
+        a.extend(more);
         let dest = destination(args, &src, "reproject", &a)?;
         let out = each_file(&src, &dest, &|from, to| terraflux_gdal::warp(&[from], to, &a))?;
         Ok(outputs([("raster", Value::Raster(out))]))
@@ -419,6 +431,7 @@ impl Operator for Match {
         if let Some(c) = args.opt_param::<String>("source_crs")?.filter(|c| !c.trim().is_empty()) {
             a.extend(strings(&["-s_srs", &c]));
         }
+        a.extend(outside(&src));
         let dest = destination(args, &src, "match", &a)?;
         let out = each_file(&src, &dest, &|from, to| terraflux_gdal::warp(&[from], to, &a))?;
         Ok(outputs([("raster", Value::Raster(out))]))
@@ -501,6 +514,7 @@ impl Operator for Resample {
         let mut a = strings(&["-r", &resampling(args, &src, coarser)?, "-tr", &x.to_string(), &y.to_string()]);
         a.extend(strings(&["-multi", "-wo", &warp_threads()]));
         a.extend(tiff_options());
+        a.extend(outside(&src));
         let dest = destination(args, &src, "resample", &a)?;
         let out = each_file(&src, &dest, &|from, to| terraflux_gdal::warp(&[from], to, &a))?;
         Ok(outputs([("raster", Value::Raster(out))]))

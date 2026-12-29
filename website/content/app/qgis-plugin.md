@@ -44,6 +44,8 @@ Some things work the same way in every tool:
   choose where to save them, or skip them.
 - **Several maps of different years** go in one list. Put the year in each layer's name (`land_2000`, `land_2010`): the tool
   reads it as the date.
+- **A table** can be any table of the project: a CSV file, a sheet, or the table of a layer. The help of the setting says
+  which columns it needs.
 - **Numbers for each class** are written as `1: 120, 2: 35`: the class, then its number.
 - The panel on the right explains each setting, and **Help** opens the method's page on this site.
 
@@ -75,8 +77,14 @@ because the maps between the steps are not written to disk.
 ```tfqgis
 ```
 
-The application has many more operators. The plugin has those that make sense one at a time on a layer; use a model
-for the others.
+Almost every operator of the application is here, alone or as a part of a tool: what passes between operators in
+memory, such as image objects or a fitted model, stays inside one tool, from files to files. A few tools need more:
+
+- **Downloads** (GBIF, climate, elevation, satellite scenes) need the internet.
+- **Segment Anything** and the **embeddings by a foundation model** need
+  [ONNX Runtime](https://onnxruntime.ai) on the computer.
+
+What is left out are the parts of a model, such as loops and branches, and the charts: QGIS has its own model designer.
 
 ## When something is wrong
 

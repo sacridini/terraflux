@@ -110,7 +110,8 @@ class CatalogAlgorithm(TerrafluxAlgorithm):
             key, optional = _input(i["name"]), not i["required"]
             if i["kind"] == "raster":
                 self._add(QgsProcessingParameterRasterLayer(key, i["label"], optional=optional), i["doc"])
-                bands.append(i)
+                if "no_band" not in i:
+                    bands.append(i)
             elif i["kind"] == "layers":
                 self._add(QgsProcessingParameterMultipleLayers(key, i["label"], compat.RASTER, optional=optional),
                           i["doc"])
@@ -207,7 +208,7 @@ class CatalogAlgorithm(TerrafluxAlgorithm):
             if layer is None:
                 raise QgsProcessingException(self.invalidRasterError(parameters, key))
             node = self._file(i, layer)
-            band = self.parameterAsInt(parameters, _band(i["name"]), context)
+            band = 1 if "no_band" in i else self.parameterAsInt(parameters, _band(i["name"]), context)
             if band > 1:
                 node["band"] = str(band - 1)
             return node

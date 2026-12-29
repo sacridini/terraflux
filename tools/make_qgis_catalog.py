@@ -24,6 +24,10 @@ TOOLS = ROOT / "qgis" / "tools"
 LEFT_OUT = "left_out.toml"
 FILES = {"map": "raster", "raster": "raster", "stack": "raster", "vector": "vector", "table": "table",
          "ml_model": "model"}
+# the operators that take every band of their rasters: their tools offer no band
+EVERY_BAND = ("raster.clip", "raster.convert", "raster.fill", "raster.match", "raster.reproject", "raster.resample")
+# the operators that read the values of their `like` too, not only its grid
+LIKE_READ = ("segment.from_vector", "prioritize.refine")
 # what a result in memory is written as: a table (model.py makes it), or a file only Terraflux reads
 WRITTEN = {"index_lists": "table", "folds": "table", "tables": "table", "agents": "table", "futures_library": "table", "markov": "table", "demand": "table", "regional": "table", "patches": "table", "glm": "model", "woe": "model"}
 KEYS = {"op", "name", "title", "help", "tags", "shown", "hidden", "create", "names", "docs", "defaults", "kinds", "geometry",
@@ -69,7 +73,7 @@ def default_of(p: dict):
         found = [c for c in p["choices"] if re.search(rf"(?<![\w.]){re.escape(c)} \(default|default:? {re.escape(c)}\b", doc)]
         return found[0] if len(found) == 1 else None
     if p["type"] in ("number", "integer"):
-        m = re.search(r"\(default:? (-?\d+(?:\.\d+)?)(?=[);:, ])|\((-?\d+(?:\.\d+)?)\)", doc)
+        m = re.search(r"\(default:? (-?\d+(?:\.\d+)?)(?=[);:, ])|(?<!\w)\((-?\d+(?:\.\d+)?)\)", doc)
         if m:
             v = float(m[1] or m[2])
             return int(v) if p["type"] == "integer" else v
@@ -277,6 +281,9 @@ def entry(tool: dict, sig: dict, labels: dict, subjects: list, shared: dict) -> 
              "label": tool.get("renamed", {}).get(n) or label(n), "doc": doc(i)}
         if kind == "vector":
             e["geometry"] = tool.get("geometry", {}).get(n, "any")
+        if kind == "raster" and (op in EVERY_BAND or n == "like" and "whose cells to fill" not in i["doc"]
+                                 and op not in LIKE_READ):    # (`like`: only its grid is read)
+            e["no_band"] = True
         if kind == "layers":
             e["named"] = tool.get("layers", {}).get(n, "names")
             e["doc"] = e["doc"].rstrip(".") + ORDERS[e["named"]]

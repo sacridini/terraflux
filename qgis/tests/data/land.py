@@ -32,7 +32,7 @@ def build(t):
     # the models the Python library saved, with their data
     bridge = Path(__file__).parents[3] / "tests" / "data" / "bridge"
     calibration = bridge.parent / "reference" / "futures_calib"
-    island = str(bridge.parent / "inputs" / "sibuyan_drivers.tif")
+    island = t.bands(bridge.parent / "inputs" / "sibuyan_drivers.tif")
     clumondo = str(bridge / "clumondo" / "model.json")
     futures = bridge / "futures" / "model_data"
     potential = t.table("potential", ["subregion", "intercept", "devpressure", "slope", "elevation"],
@@ -76,10 +76,10 @@ def build(t):
         "simulate_plus": {**period, "INPUT_START": lulc[2], "DEMAND_TABLE": demand, "CLASSES": "2, 3", "STEP_SIZE": 20, "N_ESTIMATORS": 10},
         "simulate_molusce": {"INPUT_START": lulc[0], "INPUT_POTENTIAL": suited, "COUNTS": changes, "TIMES": 2},
         "molusce_total": {"INPUT_DRIVERS": drivers, "WEIGHTS": evidence},
-        "simulate_clumondo": {"INPUT_START": str(bridge / "clumondo" / "model_data" / "start.tif"), "INPUT_DRIVERS": [island],
+        "simulate_clumondo": {"INPUT_START": str(bridge / "clumondo" / "model_data" / "start.tif"), "INPUT_DRIVERS": island,
                               "SETTINGS": clumondo, "REGRESSIONS": clumondo, "TIMES": 2, "MAX_AGE": 5, "INPUT_SEED": 18},
         "simulate_futures": {"INPUT_LANDSCAPE": str(futures / "start.tif"), "INPUT_PRESSURE": str(futures / "pressure.tif"),
-                             "INPUT_SUBREGIONS": str(futures / "subregions.tif"), "INPUT_DRIVERS": [island],
+                             "INPUT_SUBREGIONS": str(futures / "subregions.tif"), "INPUT_DRIVERS": island,
                              "INPUT_SEED": 19, "POTENTIAL": potential, "DEMAND": develop, "NEIGHBORHOOD": 6,
                              "COMPACTNESS_MEAN": 0.5, "COMPACTNESS_RANGE": 0.2,
                              "PATCH_SIZES": lambda d: d["futures_patch_library"]["OUTPUT_TABLE"]},
