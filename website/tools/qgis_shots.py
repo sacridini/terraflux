@@ -213,6 +213,7 @@ def main() -> int:
                     sys.exit(f"{page}: {s['name']}: no block {s.get('form', s.get('window'))!r}")
             # (a block runs when a picture needs it, or a block that runs reads it)
             needed = [s["window"] for s in shots if "window" in s]
+            needed += [n.partition(".")[0] for s in shots for n in s.get("show", []) if "." in n]
             needed += [src.id for s in shots if "form" in s for src in read_by(before[s["form"]])]
             for n in needed:
                 needed += [src.id for src in read_by(before[n]) if src.id not in needed]

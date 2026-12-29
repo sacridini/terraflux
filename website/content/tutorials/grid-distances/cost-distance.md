@@ -266,6 +266,146 @@ along its whole length.
     Beier et al. (2008) and Etherington (2016) are the references for the method; van Etten (2017) for gdistance,
     whose operators these are.
 
+### In QGIS
+
+In the [QGIS plugin](/app/qgis-plugin/), first the resistance of each class (a rule in each line):
+
+```tfqgisrun
+tool: raster_reclassify
+id: resistance
+with:
+  map: clc_100m.tif
+  rules: "23 24 25 -> 1\n29 -> 2\n21 26 27 32 35 36 -> 5\n18 20 -> 10\n12 -> 20\n10 11 -> 30\n7 8 9 -> 50\n1 2 3 4 5 6 40 41 -> 100\n* -> 20"
+```
+
+The tools of **Distance & restoration** make the transition from it and correct it themselves; **Neighbours of a cell** and,
+under **Advanced Parameters**, **Resistance between two cells** are its settings. The least-cost paths leave from the first
+point of the layer, the southern forest:
+
+```tfqgisrun
+tool: least_cost_paths
+id: paths
+with:
+  resistance: "@resistance.map"
+  origin: forests.geojson
+  goals: forests.geojson
+```
+
+A line for each goal, in the order of the points (the first, from the southern forest to itself, has no length). The costs
+between all five points:
+
+```tfqgisrun
+tool: least_cost_distances
+id: costs
+with:
+  resistance: "@resistance.map"
+  from: forests.geojson
+expect:
+  table: |
+    point,point_2,point_3,point_4,point_5
+    1,218939,102312,192382,279518
+    2,0,230767,75218,61110
+```
+
+#### The isochrones and the corridor in QGIS
+
+These start from whole forests: number the patches and keep one in each map.
+
+```tfqgisrun
+tool: raster_calc
+id: forest
+with:
+  a: "clc_100m.tif"
+  expression: "a >= 23 and a <= 25"
+```
+
+```tfqgisrun
+tool: raster_label
+id: patches
+with:
+  map: "@forest.map"
+  classes: [1]
+  neighbours: 8
+```
+
+```tfqgisrun
+tool: raster_calc
+id: south
+with:
+  a: "@patches.map"
+  expression: "coalesce(a == 125, 0)"
+expect:
+  map: |
+    value,cells
+    1,9151
+```
+
+```tfqgisrun
+tool: raster_calc
+id: north_east
+with:
+  a: "@patches.map"
+  expression: "coalesce(a == 68, 0)"
+expect:
+  map: |
+    value,cells
+    1,2860
+```
+
+The numbers are the tool's own: 125 is the southern forest (55 above) and 68 the north-eastern one (96). **Origins** takes
+points or a raster of areas such as these:
+
+```tfqgisrun
+tool: accumulated_cost
+id: from_south
+with:
+  resistance: "@resistance.map"
+  origins: "@south.map"
+```
+
+```tfqgisrun
+tool: accumulated_cost
+id: from_north_east
+with:
+  resistance: "@resistance.map"
+  origins: "@north_east.map"
+```
+
+![The accumulated cost from the southern forest, in QGIS](/img/tutorials/grid-distances/cost-distance/qgis-cost.png "The accumulated cost from the southern forest, in QGIS. The bright patches are Lake Steinhude and Hannover.")
+
+For the isochrones, run QGIS's own **Contour** on the first map, or give it the renderer **Contours** in **Layer Styling**.
+The corridor is the sum of the two maps, here as the share by which each cell's best route is dearer than the least cost:
+
+```tfqgisrun
+tool: raster_calc
+id: corridor
+with:
+  a: "@from_south.map"
+  b: "@from_north_east.map"
+  expression: "(a + b) / 202287 - 1"
+```
+
+The least cost, 202,287, is the smallest value of `a + b` (**Layer Properties > Information**, or **Raster layer
+statistics**). The cells outside the two forests within 2% (1), 5% (2) and 10% (3):
+
+```tfqgisrun
+tool: raster_calc
+id: within
+with:
+  a: "@corridor.map"
+  b: "@south.map"
+  c: "@north_east.map"
+  expression: "0 if b + c > 0 or a > 0.1 else 1 if a <= 0.02 else 2 if a <= 0.05 else 3"
+expect:
+  map: |
+    value,cells
+    1,4003
+    2,3130
+    3,7638
+```
+
+4,003 cells within 2%, 7,133 within 5% and 14,771 within 10%, as above.
+
 ### In Python
 
 All the `cost` operators are in the library, as `tf.cost`: gdistance's transitions, accumulated costs, paths and

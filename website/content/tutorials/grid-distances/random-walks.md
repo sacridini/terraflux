@@ -291,6 +291,135 @@ Random walkers waste so much on wandering that distance matters relatively less 
     observed movements; without movement data, present a range. van Etten (2017) documents the gdistance
     functions these operators reproduce.
 
+### In QGIS
+
+In the [QGIS plugin](/app/qgis-plugin/), the resistance and the two forests as in [part 1](../cost-distance/):
+
+```tfqgisrun
+tool: raster_reclassify
+id: resistance
+with:
+  map: clc_100m.tif
+  rules: "23 24 25 -> 1\n29 -> 2\n21 26 27 32 35 36 -> 5\n18 20 -> 10\n12 -> 20\n10 11 -> 30\n7 8 9 -> 50\n1 2 3 4 5 6 40 41 -> 100\n* -> 20"
+```
+
+```tfqgisrun
+tool: raster_calc
+id: forest
+with:
+  a: "clc_100m.tif"
+  expression: "a >= 23 and a <= 25"
+```
+
+```tfqgisrun
+tool: raster_label
+id: patches
+with:
+  map: "@forest.map"
+  classes: [1]
+  neighbours: 8
+```
+
+```tfqgisrun
+tool: raster_calc
+id: south
+with:
+  a: "@patches.map"
+  expression: "coalesce(a == 125, 0)"
+expect:
+  map: |
+    value,cells
+    1,9151
+```
+
+```tfqgisrun
+tool: raster_calc
+id: north_east
+with:
+  a: "@patches.map"
+  expression: "coalesce(a == 68, 0)"
+expect:
+  map: |
+    value,cells
+    1,2860
+```
+
+The random walk. The tool makes the transition and its correction itself: `r` for a random walk, `c` when there is a theta.
+**Costs in cells** is the `scale` of the corrections:
+
+```tfqgisrun
+tool: random_walk_passages
+id: walk
+with:
+  resistance: "@resistance.map"
+  origins: "@south.map"
+  goals: "@north_east.map"
+  scale: true
+```
+
+Randomised shortest paths are the same tool with a **Preference for cheap routes (theta)**:
+
+```tfqgisrun
+tool: random_walk_passages
+id: rsp
+with:
+  resistance: "@resistance.map"
+  origins: "@south.map"
+  goals: "@north_east.map"
+  theta: 0.001
+  scale: true
+```
+
+![The passages of randomised shortest paths, in QGIS](/img/tutorials/grid-distances/random-walks/qgis-rsp.png "The passages with θ = 0.001, from the southern forest to the north-eastern one, in QGIS.")
+
+The cells outside the forests with a passage of at least 0.01:
+
+```tfqgisrun
+tool: raster_calc
+id: channel
+with:
+  a: "@rsp.map"
+  b: "@south.map"
+  c: "@north_east.map"
+  expression: "a >= 0.01 and b + c == 0"
+expect:
+  map: |
+    value,cells
+    1,5641
+```
+
+5,641, as in the slider. For its other frames, **Run as Batch Process** with a theta in each row. The two distances between
+the five points:
+
+```tfqgisrun
+tool: commute_distances
+id: commute
+with:
+  resistance: "@resistance.map"
+  points: forests.geojson
+  scale: true
+expect:
+  table: |
+    point,point_2,point_3,point_4,point_5
+    1,3013754,1778933,2683466,3532454
+```
+
+```tfqgisrun
+tool: randomised_path_distances
+id: rsp_distance
+with:
+  resistance: "@resistance.map"
+  from: forests.geojson
+  theta: 0.001
+  scale: true
+expect:
+  table: |
+    point,point_2,point_3,point_4,point_5
+    1,4179,1919,3632,5891
+```
+
+Without **Costs in cells** the costs are in metres, and the same walk needs a theta 100 times smaller (the cells have 100 m).
+
 ### In Python
 
 The same walks are in `tf.cost`: [`tf.cost.passage`][terraflux.cost.passage] ([[cost.passage]]),

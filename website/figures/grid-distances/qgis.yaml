@@ -1,0 +1,5 @@
+# The pictures of QGIS in the grid distance tutorials (website/tools/qgis_shots.py).
+tutorials/grid-distances/cost-distance:
+  - { name: qgis-cost, window: from_south, show: [map], search: accumulated cost }
+tutorials/grid-distances/random-walks:
+  - { name: qgis-rsp, window: rsp, show: [map], max: 0.2, search: random walk }
