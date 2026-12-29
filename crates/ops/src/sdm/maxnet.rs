@@ -52,7 +52,18 @@ pub struct MaxNet {
     pub clamp: bool,
 }
 
+/// maxnet's default feature classes for a number of presences.
+pub fn default_classes(presences: usize) -> &'static str {
+    match presences {
+        0..10 => "l",
+        10..15 => "lq",
+        15..80 => "lqh",
+        _ => "lqph",
+    }
+}
+
 /// The settings of a fit.
+#[derive(Clone, Copy)]
 pub struct Settings<'a> {
     pub categorical: &'a [String],
     pub classes: &'a str,

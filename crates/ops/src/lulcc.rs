@@ -347,7 +347,7 @@ pub fn step(
                     if !r.converged {
                         ctx.warn(format!(
                             "step {step}{place}: the allocation did not meet the demand in {max_iter} iterations \
-                             (largest difference {} cells): the last one is kept",
+                             (largest difference {} cells): the closest one is kept",
                             r.max_diff
                         ));
                     }
@@ -447,7 +447,11 @@ impl Operator for StepOp {
         .input(PortSpec::optional("regional", Type::Regional, "or a demand per region (demand.regional)"))
         .input(PortSpec::new("step", Type::Integer, "the step (1, 2...)"))
         .input(PortSpec::new("rng", Type::Rng, "R's generator, carried from step to step"))
-        .input(PortSpec::optional("restrictions", Type::Map, "cells that keep their class (non-zero)"))
+        .input(PortSpec::optional(
+            "restrictions",
+            Type::Map,
+            "cells that keep their class (non-zero), whatever the rules",
+        ))
         .output(PortSpec::new("landscape", Type::Map, "the map at the end of the step"))
         .output(PortSpec::new("history", Type::Map, "the history updated"))
         .output(PortSpec::new("info", Type::Table, "iterations, convergence and cells of each class"))

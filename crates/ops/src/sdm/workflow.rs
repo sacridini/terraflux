@@ -8,6 +8,7 @@ use terraflux_raster::Grid;
 
 use super::evaluate::{Classes, boyce, evaluate, omission_rate};
 use super::extrapolation::Frame;
+use super::maxnet;
 use super::model::{Learner, Model};
 use crate::change::numpy_sum;
 use crate::signatures::NumpyRng;
@@ -108,6 +109,16 @@ pub fn fit(
     cv: bool,
     tell: &mut dyn FnMut(Option<(usize, usize)>) -> bool,
 ) -> Result<Fitted, String> {
+    // MaxNet's default feature classes are, on the folds, those of all the presences, as the final model's: by its
+    // own presences a fold could get fewer, and the scores would be those of another model
+    let fixed = match s {
+        Learner::Maxnet(m) if m.classes == "default" => {
+            let presences = y.iter().filter(|v| **v == 1.0).count();
+            Some(Learner::Maxnet(maxnet::Settings { classes: maxnet::default_classes(presences), ..*m }))
+        }
+        _ => None,
+    };
+    let on_folds = fixed.as_ref().unwrap_or(s);
     let mut metrics = Vec::new();
     let mut oof = None;
     if let (true, Some(f)) = (cv, folds) {
@@ -123,7 +134,7 @@ pub fn fit(
             let test: Vec<usize> = (0..y.len()).filter(|&i| f[i] == *k).collect();
             let ytr: Vec<f64> = train.iter().map(|&i| y[i]).collect();
             let wtr: Option<Vec<f64>> = weights.map(|w| train.iter().map(|&i| w[i]).collect());
-            let m = s.fit(&rows(x, &train), &ytr, wtr.as_deref(), &mut || tell(None))?;
+            let m = on_folds.fit(&rows(x, &train), &ytr, wtr.as_deref(), &mut || tell(None))?;
             let mut pred = vec![f64::NAN; y.len()];
             for (i, v) in train.iter().zip(suitability(&m, &rows(x, &train))?) {
                 pred[*i] = v;

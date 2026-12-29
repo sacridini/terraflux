@@ -1147,9 +1147,8 @@ fn maxnet_settings(sig: OpSignature) -> OpSignature {
         .param(PortSpec::optional(
             "classes",
             Type::Text,
-            "the feature classes: default (maxnet's, by each fit's presences: l, lq, lqh or lqph; with \
-             cross-validation a fold's model may get fewer than the final one: give the letters to fix them), or \
-             letters of l, q, p, h, t",
+            "the feature classes: default (maxnet's, by the number of presences: l, lq, lqh or lqph; the folds of a \
+             cross-validation take the final model's), or letters of l, q, p, h, t",
         ))
         .param(PortSpec::optional("regmult", Type::Number, "the regularisation multiplier (default 1)"))
         .param(PortSpec::optional(

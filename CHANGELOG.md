@@ -7,6 +7,12 @@ version.
 
 ## [Unreleased]
 
+### Fixed
+- **`change.fos` counts a connectivity of 0 as foreground** (the library's `cpp/gtb/change.cpp`): GuidosToolbox's foreground is 0 to 100 (its rare class 0 to 9), but a 0 at either date was taken as missing, so the gains, the losses and the common foreground left those cells out and differed a little from `change.simple`'s.
+- **A restricted cell keeps its class whatever the rules say** (`lulcc.step`, CLUE-S and ordered allocation; the library's `cpp/sim/rules.cpp`): as in lulcc, a cell whose own class the conversion matrix or a neighbourhood rule no longer allowed was converted even when restricted, against lulcc's own manual ("cells that are not allowed to change").
+- **CLUE-S keeps its closest pass when none meets the demand** (`lulcc.step`; the library's `cpp/sim/clues.cpp`): lulcc keeps the last one, which with a `scale` too large for the map may be the whole map of one class. `max_diff` and `mean_diff` are those of the map given, and `converged` still says 0.
+- **The folds of `sdm.fit` take the final model's feature classes** (`crates/ops/src/sdm/workflow.rs`): with MaxNet's default classes each fold took them by its own presences, so with 83 presences the scores were of an `lqh` model and the map of an `lqph` one. The model, its map and its threshold are the same as before; the scores may change a little.
+
 ## [1.71.3] - 2026-11-26
 
 ### Fixed
