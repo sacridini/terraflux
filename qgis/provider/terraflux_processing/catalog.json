@@ -9126,6 +9126,2437 @@
      "sets": {}
     }
    ]
+  },
+  {
+   "op": "surface.metrics",
+   "name": "surface_metrics",
+   "title": "Surface metrics",
+   "group": "Surface metrics",
+   "group_id": "surface_metrics",
+   "help": "Metrics of a continuous map (an elevation, a canopy height, an NDVI) without cutting it into classes, as the R package geodiv: roughness, slopes, summits, bearing area, autocorrelation and texture direction.",
+   "tags": [
+    "geodiv",
+    "roughness",
+    "gradient",
+    "sa",
+    "sq",
+    "continuous"
+   ],
+   "url": "https://sacridini.github.io/terraflux/operators/surface-metrics/#op-surface-metrics",
+   "inputs": [
+    {
+     "name": "map",
+     "kind": "raster",
+     "required": true,
+     "label": "Elevation model or other surface",
+     "doc": "The surface: an elevation model, a canopy height, an NDVI..."
+    }
+   ],
+   "params": [
+    {
+     "name": "metrics",
+     "kind": "list",
+     "required": false,
+     "label": "Metrics",
+     "doc": "The metrics, separated by commas (sa, sq, sku, sdr). Empty: all of them.",
+     "advanced": false
+    }
+   ],
+   "outputs": [
+    {
+     "name": "table",
+     "kind": "table",
+     "label": "Surface metrics",
+     "doc": "A column per metric",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    }
+   ]
+  },
+  {
+   "op": "surface.window",
+   "name": "surface_window",
+   "title": "Surface metrics in a moving window",
+   "group": "Surface metrics",
+   "group_id": "surface_metrics",
+   "help": "The surface metrics of geodiv around every cell: a band for each metric.",
+   "tags": [
+    "geodiv",
+    "roughness",
+    "moving window",
+    "continuous"
+   ],
+   "url": "https://sacridini.github.io/terraflux/operators/surface-metrics/#op-surface-window",
+   "inputs": [
+    {
+     "name": "map",
+     "kind": "raster",
+     "required": true,
+     "label": "Elevation model or other surface",
+     "doc": "The surface: an elevation model, a canopy height, an NDVI..."
+    }
+   ],
+   "params": [
+    {
+     "name": "metrics",
+     "kind": "list",
+     "required": false,
+     "label": "Metrics",
+     "doc": "The metrics, separated by commas (sa, sq). Empty: all of them, which takes long.",
+     "advanced": false,
+     "default": "sa"
+    },
+    {
+     "name": "window",
+     "kind": "integer",
+     "required": false,
+     "label": "Window (cells, odd)",
+     "doc": "The window's side in cells, odd, 3 or more (5)",
+     "advanced": false,
+     "default": 5
+    },
+    {
+     "name": "shape",
+     "kind": "choice",
+     "required": false,
+     "label": "Shape of the window",
+     "doc": "Square (default) or circle",
+     "advanced": true,
+     "choices": [
+      "square",
+      "circle"
+     ],
+     "whole": false,
+     "default": "square"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "maps",
+     "kind": "raster",
+     "label": "Surface metrics",
+     "doc": "A map per metric, by its name",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    }
+   ]
+  },
+  {
+   "op": "surface.geomorphons",
+   "name": "surface_geomorphons",
+   "title": "Landforms (geomorphons)",
+   "group": "Surface metrics",
+   "group_id": "surface_metrics",
+   "help": "The ten landforms of Jasiewicz and Stepinski (2013), as GRASS's r.geomorphon: flat, peak, ridge, shoulder, spur, slope, hollow, footslope, valley and pit.",
+   "tags": [
+    "r.geomorphon",
+    "relief",
+    "ridge",
+    "valley",
+    "landform"
+   ],
+   "url": "https://sacridini.github.io/terraflux/operators/surface-metrics/#op-surface-geomorphons",
+   "inputs": [
+    {
+     "name": "dem",
+     "kind": "raster",
+     "required": true,
+     "label": "Elevation model",
+     "doc": "The DEM (projected; read as float32, as GRASS reads it)"
+    }
+   ],
+   "params": [
+    {
+     "name": "search",
+     "kind": "number",
+     "required": false,
+     "label": "Search radius",
+     "doc": "The outer search radius, in cells or map units (3)",
+     "advanced": false,
+     "default": 3.0
+    },
+    {
+     "name": "flat",
+     "kind": "number",
+     "required": false,
+     "label": "Flatness threshold (degrees)",
+     "doc": "The flatness threshold, degrees (1)",
+     "advanced": false,
+     "default": 1.0
+    },
+    {
+     "name": "skip",
+     "kind": "number",
+     "required": false,
+     "label": "Inner radius not looked at",
+     "doc": "The inner radius not looked at (0)",
+     "advanced": true,
+     "default": 0.0
+    },
+    {
+     "name": "dist",
+     "kind": "number",
+     "required": false,
+     "label": "Flatness distance (0: none)",
+     "doc": "The flatness distance (0: none)",
+     "advanced": true
+    },
+    {
+     "name": "units",
+     "kind": "choice",
+     "required": false,
+     "label": "Unit of the radii",
+     "doc": "Of search, skip and dist: cells (default) or map",
+     "advanced": true,
+     "choices": [
+      "cells",
+      "map"
+     ],
+     "whole": false,
+     "default": "cells"
+    },
+    {
+     "name": "comparison",
+     "kind": "choice",
+     "required": false,
+     "label": "How the angles are compared",
+     "doc": "How the angles decide a direction (anglev1)",
+     "advanced": true,
+     "choices": [
+      "anglev1",
+      "anglev2",
+      "anglev2_distance"
+     ],
+     "whole": false
+    },
+    {
+     "name": "extended",
+     "kind": "bool",
+     "required": false,
+     "label": "Extended correction",
+     "doc": "The extended correction (-e): ridges, peaks, shoulders and footslopes looked at again within half the radius",
+     "advanced": true,
+     "default": false
+    }
+   ],
+   "outputs": [
+    {
+     "name": "forms",
+     "kind": "raster",
+     "label": "Landforms",
+     "doc": "The landform of each cell, 1 to 10",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "ternary",
+     "kind": "raster",
+     "label": "Ternary pattern",
+     "doc": "The ternary pattern (0 to 6560, 498 codes)",
+     "create": false,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "share",
+     "kind": "table",
+     "label": "Share of each landform",
+     "doc": "Form, cells, share",
+     "create": false,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "intensity",
+     "kind": "raster",
+     "label": "Intensity",
+     "doc": "A measure of the geomorphon (with measures)",
+     "create": false,
+     "needs": [],
+     "sets": {
+      "measures": true
+     }
+    },
+    {
+     "name": "exposition",
+     "kind": "raster",
+     "label": "Exposition",
+     "doc": "A measure of the geomorphon (with measures)",
+     "create": false,
+     "needs": [],
+     "sets": {
+      "measures": true
+     }
+    },
+    {
+     "name": "range",
+     "kind": "raster",
+     "label": "Range",
+     "doc": "A measure of the geomorphon (with measures)",
+     "create": false,
+     "needs": [],
+     "sets": {
+      "measures": true
+     }
+    },
+    {
+     "name": "variance",
+     "kind": "raster",
+     "label": "Variance",
+     "doc": "A measure of the geomorphon (with measures)",
+     "create": false,
+     "needs": [],
+     "sets": {
+      "measures": true
+     }
+    },
+    {
+     "name": "elongation",
+     "kind": "raster",
+     "label": "Elongation",
+     "doc": "A measure of the geomorphon (with measures)",
+     "create": false,
+     "needs": [],
+     "sets": {
+      "measures": true
+     }
+    },
+    {
+     "name": "azimuth",
+     "kind": "raster",
+     "label": "Azimuth",
+     "doc": "A measure of the geomorphon (with measures)",
+     "create": false,
+     "needs": [],
+     "sets": {
+      "measures": true
+     }
+    },
+    {
+     "name": "extend",
+     "kind": "raster",
+     "label": "Extend",
+     "doc": "A measure of the geomorphon (with measures)",
+     "create": false,
+     "needs": [],
+     "sets": {
+      "measures": true
+     }
+    },
+    {
+     "name": "width",
+     "kind": "raster",
+     "label": "Width",
+     "doc": "A measure of the geomorphon (with measures)",
+     "create": false,
+     "needs": [],
+     "sets": {
+      "measures": true
+     }
+    }
+   ]
+  },
+  {
+   "op": "surface.hsp",
+   "name": "surface_hsp",
+   "title": "Hierarchical slope position",
+   "group": "Surface metrics",
+   "group_id": "surface_metrics",
+   "help": "Ridges and valleys at every scale at once (spatialEco's hsp): the topographic position summed over windows of growing size.",
+   "tags": [
+    "spatialEco",
+    "tpi",
+    "topographic position",
+    "ridge",
+    "valley"
+   ],
+   "url": "https://sacridini.github.io/terraflux/operators/surface-metrics/#op-surface-hsp",
+   "inputs": [
+    {
+     "name": "map",
+     "kind": "raster",
+     "required": true,
+     "label": "Elevation model or other surface",
+     "doc": "The surface: an elevation model, a canopy height, an NDVI..."
+    }
+   ],
+   "params": [
+    {
+     "name": "min_scale",
+     "kind": "number",
+     "required": false,
+     "label": "Smallest window (cells)",
+     "doc": "The first scale (3)",
+     "advanced": false,
+     "default": 3.0
+    },
+    {
+     "name": "max_scale",
+     "kind": "number",
+     "required": false,
+     "label": "Largest window (cells)",
+     "doc": "The last scale (27)",
+     "advanced": false,
+     "default": 27.0
+    },
+    {
+     "name": "inc",
+     "kind": "number",
+     "required": false,
+     "label": "Step between windows (cells)",
+     "doc": "The scales' step (4)",
+     "advanced": false,
+     "default": 4.0
+    },
+    {
+     "name": "win",
+     "kind": "choice",
+     "required": false,
+     "label": "Shape of the window",
+     "doc": "Rectangle (default) or circle",
+     "advanced": true,
+     "choices": [
+      "rectangle",
+      "circle"
+     ],
+     "whole": false,
+     "default": "rectangle"
+    },
+    {
+     "name": "normalize",
+     "kind": "bool",
+     "required": false,
+     "label": "Normalised",
+     "doc": "Normalised TPIs",
+     "advanced": true,
+     "default": false
+    }
+   ],
+   "outputs": [
+    {
+     "name": "map",
+     "kind": "raster",
+     "label": "Slope position",
+     "doc": "The HSP",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    }
+   ]
+  },
+  {
+   "op": "surface.vrm",
+   "name": "surface_vrm",
+   "title": "Vector ruggedness measure",
+   "group": "Surface metrics",
+   "group_id": "surface_metrics",
+   "help": "How rugged the terrain is, apart from how steep it is (spatialEco's vrm): 0 on a plane, even a sloping one.",
+   "tags": [
+    "spatialEco",
+    "ruggedness",
+    "vrm",
+    "terrain"
+   ],
+   "url": "https://sacridini.github.io/terraflux/operators/surface-metrics/#op-surface-vrm",
+   "inputs": [
+    {
+     "name": "map",
+     "kind": "raster",
+     "required": true,
+     "label": "Elevation model or other surface",
+     "doc": "The surface: an elevation model, a canopy height, an NDVI..."
+    }
+   ],
+   "params": [
+    {
+     "name": "s",
+     "kind": "integer",
+     "required": false,
+     "label": "Window (cells, odd)",
+     "doc": "The side of the window, an odd number of cells.",
+     "advanced": false,
+     "default": 3,
+     "min": 3,
+     "max": 999
+    }
+   ],
+   "outputs": [
+    {
+     "name": "map",
+     "kind": "raster",
+     "label": "Ruggedness",
+     "doc": "The VRM",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    }
+   ]
+  },
+  {
+   "op": "surface.srr",
+   "name": "surface_srr",
+   "title": "Surface relief ratio",
+   "group": "Surface metrics",
+   "group_id": "surface_metrics",
+   "help": "The mean height of a window between its lowest and its highest cell (spatialEco's srr): near 0 in a broad valley, near 1 on a plateau.",
+   "tags": [
+    "spatialEco",
+    "relief",
+    "terrain"
+   ],
+   "url": "https://sacridini.github.io/terraflux/operators/surface-metrics/#op-surface-srr",
+   "inputs": [
+    {
+     "name": "map",
+     "kind": "raster",
+     "required": true,
+     "label": "Elevation model or other surface",
+     "doc": "The surface: an elevation model, a canopy height, an NDVI..."
+    }
+   ],
+   "params": [
+    {
+     "name": "s",
+     "kind": "integer",
+     "required": false,
+     "label": "Window (cells, odd)",
+     "doc": "The side of the window, an odd number of cells.",
+     "advanced": false,
+     "default": 5,
+     "min": 3,
+     "max": 999
+    }
+   ],
+   "outputs": [
+    {
+     "name": "map",
+     "kind": "raster",
+     "label": "Relief ratio",
+     "doc": "The SRR",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    }
+   ]
+  },
+  {
+   "op": "surface.dissection",
+   "name": "surface_dissection",
+   "title": "Dissection",
+   "group": "Surface metrics",
+   "group_id": "surface_metrics",
+   "help": "Martonne's dissection (spatialEco's): where each cell stands between the lowest and the highest of its window.",
+   "tags": [
+    "spatialEco",
+    "martonne",
+    "relief",
+    "terrain"
+   ],
+   "url": "https://sacridini.github.io/terraflux/operators/surface-metrics/#op-surface-dissection",
+   "inputs": [
+    {
+     "name": "map",
+     "kind": "raster",
+     "required": true,
+     "label": "Elevation model or other surface",
+     "doc": "The surface: an elevation model, a canopy height, an NDVI..."
+    }
+   ],
+   "params": [
+    {
+     "name": "s",
+     "kind": "integer",
+     "required": false,
+     "label": "Window (cells, odd)",
+     "doc": "The side of the window, an odd number of cells.",
+     "advanced": false,
+     "default": 5,
+     "min": 3,
+     "max": 999
+    }
+   ],
+   "outputs": [
+    {
+     "name": "map",
+     "kind": "raster",
+     "label": "Dissection",
+     "doc": "The dissection",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    }
+   ]
+  },
+  {
+   "op": "surface.curvature",
+   "name": "surface_curvature",
+   "title": "Curvature",
+   "group": "Surface metrics",
+   "group_id": "surface_metrics",
+   "help": "A curvature of a surface, as spatialEco: planform, profile, total, McNab's or Bolstad's.",
+   "tags": [
+    "spatialEco",
+    "planform",
+    "profile",
+    "mcnab",
+    "bolstad",
+    "terrain"
+   ],
+   "url": "https://sacridini.github.io/terraflux/operators/surface-metrics/#op-surface-curvature",
+   "inputs": [
+    {
+     "name": "map",
+     "kind": "raster",
+     "required": true,
+     "label": "Elevation model or other surface",
+     "doc": "The surface: an elevation model, a canopy height, an NDVI..."
+    }
+   ],
+   "params": [
+    {
+     "name": "type",
+     "kind": "choice",
+     "required": false,
+     "label": "Curvature",
+     "doc": "Planform (default), profile, total, mcnab, bolstad",
+     "advanced": false,
+     "choices": [
+      "planform",
+      "profile",
+      "total",
+      "mcnab",
+      "bolstad"
+     ],
+     "whole": false,
+     "default": "planform"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "map",
+     "kind": "raster",
+     "label": "Curvature",
+     "doc": "The curvature",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    }
+   ]
+  },
+  {
+   "op": "surface.fit_plane",
+   "name": "surface_fit_plane",
+   "title": "Trend of a surface",
+   "group": "Surface metrics",
+   "group_id": "surface_metrics",
+   "help": "The polynomial surface that fits a map best, and the map without it, as geodiv: take the trend out before measuring roughness.",
+   "tags": [
+    "geodiv",
+    "trend",
+    "detrend",
+    "polynomial"
+   ],
+   "url": "https://sacridini.github.io/terraflux/operators/surface-metrics/#op-surface-fit-plane",
+   "inputs": [
+    {
+     "name": "map",
+     "kind": "raster",
+     "required": true,
+     "label": "Elevation model or other surface",
+     "doc": "The surface: an elevation model, a canopy height, an NDVI..."
+    }
+   ],
+   "params": [
+    {
+     "name": "order",
+     "kind": "text",
+     "required": false,
+     "label": "Order of the polynomial",
+     "doc": "0 to 6, or best: the order from 0 to 3 that leaves the smallest residuals.",
+     "advanced": false,
+     "default": "best"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "plane",
+     "kind": "raster",
+     "label": "Trend",
+     "doc": "The trend fitted",
+     "create": false,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "residuals",
+     "kind": "raster",
+     "label": "Surface without its trend",
+     "doc": "The surface less its trend",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    }
+   ]
+  },
+  {
+   "op": "surface.gravity",
+   "name": "surface_gravity",
+   "title": "Gravity potential",
+   "group": "Surface metrics",
+   "group_id": "surface_metrics",
+   "help": "The pressure of towns, markets or roads on every cell, as Dinamica EGO: the sum of the sources' masses over their distances, raised to an exponent.",
+   "tags": [
+    "dinamica ego",
+    "attraction",
+    "distance decay",
+    "urban",
+    "driver"
+   ],
+   "url": "https://sacridini.github.io/terraflux/operators/surface-metrics/#op-surface-gravity",
+   "inputs": [
+    {
+     "name": "sources",
+     "kind": "raster",
+     "required": true,
+     "label": "Masses of the sources",
+     "doc": "The masses (no value or 0: not a source)"
+    },
+    {
+     "name": "mask",
+     "kind": "raster",
+     "required": false,
+     "label": "Mask",
+     "doc": "The result has no value where this map has none."
+    }
+   ],
+   "params": [
+    {
+     "name": "exponent",
+     "kind": "number",
+     "required": false,
+     "label": "Distance decay (exponent)",
+     "doc": "The distance decay beta (2; 0: none)",
+     "advanced": false,
+     "default": 2
+    },
+    {
+     "name": "unit",
+     "kind": "choice",
+     "required": false,
+     "label": "Unit of the distances",
+     "doc": "Distances in cells (default, Dinamica's) or map units",
+     "advanced": true,
+     "choices": [
+      "cells",
+      "map"
+     ],
+     "whole": false,
+     "default": "cells"
+    },
+    {
+     "name": "method",
+     "kind": "choice",
+     "required": false,
+     "label": "Computation",
+     "doc": "Direct (every pair, in a fixed order), fft (a convolution, about 1e-15 of the largest term off), or auto (default: direct up to 2000 sources or 1e8 pairs)",
+     "advanced": true,
+     "choices": [
+      "auto",
+      "direct",
+      "fft"
+     ],
+     "whole": false
+    }
+   ],
+   "outputs": [
+    {
+     "name": "map",
+     "kind": "raster",
+     "label": "Potential",
+     "doc": "The potential",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    }
+   ]
+  },
+  {
+   "op": "hydro.breach",
+   "name": "hydro_breach",
+   "title": "Breach depressions",
+   "group": "Terrain hydrology",
+   "group_id": "terrain_hydrology",
+   "help": "Cuts channels through the rims of the depressions of an elevation model, as WhiteboxTools: it often changes the terrain less than filling them.",
+   "tags": [
+    "whitebox",
+    "sinks",
+    "pits",
+    "carve",
+    "dem",
+    "fill"
+   ],
+   "url": "https://sacridini.github.io/terraflux/operators/terrain-hydrology/#op-hydro-breach",
+   "inputs": [
+    {
+     "name": "dem",
+     "kind": "raster",
+     "required": true,
+     "label": "Elevation model",
+     "doc": "The elevations (no value: missing), best with depressions filled"
+    }
+   ],
+   "params": [
+    {
+     "name": "max_length",
+     "kind": "integer",
+     "required": false,
+     "label": "Longest channel (cells)",
+     "doc": "The longest channel, in cells (100)",
+     "advanced": false,
+     "default": 100
+    },
+    {
+     "name": "fill_rest",
+     "kind": "bool",
+     "required": false,
+     "label": "Fill the depressions left",
+     "doc": "Fill the depressions no channel could solve (default true)",
+     "advanced": false,
+     "default": true
+    },
+    {
+     "name": "max_cost",
+     "kind": "number",
+     "required": false,
+     "label": "Costliest channel",
+     "doc": "The costliest channel to cut (default: any)",
+     "advanced": true
+    },
+    {
+     "name": "min_dist",
+     "kind": "bool",
+     "required": false,
+     "label": "Prefer shorter channels",
+     "doc": "Count the channel's length in its cost, preferring shorter channels (default true)",
+     "advanced": true,
+     "default": true
+    },
+    {
+     "name": "flat_increment",
+     "kind": "number",
+     "required": false,
+     "label": "Drop per cell along a channel",
+     "doc": "The drop per cell along a channel (default: from the elevations, as WhiteboxTools)",
+     "advanced": true
+    }
+   ],
+   "outputs": [
+    {
+     "name": "map",
+     "kind": "raster",
+     "label": "Breached elevation model",
+     "doc": "The breached DEM",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    }
+   ]
+  },
+  {
+   "op": "hydro.watersheds",
+   "name": "hydro_watersheds",
+   "title": "Watersheds of outlets",
+   "group": "Terrain hydrology",
+   "group_id": "terrain_hydrology",
+   "help": "The area that drains to each outlet, stream link or lake: every cell takes the label of the first one below it.",
+   "tags": [
+    "basin",
+    "catchment",
+    "outlets",
+    "d8"
+   ],
+   "url": "https://sacridini.github.io/terraflux/operators/terrain-hydrology/#op-hydro-watersheds",
+   "inputs": [
+    {
+     "name": "dem",
+     "kind": "raster",
+     "required": true,
+     "label": "Elevation model",
+     "doc": "The elevations (no value: missing), best with depressions filled"
+    },
+    {
+     "name": "seeds",
+     "kind": "raster",
+     "required": true,
+     "label": "Outlets (ids)",
+     "doc": "Positive whole labels on the cells water drains to (stream links, outlets, lakes), 0 elsewhere"
+    }
+   ],
+   "params": [
+    {
+     "name": "flats",
+     "kind": "bool",
+     "required": false,
+     "label": "Drain flat areas",
+     "doc": "Drain flat areas towards lower terrain and away from higher terrain (Barnes et al. 2014; default true)",
+     "advanced": true,
+     "default": true
+    }
+   ],
+   "outputs": [
+    {
+     "name": "map",
+     "kind": "raster",
+     "label": "Watersheds",
+     "doc": "The label of the seed each cell drains to",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    }
+   ]
+  },
+  {
+   "op": "hydro.twi",
+   "name": "hydro_twi",
+   "title": "Topographic wetness index",
+   "group": "Terrain hydrology",
+   "group_id": "terrain_hydrology",
+   "help": "Where water gathers: high where much area drains through a gentle slope (Beven and Kirkby 1979), as WhiteboxTools.",
+   "tags": [
+    "twi",
+    "whitebox",
+    "soil moisture",
+    "wetness"
+   ],
+   "url": "https://sacridini.github.io/terraflux/operators/terrain-hydrology/#op-hydro-twi",
+   "inputs": [
+    {
+     "name": "dem",
+     "kind": "raster",
+     "required": true,
+     "label": "Elevation model",
+     "doc": "The elevations (no value: missing), best with depressions filled"
+    },
+    {
+     "name": "sca",
+     "kind": "raster",
+     "required": false,
+     "label": "Specific contributing area",
+     "doc": "A specific contributing area to use instead"
+    },
+    {
+     "name": "slope",
+     "kind": "raster",
+     "required": false,
+     "label": "Slope (degrees)",
+     "doc": "A slope in degrees to use instead"
+    }
+   ],
+   "params": [
+    {
+     "name": "method",
+     "kind": "choice",
+     "required": false,
+     "label": "Flow routing",
+     "doc": "The accumulation of a: fd8 (default), quinn, dinf, d8 or mfd",
+     "advanced": false,
+     "choices": [
+      "d8",
+      "dinf",
+      "fd8",
+      "quinn",
+      "mfd"
+     ],
+     "whole": false,
+     "default": "fd8"
+    },
+    {
+     "name": "flats",
+     "kind": "bool",
+     "required": false,
+     "label": "Drain flat areas",
+     "doc": "Drain flat areas towards lower terrain and away from higher terrain (Barnes et al. 2014; default true)",
+     "advanced": true,
+     "default": true
+    },
+    {
+     "name": "min_slope",
+     "kind": "number",
+     "required": false,
+     "label": "Least slope (tangent)",
+     "doc": "A floor for tan(slope), so flat cells get a value (0: they have none)",
+     "advanced": true
+    }
+   ],
+   "outputs": [
+    {
+     "name": "map",
+     "kind": "raster",
+     "label": "Wetness index",
+     "doc": "The TWI",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    }
+   ]
+  },
+  {
+   "op": "hydro.spi",
+   "name": "hydro_spi",
+   "title": "Stream power index",
+   "group": "Terrain hydrology",
+   "group_id": "terrain_hydrology",
+   "help": "The erosive power of the water that runs over the land (Moore et al. 1991), as WhiteboxTools.",
+   "tags": [
+    "spi",
+    "whitebox",
+    "erosion"
+   ],
+   "url": "https://sacridini.github.io/terraflux/operators/terrain-hydrology/#op-hydro-spi",
+   "inputs": [
+    {
+     "name": "dem",
+     "kind": "raster",
+     "required": true,
+     "label": "Elevation model",
+     "doc": "The elevations (no value: missing), best with depressions filled"
+    },
+    {
+     "name": "sca",
+     "kind": "raster",
+     "required": false,
+     "label": "Specific contributing area",
+     "doc": "A specific contributing area to use instead"
+    },
+    {
+     "name": "slope",
+     "kind": "raster",
+     "required": false,
+     "label": "Slope (degrees)",
+     "doc": "A slope in degrees to use instead"
+    }
+   ],
+   "params": [
+    {
+     "name": "method",
+     "kind": "choice",
+     "required": false,
+     "label": "Flow routing",
+     "doc": "The accumulation of a: fd8 (default), quinn, dinf, d8 or mfd",
+     "advanced": false,
+     "choices": [
+      "d8",
+      "dinf",
+      "fd8",
+      "quinn",
+      "mfd"
+     ],
+     "whole": false,
+     "default": "fd8"
+    },
+    {
+     "name": "flats",
+     "kind": "bool",
+     "required": false,
+     "label": "Drain flat areas",
+     "doc": "Drain flat areas towards lower terrain and away from higher terrain (Barnes et al. 2014; default true)",
+     "advanced": true,
+     "default": true
+    }
+   ],
+   "outputs": [
+    {
+     "name": "map",
+     "kind": "raster",
+     "label": "Stream power",
+     "doc": "The SPI",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    }
+   ]
+  },
+  {
+   "op": "hydro.sti",
+   "name": "hydro_sti",
+   "title": "Sediment transport index (LS factor)",
+   "group": "Terrain hydrology",
+   "group_id": "terrain_hydrology",
+   "help": "The slope length and steepness of soil erosion (Moore and Burch 1986), as WhiteboxTools: the LS factor of the USLE.",
+   "tags": [
+    "sti",
+    "ls factor",
+    "usle",
+    "rusle",
+    "whitebox",
+    "erosion"
+   ],
+   "url": "https://sacridini.github.io/terraflux/operators/terrain-hydrology/#op-hydro-sti",
+   "inputs": [
+    {
+     "name": "dem",
+     "kind": "raster",
+     "required": true,
+     "label": "Elevation model",
+     "doc": "The elevations (no value: missing), best with depressions filled"
+    },
+    {
+     "name": "sca",
+     "kind": "raster",
+     "required": false,
+     "label": "Specific contributing area",
+     "doc": "A specific contributing area to use instead"
+    },
+    {
+     "name": "slope",
+     "kind": "raster",
+     "required": false,
+     "label": "Slope (degrees)",
+     "doc": "A slope in degrees to use instead"
+    }
+   ],
+   "params": [
+    {
+     "name": "method",
+     "kind": "choice",
+     "required": false,
+     "label": "Flow routing",
+     "doc": "The accumulation of a: fd8 (default), quinn, dinf, d8 or mfd",
+     "advanced": false,
+     "choices": [
+      "d8",
+      "dinf",
+      "fd8",
+      "quinn",
+      "mfd"
+     ],
+     "whole": false,
+     "default": "fd8"
+    },
+    {
+     "name": "flats",
+     "kind": "bool",
+     "required": false,
+     "label": "Drain flat areas",
+     "doc": "Drain flat areas towards lower terrain and away from higher terrain (Barnes et al. 2014; default true)",
+     "advanced": true,
+     "default": true
+    },
+    {
+     "name": "sca_exponent",
+     "kind": "number",
+     "required": false,
+     "label": "Exponent of the area",
+     "doc": "M (0.4)",
+     "advanced": true,
+     "default": 0.4
+    },
+    {
+     "name": "slope_exponent",
+     "kind": "number",
+     "required": false,
+     "label": "Exponent of the slope",
+     "doc": "N (1.3)",
+     "advanced": true,
+     "default": 1.3
+    }
+   ],
+   "outputs": [
+    {
+     "name": "map",
+     "kind": "raster",
+     "label": "Transport index",
+     "doc": "The STI",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    }
+   ]
+  },
+  {
+   "op": "hydro.connectivity_index",
+   "name": "hydro_connectivity_index",
+   "title": "Sediment connectivity index",
+   "group": "Terrain hydrology",
+   "group_id": "terrain_hydrology",
+   "help": "How easily sediment from each cell reaches a stream (Borselli et al. 2008), as in InVEST's sediment delivery model.",
+   "tags": [
+    "invest",
+    "borselli",
+    "sediment",
+    "erosion",
+    "sdr"
+   ],
+   "url": "https://sacridini.github.io/terraflux/operators/terrain-hydrology/#op-hydro-connectivity-index",
+   "inputs": [
+    {
+     "name": "dem",
+     "kind": "raster",
+     "required": true,
+     "label": "Elevation model",
+     "doc": "The elevations (no value: missing), best with depressions filled"
+    },
+    {
+     "name": "weight",
+     "kind": "raster",
+     "required": true,
+     "label": "Weight of each cell (USLE C)",
+     "doc": "The weight W of each cell (USLE C)"
+    },
+    {
+     "name": "streams",
+     "kind": "raster",
+     "required": false,
+     "label": "River network",
+     "doc": "1 on the streams (else from the threshold)"
+    }
+   ],
+   "params": [
+    {
+     "name": "threshold",
+     "kind": "number",
+     "required": false,
+     "label": "Accumulation of a stream (cells)",
+     "doc": "Used only without a river network.",
+     "advanced": false,
+     "default": 1000
+    },
+    {
+     "name": "method",
+     "kind": "choice",
+     "required": false,
+     "label": "Flow routing",
+     "doc": "The routing: mfd (default) or d8",
+     "advanced": false,
+     "choices": [
+      "mfd",
+      "d8"
+     ],
+     "whole": false,
+     "default": "mfd"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "map",
+     "kind": "raster",
+     "label": "Connectivity index",
+     "doc": "The index",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    }
+   ]
+  },
+  {
+   "op": "hydro.distance_to_channel",
+   "name": "hydro_distance_to_channel",
+   "title": "Distance to a stream along the flow",
+   "group": "Terrain hydrology",
+   "group_id": "terrain_hydrology",
+   "help": "How far water travels from each cell to a stream, along the slope and not in a straight line, as InVEST.",
+   "tags": [
+    "invest",
+    "downslope",
+    "flow length",
+    "river"
+   ],
+   "url": "https://sacridini.github.io/terraflux/operators/terrain-hydrology/#op-hydro-distance-to-channel",
+   "inputs": [
+    {
+     "name": "dem",
+     "kind": "raster",
+     "required": true,
+     "label": "Elevation model",
+     "doc": "The elevations (no value: missing), best with depressions filled"
+    },
+    {
+     "name": "streams",
+     "kind": "raster",
+     "required": true,
+     "label": "River network",
+     "doc": "1 on the stream cells"
+    },
+    {
+     "name": "weights",
+     "kind": "raster",
+     "required": false,
+     "label": "Length of each step",
+     "doc": "The length of each step onto a cell"
+    }
+   ],
+   "params": [],
+   "outputs": [
+    {
+     "name": "map",
+     "kind": "raster",
+     "label": "Distance to a stream",
+     "doc": "The distance",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    }
+   ]
+  },
+  {
+   "op": "hydro.along_network",
+   "name": "hydro_along_network",
+   "title": "Rivers within a distance of points",
+   "group": "Terrain hydrology",
+   "group_id": "terrain_hydrology",
+   "help": "The stretches of river upstream and downstream of each point, measured along the network and not in a circle, as hydrographr: the reach of a fish, or of a spill.",
+   "tags": [
+    "hydrographr",
+    "river network",
+    "upstream",
+    "downstream",
+    "buffer"
+   ],
+   "url": "https://sacridini.github.io/terraflux/operators/terrain-hydrology/#op-hydro-along-network",
+   "inputs": [
+    {
+     "name": "dem",
+     "kind": "raster",
+     "required": true,
+     "label": "Elevation model",
+     "doc": "The elevations (no value: missing), best with depressions filled"
+    },
+    {
+     "name": "points",
+     "kind": "vector",
+     "required": true,
+     "label": "Points",
+     "doc": "The points, moved onto the streams",
+     "geometry": "point"
+    },
+    {
+     "name": "streams",
+     "kind": "raster",
+     "required": true,
+     "label": "River network",
+     "doc": "The streams: non-zero on their cells"
+    }
+   ],
+   "params": [
+    {
+     "name": "upstream",
+     "kind": "number",
+     "required": false,
+     "label": "Distance upstream (map units)",
+     "doc": "How far upstream (0)",
+     "advanced": false,
+     "default": 1000
+    },
+    {
+     "name": "downstream",
+     "kind": "number",
+     "required": false,
+     "label": "Distance downstream (map units)",
+     "doc": "How far downstream (0)",
+     "advanced": false,
+     "default": 1000
+    },
+    {
+     "name": "snap",
+     "kind": "number",
+     "required": false,
+     "label": "Largest move of a point onto the rivers (map units)",
+     "doc": "The largest move of a point onto the streams, map units (300 m; 3 cells without a projection)",
+     "advanced": false
+    },
+    {
+     "name": "flats",
+     "kind": "bool",
+     "required": false,
+     "label": "Drain flat areas",
+     "doc": "Drain flat areas towards lower terrain and away from higher terrain (Barnes et al. 2014; default true)",
+     "advanced": true,
+     "default": true
+    }
+   ],
+   "outputs": [
+    {
+     "name": "map",
+     "kind": "raster",
+     "label": "Rivers within reach (id of the point)",
+     "doc": "The point (1..) of each cell within reach, 0 elsewhere",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "distance",
+     "kind": "raster",
+     "label": "Distance to the point",
+     "doc": "The distance along the network to that point (map units; m for longitude / latitude)",
+     "create": false,
+     "needs": [],
+     "sets": {}
+    }
+   ]
+  },
+  {
+   "op": "stats.getis_ord",
+   "name": "stats_getis_ord",
+   "title": "Hot and cold spots (Getis-Ord Gi*)",
+   "group": "Spatial statistics",
+   "group_id": "spatial_statistics",
+   "help": "Where high or low values gather more than by chance, as PySAL and ArcGIS: hot and cold spots at 90, 95 and 99% confidence.",
+   "tags": [
+    "hot spot",
+    "gi",
+    "pysal",
+    "cluster"
+   ],
+   "url": "https://sacridini.github.io/terraflux/operators/spatial-statistics/#op-stats-getis-ord",
+   "inputs": [
+    {
+     "name": "map",
+     "kind": "raster",
+     "required": true,
+     "label": "Map of values",
+     "doc": "The values (positive)"
+    }
+   ],
+   "params": [
+    {
+     "name": "contiguity",
+     "kind": "choice",
+     "required": false,
+     "label": "Neighbours",
+     "doc": "The neighbours: queen (default, 8) or rook (4)",
+     "advanced": false,
+     "choices": [
+      "queen",
+      "rook"
+     ],
+     "whole": false,
+     "default": "queen"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "g",
+     "kind": "raster",
+     "label": "Gi*",
+     "doc": "Gi*",
+     "create": false,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "z",
+     "kind": "raster",
+     "label": "z of Gi*",
+     "doc": "Its z",
+     "create": false,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "p",
+     "kind": "raster",
+     "label": "p of Gi*",
+     "doc": "Its one-sided p (of |z|)",
+     "create": false,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "spots",
+     "kind": "raster",
+     "label": "Hot and cold spots",
+     "doc": "3, 2, 1 hot spots at 99, 95, 90%; -1 to -3 cold; 0 none",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    }
+   ]
+  },
+  {
+   "op": "stats.lisa",
+   "name": "stats_lisa",
+   "title": "Local Moran's I (LISA)",
+   "group": "Spatial statistics",
+   "group_id": "spatial_statistics",
+   "help": "Clusters of high and of low values, and the cells unlike their neighbours (Anselin), as PySAL.",
+   "tags": [
+    "moran",
+    "anselin",
+    "pysal",
+    "cluster",
+    "autocorrelation"
+   ],
+   "url": "https://sacridini.github.io/terraflux/operators/spatial-statistics/#op-stats-lisa",
+   "inputs": [
+    {
+     "name": "map",
+     "kind": "raster",
+     "required": true,
+     "label": "Map of values",
+     "doc": "The values"
+    }
+   ],
+   "params": [
+    {
+     "name": "permutations",
+     "kind": "integer",
+     "required": false,
+     "label": "Random permutations",
+     "doc": "Per cell (default 99; 0 none)",
+     "advanced": false,
+     "default": 99
+    },
+    {
+     "name": "alpha",
+     "kind": "number",
+     "required": false,
+     "label": "Significance level",
+     "doc": "The significance of the clusters (default 0.05)",
+     "advanced": false,
+     "default": 0.05
+    },
+    {
+     "name": "seed",
+     "kind": "integer",
+     "required": false,
+     "label": "Seed of the permutations",
+     "doc": "The seed of the permutations (default 1)",
+     "advanced": true,
+     "default": 1
+    },
+    {
+     "name": "contiguity",
+     "kind": "choice",
+     "required": false,
+     "label": "Neighbours",
+     "doc": "The neighbours: queen (default, 8) or rook (4)",
+     "advanced": true,
+     "choices": [
+      "queen",
+      "rook"
+     ],
+     "whole": false,
+     "default": "queen"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "i",
+     "kind": "raster",
+     "label": "Local Moran's I",
+     "doc": "The local Moran's I",
+     "create": false,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "quadrant",
+     "kind": "raster",
+     "label": "Quadrant",
+     "doc": "1 high-high, 2 low-high, 3 low-low, 4 high-low",
+     "create": false,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "z",
+     "kind": "raster",
+     "label": "z of the local I",
+     "doc": "Its z under randomisation",
+     "create": false,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "p",
+     "kind": "raster",
+     "label": "p of the local I",
+     "doc": "The pseudo p of the permutations",
+     "create": false,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "clusters",
+     "kind": "raster",
+     "label": "Clusters",
+     "doc": "The quadrant where p < alpha, 0 elsewhere",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    }
+   ]
+  },
+  {
+   "op": "stats.moran",
+   "name": "stats_moran",
+   "title": "Global Moran's I",
+   "group": "Spatial statistics",
+   "group_id": "spatial_statistics",
+   "help": "How alike neighbouring cells are in the whole map, as PySAL, with its significance.",
+   "tags": [
+    "moran",
+    "pysal",
+    "autocorrelation"
+   ],
+   "url": "https://sacridini.github.io/terraflux/operators/spatial-statistics/#op-stats-moran",
+   "inputs": [
+    {
+     "name": "map",
+     "kind": "raster",
+     "required": true,
+     "label": "Map of values",
+     "doc": "The values"
+    }
+   ],
+   "params": [
+    {
+     "name": "permutations",
+     "kind": "integer",
+     "required": false,
+     "label": "Random permutations",
+     "doc": "The random permutations (default 999; 0 none)",
+     "advanced": false,
+     "default": 999
+    },
+    {
+     "name": "seed",
+     "kind": "integer",
+     "required": false,
+     "label": "Seed of the permutations",
+     "doc": "The seed of the permutations (default 1)",
+     "advanced": true,
+     "default": 1
+    },
+    {
+     "name": "contiguity",
+     "kind": "choice",
+     "required": false,
+     "label": "Neighbours",
+     "doc": "The neighbours: queen (default, 8) or rook (4)",
+     "advanced": true,
+     "choices": [
+      "queen",
+      "rook"
+     ],
+     "whole": false,
+     "default": "queen"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "table",
+     "kind": "table",
+     "label": "Moran's I",
+     "doc": "I, EI, VI_norm, z_norm, p_norm, VI_rand, z_rand, p_rand, p_sim, n",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    }
+   ]
+  },
+  {
+   "op": "stats.trend",
+   "name": "stats_trend",
+   "title": "Trend of a series (Mann-Kendall, Sen)",
+   "group": "Spatial statistics",
+   "group_id": "spatial_statistics",
+   "help": "Whether every cell rises or falls along a series of maps, and how fast: the Mann-Kendall test and Sen's slope, as pymannkendall.",
+   "tags": [
+    "mann-kendall",
+    "sen",
+    "slope",
+    "time series",
+    "ndvi",
+    "trend"
+   ],
+   "url": "https://sacridini.github.io/terraflux/operators/spatial-statistics/#op-stats-trend",
+   "inputs": [
+    {
+     "name": "maps",
+     "kind": "layers",
+     "required": true,
+     "label": "Maps of the series",
+     "doc": "The maps, a layer per date (a stack, a loop's series, rasters).",
+     "named": "order"
+    }
+   ],
+   "params": [
+    {
+     "name": "alpha",
+     "kind": "number",
+     "required": false,
+     "label": "Significance level",
+     "doc": "The significance level (default 0.05)",
+     "advanced": false,
+     "default": 0.05
+    }
+   ],
+   "outputs": [
+    {
+     "name": "slope",
+     "kind": "raster",
+     "label": "Sen's slope",
+     "doc": "Sen's slope, per step",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "intercept",
+     "kind": "raster",
+     "label": "Intercept",
+     "doc": "Its intercept, at the first step",
+     "create": false,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "p",
+     "kind": "raster",
+     "label": "p of the trend",
+     "doc": "The Mann-Kendall test's two-sided p",
+     "create": false,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "z",
+     "kind": "raster",
+     "label": "z of the trend",
+     "doc": "Its z",
+     "create": false,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "tau",
+     "kind": "raster",
+     "label": "Kendall's tau",
+     "doc": "Kendall's tau",
+     "create": false,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "trend",
+     "kind": "raster",
+     "label": "Trend",
+     "doc": "1 increasing, -1 decreasing, 0 none (at alpha)",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    }
+   ]
+  },
+  {
+   "op": "stats.kriging",
+   "name": "stats_kriging",
+   "title": "Kriging",
+   "group": "Spatial statistics",
+   "group_id": "spatial_statistics",
+   "help": "Fills a map from the values of points by ordinary kriging, with the uncertainty of every cell, as R's gstat.",
+   "tags": [
+    "gstat",
+    "interpolation",
+    "variogram",
+    "geostatistics"
+   ],
+   "url": "https://sacridini.github.io/terraflux/operators/spatial-statistics/#op-stats-kriging",
+   "inputs": [
+    {
+     "name": "points",
+     "kind": "vector",
+     "required": true,
+     "label": "Points",
+     "doc": "The points, their values in an attribute",
+     "geometry": "point"
+    },
+    {
+     "name": "like",
+     "kind": "raster",
+     "required": true,
+     "label": "Map whose cells to fill",
+     "doc": "The map whose cells to fill (those with a value)"
+    }
+   ],
+   "params": [
+    {
+     "name": "field",
+     "kind": "text",
+     "required": false,
+     "label": "Field of the values",
+     "doc": "The field with the values. Empty: the only field of numbers.",
+     "advanced": false
+    },
+    {
+     "name": "shape",
+     "kind": "choice",
+     "required": false,
+     "label": "Variogram model",
+     "doc": "Without a model input: spherical, exponential or gaussian",
+     "advanced": false,
+     "choices": [
+      "spherical",
+      "exponential",
+      "gaussian"
+     ],
+     "whole": false
+    },
+    {
+     "name": "psill",
+     "kind": "number",
+     "required": false,
+     "label": "Partial sill",
+     "doc": "Without a model input: the partial sill",
+     "advanced": false
+    },
+    {
+     "name": "range",
+     "kind": "number",
+     "required": false,
+     "label": "Range (map units)",
+     "doc": "Without a model input: the range",
+     "advanced": false
+    },
+    {
+     "name": "nugget",
+     "kind": "number",
+     "required": false,
+     "label": "Nugget",
+     "doc": "Without a model input: the nugget (default 0)",
+     "advanced": false,
+     "default": 0.0
+    },
+    {
+     "name": "nmax",
+     "kind": "integer",
+     "required": false,
+     "label": "Nearest points used",
+     "doc": "How many of the nearest points make each cell. Empty: all of them.",
+     "advanced": true
+    }
+   ],
+   "outputs": [
+    {
+     "name": "prediction",
+     "kind": "raster",
+     "label": "Prediction",
+     "doc": "The values predicted",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "variance",
+     "kind": "raster",
+     "label": "Variance of the prediction",
+     "doc": "The prediction's variance",
+     "create": false,
+     "needs": [],
+     "sets": {}
+    }
+   ]
+  },
+  {
+   "op": "stats.variogram",
+   "name": "stats_variogram",
+   "title": "Variogram",
+   "group": "Spatial statistics",
+   "group_id": "spatial_statistics",
+   "help": "How unlike points become with the distance between them, and the model fitted to it, as R's gstat.",
+   "tags": [
+    "gstat",
+    "semivariance",
+    "geostatistics",
+    "kriging"
+   ],
+   "url": "https://sacridini.github.io/terraflux/operators/spatial-statistics/#op-stats-variogram",
+   "inputs": [
+    {
+     "name": "points",
+     "kind": "vector",
+     "required": true,
+     "label": "Points",
+     "doc": "The points, their values in an attribute",
+     "geometry": "point"
+    }
+   ],
+   "params": [
+    {
+     "name": "field",
+     "kind": "text",
+     "required": false,
+     "label": "Field of the values",
+     "doc": "The field with the values. Empty: the only field of numbers.",
+     "advanced": false
+    },
+    {
+     "name": "model",
+     "kind": "choice",
+     "required": false,
+     "label": "Variogram model",
+     "doc": "The structure: spherical (default), exponential, gaussian, none",
+     "advanced": false,
+     "choices": [
+      "spherical",
+      "exponential",
+      "gaussian",
+      "none"
+     ],
+     "whole": false,
+     "default": "spherical"
+    },
+    {
+     "name": "cutoff",
+     "kind": "number",
+     "required": false,
+     "label": "Largest distance (map units)",
+     "doc": "The largest distance (default a third of the diagonal)",
+     "advanced": true
+    },
+    {
+     "name": "width",
+     "kind": "number",
+     "required": false,
+     "label": "Width of the distance classes",
+     "doc": "The classes' width (default the cutoff / 15)",
+     "advanced": true
+    },
+    {
+     "name": "psill",
+     "kind": "number",
+     "required": false,
+     "label": "Partial sill to start from",
+     "doc": "The partial sill to start from (default the variance)",
+     "advanced": true
+    },
+    {
+     "name": "range",
+     "kind": "number",
+     "required": false,
+     "label": "Range to start from",
+     "doc": "The range to start from (default the cutoff / 3)",
+     "advanced": true
+    },
+    {
+     "name": "nugget",
+     "kind": "number",
+     "required": false,
+     "label": "Nugget to start from",
+     "doc": "The nugget to start from (default the variance / 10)",
+     "advanced": true
+    },
+    {
+     "name": "fit_nugget",
+     "kind": "bool",
+     "required": false,
+     "label": "Fit the nugget",
+     "doc": "Fit the nugget (default true), else keep it",
+     "advanced": true,
+     "default": true
+    }
+   ],
+   "outputs": [
+    {
+     "name": "table",
+     "kind": "table",
+     "label": "Variogram",
+     "doc": "A row per class with pairs: np, dist, gamma, model",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    }
+   ]
+  },
+  {
+   "op": "nlm.fbm",
+   "name": "nlm_fbm",
+   "title": "Fractal landscape (fractional Brownian motion)",
+   "group": "Neutral landscape models",
+   "group_id": "neutral_landscape_models",
+   "help": "A random map with the patchiness you choose, as NLMR's nlm_fbm: a landscape to test a method on.",
+   "tags": [
+    "nlmr",
+    "neutral landscape",
+    "random",
+    "simulation",
+    "fractal"
+   ],
+   "url": "https://sacridini.github.io/terraflux/operators/neutral-landscape-models/#op-nlm-fbm",
+   "inputs": [
+    {
+     "name": "like",
+     "kind": "raster",
+     "required": false,
+     "label": "Map to copy the size from",
+     "doc": "The new map takes this map's size, place and coordinate system; rows, columns and cell size are then not used."
+    }
+   ],
+   "params": [
+    {
+     "name": "dimension",
+     "kind": "number",
+     "required": false,
+     "label": "Fractal dimension",
+     "doc": "The fractal dimension, in (0, 2] (default 1)",
+     "advanced": false,
+     "default": 1.0
+    },
+    {
+     "name": "rows",
+     "kind": "integer",
+     "required": false,
+     "label": "Rows",
+     "doc": "Rows (default 256)",
+     "advanced": false,
+     "default": 256
+    },
+    {
+     "name": "columns",
+     "kind": "integer",
+     "required": false,
+     "label": "Columns",
+     "doc": "Columns (default 256)",
+     "advanced": false,
+     "default": 256
+    },
+    {
+     "name": "resolution",
+     "kind": "number",
+     "required": false,
+     "label": "Cell size",
+     "doc": "The cells' side (default 1)",
+     "advanced": false,
+     "default": 1.0
+    },
+    {
+     "name": "seed",
+     "kind": "integer",
+     "required": false,
+     "label": "Seed",
+     "doc": "The same seed gives the same map.",
+     "advanced": false,
+     "default": 1
+    },
+    {
+     "name": "crs",
+     "kind": "text",
+     "required": false,
+     "label": "Coordinate system",
+     "doc": "A code such as EPSG:31983. Empty: none.",
+     "advanced": true
+    }
+   ],
+   "outputs": [
+    {
+     "name": "map",
+     "kind": "raster",
+     "label": "Landscape",
+     "doc": "The surface, 0 to 1",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    }
+   ]
+  },
+  {
+   "op": "nlm.random_cluster",
+   "name": "nlm_random_cluster",
+   "title": "Random clusters landscape",
+   "group": "Neutral landscape models",
+   "group_id": "neutral_landscape_models",
+   "help": "A random map of classes in clusters, as NLMR's nlm_randomcluster (Saura and Martinez-Millan 2000).",
+   "tags": [
+    "nlmr",
+    "neutral landscape",
+    "random",
+    "simulation",
+    "patches"
+   ],
+   "url": "https://sacridini.github.io/terraflux/operators/neutral-landscape-models/#op-nlm-random-cluster",
+   "inputs": [
+    {
+     "name": "like",
+     "kind": "raster",
+     "required": false,
+     "label": "Map to copy the size from",
+     "doc": "The new map takes this map's size, place and coordinate system; rows, columns and cell size are then not used."
+    }
+   ],
+   "params": [
+    {
+     "name": "p",
+     "kind": "number",
+     "required": false,
+     "label": "Clustering (0 to 1)",
+     "doc": "The share of cells in clusters, up to 1 (default 0.5)",
+     "advanced": false,
+     "default": 0.5
+    },
+    {
+     "name": "weights",
+     "kind": "list",
+     "required": false,
+     "label": "Share of each class",
+     "doc": "The classes' weights, their share of the clusters (default [0.5, 0.5]: two classes)",
+     "advanced": false
+    },
+    {
+     "name": "rows",
+     "kind": "integer",
+     "required": false,
+     "label": "Rows",
+     "doc": "Rows (default 256)",
+     "advanced": false,
+     "default": 256
+    },
+    {
+     "name": "columns",
+     "kind": "integer",
+     "required": false,
+     "label": "Columns",
+     "doc": "Columns (default 256)",
+     "advanced": false,
+     "default": 256
+    },
+    {
+     "name": "resolution",
+     "kind": "number",
+     "required": false,
+     "label": "Cell size",
+     "doc": "The cells' side (default 1)",
+     "advanced": false,
+     "default": 1.0
+    },
+    {
+     "name": "seed",
+     "kind": "integer",
+     "required": false,
+     "label": "Seed",
+     "doc": "The same seed gives the same map.",
+     "advanced": false,
+     "default": 1
+    },
+    {
+     "name": "crs",
+     "kind": "text",
+     "required": false,
+     "label": "Coordinate system",
+     "doc": "A code such as EPSG:31983. Empty: none.",
+     "advanced": true
+    },
+    {
+     "name": "neighbourhood",
+     "kind": "choice",
+     "required": false,
+     "label": "Neighbours",
+     "doc": "Of a cluster's cells: 4 (default) or 8",
+     "advanced": true,
+     "choices": [
+      "4",
+      "8"
+     ],
+     "whole": true,
+     "default": "4"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "map",
+     "kind": "raster",
+     "label": "Landscape",
+     "doc": "The classes 1, 2...",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    }
+   ]
+  },
+  {
+   "op": "nlm.classify",
+   "name": "nlm_classify",
+   "title": "Classes from a continuous map",
+   "group": "Neutral landscape models",
+   "group_id": "neutral_landscape_models",
+   "help": "Cuts a continuous map into classes that take the share of the map you give, as landscapetools: a neutral landscape of habitat and matrix.",
+   "tags": [
+    "landscapetools",
+    "neutral landscape",
+    "classes",
+    "share"
+   ],
+   "url": "https://sacridini.github.io/terraflux/operators/neutral-landscape-models/#op-nlm-classify",
+   "inputs": [
+    {
+     "name": "map",
+     "kind": "raster",
+     "required": true,
+     "label": "Map of values",
+     "doc": "The values (a neutral landscape)"
+    },
+    {
+     "name": "real",
+     "kind": "raster",
+     "required": false,
+     "label": "Map with the shares to copy",
+     "doc": "A real landscape whose classes' shares to take"
+    }
+   ],
+   "params": [
+    {
+     "name": "weights",
+     "kind": "list",
+     "required": false,
+     "label": "Share of each class",
+     "doc": "Each class's share of the cells (null for an even share of what the others leave)",
+     "advanced": false
+    },
+    {
+     "name": "n",
+     "kind": "integer",
+     "required": false,
+     "label": "Number of classes",
+     "doc": "The classes, by natural breaks",
+     "advanced": false
+    },
+    {
+     "name": "mask_value",
+     "kind": "number",
+     "required": false,
+     "label": "Value left out",
+     "doc": "The real landscape's value to leave out",
+     "advanced": true
+    }
+   ],
+   "outputs": [
+    {
+     "name": "classes",
+     "kind": "raster",
+     "label": "Classes",
+     "doc": "The classes 1, 2...",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    }
+   ]
+  },
+  {
+   "op": "validate.three_map",
+   "name": "validate_three_map",
+   "title": "Simulated change against observed change",
+   "group": "Land change simulation",
+   "group_id": "land_change_simulation",
+   "help": "Hits, misses, false alarms and the figure of merit of a simulation of land change (Pontius), from the map at the start, the one observed and the one simulated.",
+   "tags": [
+    "figure of merit",
+    "pontius",
+    "lulcc",
+    "validation",
+    "simulation"
+   ],
+   "url": "https://sacridini.github.io/terraflux/operators/land-change-simulation/#op-validate-three-map",
+   "inputs": [
+    {
+     "name": "t0",
+     "kind": "raster",
+     "required": true,
+     "label": "Map at the start",
+     "doc": "The reference map at the start"
+    },
+    {
+     "name": "t1",
+     "kind": "raster",
+     "required": true,
+     "label": "Observed map at the end",
+     "doc": "The reference map at the end"
+    },
+    {
+     "name": "simulated",
+     "kind": "raster",
+     "required": true,
+     "label": "Simulated map at the end",
+     "doc": "The simulated map of the end"
+    }
+   ],
+   "params": [
+    {
+     "name": "factors",
+     "kind": "list",
+     "required": false,
+     "label": "Coarser cells (cells per side)",
+     "doc": "The blocks' sides in cells (default [1])",
+     "advanced": true
+    },
+    {
+     "name": "categories",
+     "kind": "list",
+     "required": false,
+     "label": "Classes",
+     "doc": "The classes (default those of the maps)",
+     "advanced": true
+    }
+   ],
+   "outputs": [
+    {
+     "name": "table",
+     "kind": "table",
+     "label": "Agreement",
+     "doc": "Per factor lulcc's table: t0 class within t1 class (empty: total), the simulated classes, total",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "budget",
+     "kind": "table",
+     "label": "Agreement in all",
+     "doc": "Level (0 overall, 1 class, 2 transition), from, to, factor, misses, hits, wrong_hits, false_alarms, correct_rejections",
+     "create": false,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "figure_of_merit",
+     "kind": "table",
+     "label": "Figure of merit",
+     "doc": "Per factor: overall, then per class",
+     "create": false,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "transitions",
+     "kind": "table",
+     "label": "Transitions",
+     "doc": "Per factor and class from: the figure of merit to each",
+     "create": false,
+     "needs": [],
+     "sets": {}
+    }
+   ]
+  },
+  {
+   "op": "validate.similarity",
+   "name": "validate_similarity",
+   "title": "Simulated change in windows (fuzzy similarity)",
+   "group": "Land change simulation",
+   "group_id": "land_change_simulation",
+   "help": "Whether a simulation puts the change near where it happened, in growing windows, as Dinamica EGO's reciprocal similarity.",
+   "tags": [
+    "dinamica ego",
+    "fuzzy",
+    "reciprocal similarity",
+    "validation",
+    "simulation"
+   ],
+   "url": "https://sacridini.github.io/terraflux/operators/land-change-simulation/#op-validate-similarity",
+   "inputs": [
+    {
+     "name": "start",
+     "kind": "raster",
+     "required": true,
+     "label": "Map at the start",
+     "doc": "The map both start from"
+    },
+    {
+     "name": "observed",
+     "kind": "raster",
+     "required": true,
+     "label": "Observed map at the end",
+     "doc": "The observed map"
+    },
+    {
+     "name": "simulated",
+     "kind": "raster",
+     "required": true,
+     "label": "Simulated map at the end",
+     "doc": "The simulated map"
+    }
+   ],
+   "params": [
+    {
+     "name": "windows",
+     "kind": "list",
+     "required": false,
+     "label": "Windows (cells, odd)",
+     "doc": "The window sides, odd ([1, 3, 5, 7, 9, 11])",
+     "advanced": false,
+     "default": "1, 3, 5, 7, 9, 11"
+    },
+    {
+     "name": "decay",
+     "kind": "choice",
+     "required": false,
+     "label": "Weight inside a window",
+     "doc": "\"exponential\" (default) or \"constant\"",
+     "advanced": true,
+     "choices": [
+      "exponential",
+      "constant"
+     ],
+     "whole": false,
+     "default": "exponential"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "table",
+     "kind": "table",
+     "label": "Similarity by window",
+     "doc": "A row per window",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    }
+   ]
+  },
+  {
+   "op": "validate.kappa",
+   "name": "validate_kappa",
+   "title": "Kappa of a simulated map",
+   "group": "Land change simulation",
+   "group_id": "land_change_simulation",
+   "help": "The agreement of a simulated map with an observed one: kappa, and its parts of quantity and of place.",
+   "tags": [
+    "kappa",
+    "validation",
+    "agreement",
+    "simulation"
+   ],
+   "url": "https://sacridini.github.io/terraflux/operators/land-change-simulation/#op-validate-kappa",
+   "inputs": [
+    {
+     "name": "reference",
+     "kind": "raster",
+     "required": true,
+     "label": "Observed map",
+     "doc": "The reference map"
+    },
+    {
+     "name": "simulated",
+     "kind": "raster",
+     "required": true,
+     "label": "Simulated map at the end",
+     "doc": "The simulated map"
+    }
+   ],
+   "params": [],
+   "outputs": [
+    {
+     "name": "table",
+     "kind": "table",
+     "label": "Kappa",
+     "doc": "Kappa, kappa_location, kappa_histogram, correctness, cramer, jiu, correlation",
+     "create": true,
+     "needs": [],
+     "sets": {}
+    }
+   ]
   }
  ]
 }

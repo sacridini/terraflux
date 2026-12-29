@@ -162,7 +162,38 @@ pub enum Product {
     Resistance,
     /// The landforms of the geomorphons, 1 (flat) to 10 (pit), in GRASS's colours.
     Geomorphons,
+    /// The hot and cold spots of Gi*, by their confidence: 3 to 1 hot, -1 to -3 cold, 0 neither.
+    Spots,
+    /// The clusters of the local Moran's I (or its quadrants): 1 high-high to 4 high-low, 0 not significant.
+    LocalMoran,
+    /// The trend of a series: 1 increasing, -1 decreasing, 0 none.
+    Trend,
 }
+
+/// The classes of a map of the statistics: their values (some below 0), names and colours.
+type Signed = [(i8, &'static str, [u8; 3])];
+
+const SPOTS: [(i8, &str, [u8; 3]); 7] = [
+    (3, "Hot spot, 99% confidence", [202, 0, 32]),
+    (2, "Hot spot, 95% confidence", [234, 112, 86]),
+    (1, "Hot spot, 90% confidence", [247, 190, 170]),
+    (0, "Not significant", [232, 232, 228]),
+    (-1, "Cold spot, 90% confidence", [180, 212, 232]),
+    (-2, "Cold spot, 95% confidence", [96, 160, 206]),
+    (-3, "Cold spot, 99% confidence", [5, 96, 170]),
+];
+
+/// GeoDa's reading of a LISA map: red and blue for the clusters, light for the cells unlike their neighbours.
+const LOCAL_MORAN: [(i8, &str, [u8; 3]); 5] = [
+    (1, "High among high", [202, 0, 32]),
+    (2, "Low among high", [146, 197, 222]),
+    (3, "Low among low", [5, 96, 170]),
+    (4, "High among low", [244, 165, 130]),
+    (0, "Not significant", [232, 232, 228]),
+];
+
+const TREND: [(i8, &str, [u8; 3]); 3] =
+    [(1, "Increasing", [1, 133, 113]), (0, "No trend", [232, 232, 228]), (-1, "Decreasing", [166, 97, 26])];
 
 /// The geomorphons' landforms with r.geomorphon's colours.
 const GEOMORPHONS: [(u8, &str, [u8; 3]); 10] = [
@@ -248,12 +279,28 @@ impl Product {
             ("restoration.isochrone", "map") => Product::Isochrone,
             ("restoration.resistance", "map") => Product::Resistance,
             ("surface.geomorphons", "forms") => Product::Geomorphons,
+            ("stats.getis_ord", "spots") => Product::Spots,
+            ("stats.lisa", "clusters" | "quadrant") => Product::LocalMoran,
+            ("stats.trend", "trend") => Product::Trend,
+            _ => return None,
+        })
+    }
+
+    /// The classes of a product of the statistics.
+    fn signed(self) -> Option<&'static Signed> {
+        Some(match self {
+            Product::Spots => &SPOTS,
+            Product::LocalMoran => &LOCAL_MORAN,
+            Product::Trend => &TREND,
             _ => return None,
         })
     }
 
     /// The name of a value (values of the same name are one line of a legend).
     pub fn name(self, v: f64) -> Option<String> {
+        if let Some(classes) = self.signed() {
+            return classes.iter().find(|(k, ..)| f64::from(*k) == v).map(|(_, n, _)| n.to_string());
+        }
         let b = byte(v)?;
         let find = |t: &[(u8, &str)]| t.iter().find(|(k, _)| *k == b).map(|(_, n)| n.to_string());
         match self {
@@ -262,6 +309,7 @@ impl Product {
             Product::Accounting => find(&ACCOUNTING_CLASSES),
             Product::FadClasses => FAD_CLASSES.iter().find(|(k, ..)| *k == b).map(|(_, n, _)| n.to_string()),
             Product::Geomorphons => GEOMORPHONS.iter().find(|(k, ..)| *k == b).map(|(_, n, _)| n.to_string()),
+            Product::Spots | Product::LocalMoran | Product::Trend => return None,
             Product::Density { five } => Some(
                 match b {
                     0..=9 => "Rare (0-9%)",
@@ -390,6 +438,9 @@ impl Product {
 
     /// GTB's colour of a value (`None` for a value the product has not).
     pub fn colour(self, v: f64) -> Option<[u8; 3]> {
+        if let Some(classes) = self.signed() {
+            return classes.iter().find(|(k, ..)| f64::from(*k) == v).map(|(.., c)| *c);
+        }
         self.name(v)?;
         let b = byte(v)? as usize;
         Some(match self {
@@ -400,6 +451,7 @@ impl Product {
             Product::Resistance => gtb_palettes::RESISTANCE[b],
             Product::FadClasses => FAD_CLASSES.iter().find(|(k, ..)| *k as usize == b)?.2,
             Product::Geomorphons => GEOMORPHONS.iter().find(|(k, ..)| *k as usize == b)?.2,
+            Product::Spots | Product::LocalMoran | Product::Trend => return None,
             Product::Density { five: false } => gtb_palettes::FAD[b],
             Product::Density { five: true } => gtb_palettes::FAD5[b],
             Product::Connectivity => gtb_palettes::ENTROPY[b],
@@ -1239,6 +1291,11 @@ mod tests {
         let none = serde_json::Map::new();
         assert_eq!(Product::of("fragmentation.fad", "classes", &none), Some(Product::FadClasses));
         assert_eq!(Product::of("landscape.accounting", "ids", &none), None);
+        // the statistics' classes, some below 0
+        let spots = Product::of("stats.getis_ord", "spots", &none).unwrap();
+        assert_eq!(spots.name(-3.0).unwrap(), "Cold spot, 99% confidence");
+        assert_eq!((spots.colour(3.0), spots.colour(4.0)), (Some([202, 0, 32]), None));
+        assert_eq!(Product::of("stats.trend", "trend", &none).unwrap().name(-1.0).unwrap(), "Decreasing");
         let five = serde_json::json!({"classes": 5});
         assert_eq!(
             Product::of("fragmentation.fos", "map", five.as_object().unwrap()),

@@ -55,6 +55,9 @@ def build(t):
     links = lambda done: done["linkage_pathways"]["OUTPUT_LINKS"]
     rivers = lambda done: done["hydro_streams"]["OUTPUT_MAP"]
     filled = lambda done: done["hydro_fill"]["OUTPUT_MAP"]
+    relief = {"INPUT_MAP": dem}
+    gauges = t.layer("Point", [(t.point(int(x), int(y)), [float(smooth(4)[int(y), int(x)])])
+                               for x, y in np.random.default_rng(11).integers(2, 58, (60, 2))], "&field=rain:double")
     focal = {"INPUT_HABITAT": resistance, "INPUT_POINTS": core}
     usle = t.table("biophysical", ["lucode", "usle_c", "usle_p", "load_n", "eff_n", "crit_len_n",
                                    "proportion_subsurface_n", "load_p", "eff_p", "crit_len_p", "lulc_veg", "root_depth",
@@ -199,4 +202,27 @@ def build(t):
         "hydro_dci": {"INPUT_DEM": filled, "INPUT_STREAMS": rivers, "INPUT_BARRIERS": dams, "SNAP": 1000},
         "hydro_remove_barriers": {"INPUT_DEM": filled, "INPUT_STREAMS": rivers, "INPUT_BARRIERS": dams, "SNAP": 1000,
                                   "BUDGET": 3},
+        # version 2
+        "surface_metrics": {"INPUT_MAP": dem, "METRICS": "sa, sq, sdr"},
+        "surface_window": {"INPUT_MAP": dem, "METRICS": "sa, sq", "WINDOW": 7},
+        "surface_geomorphons": {"INPUT_DEM": dem, "SEARCH": 5}, "surface_hsp": {"INPUT_MAP": dem, "MAX_SCALE": 11},
+        "surface_vrm": relief, "surface_srr": relief, "surface_dissection": relief, "surface_curvature": relief,
+        "surface_fit_plane": relief, "surface_gravity": {"INPUT_SOURCES": area_a, "INPUT_MASK": ones},
+        "hydro_breach": {"INPUT_DEM": dem},
+        "hydro_watersheds": {"INPUT_DEM": filled, "INPUT_SEEDS": lambda done: done["hydro_stream_links"]["OUTPUT_MAP"]},
+        "hydro_twi": {"INPUT_DEM": filled}, "hydro_spi": {"INPUT_DEM": filled}, "hydro_sti": {"INPUT_DEM": filled},
+        "hydro_connectivity_index": {"INPUT_DEM": filled, "INPUT_WEIGHT": share, "INPUT_STREAMS": rivers},
+        "hydro_distance_to_channel": {"INPUT_DEM": filled, "INPUT_STREAMS": rivers},
+        "hydro_along_network": {"INPUT_DEM": filled, "INPUT_STREAMS": rivers, "INPUT_POINTS": sites, "SNAP": 1000, "UPSTREAM": 600,
+                                "DOWNSTREAM": 600},
+        "stats_getis_ord": relief, "stats_lisa": relief, "stats_moran": relief,
+        "stats_trend": {"INPUT_MAPS": [t.raster(f"ndvi_{y}", smooth(y) + 0.1 * (y - 2010)) for y in range(2010, 2016)]},
+        "stats_kriging": {"INPUT_POINTS": gauges, "INPUT_LIKE": dem, "SHAPE": "spherical", "PSILL": 50, "RANGE": 1000,
+                          "NUGGET": 1},
+        "stats_variogram": {"INPUT_POINTS": gauges},
+        "nlm_fbm": {"INPUT_LIKE": dem, "DIMENSION": 1.2}, "nlm_random_cluster": {"ROWS": 40, "COLUMNS": 50, "P": 0.4},
+        "nlm_classify": {"INPUT_MAP": dem, "WEIGHTS": "0.3, 0.7"},
+        "validate_three_map": {"INPUT_T0": lulc[0], "INPUT_T1": lulc[1], "INPUT_SIMULATED": lulc[2]},
+        "validate_similarity": {"INPUT_START": lulc[0], "INPUT_OBSERVED": lulc[1], "INPUT_SIMULATED": lulc[2]},
+        "validate_kappa": {"INPUT_REFERENCE": lulc[1], "INPUT_SIMULATED": lulc[2]},
     }

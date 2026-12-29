@@ -966,3 +966,349 @@ defaults = { budget = 1, passability = 0 }
 limits = { passability = [0, 1] }
 create = ["curve", "barriers"]
 output_names = { curve = "Best set at every cost", barriers = "Barriers to remove", table = "Connectivity before and after", gap = "Gap to the best (%)" }
+
+# == Version 2 ========================================================================================================
+[shared.terrain]
+names = { map = "Elevation model or other surface", dem = "Elevation model", s = "Window (cells, odd)", flats = "Drain flat areas", method = "Flow routing", sca = "Specific contributing area", slope = "Slope (degrees)", streams = "River network" }
+kinds = { s = "integer" }
+limits = { s = [3, 999] }
+docs = { s = "The side of the window, an odd number of cells.", map = "The surface: an elevation model, a canopy height, an NDVI..." }
+
+[shared.spatial]
+names = { map = "Map of values", permutations = "Random permutations", seed = "Seed of the permutations", contiguity = "Neighbours", alpha = "Significance level", points = "Points", like = "Map whose cells to fill", field = "Field of the values", nmax = "Nearest points used" }
+docs = { nmax = "How many of the nearest points make each cell. Empty: all of them.", field = "The field with the values. Empty: the only field of numbers." }
+geometry = { points = "point" }
+
+[shared.neutral]
+names = { like = "Map to copy the size from", rows = "Rows", columns = "Columns", resolution = "Cell size", crs = "Coordinate system", seed = "Seed", rescale = "Values from 0 to 1" }
+docs = { like = "The new map takes this map's size, place and coordinate system; rows, columns and cell size are then not used.", crs = "A code such as EPSG:31983. Empty: none.", seed = "The same seed gives the same map." }
+defaults = { seed = 1 }
+
+[shared.simulated]
+names = { start = "Map at the start", observed = "Observed map at the end", simulated = "Simulated map at the end", reference = "Observed map", original = "Map at the start", t0 = "Map at the start", t1 = "Observed map at the end", regions = "Regions" }
+
+# -- Surfaces and landforms -------------------------------------------------------------------------------------------
+[[tool]]
+op = "surface.metrics"
+title = "Surface metrics"
+help = "Metrics of a continuous map (an elevation, a canopy height, an NDVI) without cutting it into classes, as the R package geodiv: roughness, slopes, summits, bearing area, autocorrelation and texture direction."
+tags = ["geodiv", "roughness", "gradient", "sa", "sq", "continuous"]
+shared = ["terrain"]
+shown = ["metrics"]
+names = { metrics = "Metrics" }
+docs = { metrics = "The metrics, separated by commas (sa, sq, sku, sdr). Empty: all of them." }
+output_names = { table = "Surface metrics" }
+
+[[tool]]
+op = "surface.window"
+title = "Surface metrics in a moving window"
+help = "The surface metrics of geodiv around every cell: a band for each metric."
+tags = ["geodiv", "roughness", "moving window", "continuous"]
+shared = ["terrain"]
+shown = ["metrics", "window"]
+names = { metrics = "Metrics", window = "Window (cells, odd)", shape = "Shape of the window" }
+docs = { metrics = "The metrics, separated by commas (sa, sq). Empty: all of them, which takes long." }
+defaults = { metrics = "sa" }
+output_names = { maps = "Surface metrics" }
+
+[[tool]]
+op = "surface.geomorphons"
+title = "Landforms (geomorphons)"
+help = "The ten landforms of Jasiewicz and Stepinski (2013), as GRASS's r.geomorphon: flat, peak, ridge, shoulder, spur, slope, hollow, footslope, valley and pit."
+tags = ["r.geomorphon", "relief", "ridge", "valley", "landform"]
+shared = ["terrain"]
+shown = ["search", "flat"]
+skip = ["positive", "negative"]
+names = { search = "Search radius", skip = "Inner radius not looked at", flat = "Flatness threshold (degrees)", dist = "Flatness distance (0: none)", units = "Unit of the radii", comparison = "How the angles are compared", extended = "Extended correction" }
+defaults = { extended = false }
+output_names = { forms = "Landforms", ternary = "Ternary pattern", share = "Share of each landform", intensity = "Intensity", exposition = "Exposition", range = "Range", variance = "Variance", elongation = "Elongation", azimuth = "Azimuth", extend = "Extend", width = "Width" }
+
+[tool.sets]
+intensity = { measures = true }
+exposition = { measures = true }
+range = { measures = true }
+variance = { measures = true }
+elongation = { measures = true }
+azimuth = { measures = true }
+extend = { measures = true }
+width = { measures = true }
+
+[[tool]]
+op = "surface.hsp"
+title = "Hierarchical slope position"
+help = "Ridges and valleys at every scale at once (spatialEco's hsp): the topographic position summed over windows of growing size."
+tags = ["spatialEco", "tpi", "topographic position", "ridge", "valley"]
+shared = ["terrain"]
+shown = ["min_scale", "max_scale", "inc"]
+names = { min_scale = "Smallest window (cells)", max_scale = "Largest window (cells)", inc = "Step between windows (cells)", win = "Shape of the window", normalize = "Normalised" }
+defaults = { normalize = false }
+output_names = { map = "Slope position" }
+
+[[tool]]
+op = "surface.vrm"
+title = "Vector ruggedness measure"
+help = "How rugged the terrain is, apart from how steep it is (spatialEco's vrm): 0 on a plane, even a sloping one."
+tags = ["spatialEco", "ruggedness", "vrm", "terrain"]
+shared = ["terrain"]
+shown = ["s"]
+defaults = { s = 3 }
+output_names = { map = "Ruggedness" }
+
+[[tool]]
+op = "surface.srr"
+title = "Surface relief ratio"
+help = "The mean height of a window between its lowest and its highest cell (spatialEco's srr): near 0 in a broad valley, near 1 on a plateau."
+tags = ["spatialEco", "relief", "terrain"]
+shared = ["terrain"]
+shown = ["s"]
+defaults = { s = 5 }
+output_names = { map = "Relief ratio" }
+
+[[tool]]
+op = "surface.dissection"
+title = "Dissection"
+help = "Martonne's dissection (spatialEco's): where each cell stands between the lowest and the highest of its window."
+tags = ["spatialEco", "martonne", "relief", "terrain"]
+shared = ["terrain"]
+shown = ["s"]
+defaults = { s = 5 }
+output_names = { map = "Dissection" }
+
+[[tool]]
+op = "surface.curvature"
+title = "Curvature"
+help = "A curvature of a surface, as spatialEco: planform, profile, total, McNab's or Bolstad's."
+tags = ["spatialEco", "planform", "profile", "mcnab", "bolstad", "terrain"]
+shared = ["terrain"]
+shown = ["type"]
+names = { type = "Curvature" }
+output_names = { map = "Curvature" }
+
+[[tool]]
+op = "surface.fit_plane"
+title = "Trend of a surface"
+help = "The polynomial surface that fits a map best, and the map without it, as geodiv: take the trend out before measuring roughness."
+tags = ["geodiv", "trend", "detrend", "polynomial"]
+shared = ["terrain"]
+shown = ["order"]
+names = { order = "Order of the polynomial" }
+kinds = { order = "text" }
+docs = { order = "0 to 6, or best: the order from 0 to 3 that leaves the smallest residuals." }
+defaults = { order = "best" }
+create = ["residuals"]
+output_names = { plane = "Trend", residuals = "Surface without its trend" }
+
+[[tool]]
+op = "surface.gravity"
+title = "Gravity potential"
+help = "The pressure of towns, markets or roads on every cell, as Dinamica EGO: the sum of the sources' masses over their distances, raised to an exponent."
+tags = ["dinamica ego", "attraction", "distance decay", "urban", "driver"]
+shown = ["exponent"]
+defaults = { exponent = 2 }
+names = { sources = "Masses of the sources", mask = "Mask", exponent = "Distance decay (exponent)", unit = "Unit of the distances", method = "Computation" }
+docs = { mask = "The result has no value where this map has none." }
+output_names = { map = "Potential" }
+
+# -- Terrain hydrology ------------------------------------------------------------------------------------------------
+[[tool]]
+op = "hydro.breach"
+title = "Breach depressions"
+help = "Cuts channels through the rims of the depressions of an elevation model, as WhiteboxTools: it often changes the terrain less than filling them."
+tags = ["whitebox", "sinks", "pits", "carve", "dem", "fill"]
+shared = ["terrain"]
+shown = ["max_length", "fill_rest"]
+names = { max_length = "Longest channel (cells)", max_cost = "Costliest channel", min_dist = "Prefer shorter channels", flat_increment = "Drop per cell along a channel", fill_rest = "Fill the depressions left" }
+output_names = { map = "Breached elevation model" }
+
+[[tool]]
+op = "hydro.watersheds"
+title = "Watersheds of outlets"
+help = "The area that drains to each outlet, stream link or lake: every cell takes the label of the first one below it."
+tags = ["basin", "catchment", "outlets", "d8"]
+shared = ["terrain"]
+names = { seeds = "Outlets (ids)" }
+output_names = { map = "Watersheds" }
+
+[[tool]]
+op = "hydro.twi"
+title = "Topographic wetness index"
+help = "Where water gathers: high where much area drains through a gentle slope (Beven and Kirkby 1979), as WhiteboxTools."
+tags = ["twi", "whitebox", "soil moisture", "wetness"]
+shared = ["terrain"]
+shown = ["method"]
+names = { min_slope = "Least slope (tangent)" }
+output_names = { map = "Wetness index" }
+
+[[tool]]
+op = "hydro.spi"
+title = "Stream power index"
+help = "The erosive power of the water that runs over the land (Moore et al. 1991), as WhiteboxTools."
+tags = ["spi", "whitebox", "erosion"]
+shared = ["terrain"]
+shown = ["method"]
+output_names = { map = "Stream power" }
+
+[[tool]]
+op = "hydro.sti"
+title = "Sediment transport index (LS factor)"
+help = "The slope length and steepness of soil erosion (Moore and Burch 1986), as WhiteboxTools: the LS factor of the USLE."
+tags = ["sti", "ls factor", "usle", "rusle", "whitebox", "erosion"]
+shared = ["terrain"]
+shown = ["method"]
+names = { sca_exponent = "Exponent of the area", slope_exponent = "Exponent of the slope" }
+output_names = { map = "Transport index" }
+
+[[tool]]
+op = "hydro.connectivity_index"
+title = "Sediment connectivity index"
+help = "How easily sediment from each cell reaches a stream (Borselli et al. 2008), as in InVEST's sediment delivery model."
+tags = ["invest", "borselli", "sediment", "erosion", "sdr"]
+shared = ["terrain"]
+shown = ["threshold", "method"]
+names = { weight = "Weight of each cell (USLE C)", threshold = "Accumulation of a stream (cells)" }
+docs = { threshold = "Used only without a river network." }
+defaults = { threshold = 1000 }
+output_names = { map = "Connectivity index" }
+
+[[tool]]
+op = "hydro.distance_to_channel"
+title = "Distance to a stream along the flow"
+help = "How far water travels from each cell to a stream, along the slope and not in a straight line, as InVEST."
+tags = ["invest", "downslope", "flow length", "river"]
+shared = ["terrain"]
+names = { weights = "Length of each step" }
+output_names = { map = "Distance to a stream" }
+
+[[tool]]
+op = "hydro.along_network"
+title = "Rivers within a distance of points"
+help = "The stretches of river upstream and downstream of each point, measured along the network and not in a circle, as hydrographr: the reach of a fish, or of a spill."
+tags = ["hydrographr", "river network", "upstream", "downstream", "buffer"]
+shared = ["rivers"]
+shown = ["upstream", "downstream", "snap"]
+names = { upstream = "Distance upstream (map units)", downstream = "Distance downstream (map units)" }
+defaults = { upstream = 1000, downstream = 1000 }
+geometry = { points = "point" }
+output_names = { map = "Rivers within reach (id of the point)", distance = "Distance to the point" }
+
+# -- Spatial statistics -----------------------------------------------------------------------------------------------
+[[tool]]
+op = "stats.getis_ord"
+title = "Hot and cold spots (Getis-Ord Gi*)"
+help = "Where high or low values gather more than by chance, as PySAL and ArcGIS: hot and cold spots at 90, 95 and 99% confidence."
+tags = ["hot spot", "gi", "pysal", "cluster"]
+shared = ["spatial"]
+shown = ["contiguity"]
+create = ["spots"]
+output_names = { g = "Gi*", z = "z of Gi*", p = "p of Gi*", spots = "Hot and cold spots" }
+
+[[tool]]
+op = "stats.lisa"
+title = "Local Moran's I (LISA)"
+help = "Clusters of high and of low values, and the cells unlike their neighbours (Anselin), as PySAL."
+tags = ["moran", "anselin", "pysal", "cluster", "autocorrelation"]
+shared = ["spatial"]
+shown = ["permutations", "alpha"]
+create = ["clusters"]
+output_names = { i = "Local Moran's I", quadrant = "Quadrant", z = "z of the local I", p = "p of the local I", clusters = "Clusters" }
+
+[[tool]]
+op = "stats.moran"
+title = "Global Moran's I"
+help = "How alike neighbouring cells are in the whole map, as PySAL, with its significance."
+tags = ["moran", "pysal", "autocorrelation"]
+shared = ["spatial"]
+shown = ["permutations"]
+output_names = { table = "Moran's I" }
+
+[[tool]]
+op = "stats.trend"
+title = "Trend of a series (Mann-Kendall, Sen)"
+help = "Whether every cell rises or falls along a series of maps, and how fast: the Mann-Kendall test and Sen's slope, as pymannkendall."
+tags = ["mann-kendall", "sen", "slope", "time series", "ndvi", "trend"]
+shared = ["spatial"]
+shown = ["alpha"]
+names = { maps = "Maps of the series" }
+layers = { maps = "order" }
+create = ["slope", "trend"]
+output_names = { slope = "Sen's slope", intercept = "Intercept", p = "p of the trend", z = "z of the trend", tau = "Kendall's tau", trend = "Trend" }
+
+[[tool]]
+op = "stats.kriging"
+title = "Kriging"
+help = "Fills a map from the values of points by ordinary kriging, with the uncertainty of every cell, as R's gstat."
+tags = ["gstat", "interpolation", "variogram", "geostatistics"]
+shared = ["spatial"]
+shown = ["field", "shape", "psill", "range", "nugget"]
+hidden = ["model"]
+names = { shape = "Variogram model", psill = "Partial sill", range = "Range (map units)", nugget = "Nugget" }
+output_names = { prediction = "Prediction", variance = "Variance of the prediction" }
+
+[[tool]]
+op = "stats.variogram"
+title = "Variogram"
+help = "How unlike points become with the distance between them, and the model fitted to it, as R's gstat."
+tags = ["gstat", "semivariance", "geostatistics", "kriging"]
+shared = ["spatial"]
+shown = ["field", "model"]
+names = { cutoff = "Largest distance (map units)", width = "Width of the distance classes", model = "Variogram model", psill = "Partial sill to start from", range = "Range to start from", nugget = "Nugget to start from", fit_nugget = "Fit the nugget" }
+output_names = { table = "Variogram" }
+
+# -- Neutral landscapes -----------------------------------------------------------------------------------------------
+[[tool]]
+op = "nlm.fbm"
+title = "Fractal landscape (fractional Brownian motion)"
+help = "A random map with the patchiness you choose, as NLMR's nlm_fbm: a landscape to test a method on."
+tags = ["nlmr", "neutral landscape", "random", "simulation", "fractal"]
+shared = ["neutral"]
+shown = ["dimension", "rows", "columns", "resolution", "seed"]
+names = { dimension = "Fractal dimension" }
+output_names = { map = "Landscape" }
+
+[[tool]]
+op = "nlm.random_cluster"
+title = "Random clusters landscape"
+help = "A random map of classes in clusters, as NLMR's nlm_randomcluster (Saura and Martinez-Millan 2000)."
+tags = ["nlmr", "neutral landscape", "random", "simulation", "patches"]
+shared = ["neutral"]
+shown = ["p", "weights", "rows", "columns", "resolution", "seed"]
+names = { p = "Clustering (0 to 1)", weights = "Share of each class", neighbourhood = "Neighbours" }
+output_names = { map = "Landscape" }
+
+[[tool]]
+op = "nlm.classify"
+title = "Classes from a continuous map"
+help = "Cuts a continuous map into classes that take the share of the map you give, as landscapetools: a neutral landscape of habitat and matrix."
+tags = ["landscapetools", "neutral landscape", "classes", "share"]
+names = { map = "Map of values", real = "Map with the shares to copy", n = "Number of classes", weights = "Share of each class", mask_value = "Value left out" }
+shown = ["weights", "n"]
+output_names = { classes = "Classes" }
+
+# -- Simulated maps against observed ones -----------------------------------------------------------------------------
+[[tool]]
+op = "validate.three_map"
+title = "Simulated change against observed change"
+help = "Hits, misses, false alarms and the figure of merit of a simulation of land change (Pontius), from the map at the start, the one observed and the one simulated."
+tags = ["figure of merit", "pontius", "lulcc", "validation", "simulation"]
+shared = ["simulated"]
+names = { factors = "Coarser cells (cells per side)", categories = "Classes" }
+output_names = { table = "Agreement", budget = "Agreement in all", figure_of_merit = "Figure of merit", transitions = "Transitions" }
+
+[[tool]]
+op = "validate.similarity"
+title = "Simulated change in windows (fuzzy similarity)"
+help = "Whether a simulation puts the change near where it happened, in growing windows, as Dinamica EGO's reciprocal similarity."
+tags = ["dinamica ego", "fuzzy", "reciprocal similarity", "validation", "simulation"]
+shared = ["simulated"]
+shown = ["windows"]
+defaults = { windows = "1, 3, 5, 7, 9, 11", decay = "exponential" }
+names = { windows = "Windows (cells, odd)", decay = "Weight inside a window" }
+output_names = { table = "Similarity by window" }
+
+[[tool]]
+op = "validate.kappa"
+title = "Kappa of a simulated map"
+help = "The agreement of a simulated map with an observed one: kappa, and its parts of quantity and of place."
+tags = ["kappa", "validation", "agreement", "simulation"]
+shared = ["simulated"]
+output_names = { table = "Kappa" }
