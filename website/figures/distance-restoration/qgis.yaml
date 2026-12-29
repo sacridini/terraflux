@@ -1,0 +1,15 @@
+# The pictures of QGIS in the distance and restoration tutorials (website/tools/qgis_shots.py).
+tutorials/distance-restoration/distance-to-habitat:
+  - { name: qgis-distance, window: distance, show: [map], search: "habitat's edge" }
+  - { name: qgis-zones, window: zones, show: [zones], search: zones of influence }
+tutorials/distance-restoration/ecological-intactness:
+  - { name: qgis-intactness, window: intactness, show: [map], search: intactness }
+tutorials/distance-restoration/costs-and-corridors:
+  - { name: qgis-path, window: path, show: [cost], search: least-cost path }
+  - { name: qgis-isochrone, window: isochrone, show: [map], search: isochrones }
+tutorials/distance-restoration/restoration-plan:
+  - { name: qgis-plan, window: plan, show: [restored], search: restoration plan }
+tutorials/distance-restoration/conserving-and-converting:
+  - { name: qgis-keep, window: keep, show: [conserved], search: plan of land }
+tutorials/distance-restoration/several-benefits:
+  - { name: qgis-plan, window: plan_intactness, show: [restored], search: restoration plan }

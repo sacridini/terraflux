@@ -224,6 +224,137 @@ Give the footprint data and year, the cell size, the parameters (radius, γ, β,
 of Beyer et al.), the mean intactness and the share of the area above a threshold, before and after a plan. A map
 of the gradient shows where restoration pays most for intactness.
 
+### In QGIS
+
+With the [QGIS plugin](/app/qgis-plugin/), add [`footprint.tif`](/data/tutorials/distance-restoration/ecological-intactness/footprint.tif)
+and [`land_cover.tif`](/data/tutorials/distance-restoration/ecological-intactness/land_cover.tif) (six bands, named) to
+the project. The application reads one band by name; here *Take one band out of a file* does it, once for each of the two
+anthropic bands:
+
+```tfqgisrun
+tool: stack_extract_layer
+id: pasture
+with:
+  stack: [land_cover.tif]
+  layer: pasture
+```
+
+```tfqgisrun
+tool: stack_extract_layer
+id: cropland
+with:
+  stack: [land_cover.tif]
+  layer: cropland
+```
+
+The footprint a restored unit removes (`a` pasture, `b` cropland):
+
+```tfqgisrun
+tool: raster_calc
+id: reduction
+with:
+  a: "@pasture.map"
+  b: "@cropland.map"
+  expression: "(4 * a + 7 * b) / (a + b) if a + b > 0 else 0"
+```
+
+The intactness:
+
+```tfqgisrun
+tool: restoration_intactness
+id: intactness
+with:
+  footprint: footprint.tif
+expect:
+  map: |
+    measure,value
+    mean,0.70
+```
+
+![The intactness in QGIS](/img/tutorials/distance-restoration/ecological-intactness/qgis-intactness.png "Intactness in QGIS, from dark (low) to yellow (1): the highway, the rivers' farms and the cities stand out.")
+
+And the gradient:
+
+```tfqgisrun
+tool: restoration_intactness_gradient
+id: gradient
+with:
+  footprint: footprint.tif
+  reduction: "@reduction.map"
+expect:
+  map: |
+    measure,value
+    max,2.3
+```
+
+For the intactness with all converted land restored, add the two bands for the share of each cell restored, then run
+*Ecological intactness* again with the two optional maps:
+
+```tfqgisrun
+tool: raster_calc
+id: converted
+with:
+  a: "@pasture.map"
+  b: "@cropland.map"
+  expression: "a + b"
+```
+
+```tfqgisrun
+tool: restoration_intactness
+id: after
+with:
+  footprint: footprint.tif
+  reduction: "@reduction.map"
+  restored: "@converted.map"
+expect:
+  map: |
+    measure,value
+    mean,0.86
+```
+
+The means are in **Layer Properties › Information** (or *Zonal statistics*). The share of the region above 0.5 is one
+more *Raster calculator (Terraflux)*, run on each intactness map:
+
+```tfqgisrun
+tool: raster_calc
+id: above
+with:
+  a: "@intactness.map"
+  expression: "1 if a > 0.5 else 0"
+expect:
+  map: |
+    value,cells
+    1,3369
+```
+
+```tfqgisrun
+tool: raster_calc
+id: above_after
+with:
+  a: "@after.map"
+  expression: "1 if a > 0.5 else 0"
+expect:
+  map: |
+    value,cells
+    1,4208
+```
+
+The ones are 70% of the 4,825 cells today and 87% after. For the mean gradient over the converted land, keep the
+gradient where land is converted and take the mean of that layer:
+
+```tfqgisrun
+tool: raster_calc
+id: on_converted
+with:
+  a: "@gradient.map"
+  b: "@converted.map"
+  expression: "a if b > 0 else None"
+expect:
+  map: |
+    measure,value
+    mean,0.92
+```
+
 ### In Python
 
 [`tf.intactness`][terraflux.intactness] and [`tf.intactness_gradient`][terraflux.intactness_gradient] are the two

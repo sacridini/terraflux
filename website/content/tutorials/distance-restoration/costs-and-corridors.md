@@ -316,6 +316,185 @@ Report the habitat map and its coding, the resistance (its source and values), t
 corridor the open cells (or hectares) to restore, the expense, and the ECA and coherence before and after. Give
 the coherence gain *and* the efficiency: the first says what a corridor achieves, the second what it costs.
 
+### In QGIS
+
+With the [QGIS plugin](/app/qgis-plugin/), add [`ndvi.tif`](/data/tutorials/distance-restoration/distance-to-habitat/ndvi.tif)
+to the project and make the forest as in [part 1](../distance-to-habitat/#in-qgis):
+
+```tfqgisrun
+tool: raster_reproject
+id: projected
+with:
+  raster: ndvi.tif
+  crs: "EPSG:32610"
+  resolution: 30
+```
+
+```tfqgisrun
+tool: raster_calc
+id: forest
+with:
+  a: "@projected.raster"
+  expression: "0 if isnull(a) else 2 if a >= 0.7 else 1"
+```
+
+How connected the forest is now:
+
+```tfqgisrun
+tool: restoration_status
+id: status
+with:
+  map: "@forest.map"
+expect:
+  stats: |
+    data_area,objects,eca,coherence,restoration_potential
+    100393,568,13650,32.97,67.03
+```
+
+Number the forest objects. *Patch numbers* and *Every patch* are not made by default: choose where to save them, and
+sort the table of *Every patch* by its `cells` to find the largest:
+
+```tfqgisrun
+tool: landscape_accounting
+id: objects
+with:
+  map: "@forest.map"
+make: [map, ids, objects]
+expect:
+  objects: |
+    id,cells
+    36,9508
+    284,7035
+    169,4995
+```
+
+The resistance, and one mask for each of the areas A and B (`a` the numbers of the patches):
+
+```tfqgisrun
+tool: restoration_resistance
+id: resistance
+with:
+  map: "@forest.map"
+```
+
+```tfqgisrun
+tool: raster_calc
+id: area_a
+with:
+  a: "@objects.ids"
+  expression: "a == 36"
+```
+
+```tfqgisrun
+tool: raster_calc
+id: area_b
+with:
+  a: "@objects.ids"
+  expression: "a == 284"
+```
+
+The accumulated cost from A, and the least-cost path to B:
+
+```tfqgisrun
+tool: restoration_cost_distance
+id: cost_a
+with:
+  resistance: "@resistance.map"
+  sources: "@area_a.map"
+expect:
+  map: |
+    measure,value
+    max,674
+```
+
+```tfqgisrun
+tool: restoration_least_cost_path
+id: path
+with:
+  resistance: "@resistance.map"
+  a: "@area_a.map"
+  b: "@area_b.map"
+make: [path, cost, stats]
+expect:
+  cost: |
+    measure,value
+    min,233
+  stats: |
+    length,restored,expense
+    73,71,191
+```
+
+![The cost from A plus the cost from B in QGIS](/img/tutorials/distance-restoration/costs-and-corridors/qgis-path.png "Cost from A plus cost from B: the dark band holds the routes almost as cheap as the least-cost path. The legend is stretched between percentiles, so it does not start at the least cost of 233.")
+
+*Cost from A plus cost from B* is not made by default: choose where to save it. It is least, and the same, all along
+the path, and its cells a little above that are the routes almost as good.
+
+What restoring the path would gain. The forest map is *Habitat map (0, 1, 2)*:
+
+```tfqgisrun
+tool: restoration_corridor
+id: corridor
+with:
+  resistance: "@resistance.map"
+  a: "@area_a.map"
+  b: "@area_b.map"
+  habitat: "@forest.map"
+expect:
+  stats: |
+    size_a,restored,expense,efficiency,delta_eca,delta_coherence
+    9508,71,191,38,7188,17.3
+```
+
+For A-C and B-C, mask object 169 as C, and run the corridor again with the other masks:
+
+```tfqgisrun
+tool: raster_calc
+id: area_c
+with:
+  a: "@objects.ids"
+  expression: "a == 169"
+```
+
+```tfqgisrun
+tool: restoration_corridor
+id: corridor_ac
+with:
+  resistance: "@resistance.map"
+  a: "@area_a.map"
+  b: "@area_c.map"
+  habitat: "@forest.map"
+expect:
+  stats: |
+    size_a,restored,expense,efficiency,delta_eca,delta_coherence
+    9508,3,10,312,3125,7.5
+```
+
+With B and C it restores 5 cells, gains 5.7 points of coherence and has an efficiency of 125. Its *Habitat with the corridor* is a habitat map: run it again on
+that to see what a second corridor adds.
+
+The isochrone map takes a marker map: 0 background, 1 object A, 2 object B, 3 missing.
+
+```tfqgisrun
+tool: raster_calc
+id: marker
+with:
+  a: "@forest.map"
+  b: "@area_a.map"
+  c: "@area_b.map"
+  expression: "3 if a == 0 else 1 if b else 2 if c else 0"
+```
+
+```tfqgisrun
+tool: restoration_isochrone
+id: isochrone
+with:
+  resistance: "@resistance.map"
+  marker: "@marker.map"
+make: [map, cost, path, stats]
+```
+
+![The isochrones in QGIS](/img/tutorials/distance-restoration/costs-and-corridors/qgis-isochrone.png "The isochrones in QGIS: the cost scaled to 0-100, a line of the legend for each ten, the two objects and the least-cost path between them.")
+
 ### In Python
 
 Every operator of the model is in the library. The forest is the one of the [first part](../distance-to-habitat/#in-python)

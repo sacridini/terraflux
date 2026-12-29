@@ -304,6 +304,98 @@ the mean and largest distance on each side, and the share of each side within th
 question (for example "64% of the forest lies within 60 m of an edge"). The curve above is a good figure for a
 paper, and the proximity map a good layer for the next steps of a restoration plan.
 
+### In QGIS
+
+The same steps are tools of the [QGIS plugin](/app/qgis-plugin/). Add
+[`ndvi.tif`](/data/tutorials/distance-restoration/distance-to-habitat/ndvi.tif) to the project, project it to metres,
+and code the forest with *Raster calculator (Terraflux)*, where the map is `a`:
+
+```tfqgisrun
+tool: raster_reproject
+id: projected
+with:
+  raster: ndvi.tif
+  crs: "EPSG:32610"
+  resolution: 30
+```
+
+```tfqgisrun
+tool: raster_calc
+id: forest
+with:
+  a: "@projected.raster"
+  expression: "0 if isnull(a) else 2 if a >= 0.7 else 1"
+expect:
+  map: |
+    value,cells
+    0,247
+    1,58995
+    2,41398
+```
+
+The distance to the edge is in cells. Its table is not made by default: choose where to save
+*Mean and largest distances*.
+
+```tfqgisrun
+tool: distance_euclidean
+id: distance
+with:
+  map: "@forest.map"
+make: [map, stats]
+expect:
+  stats: |
+    foreground,cells,mean,max
+    1,41398,2.1,13.0
+    0,58995,2.7,13.3
+```
+
+![The signed distance in QGIS](/img/tutorials/distance-restoration/distance-to-habitat/qgis-distance.png "Distance (cells) in QGIS: positive inside the forest (red), negative outside (blue). The colours are stretched over the cells between the 2nd and 98th percentiles.")
+
+The distance to the nearest forest, in metres here because *Units* is `geo` (the units of the map):
+
+```tfqgisrun
+tool: distance_proximity
+id: to_forest
+with:
+  raster: "@forest.map"
+  values: [2]
+```
+
+And the zones of influence of the forests of 1,000 cells or more:
+
+```tfqgisrun
+tool: distance_influence_zones
+id: zones
+with:
+  map: "@forest.map"
+  min_area: 1000
+expect:
+  objects: |
+    object,area
+    4,9508
+    2,1067
+```
+
+![The zones of influence in QGIS](/img/tutorials/distance-restoration/distance-to-habitat/qgis-zones.png "Zones in QGIS: one colour a forest of 1,000 cells or more, with the lines between zones (0).")
+
+Unlike the application, QGIS draws no curve of distances. A point of it is one more *Raster calculator (Terraflux)*:
+1 on the open cells (`b` the forest map) within 100 m of forest (`a` the metres of the block above).
+
+```tfqgisrun
+tool: raster_calc
+id: near
+with:
+  a: "@to_forest.raster"
+  b: "@forest.map"
+  expression: "0 if b != 1 else 1 if a <= 100 else 0"
+expect:
+  map: |
+    value,cells
+    1,42723
+```
+
+The 42,723 cells are 72% of the open land, the part's "about three quarters".
+
 ### In Python
 
 The distances and the zones are in the library: [`tf.euclidean_distance`][terraflux.euclidean_distance] and

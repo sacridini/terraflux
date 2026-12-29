@@ -79,7 +79,7 @@ def layer(path):
         if l.name() == pathlib.Path(path).stem:
             return l
     l = QgsRasterLayer(path, pathlib.Path(path).stem)
-    l = l if l.isValid() else QgsVectorLayer(path, pathlib.Path(path).stem, "ogr")
+    l = l if l.isValid() and pathlib.Path(path).suffix != ".csv" else QgsVectorLayer(path, pathlib.Path(path).stem, "ogr")
     return QgsProject.instance().addMapLayer(l)
 
 def main():

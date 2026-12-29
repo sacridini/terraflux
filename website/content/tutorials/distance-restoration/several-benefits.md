@@ -355,6 +355,280 @@ trade-off curve or the sets of weights compared, and the plan's value for each b
 that readers see what each benefit gave up. With regional or ecosystem targets, report the targets and their price in
 benefit.
 
+### In QGIS
+
+The [QGIS plugin](/app/qgis-plugin/) has *Restoration plan* and the two tools of the ecosystems. Add [`land_cover.tif`](/data/tutorials/distance-restoration/ecological-intactness/land_cover.tif),
+[`past_cover.tif`](/data/tutorials/distance-restoration/original-vegetation-and-habitat/past_cover.tif),
+[`ecoregions.tif`](/data/tutorials/distance-restoration/original-vegetation-and-habitat/ecoregions.tif),
+[`features.tif`](/data/tutorials/distance-restoration/original-vegetation-and-habitat/features.tif) and
+[`suitability.csv`](/data/tutorials/distance-restoration/original-vegetation-and-habitat/suitability.csv),
+with [`footprint.tif`](/data/tutorials/distance-restoration/ecological-intactness/footprint.tif) and
+[`carbon_potential.tif`](/data/tutorials/distance-restoration/several-benefits/carbon_potential.tif). The land that can be restored is the share of pasture and cropland, and restoring it removes a footprint, as in
+[part 3](../ecological-intactness/#in-qgis):
+
+```tfqgisrun
+tool: stack_extract_layer
+id: pasture
+with:
+  stack: [land_cover.tif]
+  layer: pasture
+```
+
+```tfqgisrun
+tool: stack_extract_layer
+id: cropland
+with:
+  stack: [land_cover.tif]
+  layer: cropland
+```
+
+```tfqgisrun
+tool: raster_calc
+id: converted
+with:
+  a: "@pasture.map"
+  b: "@cropland.map"
+  expression: "a + b"
+```
+
+```tfqgisrun
+tool: raster_calc
+id: reduction
+with:
+  a: "@pasture.map"
+  b: "@cropland.map"
+  expression: "(4 * a + 7 * b) / (a + b) if a + b > 0 else 0"
+```
+
+The carbon in million tonnes per km² restored, then as a layer named `carbon`:
+
+```tfqgisrun
+tool: raster_calc
+id: carbon
+with:
+  a: carbon_potential.tif
+  expression: "a * 100 / 1000000"
+```
+
+```tfqgisrun
+tool: stack_rename
+id: linear
+with:
+  stack: ["@carbon.map"]
+  names: [carbon]
+```
+
+The plan of 100 km² for carbon alone. *Benefits* is not made by default:
+
+```tfqgisrun
+tool: restoration_plan
+id: plan_carbon
+with:
+  restorable: "@converted.map"
+  linear: ["@linear.stack"]
+  target: 100
+make: [restored, summary, benefits]
+expect:
+  summary: |
+    benefit,area,optimal
+    1.224,100,1
+```
+
+For intactness alone, give the footprint and its reduction and a weight (**Advanced**, *Weight of the intactness*)
+in place of the carbon:
+
+```tfqgisrun
+tool: restoration_plan
+id: plan_intactness
+with:
+  restorable: "@converted.map"
+  hfi: footprint.tif
+  reduction: "@reduction.map"
+  target: 100
+  intactness_weight: 1
+make: [restored, summary, benefits]
+expect:
+  summary: |
+    benefit,area,optimal
+    148.9,100,1
+```
+
+![The plan for intactness in QGIS](/img/tutorials/distance-restoration/several-benefits/qgis-plan.png "Share restored for intactness alone: the strips at the fringes of the converted land (dark: converted land the plan leaves).")
+
+The summaries give the best each benefit reaches alone, the 1.224 Mt and 148.9 of the part's weights.
+
+#### The three benefits together
+
+The species need their area of habitat, as in [part 4](../original-vegetation-and-habitat/#in-qgis) (*Share of anthropic land*
+is not made by default: choose where to save it):
+
+```tfqgisrun
+tool: raster_calc
+id: eco_forest
+with:
+  a: "ecoregions.tif"
+  expression: "0.31 if a == 1 else 0.98 if a == 2 else 0.91 if a == 3 else 0.2"
+```
+
+```tfqgisrun
+tool: raster_calc
+id: eco_savanna
+with:
+  a: "ecoregions.tif"
+  expression: "0 if a == 1 else 0.01 if a == 2 else 0.09 if a == 3 else 0.8"
+```
+
+```tfqgisrun
+tool: raster_calc
+id: eco_mangrove
+with:
+  a: "ecoregions.tif"
+  expression: "0.69 if a == 1 else 0.01 if a == 2 else 0"
+```
+
+```tfqgisrun
+tool: stack_rename
+id: eco_shares
+with:
+  stack: ["@eco_forest.map", "@eco_savanna.map", "@eco_mangrove.map"]
+  names: [forest, savanna, mangrove]
+```
+
+```tfqgisrun
+tool: restoration_original_vegetation
+id: vegetation
+with:
+  land_cover: [land_cover.tif]
+  past: [past_cover.tif]
+  ecoregions: ["@eco_shares.stack"]
+  natural: [forest, savanna, mangrove]
+  anthropic: [pasture, cropland]
+make: [original, restore, anthropic]
+```
+
+```tfqgisrun
+tool: sdm_area_of_habitat
+id: habitat
+with:
+  ranges: [features.tif]
+  land_cover: [land_cover.tif]
+  original: ["@vegetation.original"]
+  restore: ["@vegetation.restore"]
+  anthropic: "@vegetation.anthropic"
+  natural: [forest, savanna, mangrove]
+  suitability: suitability.csv
+```
+
+All the inputs go into one plan, with the three weights:
+
+```tfqgisrun
+tool: restoration_plan
+id: plan_all
+with:
+  restorable: "@vegetation.anthropic"
+  table: "@habitat.table"
+  gain: ["@habitat.gain"]
+  linear: ["@linear.stack"]
+  hfi: footprint.tif
+  reduction: "@reduction.map"
+  target: 100
+  weight: 3.89
+  linear_weights: [0.817]
+  intactness_weight: 0.00672
+make: [restored, summary, benefits]
+expect:
+  benefits: |
+    benefit,value,weight
+    extinction_risk,0.2005,3.89
+    carbon,1.0835,0.817
+    intactness,104.15,0.00672
+```
+
+The sets of weights are a table, [`weight-sets.csv`](/data/tutorials/distance-restoration/several-benefits/weight-sets.csv): a row
+for each set and a column for each benefit (`extinction_risk`, the names of the layers of the benefits, `intactness`).
+Give it in **Sets of weights to compare** (**Advanced Parameters**):
+
+```tfqgisrun
+tool: restoration_plan
+id: ranked
+with:
+  restorable: "@vegetation.anthropic"
+  table: "@habitat.table"
+  gain: ["@habitat.gain"]
+  linear: ["@linear.stack"]
+  hfi: footprint.tif
+  reduction: "@reduction.map"
+  target: 100
+  weights: weight-sets.csv
+make: [restored, summary, weights]
+expect:
+  weights: |
+    rank,score,extinction_risk,carbon,intactness
+    1,5.02,0.2005,1.0835,104.15
+    2,1.19,0.2519,0.9921,74.70
+    3,0.93,0.1233,1.2236,60.84
+```
+
+*Sets of weights ranked* has the shares, the score and the rank of each, and *Share restored* is the plan of the first.
+
+#### A target for each region
+
+The codes of [`regions.tif`](/data/tutorials/distance-restoration/several-benefits/regions.tif), and the area of each:
+
+```tfqgisrun
+tool: restoration_plan
+id: by_region
+with:
+  restorable: "@vegetation.anthropic"
+  table: "@habitat.table"
+  gain: ["@habitat.gain"]
+  regions: regions.tif
+  target: "1: 30, 2: 40, 3: 30"
+expect:
+  summary: |
+    benefit,area
+    0.234,100
+```
+
+#### The ecosystems
+
+The natural area of each ecoregion, and the share of 100 km² among them for the least risk of
+collapse.
+
+```tfqgisrun
+tool: restoration_ecosystem_areas
+id: ecosystems
+with:
+  land_cover: [land_cover.tif]
+  ecoregions: ecoregions.tif
+  natural: [forest, savanna, mangrove]
+  anthropic: [pasture, cropland]
+expect:
+  table: |
+    code,current,potential
+    1,73.5,114.0
+    2,1478.2,2263.8
+    3,1917.8,1999.0
+    4,354.7,364.0
+```
+
+```tfqgisrun
+tool: restoration_ecosystem_targets
+id: eco_targets
+with:
+  table: "@ecosystems.table"
+  target: 100
+expect:
+  targets: |
+    region,target
+    1,40.5
+    2,50.3
+    3,0.0
+    4,9.3
+```
+
+The codes of the ecoregions are 1 coast, 2 lowland forest, 3 montane forest and 4 savanna, as in the part's table.
+
 ### In Python
 
 The benefits are methods of the same problem as in [part 5](../restoration-plan/#in-python):

@@ -203,6 +203,171 @@ ranges and habitats (part 4), the benefit and its parameters (z and its standard
 or budget, the method (exact, with its tolerance and bound), and the results: the area, the cost, the risk reduction
 with its uncertainty, the change of every species' risk, and the map of shares restored.
 
+### In QGIS
+
+With the [QGIS plugin](/app/qgis-plugin/), the plan needs the original vegetation and the area of habitat of
+[part 4](../original-vegetation-and-habitat/#in-qgis). Add [`land_cover.tif`](/data/tutorials/distance-restoration/ecological-intactness/land_cover.tif),
+[`past_cover.tif`](/data/tutorials/distance-restoration/original-vegetation-and-habitat/past_cover.tif),
+[`ecoregions.tif`](/data/tutorials/distance-restoration/original-vegetation-and-habitat/ecoregions.tif),
+[`features.tif`](/data/tutorials/distance-restoration/original-vegetation-and-habitat/features.tif) and
+[`suitability.csv`](/data/tutorials/distance-restoration/original-vegetation-and-habitat/suitability.csv) and make
+them again (*Share of anthropic land* is not made by default: choose where to save it), or go on in part 4's project:
+
+```tfqgisrun
+tool: raster_calc
+id: eco_forest
+with:
+  a: "ecoregions.tif"
+  expression: "0.31 if a == 1 else 0.98 if a == 2 else 0.91 if a == 3 else 0.2"
+```
+
+```tfqgisrun
+tool: raster_calc
+id: eco_savanna
+with:
+  a: "ecoregions.tif"
+  expression: "0 if a == 1 else 0.01 if a == 2 else 0.09 if a == 3 else 0.8"
+```
+
+```tfqgisrun
+tool: raster_calc
+id: eco_mangrove
+with:
+  a: "ecoregions.tif"
+  expression: "0.69 if a == 1 else 0.01 if a == 2 else 0"
+```
+
+```tfqgisrun
+tool: stack_rename
+id: eco_shares
+with:
+  stack: ["@eco_forest.map", "@eco_savanna.map", "@eco_mangrove.map"]
+  names: [forest, savanna, mangrove]
+```
+
+```tfqgisrun
+tool: restoration_original_vegetation
+id: vegetation
+with:
+  land_cover: [land_cover.tif]
+  past: [past_cover.tif]
+  ecoregions: ["@eco_shares.stack"]
+  natural: [forest, savanna, mangrove]
+  anthropic: [pasture, cropland]
+make: [original, restore, anthropic]
+```
+
+```tfqgisrun
+tool: sdm_area_of_habitat
+id: habitat
+with:
+  ranges: [features.tif]
+  land_cover: [land_cover.tif]
+  original: ["@vegetation.original"]
+  restore: ["@vegetation.restore"]
+  anthropic: "@vegetation.anthropic"
+  natural: [forest, savanna, mangrove]
+  suitability: suitability.csv
+```
+
+The plan of 100 km². *Risk of each species* and *Benefits* are not made by default:
+
+```tfqgisrun
+tool: restoration_plan
+id: plan
+with:
+  restorable: "@vegetation.anthropic"
+  table: "@habitat.table"
+  gain: ["@habitat.gain"]
+  target: 100
+  z_sd: 0.1
+make: [restored, summary, benefits, species]
+expect:
+  summary: |
+    benefit,area,optimal,sd
+    0.257,100,1,0.096
+  species: |
+    species,risk_before,risk_after
+    golden_lion_tamarin,0.136,0.000
+    mangrove,0.104,0.004
+```
+
+![The plan of 100 km² in QGIS](/img/tutorials/distance-restoration/restoration-plan/qgis-plan.png "The share of each cell restored by the plan of 100 km², in QGIS.")
+
+For the other targets of the slider, **Run as Batch Process** with an area in each row. The stepwise and the uniform plans
+are the **Method** (**Advanced Parameters**):
+
+```tfqgisrun
+tool: restoration_plan
+id: uniform
+with:
+  restorable: "@vegetation.anthropic"
+  table: "@habitat.table"
+  gain: ["@habitat.gain"]
+  target: 100
+  method: uniform
+expect:
+  summary: |
+    benefit,area
+    0.045,100
+```
+
+The budget needs the cost of restoring each cell, [`cost.tif`](/data/tutorials/distance-restoration/restoration-plan/cost.tif)
+(thousand USD per km²). The best plan for one million, and the cheapest one that avoids 0.244 of the risk (**Benefit to
+reach at the least cost**, **Advanced Parameters**):
+
+```tfqgisrun
+tool: restoration_plan
+id: budget
+with:
+  restorable: "@vegetation.anthropic"
+  table: "@habitat.table"
+  gain: ["@habitat.gain"]
+  target: 100
+  cost: cost.tif
+  budget: 1000
+expect:
+  summary: |
+    benefit,area,cost
+    0.050,12,1000
+```
+
+```tfqgisrun
+tool: restoration_plan
+id: cheapest
+with:
+  restorable: "@vegetation.anthropic"
+  table: "@habitat.table"
+  gain: ["@habitat.gain"]
+  cost: cost.tif
+  min_benefit: 0.244
+expect:
+  summary: |
+    benefit,area,cost
+    0.244,84.68,7872
+```
+
+And where to begin, with four **Levels of the trade-off curve**:
+
+```tfqgisrun
+tool: restoration_plan
+id: levels
+with:
+  restorable: "@vegetation.anthropic"
+  table: "@habitat.table"
+  gain: ["@habitat.gain"]
+  target: 200
+  levels: [0.25, 0.5, 0.75, 1]
+make: [restored, summary, tradeoff, gradient]
+expect:
+  tradeoff: |
+    target,benefit
+    50,0.175
+    200,0.312
+```
+
+*Priority gradient* counts the levels that act on each cell: 4 is where to begin.
+
 ### In Python
 
 The model of the part is [`tf.prioritize.restoration_problem`][terraflux.prioritize.restoration_problem]: the land that

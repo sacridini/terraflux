@@ -313,6 +313,99 @@ Report the land cover data and classes (which are natural, which anthropic), the
 ecoregions' proportions were made, the share of converted land each source explained, and per species the range
 source, the suitable classes, the elevation limits, and the current and potential habitat with the share left.
 
+### In QGIS
+
+With the [QGIS plugin](/app/qgis-plugin/), add [`land_cover.tif`](/data/tutorials/distance-restoration/ecological-intactness/land_cover.tif),
+[`past_cover.tif`](/data/tutorials/distance-restoration/original-vegetation-and-habitat/past_cover.tif),
+[`ecoregions.tif`](/data/tutorials/distance-restoration/original-vegetation-and-habitat/ecoregions.tif) and
+[`features.tif`](/data/tutorials/distance-restoration/original-vegetation-and-habitat/features.tif) (eight bands, one a
+species). The bands of the files are named, and the tools read the names.
+
+The ecoregions' natural shares are three runs of *Raster calculator (Terraflux)* on the ecoregion codes `a`, one a class:
+
+```tfqgisrun
+tool: raster_calc
+id: eco_forest
+with:
+  a: ecoregions.tif
+  expression: "0.31 if a == 1 else 0.98 if a == 2 else 0.91 if a == 3 else 0.2"
+```
+
+```tfqgisrun
+tool: raster_calc
+id: eco_savanna
+with:
+  a: ecoregions.tif
+  expression: "0 if a == 1 else 0.01 if a == 2 else 0.09 if a == 3 else 0.8"
+```
+
+```tfqgisrun
+tool: raster_calc
+id: eco_mangrove
+with:
+  a: ecoregions.tif
+  expression: "0.69 if a == 1 else 0.01 if a == 2 else 0"
+```
+
+*Stack maps and name the bands* joins them, as the application's stack does. The order of the maps is the order of the
+names:
+
+```tfqgisrun
+tool: stack_rename
+id: eco_shares
+with:
+  stack: ["@eco_forest.map", "@eco_savanna.map", "@eco_mangrove.map"]
+  names: [forest, savanna, mangrove]
+```
+
+The original vegetation. *Source of the original* and *Share of anthropic land* are not made by default: choose where to
+save them.
+
+```tfqgisrun
+tool: restoration_original_vegetation
+id: vegetation
+with:
+  land_cover: [land_cover.tif]
+  past: [past_cover.tif]
+  ecoregions: ["@eco_shares.stack"]
+  natural: [forest, savanna, mangrove]
+  anthropic: [pasture, cropland]
+make: [original, restore, source, anthropic]
+expect:
+  source: |
+    value,cells
+    0,4708
+    1,117
+```
+
+Then the area of habitat of the eight species. The classes each species lives in are a table of two columns, a row for
+each class of each species, given in **Advanced** (*Classes suitable to each species (species, class)*):
+[`suitability.csv`](/data/tutorials/distance-restoration/original-vegetation-and-habitat/suitability.csv).
+
+```tfqgisrun
+tool: sdm_area_of_habitat
+id: habitat
+with:
+  ranges: [features.tif]
+  land_cover: [land_cover.tif]
+  original: ["@vegetation.original"]
+  restore: ["@vegetation.restore"]
+  anthropic: "@vegetation.anthropic"
+  natural: [forest, savanna, mangrove]
+  suitability: suitability.csv
+expect:
+  table: |
+    species,current,potential,valid
+    jaguar,2711.6,2862.8,1
+    golden_lion_tamarin,56.8,101.8,1
+    mangrove,44.3,68.7,1
+```
+
+The share of habitat left (current over potential) and the extinction risk of the part's table are a column of the
+*Field calculator* of QGIS: `"current" / "potential"`, and `1 - ("current" / "potential") ^ 0.25`. *Habitat gained by
+restoring a cell* has a band a species: choose the band in **Layer Properties › Symbology** to see where each one would
+gain.
+
 ### In Python
 
 [`tf.original_vegetation`][terraflux.original_vegetation] and [`tf.sdm.area_of_habitat`][terraflux.sdm.area_of_habitat]

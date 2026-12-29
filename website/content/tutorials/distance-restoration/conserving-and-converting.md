@@ -20,7 +20,7 @@ library, and put them together with projected demands per region.
     This part continues [A restoration plan](../restoration-plan/): the problem, the benefits, the targets and `solve()`
     are the same, and so are the data of [part 4](../original-vegetation-and-habitat/). The operator
     [[restoration.plan]] takes the same maps as inputs (`conservable`, `convertible`, `threat`, `loss`); the rest of this
-    part is in Python.
+    part is in Python, with the tools of QGIS [at the end](#in-qgis).
 
 ## What you need
 
@@ -159,6 +159,187 @@ region 3: restores 20 km2
 Regions 2 and 3 restore 10 and 20 km² of the 30 km² they spare, the net of their 60 and region 1's demand of 30.
 `compensate=False` makes each region restore what it spares (20 and 40 km²), and `restrict=False` lets a plan that
 restores and converts act in every region in both directions. `sense` of the rows is `"="` (the change as projected).
+
+## In QGIS
+
+The [QGIS plugin](/app/qgis-plugin/) has *Plan of land to conserve* and *Plan of land to convert*. Add [`land_cover.tif`](/data/tutorials/distance-restoration/ecological-intactness/land_cover.tif),
+[`past_cover.tif`](/data/tutorials/distance-restoration/original-vegetation-and-habitat/past_cover.tif),
+[`ecoregions.tif`](/data/tutorials/distance-restoration/original-vegetation-and-habitat/ecoregions.tif),
+[`features.tif`](/data/tutorials/distance-restoration/original-vegetation-and-habitat/features.tif) and
+[`suitability.csv`](/data/tutorials/distance-restoration/original-vegetation-and-habitat/suitability.csv),
+with [`footprint.tif`](/data/tutorials/distance-restoration/ecological-intactness/footprint.tif) and
+[`regions.tif`](/data/tutorials/distance-restoration/several-benefits/regions.tif). The original vegetation and the
+area of habitat are those of [part 4](../original-vegetation-and-habitat/#in-qgis), now also with *Habitat lost by converting
+a cell*:
+
+```tfqgisrun
+tool: raster_calc
+id: eco_forest
+with:
+  a: "ecoregions.tif"
+  expression: "0.31 if a == 1 else 0.98 if a == 2 else 0.91 if a == 3 else 0.2"
+```
+
+```tfqgisrun
+tool: raster_calc
+id: eco_savanna
+with:
+  a: "ecoregions.tif"
+  expression: "0 if a == 1 else 0.01 if a == 2 else 0.09 if a == 3 else 0.8"
+```
+
+```tfqgisrun
+tool: raster_calc
+id: eco_mangrove
+with:
+  a: "ecoregions.tif"
+  expression: "0.69 if a == 1 else 0.01 if a == 2 else 0"
+```
+
+```tfqgisrun
+tool: stack_rename
+id: eco_shares
+with:
+  stack: ["@eco_forest.map", "@eco_savanna.map", "@eco_mangrove.map"]
+  names: [forest, savanna, mangrove]
+```
+
+```tfqgisrun
+tool: restoration_original_vegetation
+id: vegetation
+with:
+  land_cover: [land_cover.tif]
+  past: [past_cover.tif]
+  ecoregions: ["@eco_shares.stack"]
+  natural: [forest, savanna, mangrove]
+  anthropic: [pasture, cropland]
+make: [original, restore, anthropic]
+```
+
+```tfqgisrun
+tool: sdm_area_of_habitat
+id: habitat
+with:
+  ranges: [features.tif]
+  land_cover: [land_cover.tif]
+  original: ["@vegetation.original"]
+  restore: ["@vegetation.restore"]
+  anthropic: "@vegetation.anthropic"
+  natural: [forest, savanna, mangrove]
+  suitability: suitability.csv
+make: [table, gain, loss]
+```
+
+The natural land is what pasture, cropland and the rest of the cover leave: the sum of the three natural classes.
+
+```tfqgisrun
+tool: stack_extract_layer
+id: forest
+with:
+  stack: [land_cover.tif]
+  layer: forest
+```
+
+```tfqgisrun
+tool: stack_extract_layer
+id: savanna
+with:
+  stack: [land_cover.tif]
+  layer: savanna
+```
+
+```tfqgisrun
+tool: stack_extract_layer
+id: mangrove
+with:
+  stack: [land_cover.tif]
+  layer: mangrove
+```
+
+```tfqgisrun
+tool: raster_calc
+id: natural
+with:
+  a: "@forest.map"
+  b: "@savanna.map"
+  c: "@mangrove.map"
+  expression: "a + b + c"
+```
+
+The threat grows with the human footprint, and the plan keeps the best 100 km²:
+
+```tfqgisrun
+tool: raster_calc
+id: threat
+with:
+  a: "footprint.tif"
+  expression: "min(max(a / 20, 0), 1)"
+```
+
+```tfqgisrun
+tool: restoration_conserve
+id: keep
+with:
+  conservable: "@natural.map"
+  threat: "@threat.map"
+  table: "@habitat.table"
+  loss: ["@habitat.loss"]
+  target: 100
+make: [conserved, summary, species]
+expect:
+  summary: |
+    benefit,area,optimal
+    0.0457,100,1
+  species: |
+    species,risk_after
+    golden_lion_tamarin,0.137
+    mangrove,0.106
+```
+
+![The land to conserve in QGIS](/img/tutorials/distance-restoration/conserving-and-converting/qgis-keep.png "The share of each cell the plan conserves, in QGIS.")
+
+With the land that can be converted and the land that can be restored, the plan of land to convert does both. The change each
+region projects is written after its code:
+
+```tfqgisrun
+tool: restoration_convert
+id: projected
+with:
+  restorable: "@vegetation.anthropic"
+  convertible: "@natural.map"
+  regions: regions.tif
+  table: "@habitat.table"
+  gain: ["@habitat.gain"]
+  loss: ["@habitat.loss"]
+  projected_change: "1: -30, 2: 20, 3: 40"
+make: [converted, restored, summary]
+expect:
+  summary: |
+    area,optimal
+    90,1
+```
+
+Region 1 converts its 30 km² where the species lose the least, and regions 2 and 3 restore 20 and 40. *Restoration plan*,
+which only restores, gives the net of the three (**Land demanded elsewhere is taken from the restoration**, on by default):
+
+```tfqgisrun
+tool: restoration_plan
+id: only
+with:
+  restorable: "@vegetation.anthropic"
+  regions: regions.tif
+  table: "@habitat.table"
+  gain: ["@habitat.gain"]
+  projected_change: "1: -30, 2: 20, 3: 40"
+make: [restored, summary]
+expect:
+  summary: |
+    area
+    30
+```
+
+The demand of 50 km² with no net loss has two targets, one for what is converted and one for the balance. The tools take
+one: that problem is the library's, above.
 
 ## Common pitfalls
 
