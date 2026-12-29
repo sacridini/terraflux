@@ -285,6 +285,17 @@ class Tools(unittest.TestCase):
         self.assertEqual(got[9, 20], 33)    # bridge
         self.assertEqual(got[30, 30], 9)    # islet
 
+    def test_files_named_from_the_folder_of_the_session(self):
+        """`"map.tif"`, as in the Python console: a raster, a vector and the results."""
+        raster(self.dir / "near.tif", np.ones((8, 8)), gdal.GDT_Byte)
+        before = os.getcwd()
+        os.chdir(self.dir)
+        try:
+            r = self.run_tool("distance_euclidean", {"INPUT_MAP": "near.tif", "OUTPUT_MAP": "far.tif"})
+            self.assertTrue((self.dir / "far.tif").exists(), r)
+        finally:
+            os.chdir(before)
+
     def test_the_colours_of_a_map(self):
         """A map loaded in the project is in the application's colours, its classes named; the Python object that
         paints it lives until then."""

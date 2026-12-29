@@ -3,6 +3,7 @@
 
 import html
 import json
+import os
 import shutil
 from pathlib import Path
 
@@ -36,6 +37,12 @@ MODELS = "Fitted models (*.json)"
 
 def _input(name):
     return f"INPUT_{name.upper()}"
+
+
+def _whole(path):
+    """The full path of a file named from the folder of the session (the Python console's `"map.tif"`): Terraflux runs in
+    another. What is no file here (GDAL's NETCDF:..., /vsicurl/...) stays as it is."""
+    return os.path.abspath(path) if path and os.path.exists(path) else path
 
 
 def _band(name):
@@ -186,7 +193,7 @@ class CatalogAlgorithm(TerrafluxAlgorithm):
         if i["kind"] == "number":
             return (self.parameterAsInt if i.get("whole") else self.parameterAsDouble)(parameters, key, context)
         if i["kind"] == "model":
-            return {"path": self.parameterAsFile(parameters, key, context)}
+            return {"path": _whole(self.parameterAsFile(parameters, key, context))}
         if i["kind"] == "layers":
             layers = self.parameterAsLayerList(parameters, key, context) or []
             if not layers:
@@ -219,7 +226,7 @@ class CatalogAlgorithm(TerrafluxAlgorithm):
         if layer.providerType() != "gdal":
             raise QgsProcessingException(f"{i['label']}: {layer.name()} is not a raster file (it comes from "
                                          f"{layer.providerType()}). Save it as a file first.")
-        return {"path": layer.source()}
+        return {"path": _whole(layer.source())}
 
     def _features(self, key, table, parameters, context, feedback):
         """The settings that read a layer or a table. One in memory, filtered or with only the selected features is
@@ -229,6 +236,7 @@ class CatalogAlgorithm(TerrafluxAlgorithm):
                                                                            formats[0], feedback)
         if not path:
             raise QgsProcessingException(self.invalidSourceError(parameters, key))
+        path = _whole(path)
         return {"path": path, "layer": layer} if layer and not table else {"path": path}
 
     def _keep(self, kind, made, wanted, folder, feedback):
@@ -260,7 +268,7 @@ class CatalogAlgorithm(TerrafluxAlgorithm):
         if p["kind"] == "table":
             return self._features(key, True, parameters, context, feedback)["path"]
         if p["kind"] in ("file", "folder"):
-            return self.parameterAsFile(parameters, key, context) or None
+            return _whole(self.parameterAsFile(parameters, key, context)) or None
         if p["kind"] == "json":
             if not self.parameterAsFile(parameters, key, context):
                 return None
@@ -341,7 +349,9 @@ class CatalogAlgorithm(TerrafluxAlgorithm):
                 raise QgsProcessingException(f"{o['label']} needs: {', '.join(labels[n] for n in o['needs'])}.")
         with self.workspace() as folder:
             file = folder / "tool.json"
-            file.write_text(json.dumps(model.of_tool(t, inputs, params, outputs), ensure_ascii=False, indent=1),
+            # (Terraflux runs in another folder. The paths in `outputs` stay as given: QGIS knows its layers by them)
+            files = {k: os.path.abspath(v) for k, v in outputs.items()}
+            file.write_text(json.dumps(model.of_tool(t, inputs, params, files), ensure_ascii=False, indent=1),
                             encoding="utf-8")
             wrote = self.terraflux(["run", file, "-o", folder / "output", "--styles", folder / "styles", "--no-journal"],
                                    folder, feedback)
