@@ -1,0 +1,129 @@
+# The QGIS plugin's tools: surfaces and rivers. What each key means is in README.md.
+
+[[tool]]
+op = "surface.terrain"
+title = "Slope or aspect (as terra's terrain)"
+help = "Slope or aspect of an elevation model as R's terra::terrain, with 8 (Horn) or 4 neighbours; the edge cells have no value."
+tags = ["slope", "aspect", "terra", "horn", "zevenbergen"]
+shown = ["v", "unit", "neighbors"]
+names = { map = "Elevation model", v = "Measure", unit = "Unit", neighbors = "Neighbours (8 or 4)" }
+defaults = { neighbors = "8" }
+output_names = { map = "Slope or aspect" }
+
+[[tool]]
+name = "surface_hli"
+op = "surface.hli"
+title = "Heat load index"
+help = "Heat load index of McCune and Keon, from an elevation model (its slope and aspect computed first), as spatialEco's hli."
+tags = ["mccune", "keon", "heat", "radiation", "spatialeco", "solar"]
+shown = ["latitude", "hemisphere", "equation"]
+names = { dem = "Elevation model", latitude = "Latitude (degrees)", direct = "Folding for direct radiation (180 degrees)", scaled = "Exponential of the index", hemisphere = "Hemisphere", force_hemisphere = "Use the hemisphere as given", equation = "Equation of McCune and Keon (1, 2 or 3)" }
+docs = { latitude = "Empty: the latitude of the map's centre.", scaled = "McCune and Keon's equations give the logarithm of the index; ticked, its exponential is given." }
+defaults = { direct = false, scaled = false, force_hemisphere = true, equation = "1" }
+output_names = { map = "Heat load index" }
+[tool.nodes]
+slope = "surface.terrain"
+aspect = "surface.terrain"
+hli = "surface.hli"
+[tool.wires]
+"hli.slope" = "slope.map"
+"hli.aspect" = "aspect.map"
+[tool.fixed]
+"slope.v" = "slope"
+"aspect.v" = "aspect"
+[tool.inputs]
+dem = ["slope.map", "aspect.map"]
+[tool.settings]
+latitude = "hli.latitude"
+direct = "hli.direct"
+scaled = "hli.scaled"
+hemisphere = "hli.hemisphere"
+force_hemisphere = "hli.force_hemisphere"
+equation = "hli.equation"
+[tool.results]
+map = "hli.map"
+
+[[tool]]
+op = "surface.tpi"
+title = "Topographic position index"
+help = "Each cell's height less the mean of the window around it, as spatialEco's tpi: positive on ridges, negative in valleys."
+tags = ["tpi", "ridge", "valley", "landform", "spatialeco"]
+shown = ["scale", "win", "normalize"]
+names = { map = "Elevation model", scale = "Window (cells) or radius (map units)", win = "Shape of the window", normalize = "Divide by the standard deviation" }
+defaults = { normalize = false }
+output_names = { map = "TPI" }
+
+[[tool]]
+op = "surface.tri"
+title = "Terrain ruggedness index"
+help = "How rough the terrain is in an odd window of cells, as spatialEco's tri."
+tags = ["tri", "ruggedness", "roughness", "spatialeco"]
+shown = ["s"]
+kinds = { s = "value" }
+names = { map = "Elevation model", s = "Window (odd number of cells, or rows, columns)" }
+defaults = { s = "3" }
+output_names = { map = "Ruggedness" }
+
+[[tool]]
+op = "surface.spherical_sd"
+title = "Spherical standard deviation of the slopes"
+help = "Roughness as the spherical standard deviation of the surface's normals in a window, as spatialEco's spherical.sd."
+tags = ["roughness", "normals", "spherical", "spatialeco"]
+shown = ["d", "variance"]
+kinds = { d = "value" }
+names = { map = "Elevation model", d = "Window (odd number of cells, or rows, columns)", variance = "Variance instead of deviation" }
+defaults = { d = "3", variance = false }
+output_names = { map = "Spherical deviation" }
+
+[[tool]]
+op = "surface.trasp"
+title = "Transformed aspect (TRASP)"
+help = "The aspect turned into a value from 0 (north-northeast, the coolest) to 1 (south-southwest), as spatialEco's trasp."
+tags = ["trasp", "aspect", "radiation", "spatialeco"]
+names = { map = "Elevation model" }
+output_names = { map = "TRASP" }
+
+[[tool]]
+op = "surface.peaks"
+title = "Peaks or valleys of a surface"
+help = "A table of the cells higher (or lower) than their 8 neighbours, with coordinates and values, as geodiv's findpeaks."
+tags = ["peaks", "summits", "pits", "local maximum", "geodiv"]
+shown = ["valleys"]
+names = { map = "Elevation model", valleys = "Valleys instead of peaks" }
+defaults = { valleys = false }
+output_names = { table = "Peaks" }
+
+[[tool]]
+op = "surface.bearing"
+title = "Bearing area curve"
+help = "The share of the surface at or above each height (Abbott-Firestone curve), as geodiv."
+tags = ["abbott", "firestone", "hypsometry", "geodiv", "curve"]
+names = { map = "Elevation model" }
+output_names = { table = "Curve" }
+
+[[tool]]
+op = "surface.aacf"
+title = "Areal autocorrelation of a surface"
+help = "The autocorrelation of a surface at every lag, 1 at the centre, as geodiv's aacf."
+tags = ["autocorrelation", "texture", "lag", "geodiv"]
+names = { map = "Elevation model" }
+output_names = { map = "Autocorrelation" }
+
+# -- Rivers -------------------------------------------------------------------------------------------------------------
+[[tool]]
+op = "hydro.flow_direction"
+title = "Flow direction"
+help = "Where each cell drains to: D8 (ESRI codes), D-infinity (degrees) or multiple flow directions. Fill the depressions first."
+tags = ["d8", "d-infinity", "mfd", "flow", "drainage"]
+shown = ["method", "flats"]
+names = { dem = "Elevation model (depressions filled)", method = "Method", flats = "Drain the flat areas" }
+defaults = { flats = true }
+output_names = { map = "Flow direction" }
+
+[[tool]]
+op = "hydro.centrality"
+title = "Centrality of the river stretches"
+help = "The place of every stretch in its network: what flows into it, magnitude, river above it, betweenness and closeness, as hydrographr. Takes the table of the tool River stretches."
+tags = ["network", "centrality", "betweenness", "shreve", "rivers", "hydrographr"]
+names = { links = "Table of the river stretches" }
+output_names = { table = "Centrality" }

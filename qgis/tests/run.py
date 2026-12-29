@@ -67,6 +67,31 @@ def read(path):
     return gdal.Open(str(path)).ReadAsArray()
 
 
+def seen(result):
+    """What a result is, in a line: a map's bands, a table's or a layer's first rows (TERRAFLUX_QGIS_SEE)."""
+    path = Path(str(result))
+    if path.suffix == ".tif":
+        d = gdal.Open(str(path))
+        bands = []
+        for b in range(1, min(d.RasterCount, 4) + 1):
+            of = d.GetRasterBand(b)
+            v, none = of.ReadAsArray().astype(float), of.GetNoDataValue()
+            v = v[~np.isnan(v) & (v != (np.nan if none is None else none))]
+            some = np.unique(v)
+            told = (dict(zip(*(x.tolist() for x in np.unique(v, return_counts=True)))) if len(some) < 8 else
+                    f"{v.min():.4g} to {v.max():.4g}, mean {v.mean():.4g}")
+            bands.append(f"{of.GetDescription() or b}: {told}, {len(v)} cells")
+        return f"{d.RasterCount} bands; " + "; ".join(bands)
+    if path.suffix == ".csv":
+        lines = path.read_text(encoding="utf-8").splitlines()
+        return f"{len(lines) - 1} rows; " + " / ".join(lines[:4])[:400]
+    if path.suffix == ".gpkg":
+        v = QgsVectorLayer(str(path), "v", "ogr")
+        first = next(v.getFeatures(), None)
+        return f"{v.featureCount()} features; " + (str(first.attributeMap())[:300] if first else "")
+    return str(result)[:200]
+
+
 def same(a, b):
     """Whether two results are the same: a map's cells, a layer's features, a table's text."""
     a, b = Path(a), Path(b)
@@ -126,6 +151,11 @@ class Maker:
     def line(self, *cells):
         points = ", ".join(f"{ORIGIN[0] + c * CELL} {ORIGIN[1] - r * CELL}" for c, r in cells)
         return QgsGeometry.fromWkt(f"LINESTRING ({points})")
+
+    def file(self, name, text):
+        path = self.folder / name
+        path.write_text(text, encoding="utf-8")
+        return str(path)
 
     def table(self, name, columns, rows):
         """A table in memory, without geometry."""
@@ -276,6 +306,29 @@ class Tools(unittest.TestCase):
         rows = self.rows(r["OUTPUT_TABLE"])
         self.assertEqual([(w["class"], w["ca"], w["pland"], w["np"]) for w in rows], [(1, 200, 50, 1), (2, 200, 50, 1)])
 
+    def test_the_simulations_of_the_library(self):
+        """CLUMondo and FUTURES with the settings of models the Python library saved: the maps it gives."""
+        bridge = Path(__file__).parents[2] / "tests" / "data" / "bridge"
+        island = [str(bridge.parent / "inputs" / "sibuyan_drivers.tif")]
+        table = Maker(self.dir).table
+        saved = str(bridge / "clumondo" / "model.json")
+        r = self.run_tool("simulate_clumondo", {
+            "INPUT_START": str(bridge / "clumondo" / "model_data" / "start.tif"), "INPUT_DRIVERS": island, "INPUT_SEED": 18,
+            "SETTINGS": saved, "REGRESSIONS": saved, "TIMES": 6, "MAX_AGE": 5, "OUTPUT_MAPS": str(self.dir / "systems.tif")})
+        self.assertTrue(same(r["OUTPUT_MAPS"], bridge / "clumondo" / "expected.tif"))
+        data = bridge / "futures" / "model_data"
+        node = json.loads((bridge / "futures" / "model.json").read_text(encoding="utf-8"))["nodes"][0]["params"]
+        sizes = [[i, v] for i, of in zip(node["patch_sizes"]["ids"], node["patch_sizes"]["lists"]) for v in of]
+        r = self.run_tool("simulate_futures", {
+            "INPUT_LANDSCAPE": str(data / "start.tif"), "INPUT_PRESSURE": str(data / "pressure.tif"),
+            "INPUT_SUBREGIONS": str(data / "subregions.tif"), "INPUT_DRIVERS": island, "INPUT_SEED": 19,
+            "POTENTIAL": table("potential", ["subregion", "intercept", "devpressure", "slope", "elevation"],
+                               [[1, -3.0, 0.05, -0.02, -0.001], [2, -2.5, 0.08, -0.03, -0.002]]),
+            "DEMAND": table("demand", ["year", "1", "2"], [[0, 30, 20], [1, 25, 35], [2, 40, 15]]),
+            "PATCH_SIZES": table("sizes", ["subregion", "size"], sizes), "NEIGHBORHOOD": 6, "COMPACTNESS_MEAN": 0.5,
+            "COMPACTNESS_RANGE": 0.2, "OUTPUT_MAPS": str(self.dir / "towns.tif")})
+        self.assertTrue(same(r["OUTPUT_MAPS"], bridge / "futures" / "expected.tif"))
+
     def bare(self, made, given, folder):
         """The operator run by terraflux with only the settings `given` in the form (and those an output turns on),
         its own defaults for the rest: what each output that differs from the plugin's is, or nothing."""
@@ -283,13 +336,18 @@ class Tools(unittest.TestCase):
 
         tool, inputs, params, outputs = made
         turned = {k for o in tool["outputs"] if o["name"] in outputs for k in o["sets"]}
-        params = {k: v for k, v in params.items() if k.upper() in given or k in turned}
+        needed = {p["name"] for p in tool["params"] if p["required"]}
+        params = {k: v for k, v in params.items() if k.upper() in given or k in turned | needed}
         folder.mkdir()
         again = {k: folder / Path(v).name for k, v in outputs.items()}
         (folder / "m.json").write_text(json.dumps(model.of_tool(tool, inputs, params, again)), encoding="utf-8")
+        wrote = {}
         process.run(self.plugin.provider.program,
                     ["run", "m.json", "-o", "out", "--no-journal", "--messages", "json"], folder,
-                    lambda: False, lambda _: None)
+                    lambda: False, lambda e: e["event"] == "wrote" and wrote.update({e["output"]: folder / e["path"]}))
+        for k, kind in model.left_in_the_run(tool).items():
+            if k in outputs:
+                again[k] = again[k] if model.as_table(kind, wrote[k], again[k]) else wrote[k]
         return [k for k in outputs if not same(outputs[k], again[k])]
 
     @staticmethod
@@ -410,6 +468,9 @@ class Tools(unittest.TestCase):
                             if kind != o["geometry"]:
                                 wrong.append(f"{name}: {o['name']} is of {kind}, not {o['geometry']}")
                 done[name] = got
+                if "TERRAFLUX_QGIS_SEE" in os.environ:
+                    for o in tool["outputs"]:
+                        print(f"{name}.{o['name']}: {seen(got.get(f'OUTPUT_{o['name'].upper()}'))}")
         slow = sorted(times.items(), key=lambda x: -x[1])[:3]
         print(f"[{len(times)} tools in {sum(times.values()):.0f} s; the slowest "
               + ", ".join(f"{n} {s:.1f} s" for n, s in slow) + "] ", end="", file=sys.stderr)
@@ -503,6 +564,8 @@ if __name__ == "__main__":
         sys.path.append(str(p))
     print("QGIS", Qgis.version(), "Python", sys.version.split()[0])
     only = "Tools.test_every_tool" if "TERRAFLUX_QGIS_DATA" in os.environ else None
+    if "TERRAFLUX_QGIS_TEST" in os.environ:    # (some tests alone, their names separated by commas)
+        only = [f"Tools.{n}" for n in os.environ["TERRAFLUX_QGIS_TEST"].split(",")]
     result = unittest.main(exit=False, verbosity=2, defaultTest=only).result
     sys.stdout.flush()
     sys.stderr.flush()

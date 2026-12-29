@@ -103,8 +103,8 @@ cross_validation = "forest.cv"
 
 # (the objects come and go as a map of their numbers: their attributes are measured on the image again)
 [shared.objects_step]
-names = { map = "Objects (numbers)", image = "Image", smooth = "Corners cut from the polygons" }
-docs = { map = "A map with a number per object, as the segmentation tools make.", image = "The image the objects' attributes are measured on. A layer of several bands." }
+names = { map = "Objects (numbers)", image = "Image", smooth = "Corners cut from the polygons", features = "Attributes measured" }
+docs = { map = "A map with a number per object, as the segmentation tools make.", image = "The image the objects' attributes are measured on. A layer of several bands.", features = "basic (the default: means, deviations and NDVI, area, compactness), all, or groups and names separated by commas: spectral, shape, texture, context, skeleton." }
 output_geometry = { polygons = "polygon" }
 output_names = { map = "Objects (numbers)", polygons = "Objects" }
 hidden = ["smooth"]
@@ -125,6 +125,9 @@ outlines = "objects.to_vector"
 [flows.objects.inputs]
 map = "read.map"
 image = "attributes.image"
+[flows.objects.settings]
+features = "attributes.features"
+smooth = "outlines.smooth"
 [flows.objects.results]
 map = "ids.map"
 polygons = "outlines.vector"
@@ -141,3 +144,721 @@ names = { min_cells = "Fewest cells of an object", min_area = "Smallest area (ma
 docs = { into = "similar: the one whose means in the image are nearest. border: the one with the longest shared border." }
 defaults = { min_cells = 10 }
 output_names = { count = "Objects left" }
+
+# -- Segmenters -------------------------------------------------------------------------------------------------------
+# (an image in; the objects out as a map of their numbers, what the tools of objects take, and as polygons with their
+# attributes measured on the image)
+[shared.segment_step]
+names = { image = "Image", bounds = "Boundaries the objects do not cross", smooth = "Corners cut from the polygons", features = "Attributes measured", standardise = "Standardise the bands", size = "Side of a square (cells)", min_size = "Fewest cells of an object", neighbours = "Cells that touch", sigma = "Smoothing before (cells)", seed = "Seed of the random order" }
+docs = { image = "One band or several.", bounds = "Polygons, such as parcels, that no object crosses.", features = "basic (the default: means, deviations and NDVI, area, compactness), all, or groups and names separated by commas: spectral, shape, texture, context, skeleton." }
+kinds_inputs = { image = "raster", bounds = "vector" }
+geometry = { bounds = "polygon" }
+hidden = ["smooth"]
+output_geometry = { polygons = "polygon" }
+output_names = { map = "Objects (numbers)", polygons = "Objects" }
+
+[flows.segment]
+shared = ["segment_step"]
+skip = ["table"]
+[flows.segment.nodes]
+attributes = "objects.features"
+ids = "objects.to_map"
+outlines = "objects.to_vector"
+[flows.segment.wires]
+"attributes.objects" = "do.objects"
+"ids.objects" = "attributes.objects"
+"outlines.objects" = "attributes.objects"
+[flows.segment.inputs]
+image = ["do.image", "attributes.image"]
+[flows.segment.settings]
+features = "attributes.features"
+smooth = "outlines.smooth"
+[flows.segment.results]
+map = "ids.map"
+polygons = "outlines.vector"
+
+[[tool]]
+flow = "segment"
+op = "segment.slic"
+title = "Superpixels of an image (SLIC)"
+help = "Divides an image into many small, regular objects by SLIC superpixels (Achanta et al. 2012)."
+tags = ["obia", "segmentation", "superpixels", "slic", "objects"]
+shown = ["size", "compactness"]
+names = { size = "Side of a superpixel (cells)", count = "Number of superpixels, instead of the side", compactness = "Regularity of the superpixels", iterations = "Iterations" }
+defaults = { size = "", standardise = true }
+
+[[tool]]
+flow = "segment"
+op = "segment.snic"
+title = "Superpixels of an image in one pass (SNIC)"
+help = "Divides an image into many small, regular objects by SNIC superpixels (Achanta and Susstrunk 2017), without iterations."
+tags = ["obia", "segmentation", "superpixels", "snic", "objects"]
+shown = ["size", "compactness"]
+names = { size = "Side of a superpixel (cells)", count = "Number of superpixels, instead of the side", compactness = "Regularity of the superpixels" }
+defaults = { size = "", standardise = true }
+
+[[tool]]
+flow = "segment"
+op = "segment.felzenszwalb"
+title = "Segments of an image from a graph (Felzenszwalb)"
+help = "Divides an image into segments of very different sizes by graph-based segmentation (Felzenszwalb and Huttenlocher 2004), as scikit-image."
+tags = ["obia", "segmentation", "felzenszwalb", "graph", "superpixels", "objects"]
+shown = ["k", "min_size", "sigma"]
+names = { k = "Scale of the segments" }
+defaults = { standardise = true }
+
+[[tool]]
+flow = "segment"
+op = "segment.meanshift"
+title = "Segments of an image by mean shift"
+help = "Divides an image into objects by mean shift (Comaniciu and Meer 2002), as the large-scale segmentation of Orfeo ToolBox. Slow on large radii."
+tags = ["obia", "segmentation", "mean shift", "otb", "objects"]
+shown = ["spatial_radius", "range_radius", "min_size"]
+names = { spatial_radius = "Radius in space (cells)", range_radius = "Radius in the bands (standard deviations)", max_iterations = "Most iterations", threshold = "Stop when a move is under" }
+defaults = { standardise = true }
+
+[[tool]]
+flow = "segment"
+op = "segment.quickshift"
+title = "Segments of an image by quick shift"
+help = "Divides an image into objects by quick shift (Vedaldi and Soatto 2008), as scikit-image: no number of objects to give."
+tags = ["obia", "segmentation", "quickshift", "superpixels", "objects"]
+shown = ["kernel_size", "max_dist", "ratio"]
+names = { kernel_size = "Width of the density's Gaussian (cells)", max_dist = "Longest link", ratio = "Weight of colour against position" }
+defaults = { standardise = true }
+
+[[tool]]
+flow = "segment"
+op = "segment.region_growing"
+title = "Objects by growing regions (i.segment)"
+help = "Grows and merges regions of similar cells, the method of GRASS GIS's i.segment."
+tags = ["obia", "segmentation", "region growing", "grass", "objects"]
+shown = ["threshold", "minsize", "similarity"]
+names = { seeds = "Regions to start from", threshold = "Most difference to merge (0 to 1)", similarity = "Distance", mutual = "Merge only mutual best neighbours", minsize = "Fewest cells of an object", iterations = "Most passes", ranges = "Lowest and highest value of each band", tile = "Side of the tiles (cells)", margin = "Margin of the tiles (cells)" }
+docs = { seeds = "A map to start from, such as objects of a finer level: connected cells of one value are one region." }
+kinds_inputs = { seeds = "raster" }
+hidden = ["ranges"]
+limits = { threshold = [0, 1] }
+defaults = { mutual = true }
+
+[[tool]]
+flow = "segment"
+op = "segment.watershed"
+title = "Objects by watershed of the gradient"
+help = "Divides an image into the basins of its gradient (Vincent and Soille 1991), from minima or from a map of markers."
+tags = ["obia", "segmentation", "watershed", "markers", "objects"]
+shown = ["sigma", "h"]
+names = { markers = "Markers (seeds)", h = "Least depth of a minimum", compactness = "Regularity of the basins" }
+docs = { markers = "A map whose cells with a value are the seeds; empty elsewhere." }
+defaults = { h = "", standardise = true }
+
+[[tool]]
+flow = "segment"
+op = "segment.quadtree"
+title = "Objects as squares of a quadtree"
+help = "Splits an image into squares, again and again, while the values inside differ more than a threshold."
+tags = ["obia", "segmentation", "quadtree", "ecognition", "objects"]
+shown = ["threshold", "min_size", "max_size"]
+names = { threshold = "Most range of values in a square", min_size = "Smallest square's side (cells)", max_size = "Largest square's side (cells)" }
+
+[[tool]]
+flow = "segment"
+op = "segment.chessboard"
+title = "Objects as a chessboard of squares"
+help = "Cuts an image into squares of one size, the simplest segmentation: only the grid and the empty cells of the image count."
+tags = ["obia", "segmentation", "chessboard", "ecognition", "grid"]
+shown = ["size"]
+
+[[tool]]
+flow = "segment"
+op = "segment.threshold"
+title = "Objects by thresholds of a band (Otsu)"
+help = "Cuts one band at given thresholds, or at those multi-level Otsu finds, and makes an object of each connected piece of a class of values."
+tags = ["obia", "segmentation", "threshold", "otsu", "ecognition", "objects"]
+shown = ["thresholds", "classes"]
+names = { band = "Band cut", thresholds = "Thresholds, ascending", classes = "Number of classes (Otsu)", bins = "Bins of the histogram (Otsu)" }
+docs = { thresholds = "Numbers separated by commas. Empty: found by Otsu.", band = "Its name or its number from 1. Empty: the first." }
+kinds = { band = "value" }
+defaults = { classes = "" }
+output_names = { thresholds = "Thresholds used" }
+
+[[tool]]
+flow = "segment"
+op = "segment.optimize"
+title = "Find the best setting of a segmentation"
+help = "Runs a segmenter for several values of one setting and keeps the best, scored by the objects alone (Espindola et al. 2006) or against reference polygons."
+tags = ["obia", "segmentation", "scale", "parameter", "uspo", "objects"]
+shown = ["segmenter", "parameter", "values", "objective"]
+names = { reference = "Reference objects", segmenter = "Segmenter", parameter = "Setting varied", values = "Values to try", from = "First value", to = "Last value", step = "Step between values", params = "Other settings of the segmenter", objective = "Score", alpha = "Weight of the variance (score f)" }
+docs = { reference = "Polygons drawn by hand, for the scores d, ed2 and f_overlap.", segmenter = "Its operator: segment.multiresolution (the default), segment.slic, segment.region_growing...", parameter = "Empty: scale, threshold or size, as the segmenter takes it.", values = "Numbers separated by commas; or give the first, the last and the step.", params = "Settings that stay fixed, as name: number, name: number." }
+kinds_inputs = { reference = "vector" }
+geometry = { reference = "polygon" }
+kinds = { params = "by_class" }
+output_names = { scores = "Scores by value", value = "Best value" }
+
+[[tool]]
+flow = "segment"
+op = "segment.spectral_difference"
+name = "merge_by_spectral_difference"
+title = "Merge objects of similar tone"
+help = "Merges neighbouring objects whose means in the image differ by less than a limit, again and again (eCognition's spectral difference segmentation)."
+tags = ["obia", "segmentation", "merge", "spectral difference", "ecognition"]
+shown = ["max_difference"]
+names = { map = "Objects (numbers)", max_difference = "Difference below which objects merge", weights = "Weight of each band" }
+docs = { map = "The objects to merge: a map with a number per object, as the segmentation tools make." }
+required = ["map"]
+
+[tool.nodes]
+read = "segment.from_map"
+[tool.wires]
+"do.objects" = "read.objects"
+[tool.inputs]
+map = "read.map"
+
+[[tool]]
+name = "objects_from_polygons"
+op = "segment.from_vector"
+title = "Objects from polygons"
+help = "Lays polygons (parcels, stands, segments of other software) on the grid of a map: each becomes an object, with its attributes measured on the image."
+tags = ["obia", "objects", "parcels", "polygons", "rasterize"]
+shown = ["neighbours"]
+names = { vector = "Polygons", like = "Image (gives the grid)", features = "Attributes measured", neighbours = "Cells that touch" }
+docs = { like = "The objects take its grid, and their attributes are measured on it.", features = "basic (the default), all, or groups and names separated by commas." }
+geometry = { vector = "polygon" }
+kinds_inputs = { like = "raster" }
+output_geometry = { polygons = "polygon" }
+output_names = { map = "Objects (numbers)", polygons = "Objects" }
+
+[tool.nodes]
+read = "segment.from_vector"
+attributes = "objects.features"
+ids = "objects.to_map"
+outlines = "objects.to_vector"
+[tool.wires]
+"attributes.objects" = "read.objects"
+"ids.objects" = "attributes.objects"
+"outlines.objects" = "attributes.objects"
+[tool.inputs]
+vector = "read.vector"
+like = ["read.like", "attributes.image"]
+[tool.settings]
+neighbours = "read.neighbours"
+features = "attributes.features"
+[tool.results]
+map = "ids.map"
+polygons = "outlines.vector"
+
+[[tool]]
+name = "segmentation_scales"
+op = "segment.scale"
+title = "Suggest the scales of a segmentation (ESP)"
+help = "Tries many scales of the multiresolution segmentation on an image and suggests those where the objects turn from parts into wholes (ESP, Dragut et al. 2010)."
+tags = ["obia", "segmentation", "scale", "esp", "ecognition"]
+shown = ["start", "step", "levels", "shape"]
+names = { start = "First scale", step = "Increase between scales", levels = "Number of scales", shape = "Weight of the shape", compactness = "Weight of compactness in the shape", weights = "Weight of each band", window = "Side of the window tried (cells)", seed = "Seed of the random order" }
+docs = { image = "One band or several.", window = "The central window of the image on which it runs; 0: the whole image." }
+kinds_inputs = { image = "raster" }
+output_names = { table = "Curve by scale", scales = "Suggested scales", scale = "First suggested scale" }
+
+[[tool]]
+name = "evaluate_segmentation"
+op = "segment.evaluate"
+title = "Measure a segmentation against reference objects"
+help = "Measures how objects cover reference polygons drawn by hand: over- and under-segmentation and their overlap, as the R package segmetric."
+tags = ["obia", "segmentation", "accuracy", "segmetric", "reference"]
+shown = ["metrics"]
+names = { map = "Objects (numbers)", reference = "Reference polygons", metrics = "Measures" }
+docs = { map = "A map with a number per object, as the segmentation tools make.", metrics = "Separated by commas, of os, us, d, qr, afi, precision, recall, f_overlap, pse, nsr, ed2. Empty: all." }
+kinds_inputs = { reference = "vector" }
+geometry = { reference = "polygon" }
+output_geometry = { polygons = "polygon" }
+output_names = { table = "Pairs of a reference and an object", summary = "Summary", polygons = "Objects with their errors" }
+
+[tool.nodes]
+read = "segment.from_map"
+do = "segment.evaluate"
+outlines = "objects.to_vector"
+[tool.wires]
+"do.objects" = "read.objects"
+"outlines.objects" = "do.objects"
+[tool.inputs]
+map = "read.map"
+reference = "do.reference"
+[tool.settings]
+metrics = "do.metrics"
+[tool.results]
+table = "do.table"
+summary = "do.summary"
+polygons = "outlines.vector"
+
+# -- Tools on objects given by their numbers --------------------------------------------------------------------------
+[[tool]]
+flow = "objects"
+op = "objects.calc"
+title = "Compute an attribute of the objects"
+help = "Adds to the objects attributes computed by a script over their other attributes and their neighbours, as nb.mean(area)."
+tags = ["obia", "objects", "attribute", "calculator", "neighbours"]
+skip = ["table"]
+hidden = ["below"]
+shown = ["expression", "column"]
+names = { expression = "Expression or script", column = "Name of the new attribute" }
+docs = { expression = "Over the attributes by name, such as area or mean_ followed by the image's (or band's) name; nb.mean(x) reads the neighbours." }
+
+[[tool]]
+flow = "objects"
+op = "objects.extrema"
+title = "Find the highest or lowest objects among neighbours"
+help = "Marks the objects whose value of an attribute is larger (or smaller) than that of every object near them, as eCognition's local extrema."
+tags = ["obia", "objects", "local maximum", "tree tops", "ecognition"]
+skip = ["table"]
+hidden = ["among"]
+shown = ["attribute", "kind", "steps", "radius"]
+names = { attribute = "Attribute or expression", kind = "Maximum or minimum", radius = "Compared within a distance (map units)", steps = "Compared within a number of neighbours", class = "Class given to them", strict = "A tie is not an extremum" }
+defaults = { steps = "", strict = true }
+
+[[tool]]
+flow = "objects"
+op = "objects.similar"
+title = "Find the objects that look like examples"
+help = "Gives each object its similarity to the nearest of the example objects and lists the most similar."
+tags = ["obia", "objects", "similarity", "examples", "label"]
+shown = ["examples", "top", "threshold", "metric"]
+names = { samples = "Table of examples", examples = "Numbers of the example objects", columns = "Attributes compared", metric = "Measure", top = "How many of the most similar", threshold = "Least similarity" }
+docs = { samples = "A table with a column id: the numbers of the examples.", examples = "Numbers of objects, separated by commas.", columns = "Names of attributes, separated by commas. Empty: all the numeric ones." }
+defaults = { top = "" }
+said = ["used"]
+output_names = { selection = "Most similar objects", used = "Attributes compared" }
+
+[tool.results]
+used = "do.used"
+
+[[tool]]
+flow = "objects"
+op = "objects.join"
+title = "Join a table to the objects"
+help = "Adds columns of a table (with a column id, the object) to the objects' attributes."
+tags = ["obia", "objects", "join", "table", "attributes"]
+skip = ["table"]
+shown = ["columns", "replace"]
+names = { table = "Table with a column id", columns = "Columns joined", replace = "Replace attributes of the same name" }
+docs = { table = "A row per object, with its number in the column id.", columns = "Separated by commas. Empty: every numeric one the objects lack." }
+
+[[tool]]
+flow = "objects"
+op = "objects.fuse"
+title = "Fuse objects when the joined one is better"
+help = "Joins an object to a neighbour only when the object they make is better by a measure, as eCognition's image object fusion, until nothing joins."
+tags = ["obia", "objects", "merge", "fusion", "shape", "ecognition"]
+skip = ["table"]
+hidden = ["seeds", "candidates"]
+shown = ["fitting", "goal", "threshold", "improve"]
+names = { fitting = "Measure of the joined object", goal = "Better when", improve = "Only if no worse than the object", threshold = "Value the joined object must reach", mode = "Candidates of each object", max_passes = "Most passes" }
+docs = { fitting = "An expression over the joined object, such as compactness, or sd_ followed by the image's (or band's) name." }
+output_names = { report = "Objects joined", count = "Objects left", done = "Nothing more to join" }
+said = ["done"]
+defaults = { improve = true }
+
+[tool.inputs]
+image = ["attributes.image", "do.image"]
+[tool.results]
+done = "do.done"
+
+[[tool]]
+flow = "objects"
+op = "objects.resize"
+title = "Grow, shrink or smooth the objects"
+help = "Changes the objects cell by cell: grow, shrink, open, close, fill holes, smooth or refine their borders."
+tags = ["obia", "objects", "morphology", "grow", "smooth", "borders"]
+skip = ["table"]
+hidden = ["classes", "into"]
+shown = ["mode", "steps", "distance"]
+names = { mask = "Cells that may be taken", mode = "What is done", distance = "Distance (map units)", steps = "Cells, or passes of refine", max_hole = "Most cells of a hole (fill)", neighbours = "Cells that touch" }
+docs = { mask = "A map on the same grid: only its cells that are not 0 are taken or filled." }
+defaults = { steps = "" }
+output_names = { report = "Objects changed" }
+
+[tool.inputs]
+image = ["attributes.image", "do.image"]
+
+[[tool]]
+flow = "objects"
+op = "objects.split"
+title = "Split objects that touch"
+help = "Divides objects joined at a neck, as tree crowns or buildings, by the watershed of the distance to their border or of a surface."
+tags = ["obia", "objects", "watershed", "declumping", "crowns"]
+skip = ["table"]
+hidden = ["classes"]
+shown = ["by", "h", "max_neck", "min_size"]
+names = { surface = "Surface whose peaks are the centres", by = "Cut by", invert = "Centres at the lowest values", h = "Height of a centre over the saddle", min_size = "Fewest cells of a piece", max_neck = "Widest neck cut (ratio to the smaller piece)", sigma = "Smoothing of the surface (cells)", neighbours = "Cells that touch" }
+docs = { by = "distance (the default), or surface with a map such as a canopy height model." }
+defaults = { h = "", invert = false }
+output_names = { report = "Objects split" }
+
+[tool.inputs]
+image = ["attributes.image", "do.image"]
+
+[[tool]]
+flow = "objects"
+op = "objects.merge"
+name = "merge_similar_objects"
+title = "Merge neighbouring objects by a condition"
+help = "Merges pairs of neighbouring objects where a condition over both holds, as abs(a.mean_dem - b.mean_dem) < 5 for an image named dem."
+tags = ["obia", "objects", "merge", "condition", "ecognition"]
+hidden = ["classes", "level"]
+shown = ["condition"]
+required = ["map"]
+names = { condition = "Condition over the two neighbours" }
+docs = { condition = "An expression with a.x, b.x and border, x an attribute of the objects, such as mean_ followed by the image's (or band's) name." }
+output_names = { count = "Objects left" }
+
+[tool.fixed]
+"do.by" = "condition"
+
+[[tool]]
+flow = "objects"
+op = "objects.series"
+name = "objects_time_series"
+title = "Time series and seasons of the objects"
+help = "Gives each object the series of its mean in a stack of dates and its season's dates and measures (TIMESAT) or harmonics."
+tags = ["obia", "time series", "phenology", "ndvi", "seasons", "harmonics"]
+skip = ["table"]
+shown = ["groups", "smooth", "season_threshold"]
+names = { image = "Image", series = "Maps of the series", variable = "Name of the variable", dates = "Dates of the maps", groups = "Measures", min_share = "Least share of cells with a value", smooth = "Smoothing of the series", window = "Window of Savitzky-Golay (dates)", order = "Order of Savitzky-Golay", n = "Number of harmonics", trend = "Harmonics with a trend", season_threshold = "Part of the amplitude where the season starts" }
+docs = { series = "A layer per date, the date (2024-03-05) in its name.", dates = "YYYY-MM-DD separated by commas, in the order of the list. Empty: read in the names.", groups = "Separated by commas: values, phenology (default), harmonics.", image = "Any image on the same grid, for the objects' own attributes." }
+layers = { series = "names" }
+output_names = { series = "Long table of the series" }
+
+# -- Tools on classified objects --------------------------------------------------------------------------------------
+# (the classes come as the polygons of a classification, as classify_objects makes them: each is an object, and takes
+# the class its polygon names)
+[shared.classed_step]
+names = { classified = "Classified objects (polygons)", image = "Image", polygons_field = "Field of the class in the objects", features = "Attributes measured", smooth = "Corners cut from the polygons" }
+docs = { classified = "A polygon per object with its class, as the classification tools make.", image = "The image the objects were made on: it gives the grid and the attributes.", polygons_field = "Empty: class.", features = "basic (the default: means, deviations and NDVI, area, compactness), all, or groups and names separated by commas: spectral, shape, texture, context, skeleton." }
+hidden = ["smooth"]
+output_geometry = { polygons = "polygon" }
+output_names = { map = "Objects (numbers)", polygons = "Objects" }
+
+[flows.classed]
+shared = ["classed_step"]
+required = ["classified"]
+fields = { polygons_field = "classified" }
+[flows.classed.nodes]
+read = "segment.from_vector"
+label = "objects.samples"
+attributes = "objects.features"
+ids = "objects.to_map"
+outlines = "objects.to_vector"
+[flows.classed.wires]
+"label.objects" = "read.objects"
+"attributes.objects" = "label.objects"
+"do.objects" = "attributes.objects"
+"ids.objects" = "do.objects"
+"outlines.objects" = "do.objects"
+[flows.classed.inputs]
+classified = ["read.vector", "label.samples"]
+image = ["read.like", "attributes.image"]
+[flows.classed.settings]
+polygons_field = "label.class"
+features = "attributes.features"
+smooth = "outlines.smooth"
+[flows.classed.results]
+map = "ids.map"
+polygons = "outlines.vector"
+
+[[tool]]
+flow = "classed"
+op = "objects.grow"
+title = "Grow a class into its neighbours"
+help = "Merges into the objects of a class the neighbours that meet a condition, again and again, as eCognition's grow."
+tags = ["obia", "classes", "grow", "ecognition", "objects"]
+shown = ["class", "condition", "max_steps"]
+names = { class = "Class that grows", condition = "Condition of a neighbour taken", max_steps = "Most steps" }
+docs = { condition = "An expression over the neighbour, such as area < 20000 and cls == \"water\"." }
+output_names = { count = "Objects left", done = "Nothing more to grow" }
+said = ["done"]
+
+[tool.results]
+done = "do.done"
+
+[[tool]]
+flow = "classed"
+op = "objects.merge"
+name = "merge_objects_of_a_class"
+title = "Merge neighbouring objects of one class"
+help = "Joins neighbouring objects of the same class into one, the last step of a classification."
+tags = ["obia", "classes", "merge", "dissolve", "objects"]
+hidden = ["condition", "level"]
+shown = ["classes"]
+names = { classes = "Classes merged" }
+docs = { classes = "Names separated by commas. Empty: all." }
+output_names = { count = "Objects left" }
+
+[tool.fixed]
+"do.by" = "class"
+
+[[tool]]
+flow = "classed"
+op = "objects.sample"
+title = "Draw objects to check a classification"
+help = "Draws a random sample of the objects of each class, as points with an empty column reference to fill with the true class (Olofsson et al. 2014)."
+tags = ["obia", "accuracy", "sample", "validation", "stratified"]
+shown = ["per_class", "n", "seed"]
+names = { n = "Objects in all", per_class = "Objects of each class", seed = "Seed of the draw" }
+defaults = { n = "" }
+create = ["points"]
+output_geometry = { points = "point" }
+output_names = { points = "Points to check", table = "Sample by class" }
+
+[tool.nodes]
+ids = ""
+outlines = ""
+
+[[tool]]
+flow = "classed"
+op = "objects.accuracy"
+title = "Accuracy of a classification of objects"
+help = "Compares classified objects with objects of known class: confusion matrix, accuracies and areas adjusted for the error (Olofsson et al. 2014)."
+tags = ["obia", "accuracy", "confusion matrix", "validation", "kappa", "area"]
+hidden = ["training"]
+shown = ["class", "design"]
+names = { samples = "Reference samples", reference = "Reference table (instead)", class = "Field of the true class", confidence = "Confidence level", design = "How the sample was drawn", cell_area = "Area of a cell (square metres)" }
+docs = { samples = "Points or polygons with the true class.", reference = "A table with the columns id and class.", design = "objects or area. Empty: chosen from the reference." }
+fields = { class = "samples" }
+create = ["table"]
+output_names = { table = "Accuracy by class", overall = "Overall accuracy", matrix = "Confusion matrix", errors = "Errors", sampled = "Objects checked" }
+
+[tool.nodes]
+ids = ""
+outlines = ""
+
+# -- Classification ---------------------------------------------------------------------------------------------------
+[[tool]]
+name = "nearest_sample_objects"
+op = "objects.nearest"
+title = "Classify an image by its objects' nearest samples"
+help = "Divides an image into objects and gives each one the class of the nearest sample in its attributes, as eCognition's Standard Nearest Neighbour."
+tags = ["obia", "classification", "nearest neighbour", "ecognition", "land cover"]
+shared = ["objects"]
+fields = { class = "samples" }
+required = ["samples"]
+shown = ["class", "scale", "slope"]
+names = { samples = "Samples", class = "Field of the class", columns = "Attributes compared", slope = "Membership at a distance of one", least = "Least membership for a class" }
+docs = { samples = "Points or polygons of each class.", class = "Empty: class.", columns = "Names separated by commas. Empty: the bands' means and indices." }
+limits = { least = [0, 1], slope = [0.01, 0.99] }
+create = ["map"]
+output_geometry = { polygons = "polygon" }
+output_names = { map = "Classes", polygons = "Objects with their classes", table = "Memberships by object" }
+
+[tool.nodes]
+objects = "segment.multiresolution"
+attributes = "objects.features"
+training = "objects.samples"
+classed = "objects.nearest"
+outlines = "objects.to_vector"
+[tool.wires]
+"attributes.objects" = "objects.objects"
+"training.objects" = "attributes.objects"
+"classed.objects" = "attributes.objects"
+"classed.samples" = "training.table"
+"outlines.objects" = "classed.objects"
+[tool.inputs]
+image = ["objects.image", "attributes.image"]
+samples = "training.samples"
+[tool.settings]
+class = "training.class"
+scale = "objects.scale"
+shape = "objects.shape"
+compactness = "objects.compactness"
+columns = "classed.columns"
+slope = "classed.slope"
+least = "classed.min"
+smooth = "outlines.smooth"
+[tool.results]
+map = "classed.map"
+polygons = "outlines.vector"
+table = "classed.table"
+
+[[tool]]
+name = "validate_objects_by_place"
+op = "objects.folds"
+title = "Cross-validate an object classification by place"
+help = "Divides the sample objects into folds apart in space, fits a random forest with each fold out and tests it there: an accuracy that neighbours do not inflate (Ploton et al. 2020)."
+tags = ["obia", "cross-validation", "spatial", "accuracy", "random forest", "folds"]
+shared = ["objects"]
+fields = { class = "samples" }
+required = ["samples"]
+shown = ["class", "scale", "method", "k"]
+names = { samples = "Samples", class = "Field of the class", method = "How the folds are made", k = "Number of folds", steps = "Steps of neighbours in a group", size = "Side of a block (map units)", seed = "Seed of the draws", trees = "Trees of the forest" }
+docs = { samples = "Points or polygons of each class.", class = "Empty: class.", method = "neighbours (the default), blocks, clusters or random." }
+create = ["cv"]
+output_names = { folds = "Objects and classes by fold", cv = "Accuracy by fold", cv_matrix = "Confusion matrix", importance = "Importance of the attributes", samples_folds = "Sample objects with their fold" }
+
+[tool.nodes]
+objects = "segment.multiresolution"
+attributes = "objects.features"
+training = "objects.samples"
+do = "objects.folds"
+forest = "ml.fit"
+[tool.wires]
+"attributes.objects" = "objects.objects"
+"training.objects" = "attributes.objects"
+"do.objects" = "training.objects"
+"do.samples" = "training.table"
+"forest.table" = "do.table"
+[tool.fixed]
+"forest.column" = "class"
+"forest.fold" = "fold"
+"do.class" = "class"
+[tool.inputs]
+image = ["objects.image", "attributes.image"]
+samples = "training.samples"
+[tool.settings]
+class = "training.class"
+scale = "objects.scale"
+shape = "objects.shape"
+compactness = "objects.compactness"
+method = "do.method"
+k = "do.k"
+steps = "do.steps"
+size = "do.size"
+seed = "do.seed"
+trees = "forest.n_estimators"
+[tool.results]
+cv = "forest.cv"
+cv_matrix = "forest.cv_matrix"
+folds = "do.counts"
+samples_folds = "do.table"
+importance = "forest.importance"
+
+[[tool]]
+name = "classify_two_dates"
+op = "objects.temporal"
+title = "Classify two dates bound by possible transitions"
+help = "Classifies the objects of two images by random forests and cuts, in the second date, the classes that the transition matrix says cannot follow the first (Feitosa et al. 2009)."
+tags = ["obia", "change", "multitemporal", "transition", "classification", "interimage"]
+shared = ["objects"]
+fields = { class = "samples_before" }
+required = ["samples_before", "samples_after", "matrix"]
+shown = ["class", "scale", "both"]
+names = { before = "Image of the first date", after = "Image of the second date", samples_before = "Samples of the first date", samples_after = "Samples of the second date", matrix = "Possible transitions", class = "Field of the class", both = "Adjust the first date too", least = "Least adjusted membership", trees = "Trees of the forests" }
+docs = { before = "One band or several, on the grid of the second date.", after = "One band or several.", samples_before = "Points or polygons of each class.", samples_after = "Points or polygons of each class, the same field.", matrix = "A column class (from), then a column per class (to), 0 to 1.", class = "Empty: class." }
+limits = { least = [0, 1] }
+create = ["map"]
+output_geometry = { polygons = "polygon" }
+output_names = { map = "Classes of the second date", polygons = "Objects of the second date", change = "Change of class" }
+
+[tool.nodes]
+objects_before = "segment.multiresolution"
+attributes_before = "objects.features"
+training_before = "objects.samples"
+forest_before = "ml.fit"
+classed_before = "objects.classify"
+objects = "segment.multiresolution"
+attributes = "objects.features"
+training = "objects.samples"
+forest = "ml.fit"
+classed = "objects.classify"
+do = "objects.temporal"
+outlines = "objects.to_vector"
+[tool.wires]
+"attributes_before.objects" = "objects_before.objects"
+"training_before.objects" = "attributes_before.objects"
+"forest_before.table" = "training_before.table"
+"classed_before.objects" = "attributes_before.objects"
+"classed_before.model" = "forest_before.model"
+"classed_before.samples" = "training_before.table"
+"attributes.objects" = "objects.objects"
+"training.objects" = "attributes.objects"
+"forest.table" = "training.table"
+"classed.objects" = "attributes.objects"
+"classed.model" = "forest.model"
+"classed.samples" = "training.table"
+"do.before" = "classed_before.objects"
+"do.after" = "classed.objects"
+"outlines.objects" = "do.objects"
+[tool.fixed]
+"forest.column" = "class"
+"forest_before.column" = "class"
+[tool.inputs]
+before = ["objects_before.image", "attributes_before.image"]
+after = ["objects.image", "attributes.image"]
+samples_before = "training_before.samples"
+samples_after = "training.samples"
+matrix = "do.matrix"
+[tool.settings]
+class = ["training_before.class", "training.class"]
+scale = ["objects_before.scale", "objects.scale"]
+shape = ["objects_before.shape", "objects.shape"]
+compactness = ["objects_before.compactness", "objects.compactness"]
+trees = ["forest_before.n_estimators", "forest.n_estimators"]
+both = "do.both"
+least = "do.min"
+smooth = "outlines.smooth"
+[tool.results]
+map = "do.map"
+polygons = "outlines.vector"
+change = "do.change"
+
+[[tool]]
+name = "transition_possibilities"
+op = "objects.transition_matrix"
+title = "Possible transitions between classes"
+help = "Builds the matrix of how possible each change of class is, from samples classed at two dates or from a table of transitions (Feitosa et al. 2009)."
+tags = ["change", "transition matrix", "fuzzy", "classes", "multitemporal"]
+shown = ["from_column", "to_column", "floor"]
+names = { samples = "Samples classed at both dates", transitions = "Table of transitions", from_column = "Column of the first date", to_column = "Column of the second date", floor = "Possibility of a transition never seen", column = "Column that counts each pair" }
+limits = { floor = [0, 1] }
+output_names = { matrix = "Possibility of each transition" }
+
+[[tool]]
+name = "resolve_class_hypotheses"
+op = "objects.resolve"
+title = "Decide between overlapping classes (membership maps)"
+help = "Gives each cell to the class of the greatest membership among a map per class, and makes objects of the winners (GeoAIDA and InterIMAGE)."
+tags = ["obia", "fuzzy", "membership", "classification", "geoaida", "interimage"]
+shown = ["min", "merge"]
+names = { memberships = "Membership maps, one per class", region = "Region classified", min = "Least membership that wins a cell", order = "Order of the classes on a tie", merge = "How cells are joined" }
+docs = { memberships = "A map per class of membership 0 to 1, each named for its class.", region = "Only the cells with a value other than 0.", order = "Class names separated by commas.", merge = "connected (default), global or none." }
+layers = { memberships = "names" }
+limits = { min = [0, 1] }
+output_geometry = { polygons = "polygon" }
+output_names = { polygons = "Objects of the classes", class = "Class (number)", membership = "Winning membership", doubt = "Second membership", conflicts = "Cells lost between classes", table = "Objects" }
+create = ["class"]
+
+[tool.nodes]
+do = "objects.resolve"
+outlines = "objects.to_vector"
+[tool.wires]
+"outlines.objects" = "do.objects"
+[tool.inputs]
+memberships = "do.memberships"
+region = "do.region"
+[tool.settings]
+min = "do.min"
+order = "do.order"
+merge = "do.merge"
+[tool.results]
+class = "do.class"
+polygons = "outlines.vector"
+membership = "do.membership"
+doubt = "do.doubt"
+conflicts = "do.conflicts"
+table = "do.table"
+
+# Left out:
+# - objects.rules (`classes`: a list of { name, rule, parent, colour }), objects.edit (`edits`: a list of merges, cuts
+#   and deletions by coordinates) and objects.reclassify (`classes`: a dictionary of old name to new name): no form holds
+#   these settings. A kind of setting given as JSON text (and, for reclassify, "old: new" pairs) would let them in.
+# - segment.sam and objects.embed: they need ONNX Runtime and the files of a model (SAM's weights download on first use;
+#   objects.embed has none) that are not on the computer where the tools are tested.
+#
+# [[tool]]
+# flow = "segment"
+# op = "segment.sam"
+# title = "Objects by Segment Anything (SAM)"
+# help = "Divides an image of red, green and blue into objects by the Segment Anything model, run by ONNX Runtime."
+# tags = ["obia", "segmentation", "sam", "deep learning", "objects"]
+# kinds_inputs = { prompts = "vector" }
+# shown = ["points", "iou", "stability_thresh", "weights"]
+# names = { prompts = "Points and boxes of the objects wanted" }
+# defaults = { fill = true }

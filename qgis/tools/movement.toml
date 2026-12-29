@@ -2,7 +2,7 @@
 
 [shared.tracks]
 fields = { track = "tracks", time = "tracks", burst = "tracks" }
-names = { tracks = "Locations", time = "Field of the time", track = "Field of the animal", like = "Map whose cells to use", burst = "Field of the bursts", location_error = "Error of the locations (m)", location_error_na = "A missing error becomes", window_size = "Locations in a window (odd)", margin = "Margin of the window (odd)", res = "Cell size (map units)", max_cells = "Most cells of the map" }
+names = { tracks = "Locations", time = "Field of the time", track = "Field of the animal", like = "Map whose cells to use", burst = "Field of the bursts", column = "Name of the new field", sort = "Order by animal and time", seed = "Seed of the random draws", location_error = "Error of the locations (m)", location_error_na = "A missing error becomes", window_size = "Locations in a window (odd)", margin = "Margin of the window (odd)", res = "Cell size (map units)", max_cells = "Most cells of the map" }
 docs = { tracks = "Points of the animals' locations, with their time, in a projected coordinate system. Each animal's rows must follow one another in time.", time = "Empty: timestamp, time, datetime, date_time or t.", track = "Empty: individual-local-identifier, track, track_id, id, individual or animal." }
 kinds = { location_error = "value" }
 geometry = { tracks = "point" }
@@ -43,7 +43,8 @@ tags = ["move", "telemetry", "gps", "brownian bridge", "utilization distribution
 shared = ["tracks"]
 hidden = ["verbose"]
 shown = ["location_error", "res", "track"]
-names = { dim_size = "Cells along the longest side", ext_factor = "Box around the locations widened by", time_step = "Step of the integration (minutes)", crs = "Computed in" }
+names = { dim_size = "Cells along the longest side (without a cell size, 100)", ext_factor = "Box around the locations widened by", time_step = "Step of the integration (minutes)", crs = "Computed in" }
+defaults = { dim_size = "" }
 output_names = { ud = "Use of the space" }
 
 [[tool]]
@@ -115,3 +116,663 @@ kinds = { center = "value" }
 said = ["crs"]
 output_names = { tracks = "Tracks in the projection", table = "Attributes of the tracks", crs = "Projection (PROJ)" }
 create = ["tracks"]
+
+# -- Reading and cleaning tracks --------------------------------------------------------------------------------------
+[[tool]]
+op = "move.read_tracks"
+title = "Read a Movebank file"
+help = "The locations of a CSV file exported by Movebank, as points (longitude and latitude) ordered by animal and time, as move2's mt_read."
+tags = ["movebank", "move2", "import", "csv", "telemetry", "gps"]
+kinds = { path = "file" }
+shown = ["path"]
+names = { path = "Movebank CSV file", sort = "Order by animal and time" }
+docs = { path = "The CSV file exported by Movebank (.csv)." }
+defaults = { sort = true }
+output_geometry = { tracks = "point" }
+output_names = { tracks = "Locations", table = "Numeric fields (table)" }
+
+[[tool]]
+op = "move.as_tracks"
+title = "Make tracks from points or a table"
+help = "Tracks ready for the movement tools, ordered by animal and time, from a point layer or from a table with columns of x and y, as move2."
+tags = ["move2", "tracks", "import", "table", "telemetry", "gps"]
+fields = { x = "table", y = "table" }
+shown = ["x", "y", "crs", "time", "track"]
+names = { vector = "Points (or give a table)", table = "Table of locations", x = "Field of x or longitude", y = "Field of y or latitude", crs = "Coordinate system of the table", sort = "Order by animal and time", time = "Name of the time field", track = "Name of the animal field" }
+defaults = { sort = true }
+docs = { crs = "Such as EPSG:4326.", time = "Empty: timestamp, time, datetime, date_time or t.", track = "Empty: individual-local-identifier, track, track_id, id, individual or animal." }
+output_geometry = { tracks = "point" }
+output_names = { tracks = "Tracks", table = "Numeric fields (table)" }
+
+[[tool]]
+op = "move.filter_movebank_visible"
+title = "Drop the locations Movebank hides"
+help = "Removes the records flagged in Movebank as not visible or as outliers, as move2."
+tags = ["movebank", "outliers", "cleaning", "move2", "gps"]
+shared = ["tracks"]
+output_geometry = { tracks = "point" }
+output_names = { tracks = "Locations", table = "Locations (table)" }
+
+[[tool]]
+op = "move.filter_unique"
+title = "Drop duplicated times in tracks"
+help = "Removes the records of an animal that repeat a time, as move2's mt_filter_unique."
+tags = ["duplicates", "cleaning", "move2", "gps", "telemetry"]
+shared = ["tracks"]
+shown = ["criterion", "track"]
+names = { criterion = "Record kept", columns_also = "Fields that must also match" }
+docs = { columns_also = "Field names separated by commas." }
+output_geometry = { tracks = "point" }
+output_names = { tracks = "Locations", table = "Locations (table)" }
+
+[[tool]]
+op = "move.filter_gps_quality"
+title = "Drop unreliable GPS fixes"
+help = "Removes the locations with few satellites, a high dilution of precision or a large accuracy estimate (Movebank's columns), as move2utils."
+tags = ["gps", "quality", "dop", "satellites", "cleaning", "move2utils"]
+shared = ["tracks"]
+shown = ["sat_min", "dop_max", "hacc_max"]
+kinds = { sat_min = "value", dop_max = "value", hacc_max = "value" }
+names = { sat_min = "Fewest satellites (default 5)", dop_max = "Largest dilution of precision (default 10)", hacc_max = "Largest accuracy estimate in metres (default 100)", drop_empty = "Drop the locations without a position" }
+docs = { sat_min = "Empty: 5. none: no limit.", dop_max = "Empty: 10. none: no limit.", hacc_max = "Empty: 100. none: no limit." }
+output_geometry = { tracks = "point" }
+output_names = { tracks = "Locations", table = "Locations (table)" }
+
+[[tool]]
+op = "move.filter_per_interval"
+title = "Keep one location per time interval"
+help = "One location per hour, day or other calendar interval of each animal (the first, the last or one at random), as move2."
+tags = ["move2", "resample", "interval", "thin", "telemetry"]
+shared = ["tracks"]
+shown = ["unit", "criterion"]
+names = { unit = "Interval", criterion = "Location kept" }
+docs = { unit = "Such as hour, 15 mins, 2 hours, day, week or month." }
+output_geometry = { tracks = "point" }
+output_names = { tracks = "Locations", table = "Locations (table)" }
+
+[[tool]]
+op = "move.thin_distance"
+title = "Thin tracks by distance travelled"
+help = "Keeps locations about a distance of travel apart along each track, as move2utils."
+tags = ["move2utils", "thin", "distance", "resample", "gps"]
+shared = ["tracks"]
+shown = ["distance", "method"]
+names = { distance = "Travel between kept locations (m)", method = "Method", tolerance = "Tolerance in metres (interval)", criterion = "Chain kept (interval)", output = "Result" }
+output_geometry = { tracks = "point" }
+output_names = { tracks = "Locations", table = "Locations (table)" }
+
+[[tool]]
+op = "move.resample"
+title = "Resample tracks into regular bursts"
+help = "Locations at a regular rate, split into bursts where the rate breaks, as amt's track_resample."
+tags = ["amt", "resample", "burst", "regular", "gps"]
+shared = ["tracks"]
+shown = ["rate", "tolerance"]
+kinds = { rate = "value", tolerance = "value" }
+names = { rate = "Rate", tolerance = "Tolerance", start = "First location used (from 0)" }
+docs = { rate = "Such as 2h or 15min; a number alone is in seconds.", tolerance = "In the same form." }
+output_geometry = { tracks = "point" }
+output_names = { tracks = "Locations", table = "Locations (table)" }
+
+[[tool]]
+op = "move.filter_min_n_burst"
+title = "Drop short bursts"
+help = "Keeps only the bursts of at least a number of locations (after resampling), as amt."
+tags = ["amt", "burst", "filter", "cleaning", "gps"]
+shared = ["tracks"]
+shown = ["min_n"]
+names = { min_n = "Fewest locations of a burst" }
+docs = { min_n = "The locations must have the field burst_ of the resampling tool." }
+output_geometry = { tracks = "point" }
+output_names = { tracks = "Locations", table = "Locations (table)" }
+
+[[tool]]
+op = "move.interpolate"
+title = "Interpolate locations at given times"
+help = "Adds locations at given times (or a regular interval) between the recorded ones, on the great circle or straight line, as move2."
+tags = ["move2", "interpolate", "gap", "regular", "gps"]
+shared = ["tracks"]
+shown = ["times", "max_time_lag", "omit"]
+kinds = { times = "value" }
+names = { times = "Times or interval", max_time_lag = "Largest gap filled (seconds)", omit = "Keep only the records at the times" }
+docs = { times = "Such as 1 hour or 15 mins, or a list of times separated by commas. Empty: only the records without a position are located." }
+output_geometry = { tracks = "point" }
+output_names = { tracks = "Locations", table = "Locations (table)" }
+
+# -- Attributes of the tracks -----------------------------------------------------------------------------------------
+[[tool]]
+op = "move.distance"
+title = "Distance of each step"
+help = "The distance from each location to the next of its animal, on the sphere in longitude and latitude, as move2."
+tags = ["move2", "step length", "distance", "gps"]
+shared = ["tracks"]
+names = { units = "Units", column = "Name of the new field" }
+shown = ["units"]
+output_geometry = { tracks = "point" }
+output_names = { tracks = "Locations", table = "Locations (table)" }
+
+[[tool]]
+op = "move.speed"
+title = "Speed of each step"
+help = "The distance over the time from each location to the next, as move2."
+tags = ["move2", "speed", "velocity", "gps"]
+shared = ["tracks"]
+names = { units = "Units", column = "Name of the new field" }
+shown = ["units"]
+output_geometry = { tracks = "point" }
+output_names = { tracks = "Locations", table = "Locations (table)" }
+
+[[tool]]
+op = "move.time_lags"
+title = "Time between locations"
+help = "The time from each location to the next of its animal, as move2."
+tags = ["move2", "time lag", "interval", "gps"]
+shared = ["tracks"]
+names = { units = "Units", column = "Name of the new field" }
+shown = ["units"]
+output_geometry = { tracks = "point" }
+output_names = { tracks = "Locations", table = "Locations (table)" }
+
+[[tool]]
+op = "move.azimuth"
+title = "Direction of each step"
+help = "The direction of each step, clockwise from north, as move2."
+tags = ["move2", "azimuth", "bearing", "heading"]
+shared = ["tracks"]
+names = { units = "Units", column = "Name of the new field" }
+shown = ["units"]
+output_geometry = { tracks = "point" }
+output_names = { tracks = "Locations", table = "Locations (table)" }
+
+[[tool]]
+op = "move.turn_angle"
+title = "Turning angle at each location"
+help = "The change of direction at each location, positive to the right, as move2."
+tags = ["move2", "turning angle", "direction", "gps"]
+shared = ["tracks"]
+names = { units = "Units", column = "Name of the new field" }
+shown = ["units"]
+output_geometry = { tracks = "point" }
+output_names = { tracks = "Locations", table = "Locations (table)" }
+
+[[tool]]
+op = "move.nsd"
+title = "Net squared displacement"
+help = "The squared distance of each location from the first of its track, as amt."
+tags = ["amt", "nsd", "migration", "dispersal"]
+shared = ["tracks"]
+names = { column = "Name of the new field" }
+shown = []
+output_geometry = { tracks = "point" }
+output_names = { tracks = "Locations", table = "Locations (table)" }
+
+[[tool]]
+op = "move.time_of_day"
+title = "Day or night of locations"
+help = "Says whether each location (or step) fell in the day, the night or twilight, from the sun's position, as amt."
+tags = ["amt", "sunrise", "sunset", "day", "night", "twilight"]
+shared = ["tracks"]
+shown = ["include_crepuscule"]
+geometry = { tracks = "any" }
+names = { include_crepuscule = "Also dawn and dusk", where = "Time of a step taken at" }
+docs = { tracks = "Points of locations, or steps, with a coordinate system." }
+output_names = { tracks = "Locations or steps", table = "Locations (table)" }
+
+[[tool]]
+op = "move.track_data"
+title = "Table of the animals"
+help = "One row for each track with the fields that do not change within it (the animal, the tag), as move2."
+tags = ["move2", "individuals", "summary", "metadata"]
+shared = ["tracks"]
+create = ["tracks"]
+output_names = { tracks = "Animals", table = "Numeric fields (table)" }
+
+[[tool]]
+op = "move.track_lines"
+title = "Tracks as lines"
+help = "One line for each animal through its locations in time order, as move2."
+tags = ["move2", "lines", "trajectory", "path", "gps"]
+shared = ["tracks"]
+output_geometry = { lines = "line" }
+output_names = { lines = "Tracks", table = "Numeric fields (table)" }
+
+[[tool]]
+op = "move.segments"
+title = "Steps as line segments"
+help = "A line from each location to the next of its animal, with the attributes of the location, as move2."
+tags = ["move2", "segments", "lines", "steps", "gps"]
+shared = ["tracks"]
+output_names = { segments = "Segments", table = "Numeric fields (table)" }
+
+[[tool]]
+op = "move.intensity_use"
+title = "Intensity of use of tracks"
+help = "The length of each track over the square root of the area of its minimum convex polygon, as amt: how much an animal goes over the same ground."
+tags = ["amt", "intensity of use", "tortuosity", "movement"]
+shared = ["tracks"]
+output_names = { table = "Intensity of use" }
+
+[[tool]]
+op = "move.surface_distance"
+title = "Step lengths on the relief"
+help = "The length of each step measured over a DEM, longer than the flat length on slopes."
+tags = ["dem", "relief", "slope", "step length", "surface distance"]
+shown = ["spacing"]
+geometry = { steps = "line" }
+names = { steps = "Steps", dem = "Elevation model (m)", spacing = "Distance between points along a step", name = "Name of the new field" }
+docs = { steps = "Steps from the steps or random steps tool, projected in metres like the elevation model." }
+output_geometry = { steps = "line" }
+output_names = { steps = "Steps", table = "Steps (table)" }
+
+# -- Simulation and speed ---------------------------------------------------------------------------------------------
+[[tool]]
+op = "move.max_speed"
+title = "Maximum speed from body mass"
+help = "The fastest an animal of a body mass can move when flying, running or swimming (Hirt et al. 2017), with its interval."
+tags = ["speed", "body mass", "allometry", "hirt", "move2utils"]
+shown = ["mass", "mode"]
+names = { mass = "Body mass (kg)", mode = "How it moves", ci_level = "Level of the interval" }
+create = ["table"]
+output_names = { v_max = "Maximum speed (m/s)", lower = "Lower bound (m/s)", upper = "Upper bound (m/s)", kmh = "Maximum speed (km/h)", table = "Maximum speed" }
+
+[[tool]]
+op = "move.simulate_brownian"
+title = "Simulate Brownian motion tracks"
+help = "Random tracks of Brownian motion from a start, the same as move2's mt_sim_brownian_motion for a seed. They have no coordinate system."
+tags = ["move2", "random walk", "brownian", "simulation", "null model"]
+shown = ["tracks", "t", "sigma", "start"]
+kinds = { t = "list", sigma = "value", tracks = "value", start = "list" }
+names = { t = "Times (numbers)", sigma = "Diffusion", tracks = "Number of tracks, or their names", start = "Start (x, y)", seed = "Seed of the random draws" }
+docs = { t = "Numbers separated by commas. Empty: 1 to 10.", sigma = "Empty: 1.", tracks = "Empty: 2.", start = "Empty: 0, 0." }
+output_geometry = { tracks = "point" }
+output_names = { tracks = "Locations", table = "Locations (table)" }
+
+[[tool]]
+op = "move.random_numbers"
+title = "Random step lengths or turning angles"
+help = "Draws numbers from a distribution of step lengths (gamma, exponential, log-normal, half-normal) or turning angles (von Mises, uniform), as amt."
+tags = ["amt", "distribution", "gamma", "von mises", "simulation"]
+name = "random_draws"
+shown = ["distribution", "n"]
+names = { distribution = "Distribution", shape = "Shape (gamma)", scale = "Scale (gamma)", rate = "Rate (gamma, exp)", meanlog = "Mean of the logs (lnorm)", sdlog = "Standard deviation of the logs (lnorm)", sd = "Standard deviation (hnorm)", min = "Smallest value (unif)", max = "Largest value (unif)", kappa = "Concentration (vonmises)", mu = "Mean direction (vonmises)", n = "Numbers drawn", seed = "Seed of the random draws" }
+defaults = { distribution = "gamma" }
+output_names = { table = "Draws", parameters = "Parameters of the distribution" }
+create = ["table"]
+[tool.nodes]
+dist = "move.distribution"
+draw = "move.random_numbers"
+[tool.wires]
+"draw.distribution" = "dist.distribution"
+[tool.settings]
+distribution = "dist.name"
+shape = "dist.shape"
+scale = "dist.scale"
+rate = "dist.rate"
+meanlog = "dist.meanlog"
+sdlog = "dist.sdlog"
+sd = "dist.sd"
+min = "dist.min"
+max = "dist.max"
+kappa = "dist.kappa"
+mu = "dist.mu"
+n = "draw.n"
+seed = "draw.seed"
+[tool.results]
+table = "draw.table"
+parameters = "dist.table"
+
+# -- Step selection ---------------------------------------------------------------------------------------------------
+[[tool]]
+op = "move.fit_distribution"
+title = "Fit a distribution of steps"
+help = "The gamma, exponential, log-normal or half-normal distribution of step lengths, or von Mises or uniform of turning angles, fitted to steps, as amt."
+tags = ["amt", "fitdistr", "gamma", "von mises", "step length"]
+shown = ["name", "column"]
+kinds_inputs = { values = "table" }
+fields = { column = "values" }
+names = { values = "Steps or table", name = "Distribution", column = "Field of the values" }
+docs = { column = "Empty: sl_ for step lengths, ta_ for turning angles." }
+defaults = { name = "gamma" }
+output_names = { table = "Parameters of the distribution" }
+
+[[tool]]
+op = "move.random_steps"
+title = "Add random steps to observed steps"
+help = "Each observed step with random steps from the same start, the data of a step selection function, as amt."
+tags = ["amt", "issf", "ssf", "random steps", "step selection"]
+shown = ["n_control", "seed"]
+hidden = ["sl_distr", "ta_distr"]
+geometry = { steps = "line" }
+names = { steps = "Steps (from the steps tool)", n_control = "Random steps per observed step", n_draws = "Numbers drawn per distribution", seed = "Seed of the random draws", track = "Field of the animal" }
+fields = { track = "steps" }
+docs = { steps = "Steps in a projected coordinate system, from the steps tool." }
+output_geometry = { steps = "line" }
+output_names = { steps = "Observed and random steps", table = "Steps (table)", distributions = "Distributions of each animal" }
+
+[[tool]]
+op = "move.fit_issf"
+title = "Fit a step selection function"
+help = "Conditional logistic regression of observed against random steps (amt's fit_issf, survival's clogit): a table of coefficients and one of the fit."
+tags = ["amt", "issf", "ssf", "clogit", "habitat selection", "conditional logistic"]
+shown = ["formula", "strata"]
+hidden = ["sl_distr", "ta_distr"]
+geometry = { steps = "any" }
+fields = { track = "steps" }
+names = { steps = "Random steps with covariates", formula = "Formula", strata = "Strata", track = "Field of the animal" }
+docs = { steps = "From the random steps tool, then the values of the rasters.", formula = "Such as case_ ~ elevation + log(sl_) + cos(ta_). Empty: every covariate with log(sl_) and cos(ta_).", strata = "Empty: each step of each animal." }
+output_names = { table = "Coefficients", fit = "Fit" }
+create = ["table", "fit"]
+
+[[tool]]
+op = "move.extract_covariates"
+title = "Raster values at locations or steps"
+help = "Adds the value of each raster at each location, or at the end, start or along each step, as amt's extract_covariates. The fields are named cov_ and the raster's name (cov alone with one raster)."
+tags = ["amt", "covariates", "extract", "sample", "habitat", "steps"]
+shared = ["tracks"]
+extra = { cov = "map" }
+layers = { cov = "names" }
+shown = ["where", "stats"]
+geometry = { tracks = "any" }
+required = ["cov"]
+kinds = { stats = "list" }
+names = { tracks = "Locations or steps", cov = "Rasters of covariates", where = "Values taken at", stats = "Summaries along a step" }
+docs = { cov = "Rasters on one grid, north up, with names without spaces.", where = "end, start, both, or along the cells each step crosses.", stats = "With along: mean, min, max, ascent, descent, delta. Empty: all six." }
+needs = { along = ["where"] }
+output_names = { tracks = "Locations or steps with values", table = "Values (table)", along = "Cells crossed by each step" }
+
+[[tool]]
+op = "move.path_density"
+title = "Use of the landscape by paths"
+help = "The share of the positions of simulated paths in each cell of a map: the use of the landscape (Signer et al. 2024)."
+tags = ["amt", "simulation", "utilization", "density", "paths"]
+shown = ["by", "include_start"]
+fields = { by = "paths" }
+geometry = { paths = "point" }
+names = { paths = "Positions of the paths", like = "Map whose cells to use", by = "Field that tells the paths apart", include_start = "Count the start of each path" }
+kinds_outputs = { density = "raster" }
+output_names = { density = "Use of the landscape" }
+
+[[tool]]
+op = "move.fit_issf"
+title = "Integrated step selection (iSSF)"
+help = "From tracks and covariate maps: the steps, random steps, the values at their ends, the fitted integrated step selection function (Avgar et al. 2016, as amt), and from it resistance, selection and simulated paths."
+tags = ["amt", "issf", "ssf", "habitat selection", "resistance", "simulation", "conditional logistic"]
+name = "issf"
+group = "Movement"
+shown = ["formula", "n_control", "track", "n_paths", "n_steps"]
+kinds = { time = "text" }
+fields = { track = "tracks", time = "tracks" }
+geometry = { tracks = "point" }
+names = { tracks = "Locations", cov = "Covariate maps", x1 = "Covariates to compare (log-RSS)", x2 = "Reference covariates (log-RSS)", like = "Map whose cells count the paths", time = "Field of the time", track = "Field of the animal", n_control = "Random steps per observed step", seed = "Seed of the random steps", formula = "Formula", transform = "Selection turned into resistance by", c = "Shape of the transformation", r_max = "Resistance of the least selected cell", scale = "Selection scaled by", ci = "Interval of the log-RSS", level = "Confidence level", n_boot = "Bootstrap samples", n_steps = "Steps of each simulated path", n_paths = "Simulated paths per animal", n_candidates = "Candidate steps per simulated step (default 1000000: slow)", tolerance_outside = "Share of candidates allowed outside the maps", sim_seed = "Seed of the simulation", include_start = "Count the start of each path" }
+docs = { tracks = "Points of the animals' locations with their time, projected, each animal's rows following one another in time.", cov = "Rasters on one grid, north up, in the tracks' projected coordinate system, with names without spaces. In the model they are cov_ and the name (cov alone with one raster).", x1 = "A table with every term's column: the covariates (cov_name), sl_ and ta_; one row for each case.", x2 = "The same columns, one row: the reference.", like = "For the use of the landscape by the paths.", formula = "Such as case_ ~ cov_elevation + log(sl_) + cos(ta_). Empty: every covariate with log(sl_) and cos(ta_)." }
+extra = { cov = "map" }
+layers = { cov = "names" }
+optional = ["x1", "x2", "like"]
+needs = { log_rss = ["x1", "x2"], density = ["like"] }
+kinds_outputs = { density = "raster" }
+create = ["table", "fit"]
+output_geometry = { steps = "line", paths = "point" }
+output_names = { table = "Coefficients", fit = "Fit", steps = "Observed and random steps with values", log_rss = "Relative selection strength (log-RSS)", resistance = "Resistance", selection = "Relative selection", paths = "Simulated paths", density = "Use of the landscape by the paths" }
+[tool.nodes]
+steps = "move.steps"
+sl = "move.fit_distribution"
+ta = "move.fit_distribution"
+random = "move.random_steps"
+values = "move.extract_covariates"
+fit = "move.fit_issf"
+rss = "move.log_rss"
+resist = "move.resistance"
+sim = "move.simulate_path"
+density = "move.path_density"
+[tool.wires]
+"sl.values" = "steps.steps"
+"ta.values" = "steps.steps"
+"random.steps" = "steps.steps"
+"random.sl_distr" = "sl.distribution"
+"random.ta_distr" = "ta.distribution"
+"values.tracks" = "random.steps"
+"fit.steps" = "values.tracks"
+"fit.sl_distr" = "sl.distribution"
+"fit.ta_distr" = "ta.distribution"
+"rss.model" = "fit.model"
+"resist.model" = "fit.model"
+"sim.model" = "fit.model"
+"density.paths" = "sim.paths"
+[tool.fixed]
+"sl.name" = "gamma"
+"ta.name" = "vonmises"
+[tool.inputs]
+tracks = ["steps.tracks", "sim.start"]
+cov = ["values.cov", "resist.cov", "sim.cov"]
+x1 = "rss.x1"
+x2 = "rss.x2"
+like = "density.like"
+[tool.settings]
+time = "steps.time"
+track = "steps.track"
+n_control = "random.n_control"
+seed = "random.seed"
+formula = "fit.formula"
+transform = "resist.transform"
+c = "resist.c"
+r_max = "resist.r_max"
+scale = "resist.scale"
+ci = "rss.ci"
+level = "rss.level"
+n_boot = "rss.n_boot"
+n_steps = "sim.n_steps"
+n_paths = "sim.n_paths"
+n_candidates = "sim.n_control"
+tolerance_outside = "sim.tolerance_outside"
+sim_seed = "sim.seed"
+include_start = "density.include_start"
+[tool.results]
+table = "fit.table"
+fit = "fit.fit"
+steps = "values.tracks"
+log_rss = "rss.table"
+resistance = "resist.resistance"
+selection = "resist.selection"
+paths = "sim.paths"
+density = "density.density"
+
+[[tool]]
+op = "move.simulate_path"
+title = "Simulate paths from selection coefficients"
+help = "Paths, resistance and use of the landscape from a step selection model given by its coefficients (from a paper or another fit), as amt and Signer et al. 2024."
+tags = ["amt", "issf", "simulation", "coefficients", "resistance", "paths"]
+name = "issf_coefficients"
+group = "Movement"
+shown = ["coefficients", "n_paths", "n_steps", "n_candidates"]
+kinds = { coefficients = "by_class", time = "value" }
+names = { cov = "Covariate maps", start = "Starting points or tracks", like = "Map whose cells count the paths", coefficients = "Coefficients (term: value)", sl_name = "Step length distribution", sl_shape = "Shape of the step lengths (gamma)", sl_scale = "Scale of the step lengths (gamma)", sl_rate = "Rate of the step lengths (gamma, exp)", sl_meanlog = "Mean of the log lengths (lnorm)", sl_sdlog = "Standard deviation of the log lengths (lnorm)", sl_sd = "Standard deviation of the step lengths (hnorm)", ta_name = "Turning angle distribution", ta_kappa = "Concentration of the turns (vonmises)", ta_mu = "Mean turn (vonmises)", ta_min = "Smallest turn (unif)", ta_max = "Largest turn (unif)", x = "Start x (without starting points)", y = "Start y (without starting points)", direction = "Direction before the start (radians from east)", time = "Time of the start", dt = "Time between steps (seconds)", n_steps = "Steps of each path", n_paths = "Paths from each start", n_candidates = "Candidate steps per step (default 1000000: slow)", tolerance_outside = "Share of candidates allowed outside the maps", seed = "Seed of the simulation", transform = "Selection turned into resistance by", c = "Shape of the transformation", r_max = "Resistance of the least selected cell", scale = "Selection scaled by", include_start = "Count the start of each path" }
+docs = { cov = "Rasters on one grid, north up, in the tracks' projected coordinate system, with names without spaces. In the model they are cov_ and the name (cov alone with one raster).", coefficients = "Such as cov_elevation: -0.01, log_sl_: 0.3, cos_ta_: 0.5. No interactions.", like = "For the use of the landscape by the paths." }
+extra = { cov = "map" }
+layers = { cov = "names" }
+optional = ["start", "like"]
+needs = { density = ["like"] }
+defaults = { sl_name = "gamma", ta_name = "vonmises", direction = "" }
+kinds_outputs = { density = "raster" }
+create = ["paths"]
+output_geometry = { paths = "point" }
+output_names = { paths = "Simulated paths", table = "Paths (table)", resistance = "Resistance", selection = "Relative selection", density = "Use of the landscape by the paths" }
+[tool.nodes]
+sl = "move.distribution"
+ta = "move.distribution"
+model = "move.issf_model"
+sim = "move.simulate_path"
+resist = "move.resistance"
+density = "move.path_density"
+[tool.wires]
+"model.sl_distr" = "sl.distribution"
+"model.ta_distr" = "ta.distribution"
+"sim.model" = "model.model"
+"resist.model" = "model.model"
+"density.paths" = "sim.paths"
+[tool.inputs]
+cov = ["sim.cov", "resist.cov"]
+start = "sim.start"
+like = "density.like"
+[tool.settings]
+coefficients = "model.coefficients"
+sl_name = "sl.name"
+sl_shape = "sl.shape"
+sl_scale = "sl.scale"
+sl_rate = "sl.rate"
+sl_meanlog = "sl.meanlog"
+sl_sdlog = "sl.sdlog"
+sl_sd = "sl.sd"
+ta_name = "ta.name"
+ta_kappa = "ta.kappa"
+ta_mu = "ta.mu"
+ta_min = "ta.min"
+ta_max = "ta.max"
+x = "sim.x"
+y = "sim.y"
+direction = "sim.direction"
+time = "sim.time"
+dt = "sim.dt"
+n_steps = "sim.n_steps"
+n_paths = "sim.n_paths"
+n_candidates = "sim.n_control"
+tolerance_outside = "sim.tolerance_outside"
+seed = "sim.seed"
+transform = "resist.transform"
+c = "resist.c"
+r_max = "resist.r_max"
+scale = "resist.scale"
+include_start = "density.include_start"
+[tool.results]
+paths = "sim.paths"
+table = "sim.table"
+resistance = "resist.resistance"
+selection = "resist.selection"
+density = "density.density"
+
+# -- Brownian bridges and utilization distributions -------------------------------------------------------------------
+[[tool]]
+op = "move.suggest_window"
+title = "Suggest the window of the Brownian bridges"
+help = "A window size and margin for the motion variance from the sampling interval of each animal, as move2utils."
+tags = ["move2utils", "dbbmm", "window", "margin", "brownian bridge"]
+shared = ["tracks"]
+shown = ["target_hours"]
+names = { target_hours = "Hours a window should cover" }
+output_names = { table = "Suggested windows" }
+
+[[tool]]
+op = "move.dbbmm_variance"
+title = "Motion variance (dynamic Brownian bridge)"
+help = "The variance of the movement along each track in a sliding window (Kranstauber et al. 2012), added to the locations, as move2utils."
+tags = ["move2utils", "dbbmm", "motion variance", "brownian bridge", "behaviour"]
+shared = ["tracks"]
+shown = ["location_error", "window_size", "margin"]
+output_geometry = { tracks = "point" }
+output_names = { tracks = "Locations", table = "Locations (table)" }
+
+[[tool]]
+op = "move.dbgb_variance"
+title = "Variance along and across the movement"
+help = "The variances of the directional Brownian bridge, along and across the heading, added to the locations, as move2utils."
+tags = ["move2utils", "dbgb", "bivariate gaussian bridge", "variance", "direction"]
+shared = ["tracks"]
+shown = ["location_error", "window_size", "margin"]
+output_geometry = { tracks = "point" }
+output_names = { tracks = "Locations", table = "Locations (table)" }
+
+[[tool]]
+op = "move.dbgb_ud"
+title = "Use of the space (directional Brownian bridges)"
+help = "Where each animal most likely was, with separate variances along and across its heading, as move2utils: a band for each animal that adds up to 1."
+tags = ["move2utils", "dbgb", "utilization distribution", "brownian bridge", "gps"]
+shared = ["tracks"]
+hidden = ["verbose"]
+shown = ["location_error", "res", "track"]
+names = { dim_size = "Cells along the longest side (without a cell size, 100)", ext_factor = "Box around the locations widened by", time_step = "Step of the integration (minutes)", crs = "Computed in" }
+defaults = { dim_size = "" }
+output_names = { ud = "Use of the space" }
+
+[[tool]]
+op = "move.mask_segments"
+title = "Leave segments out of the Brownian bridges"
+help = "Marks bridges, such as those across long gaps, to be left out of the distribution, as move2utils. Give the tracks with their motion variance."
+tags = ["move2utils", "dbbmm", "dbgb", "gap", "mask"]
+shared = ["tracks"]
+shown = ["gap", "segments", "column"]
+kinds = { segments = "list" }
+fields = { column = "tracks" }
+names = { segments = "Segments to leave out (numbers from 0)", gap = "Leave out gaps longer than (hours)", column = "Field that marks segments to leave out", model = "Variance to mask" }
+docs = { tracks = "The locations written by the motion variance tools.", segments = "Numbers separated by commas, applied to every animal." }
+output_geometry = { tracks = "point" }
+output_names = { tracks = "Locations", table = "Locations (table)" }
+
+[[tool]]
+op = "move.ud_volume"
+title = "Volume contours of a use of space"
+help = "The volume of a utilization distribution in each cell, and the contour polygons at the levels wanted (0.5 core, 0.95 home range), as move2utils."
+tags = ["move2utils", "ud", "volume", "isopleth", "contour", "home range"]
+layers = { ud = "order" }
+shown = ["levels"]
+names = { ud = "Use of the space", levels = "Contour levels (0 to 1)" }
+docs = { ud = "A utilization distribution from a Brownian bridge or kernel tool.", levels = "Numbers separated by commas, such as 0.5, 0.95." }
+output_geometry = { polygons = "polygon" }
+needs = { polygons = ["levels"], table = ["levels"] }
+create = ["volume"]
+output_names = { volume = "Volume", polygons = "Contours", table = "Areas of the contours" }
+
+[[tool]]
+op = "move.ud_outer_probability"
+title = "Outer probability of locations"
+help = "The volume of a utilization distribution at each location: small in the core, near 1 where the animal hardly went, as move2utils."
+tags = ["move2utils", "ud", "outlier", "excursion", "probability"]
+layers = { ud = "order" }
+shown = ["band"]
+kinds = { band = "value" }
+geometry = { points = "point" }
+names = { points = "Locations", ud = "Use of the space", band = "Band (name or position from 1)" }
+output_geometry = { points = "point" }
+output_names = { points = "Locations", table = "Locations (table)" }
+
+[[tool]]
+op = "move.ud_distance"
+title = "Distance between uses of space"
+help = "The earth mover's distance between utilization distributions on one grid, as move2utils' emd: between the bands of one raster, or between two rasters."
+tags = ["move2utils", "emd", "earth mover", "wasserstein", "overlap", "ud"]
+layers = { ud = "order" }
+kinds_inputs = { ud_b = "raster" }
+shown = ["method", "mask_quantile", "gc"]
+names = { ud = "Use of the space", ud_b = "Other use of the space", method = "Method", mask_quantile = "Cells kept inside the volume contour", reg = "Regularisation (sinkhorn)", max_iter = "Most iterations (sinkhorn)", tol = "Stop when changing less than (sinkhorn)", gc = "Great-circle distances (longitude and latitude)", threshold = "Largest cost of a move", exact_max_iter = "Most iterations (exact)" }
+defaults = { gc = false }
+output_names = { table = "Distances", distance = "Distance (two maps)" }
+
+[[tool]]
+op = "move.validate"
+title = "Validate a connectivity surface with use maps"
+help = "Whether the animals' use of space falls on the best cells of a current, resistance or corridor map (Zeller et al. 2018)."
+tags = ["validation", "connectivity", "current", "resistance", "corridor", "zeller"]
+layers = { use = "order" }
+hidden = ["track", "spacing"]
+names = { use = "Use of the space of the animals", surface = "Connectivity surface", kind = "The surface is", threshold = "Surface value that makes a corridor", quantile = "Or the quantile that makes a corridor", support = "Cells of the correlation inside the volume contour", track = "Field of the animal", spacing = "Longest piece of a line (map units)" }
+shown = ["kind", "quantile", "threshold"]
+said = ["note"]
+limits = { quantile = [0, 1], support = [0, 1] }
+create = ["table"]
+output_names = { table = "Validation", note = "Reading of the result", threshold = "Surface value where corridors start", corridor = "Corridors" }
+kinds_outputs = { corridor = "raster" }
+
+[[tool]]
+op = "move.validate"
+title = "Validate a connectivity surface with tracks"
+help = "Whether the animals' locations or lines of movement fall on the best cells of a current, resistance or corridor map (Zeller et al. 2018)."
+tags = ["validation", "connectivity", "tracks", "resistance", "corridor", "zeller"]
+name = "move_validate_tracks"
+kinds_inputs = { use = "vector" }
+hidden = ["support"]
+fields = { track = "use" }
+names = { use = "Locations or lines", surface = "Connectivity surface", kind = "The surface is", threshold = "Surface value that makes a corridor", quantile = "Or the quantile that makes a corridor", support = "Cells of the correlation inside the volume contour", track = "Field of the animal", spacing = "Longest piece of a line (map units)" }
+shown = ["kind", "quantile", "threshold"]
+said = ["note"]
+limits = { quantile = [0, 1], support = [0, 1] }
+create = ["table"]
+output_names = { table = "Validation", note = "Reading of the result", threshold = "Surface value where corridors start", corridor = "Corridors" }
+kinds_outputs = { corridor = "raster" }

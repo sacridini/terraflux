@@ -234,7 +234,15 @@ impl Operator for Folds {
                         deg_to_metre: 111_325.0,
                         seed: seed as i32,
                     };
-                    folds::spatial_blocks(&r, &b, &mut || !ctx.stopped())
+                    // (blockCV's blocks end at the outermost records: rounding can leave one just outside the last
+                    // block, and a hair around the records takes it in)
+                    let inside = |f: &[i64]| f.iter().all(|&f| f >= 1 && f as usize <= k);
+                    match folds::spatial_blocks(&r, &b, &mut || !ctx.stopped()) {
+                        Ok(f) if !inside(&f) => {
+                            folds::spatial_blocks(&r, &Blocks { extend: 1e-6, ..b }, &mut || !ctx.stopped())
+                        }
+                        f => f,
+                    }
                 } else {
                     folds::spatial_clusters(&r, k, None, false, "Hartigan-Wong", seed as i32)
                 }

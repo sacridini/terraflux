@@ -21,6 +21,8 @@ pub fn series_times(stack: &Stack, times: Option<Vec<f64>>) -> Result<Vec<f64>> 
                 .iter()
                 .map(|k| match k {
                     Key::Name(s) => s.trim().parse::<f64>().ok(),
+                    // (a layer named 2010 of a stack made of maps, stack.of's)
+                    Key::Class(c) => Some(*c),
                     _ => None,
                 })
                 .collect();

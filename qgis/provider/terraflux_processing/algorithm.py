@@ -3,6 +3,8 @@
 
 import html
 import json
+import shutil
+from pathlib import Path
 
 from qgis.core import (
     QgsProcessingException,
@@ -41,6 +43,16 @@ def _band(name):
 
 def _output(name):
     return f"OUTPUT_{name.upper()}"
+
+
+def _plain(v):
+    """A field's value as a number when it is one (a CSV without its types gives text), None for a missing one."""
+    if v is None or (hasattr(v, "isNull") and v.isNull()) or v == "":
+        return None
+    try:
+        return model.number(v)
+    except (TypeError, ValueError):
+        return str(v)
 
 
 class CatalogAlgorithm(TerrafluxAlgorithm):
@@ -102,7 +114,8 @@ class CatalogAlgorithm(TerrafluxAlgorithm):
                 self._add(QgsProcessingParameterMultipleLayers(key, i["label"], compat.RASTER, optional=optional),
                           i["doc"])
             elif i["kind"] == "number":
-                self._add(QgsProcessingParameterNumber(key, i["label"], compat.DOUBLE, optional=optional), i["doc"])
+                self._add(QgsProcessingParameterNumber(key, i["label"], compat.INTEGER if i.get("whole") else compat.DOUBLE,
+                                                       i.get("default"), optional and "default" not in i), i["doc"])
             elif i["kind"] == "model":
                 self._add(QgsProcessingParameterFile(key, i["label"], optional=optional, fileFilter=MODELS), i["doc"])
             else:
@@ -151,19 +164,22 @@ class CatalogAlgorithm(TerrafluxAlgorithm):
             return q
         if p["kind"] == "field":
             return QgsProcessingParameterField(key, label, default, _input(p["of"]), optional=optional)
-        if p["kind"] == "table":
+        if p["kind"] in ("file", "folder", "json"):
+            return QgsProcessingParameterFile(key, label, compat.FOLDER if p["kind"] == "folder" else compat.FILE,
+                                              optional=optional)
+        if p["kind"] == "table" or p["kind"] in model.OF_TABLES:
             return QgsProcessingParameterFeatureSource(key, label, [compat.VECTOR], optional=optional)
-        return QgsProcessingParameterString(key, label, defaultValue=default, optional=optional)
+        return QgsProcessingParameterString(key, label, default, p.get("lines", False), optional)
 
     # -- the run ----------------------------------------------------------------------------------------------------
 
     def _read(self, i, parameters, context, feedback):
         """The settings of the node that reads an input; None when it was not given."""
         key = _input(i["name"])
-        if parameters.get(key) in (None, ""):
+        if parameters.get(key, i.get("default")) in (None, ""):
             return None
         if i["kind"] == "number":
-            return self.parameterAsDouble(parameters, key, context)
+            return (self.parameterAsInt if i.get("whole") else self.parameterAsDouble)(parameters, key, context)
         if i["kind"] == "model":
             return {"path": self.parameterAsFile(parameters, key, context)}
         if i["kind"] == "layers":
@@ -210,6 +226,18 @@ class CatalogAlgorithm(TerrafluxAlgorithm):
             raise QgsProcessingException(self.invalidSourceError(parameters, key))
         return {"path": path, "layer": layer} if layer and not table else {"path": path}
 
+    def _keep(self, kind, made, wanted, folder, feedback):
+        """A result the run left in its folder, put where the user wants it."""
+        if model.as_table(kind, made, folder / "table.csv"):
+            made = folder / "table.csv"
+        if wanted.suffix.lower() in (made.suffix.lower(), ".csv"):
+            wanted.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(made, wanted)
+            return
+        file = folder / "table.json"
+        file.write_text(json.dumps(model.of_table(made, wanted), ensure_ascii=False), encoding="utf-8")
+        self.terraflux(["run", file, "-o", folder / "output", "--no-journal"], folder, feedback)
+
     def _value(self, p, parameters, context, feedback):
         """A setting's value for the operator; None when it was not given."""
         key = p["name"].upper()
@@ -226,6 +254,30 @@ class CatalogAlgorithm(TerrafluxAlgorithm):
             return int(v) if p.get("whole") else v
         if p["kind"] == "table":
             return self._features(key, True, parameters, context, feedback)["path"]
+        if p["kind"] in ("file", "folder"):
+            return self.parameterAsFile(parameters, key, context) or None
+        if p["kind"] == "json":
+            if not self.parameterAsFile(parameters, key, context):
+                return None
+            try:
+                data = json.loads(Path(self.parameterAsFile(parameters, key, context)).read_text(encoding="utf-8"))
+                return model.saved(data, p["saved"]) if "saved" in p else data
+            except (KeyError, OSError, ValueError) as e:
+                raise QgsProcessingException(f"{p['label']}: {e}") from None
+        if p["kind"] in model.OF_TABLES:
+            if not p["required"] and parameters.get(key) in (None, ""):
+                return None
+            source = self.parameterAsSource(parameters, key, context)
+            if source is None:
+                raise QgsProcessingException(self.invalidSourceError(parameters, key))
+            names = [f.name() for f in source.fields()]
+            rows = [{n: _plain(v) for n, v in zip(names, f.attributes())} for f in source.getFeatures()]
+            if not rows:
+                raise QgsProcessingException(f"{p['label']}: the table has no rows.")
+            try:
+                return model.OF_TABLES[p["kind"]](rows)
+            except (KeyError, ValueError) as e:
+                raise QgsProcessingException(f"{p['label']}: {e}") from None
         text = self.parameterAsString(parameters, key, context).strip()
         if p["kind"] == "by_class" and text:
             try:
@@ -271,6 +323,9 @@ class CatalogAlgorithm(TerrafluxAlgorithm):
                                    folder, feedback)
             if wrote is None:
                 return {}
+            for name, kind in model.left_in_the_run(t).items():
+                if name in outputs:
+                    self._keep(kind, wrote.pop(name), Path(outputs[name]), folder, feedback)
             numbers = {k: v.read_text(encoding="utf-8") for k, v in wrote.items()}
             numbers = {k: v if wrote[k].suffix == ".txt" else json.loads(v) for k, v in numbers.items()}
         for o in t["outputs"]:

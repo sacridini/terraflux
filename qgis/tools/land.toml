@@ -1,0 +1,850 @@
+# The QGIS plugin's tools: land change simulated, agents. What each key means is in README.md.
+
+[shared.land]
+names = { t0 = "Land use at the start of the period", t1 = "Land use at the end of the period", start = "Land use the simulation starts from", drivers = "Drivers", restrictions = "Cells that keep their class", seed = "Seed", times = "Steps to simulate", steps = "Steps in the period between the two maps", observed = "Observed maps of land use", dates = "Dates of the maps", out_times = "Dates of the demand", demand_table = "Demand of your own (table)", regions = "Regions", regional_table = "Demand of each region (table)", maxit = "Iterations of the regressions, at most", epsilon = "Tolerance of the regressions" }
+docs = { t0 = "A map of classes.", t1 = "A map of the same classes, some years later.", start = "Empty: the map at the end of the period.", drivers = "What explains where the change happens (distance to roads, slope...), a layer each.", restrictions = "Cells other than 0 never change. Empty: none.", seed = "The same seed gives the same simulation.", steps = "10 years simulated year by year: 10.", observed = "Two or more maps of the same classes.", out_times = "Every whole date from the first map to the last one of this list. Empty: from the first map to the last.", demand_table = "In place of the demand extrapolated from the maps: a column per class (1, 2, 3) and a row per step with its cells, the first row the start. A column year is taken as the date.", regions = "With the demand of each region: the number of each cell's region.", regional_table = "As the demand of your own, with one more column, region." }
+kinds = { dates = "list", out_times = "list", demand_table = "demand", regional_table = "regional_demand" }
+output_names = { map = "Land use at the end of the simulation", maps = "Land use at each step", info = "Changes at each step" }
+defaults = { seed = 1 }
+layers = { drivers = "names", observed = "dates" }
+
+# -- The change calibrated on two maps, and simulated --------------------------------------------------------------------
+[[tool]]
+name = "simulate_dinamica"
+op = "dinamica.step"
+title = "Simulate land change (Dinamica EGO)"
+help = "Learns from two maps how much each class changes (a Markov chain) and where (weights of evidence of the drivers), then simulates the years ahead with patches that grow and new ones, as Dinamica EGO's Expander and Patcher."
+tags = ["land use change", "dinamica ego", "markov", "weights of evidence", "patcher", "expander", "deforestation", "cellular automata"]
+shared = ["land"]
+shown = ["times", "expansion", "isometry"]
+create = ["maps"]
+names = { increment = "Step of the drivers' ranges", categorical = "Categorical drivers", expansion = "Share of the change that expands patches", isometry = "Isometry of the patches", prune_factor = "Cells ranked per change", tolerance = "Tolerance of the ranges (degrees)", min_delta = "Smallest range (cells)", max_delta = "Largest range (cells)", possible = "Cells a transition can happen in", fix_abnormal = "Finite weights for the ranges without change" }
+docs = { increment = "auto, or a number in the drivers' units.", categorical = "The names of the drivers that are classes, separated by commas.", expansion = "0 to 1. Empty: the one observed between the two maps.", isometry = "1 keeps the shapes the drivers give; above it the patches are rounder." }
+kinds = { increment = "value", categorical = "list" }
+defaults = { fix_abnormal = false, times = 5, steps = 1 }
+limits = { expansion = [0, 1], times = [1, 1000] }
+output_names = { weights = "Weights of evidence" }
+or_else = { start = "t1" }
+optional = ["start"]
+[tool.nodes]
+markov = "markov.fit"
+woe = "woe.fit"
+patches = "patches.observe"
+probability = "woe.probability"
+allocate = "dinamica.step"
+[tool.loops.simulation]
+nodes = ["probability", "allocate"]
+carry = { landscape = "allocate.landscape" }
+collect = { maps = "allocate.landscape", info = "allocate.info" }
+[tool.wires]
+"woe.markov" = "markov.markov"
+"patches.markov" = "markov.markov"
+"probability.model" = "woe.model"
+"probability.landscape" = "@landscape"
+"allocate.landscape" = "@landscape"
+"allocate.probability" = "probability.probability"
+"allocate.rates" = "markov.markov"
+"allocate.patches" = "patches.patches"
+"allocate.step" = "@step"
+[tool.inputs]
+t0 = ["markov.t0", "woe.t0", "patches.t0"]
+t1 = ["markov.t1", "woe.t1", "patches.t1"]
+drivers = ["woe.drivers", "probability.drivers"]
+start = "simulation.landscape"
+steps = "markov.steps"
+seed = "allocate.seed"
+[tool.settings]
+times = "simulation.times"
+expansion = "patches.expansion"
+isometry = "patches.isometry"
+increment = "woe.increment"
+categorical = "woe.categorical"
+tolerance = "woe.tolerance"
+min_delta = "woe.min_delta"
+max_delta = "woe.max_delta"
+possible = "woe.possible"
+fix_abnormal = "woe.fix_abnormal"
+prune_factor = "allocate.prune_factor"
+[tool.results]
+maps = "simulation.maps"
+map = "simulation.landscape"
+info = "simulation.info"
+weights = "woe.table"
+
+# -- The pieces, one at a time -------------------------------------------------------------------------------------------
+[[tool]]
+name = "transition_rates"
+op = "markov.fit"
+title = "Transition rates (Markov chain)"
+help = "How much of each class became each other between two maps: the rates of the whole period and those of one step of it. The table can be edited and given to the tools that simulate."
+tags = ["markov", "transition matrix", "land use change", "dinamica ego"]
+shared = ["land"]
+output_names = { markov = "Transition rates" }
+defaults = { steps = 1 }
+
+[[tool]]
+name = "weights_of_evidence"
+op = "woe.fit"
+title = "Weights of evidence of the transitions"
+help = "How each range of each driver favours or repels each change seen between two maps, as Dinamica EGO's calibration. A positive weight attracts the change. The model file goes to the tool that maps the probability of change."
+tags = ["weights of evidence", "land use change", "dinamica ego", "calibration", "drivers"]
+shared = ["land"]
+optional = ["rates"]
+create = ["table"]
+names = { increment = "Step of the drivers' ranges", categorical = "Categorical drivers", tolerance = "Tolerance of the ranges (degrees)", min_delta = "Smallest range (cells)", max_delta = "Largest range (cells)", possible = "Cells a transition can happen in", fix_abnormal = "Finite weights for the ranges without change", rates = "Transition rates (table)" }
+docs = { increment = "auto, or a number in the drivers' units.", categorical = "The names of the drivers that are classes, separated by commas.", rates = "The transitions calibrated, those with a rate. Empty: every one seen between the maps." }
+kinds = { increment = "value", categorical = "list", rates = "markov" }
+defaults = { fix_abnormal = false }
+output_names = { table = "Weights of evidence", model = "Weights as a model" }
+output_docs = { table = "A row per range of each driver and transition, as Dinamica EGO's report. The drivers are numbered from 0 in the order of their names." }
+[tool.nodes]
+seen = "markov.fit"
+chain = "markov.matrix"
+fit = "woe.fit"
+[tool.wires]
+"fit.markov" = ["chain.markov", "seen.markov"]
+[tool.when]
+chain = "rates"
+seen = "!rates"
+[tool.given]
+"seen.steps" = 1
+[tool.inputs]
+t0 = ["fit.t0", "seen.t0"]
+t1 = ["fit.t1", "seen.t1"]
+drivers = "fit.drivers"
+[tool.settings]
+rates = "chain.*"
+increment = "fit.increment"
+categorical = "fit.categorical"
+tolerance = "fit.tolerance"
+min_delta = "fit.min_delta"
+max_delta = "fit.max_delta"
+possible = "fit.possible"
+fix_abnormal = "fit.fix_abnormal"
+[tool.results]
+table = "fit.table"
+model = "fit.model"
+
+[[tool]]
+name = "change_probability"
+op = "woe.probability"
+title = "Probability of each change (weights of evidence)"
+help = "The probability of each change at every cell of a map of land use, from weights of evidence already calibrated: a band per transition."
+tags = ["weights of evidence", "probability", "land use change", "dinamica ego"]
+shared = ["land"]
+names = { landscape = "Land use", weights = "Weights as a model" }
+kinds = { weights = "json" }
+output_names = { probability = "Probability of each change" }
+[tool.nodes]
+model = "woe.weights"
+map = "woe.probability"
+[tool.wires]
+"map.model" = "model.model"
+[tool.inputs]
+landscape = "map.landscape"
+drivers = "map.drivers"
+[tool.settings]
+weights = "model.weights"
+[tool.results]
+probability = "map.probability"
+
+[[tool]]
+name = "patch_sizes_observed"
+op = "patches.observe"
+title = "Patch sizes of the changes"
+help = "Whether each change made existing patches grow or new ones appear, and the mean and variance of their sizes: what the Expander and the Patcher of Dinamica EGO are set with."
+tags = ["patches", "patcher", "expander", "dinamica ego", "land use change"]
+shared = ["land"]
+hidden = ["expansion"]
+output_names = { patches = "Patch sizes of each change" }
+defaults = { isometry = 1.5 }
+[tool.nodes]
+chain = "markov.fit"
+sizes = "patches.observe"
+[tool.wires]
+"sizes.markov" = "chain.markov"
+[tool.given]
+"chain.steps" = 1
+[tool.inputs]
+t0 = ["chain.t0", "sizes.t0"]
+t1 = ["chain.t1", "sizes.t1"]
+[tool.settings]
+isometry = "sizes.isometry"
+expansion = "sizes.expansion"
+[tool.results]
+patches = "sizes.patches"
+
+[[tool]]
+name = "change_step"
+op = "patches.settings"
+title = "Change the land use by one step (Expander and Patcher)"
+help = "Changes the cells the rates ask for, where the probability is highest, in patches of the sizes given: one step of Dinamica EGO's allocation, with rates, probabilities and patches of your own."
+tags = ["expander", "patcher", "dinamica ego", "allocation", "land use change"]
+shared = ["land"]
+names = { landscape = "Land use", probability = "Probability of each change", rates = "Transition rates (table)", sizes = "Patch sizes of each change (table)", prune_factor = "Cells ranked per change", step = "Step" }
+docs = { probability = "A band per transition, as the tool that maps them writes them.", step = "The number of the step: with the seed, it draws the patches." }
+kinds = { rates = "markov", sizes = "patches" }
+layers = { probability = "names" }
+defaults = { seed = 1, step = 1 }
+output_names = { landscape = "Land use after the step", info = "Changes made" }
+create = ["landscape"]
+[tool.nodes]
+chain = "markov.matrix"
+patches = "patches.settings"
+of = "stack.classes"
+do = "dinamica.step"
+[tool.wires]
+"do.probability" = "of.stack"
+"do.rates" = "chain.markov"
+"do.patches" = "patches.patches"
+[tool.inputs]
+landscape = "do.landscape"
+probability = "of.stack"
+step = "do.step"
+seed = "do.seed"
+[tool.settings]
+rates = "chain.*"
+sizes = "patches.transitions"
+prune_factor = "do.prune_factor"
+[tool.results]
+landscape = "do.landscape"
+info = "do.info"
+
+[[tool]]
+name = "suitability_logistic"
+op = "glm.fit"
+title = "Suitability of each class (logistic regression)"
+help = "Fits a logistic regression of where each class of land use is on the drivers, and maps the probability of each class: a band per class, for the tools that simulate."
+tags = ["logistic regression", "glm", "suitability", "clue-s", "drivers"]
+shared = ["land"]
+names = { landscape = "Land use" }
+create = ["suitability"]
+output_names = { suitability = "Suitability of each class", model = "Regressions" }
+[tool.nodes]
+fit = "glm.fit"
+map = "glm.predict"
+[tool.wires]
+"map.model" = "fit.model"
+[tool.inputs]
+landscape = ["fit.landscape", "map.landscape"]
+drivers = ["fit.drivers", "map.drivers"]
+[tool.settings]
+maxit = "fit.maxit"
+epsilon = "fit.epsilon"
+[tool.results]
+suitability = "map.suitability"
+model = "fit.model"
+
+[[tool]]
+name = "suitability_from_regressions"
+op = "glm.coefficients"
+title = "Suitability from regressions already fitted"
+help = "The probability of each class of land use from logistic regressions fitted before, on the same drivers or on those of another place or year."
+tags = ["logistic regression", "glm", "suitability", "prediction"]
+shared = ["land"]
+names = { regressions = "Regressions", landscape = "Land use" }
+docs = { regressions = "The file the tool that fits them writes.", landscape = "Its cells without a value stay without one. Empty: every cell with drivers." }
+kinds = { regressions = "json" }
+output_names = { suitability = "Suitability of each class" }
+[tool.nodes]
+model = "glm.coefficients"
+map = "glm.predict"
+[tool.wires]
+"map.model" = "model.model"
+[tool.inputs]
+drivers = "map.drivers"
+landscape = "map.landscape"
+[tool.settings]
+regressions = "model.*"
+[tool.results]
+suitability = "map.suitability"
+
+[[tool]]
+name = "demand_from_maps"
+op = "demand.from_maps"
+title = "Demand of each class from observed maps"
+help = "The cells of each class at each step, drawn in a straight line through the maps observed and beyond them. The table can be edited and given to the tools that simulate."
+tags = ["demand", "land use change", "extrapolation", "clue-s"]
+shared = ["land"]
+names = { maps = "Observed maps of land use", times = "Dates of the maps" }
+docs = { times = "One per map, separated by commas. Empty: the years in the names of the files or bands." }
+kinds = { times = "list" }
+layers = { maps = "dates" }
+output_names = { demand = "Demand of each class" }
+skip = ["steps"]
+
+# -- Simulations ---------------------------------------------------------------------------------------------------------
+# (the demand: extrapolated from the observed maps, or a table, or a table with regions)
+[flows.demand]
+main = ""
+optional = ["observed", "regions", "suitability", "drivers", "history", "restrictions", "demand_table", "regional_table"]
+[flows.demand.nodes]
+do = ""
+observed = "demand.from_maps"
+table = "demand.table"
+regional = "demand.regional"
+fit = "glm.fit"
+map = "glm.predict"
+given = "stack.classes"
+rng = "rng.r"
+history = "lulcc.history"
+allocate = "lulcc.step"
+[flows.demand.when]
+observed = ["!demand_table", "!regional_table"]
+table = ["demand_table", "!regional_table"]
+regional = "regional_table"
+given = "suitability"
+[flows.demand.loops.simulation]
+nodes = ["allocate"]
+carry = { landscape = "allocate.landscape", history = "allocate.history" }
+collect = { maps = "allocate.landscape", info = "allocate.info" }
+[flows.demand.wires]
+"map.model" = "fit.model"
+"allocate.suitability" = ["given.stack", "map.suitability"]
+"allocate.demand" = ["table.demand", "observed.demand"]
+"allocate.regional" = "regional.regional"
+"allocate.landscape" = "@landscape"
+"allocate.history" = "@history"
+"allocate.step" = "@step"
+"allocate.rng" = "rng.rng"
+"simulation.times" = ["regional.steps", "table.steps", "observed.steps"]
+"simulation.history" = "history.history"
+[flows.demand.inputs]
+start = ["simulation.landscape", "history.landscape", "fit.landscape", "map.landscape"]
+drivers = ["fit.drivers", "map.drivers"]
+suitability = "given.stack"
+observed = "observed.maps"
+history = "history.history"
+restrictions = "allocate.restrictions"
+regions = "regional.regions"
+seed = "rng.seed"
+[flows.demand.settings]
+dates = "observed.times"
+out_times = "observed.out_times"
+demand_table = "table.table"
+regional_table = "regional.*"
+elasticity = "allocate.elasticity"
+allowed = "allocate.allowed"
+neighbourhood = "allocate.neighbourhood.rules"
+[flows.demand.results]
+maps = "simulation.maps"
+map = "simulation.landscape"
+info = "simulation.info"
+
+[shared.demand]
+names = { history = "Steps each cell has had its class", suitability = "Suitability of your own", start = "Land use the simulation starts from", elasticity = "Resistance to change of each class", allowed = "Conversion matrix (table)", neighbourhood = "Share of the neighbours each class needs", scale = "Step of the iteration", max_iter = "Iterations of a step, at most", max_diff = "Largest difference accepted (cells)", mean_diff = "Mean difference accepted (cells)", jitter = "Jitter of the suitability", order = "Classes in the order served", stochastic = "Draw the cells by their suitability" }
+docs = { drivers = "What explains where each class is, a layer each: a logistic regression per class. Not needed with a suitability of your own.", start = "The map of the start of the demand.", suitability = "In place of the regressions: a band per class, named by it, as the tools that map the suitability write it.", observed = "The demand goes in a straight line through these maps and beyond them. Not needed with a demand of your own.", history = "Empty: 1.", elasticity = "0 changes freely, 1 never: one number for all, or by class (1: 0.8, 2: 0.2).", allowed = "A row and a column per class, in the order of the classes: 1 where the change from the row to the column is allowed, 0 where not.", neighbourhood = "By class (1: 0.3): a cell becomes of the class only where at least this share of the 3 x 3 cells around it is.", jitter = "Empty: 0.0001.", max_iter = "Empty: 1000.", scale = "The iteration moves by the difference in cells times this: with many cells, a smaller one. Empty: 0.0005.", max_diff = "Empty: 5 cells.", mean_diff = "Empty: 5 cells.", order = "The first takes its cells first." }
+kinds = { elasticity = "by_class", neighbourhood = "by_class", allowed = "matrix", order = "list", scale = "number", max_iter = "integer", max_diff = "number", mean_diff = "number", jitter = "number", stochastic = "bool" }
+
+[[tool]]
+name = "simulate_clue_s"
+op = "lulcc.step"
+flow = "demand"
+title = "Simulate land change (CLUE-S)"
+help = "Simulates the land use of the years ahead: each cell takes the class that suits it best, moved step by step until each class has the cells it demands (CLUE-S, as R's lulcc). The suitability comes from logistic regressions on the drivers, the demand from observed maps or a table."
+tags = ["land use change", "clue-s", "clues", "lulcc", "demand", "logistic regression", "allocation"]
+shared = ["demand", "land"]
+create = ["maps"]
+shown = ["dates", "out_times", "demand_table", "elasticity"]
+[tool.fixed]
+"allocate.allocation.method" = "clue"
+[tool.settings]
+jitter = "allocate.allocation.jitter"
+scale = "allocate.allocation.scale"
+max_iter = "allocate.allocation.max_iter"
+max_diff = "allocate.allocation.max_diff"
+mean_diff = "allocate.allocation.mean_diff"
+
+[[tool]]
+name = "simulate_ordered"
+op = "lulcc.history"
+flow = "demand"
+title = "Simulate land change (ordered allocation)"
+help = "Simulates the land use of the years ahead serving the classes one after the other: each takes the cells that suit it best among those left, until it has the cells it demands (Fuchs and others, 2013, as R's lulcc)."
+tags = ["land use change", "ordered allocation", "lulcc", "demand", "logistic regression"]
+shared = ["demand", "land"]
+create = ["maps"]
+shown = ["order", "dates", "out_times", "demand_table"]
+defaults = { stochastic = true }
+[tool.fixed]
+"allocate.allocation.method" = "ordered"
+[tool.settings]
+elasticity = ""
+order = "allocate.allocation.order"
+stochastic = "allocate.allocation.stochastic"
+
+[[tool]]
+name = "simulate_plus"
+op = "cars.step"
+title = "Simulate land change (PLUS)"
+help = "Learns from two maps where each class appeared (LEAS, a random forest per class) and simulates the steps ahead with classes that compete for the cells and patches that start by chance (CARS), as the PLUS model. The demand comes from the Markov chain of the two maps, or from a table."
+tags = ["land use change", "plus", "leas", "cars", "random forest", "patch generation", "cellular automata"]
+shared = ["land"]
+create = ["maps"]
+shown = ["times", "demand_table", "weights"]
+names = { suitability = "Growth probability of your own", weights = "Neighbourhood weight of each class", seeds = "Threshold of new patches of each class", decay = "Decay of the threshold", step_size = "Reduction of the gap below which the threshold decays (cells)", window = "Side of the neighbourhood (cells)", max_iter = "Iterations of a step, at most", allowed = "Conversion matrix (table)", classes = "Classes that grow", sample = "Cells learnt from (a number, or a share below 1)", n_estimators = "Trees of the forest", max_depth = "Depth of the trees, at most", balance = "As many absences as presences" }
+docs = { suitability = "In place of the forest: a band per class, named by it.", times = "Empty: 1, or the steps of the demand of your own.", weights = "0 to 1: one number for all, or by class (1: 0.8, 2: 0.2). Empty: 1.", seeds = "0 to 1, as the weights: more, more patches. Empty: 0.1.", allowed = "A row and a column per class, in the order of the classes: 1 where the change from the row to the column is allowed, 0 where not.", classes = "Separated by commas. Empty: every class of the maps." }
+kinds = { weights = "by_class", seeds = "by_class", allowed = "matrix", classes = "list" }
+limits = { times = [1, 1000] }
+defaults = { balance = false, steps = 1, seed = 1 }
+or_else = { start = "t1" }
+optional = ["start", "suitability", "drivers", "restrictions", "demand_table", "times"]
+output_names = { importance = "Contribution of each driver" }
+[tool.nodes]
+leas = "ml.potential"
+given = "stack.classes"
+markov = "markov.fit"
+table = "demand.table"
+demand = "plus.demand"
+allocate = "cars.step"
+[tool.when]
+given = "suitability"
+markov = "!demand_table"
+table = "demand_table"
+[tool.loops.simulation]
+nodes = ["allocate"]
+carry = { landscape = "allocate.landscape" }
+collect = { maps = "allocate.landscape", info = "allocate.info" }
+[tool.wires]
+"demand.markov" = "markov.markov"
+"demand.demand" = "table.demand"
+"allocate.landscape" = "@landscape"
+"allocate.step" = "@step"
+"allocate.probability" = ["given.stack", "leas.potential"]
+"allocate.demand" = "demand.demand"
+"simulation.times" = "demand.steps"
+[tool.inputs]
+t0 = ["markov.t0", "leas.landscape"]
+t1 = ["markov.t1", "leas.later"]
+start = ["simulation.landscape", "demand.start"]
+drivers = "leas.drivers"
+suitability = "given.stack"
+restrictions = "allocate.restrictions"
+steps = "markov.steps"
+seed = "allocate.seed"
+[tool.settings]
+times = "demand.steps"
+demand_table = "table.table"
+weights = "allocate.weights"
+seeds = "allocate.seeds"
+decay = "allocate.decay"
+step_size = "allocate.step_size"
+window = "allocate.window"
+max_iter = "allocate.max_iter"
+allowed = "allocate.allowed"
+classes = "leas.classes"
+n_estimators = "leas.n_estimators"
+max_depth = "leas.max_depth"
+sample = "leas.sample"
+balance = "leas.balance"
+[tool.results]
+maps = "simulation.maps"
+map = "simulation.landscape"
+info = "simulation.info"
+importance = "leas.importance"
+
+[[tool]]
+name = "simulate_molusce"
+op = "molusce.step"
+title = "Simulate land change (MOLUSCE)"
+help = "Simulates the land use as the MOLUSCE plugin does: the cells most sure to change take their new class, as many of each change as were observed between two maps. It takes the potential of each class (or the weight of each transition) and the table of the observed changes."
+tags = ["land use change", "molusce", "cellular automata", "cross tabulation", "transition potential"]
+shared = ["land"]
+create = ["maps"]
+shown = ["counts", "times"]
+names = { potential = "Potential of each class", total = "Weight of each transition", counts = "Observed changes (table)" }
+docs = { start = "A map of classes.", potential = "A band per class, as the tools that map the suitability write it.", total = "In place of the potential: a band per transition.", counts = "Columns from, to and cells: the cells of each class that became each other between the two maps, those that did not change too." }
+kinds = { counts = "counts" }
+limits = { times = [1, 1000] }
+defaults = { seed = 1, times = 1 }
+optional = ["potential", "total"]
+[tool.nodes]
+potential = "stack.classes"
+total = "stack.classes"
+rng = "rng.numpy"
+allocate = "molusce.step"
+[tool.when]
+potential = "potential"
+total = "total"
+[tool.loops.simulation]
+nodes = ["allocate"]
+carry = { landscape = "allocate.landscape" }
+collect = { maps = "allocate.landscape", info = "allocate.info" }
+[tool.wires]
+"allocate.landscape" = "@landscape"
+"allocate.step" = "@step"
+"allocate.rng" = "rng.rng"
+"allocate.potential" = "potential.stack"
+"allocate.total" = "total.stack"
+[tool.inputs]
+start = "simulation.landscape"
+potential = "potential.stack"
+total = "total.stack"
+seed = "rng.seed"
+[tool.settings]
+times = "simulation.times"
+counts = "allocate.*"
+[tool.results]
+maps = "simulation.maps"
+map = "simulation.landscape"
+info = "simulation.info"
+
+[[tool]]
+op = "molusce.total"
+title = "Weight of each transition (MOLUSCE)"
+help = "Adds up, at each cell, the weights of evidence of the drivers for each transition, as MOLUSCE does with its fitted weights: a band per transition."
+tags = ["molusce", "weights of evidence", "transition potential", "land use change"]
+nodes = { do = "molusce.total" }
+inputs = { drivers = "do.drivers" }
+settings = { weights = "do.*" }
+results = { total = "do.total" }
+names = { drivers = "Drivers", weights = "Weights of evidence (JSON)" }
+docs = { weights = "The classes, the drivers in order, the weights and the bins; or a model with them saved by the Python library." }
+kinds = { weights = "json" }
+saved = { weights = "molusce.total" }
+layers = { drivers = "names" }
+output_names = { total = "Weight of each transition" }
+
+[[tool]]
+name = "simulate_clumondo"
+op = "clumondo.step"
+title = "Simulate land systems (CLUMondo)"
+help = "Simulates the land systems year by year so that together they give the goods and services demanded (CLUMondo). The settings come from a file: a model saved by the Python library, or the settings themselves."
+tags = ["land systems", "clumondo", "land use change", "ecosystem services", "demand", "allocation"]
+shared = ["land"]
+create = ["maps"]
+shown = ["settings", "regressions", "times"]
+names = { start = "Land systems at the start", settings = "Settings (JSON)", regressions = "Regressions (JSON)", history = "Years each cell has had its system", max_age = "Largest age drawn by chance (years)", suitability = "Suitability of your own", allow = "Conversion maps", preferences = "Location preferences", times = "Years to simulate" }
+docs = { start = "A map of classes.", settings = "The systems, what each supplies, the demand of each year, the conversion order, matrix and resistance; or a model with them saved by the Python library.", regressions = "The logistic regressions of the systems, as the tool that fits them writes them, or the same saved model. Not needed with a suitability of your own.", suitability = "In place of the regressions: a band per system, named by it.", history = "Empty: 1, or drawn by chance.", max_age = "Empty: every cell starts with an age of 1.", allow = "The maps the codes 2, 3... of the conversion matrix refer to, in order.", preferences = "A layer per preference of the settings, in order.", drivers = "The drivers the regressions name, a layer each." }
+kinds = { settings = "json", regressions = "json" }
+saved = { settings = "clumondo.step:settings", regressions = "glm.coefficients" }
+layers = { drivers = "names", allow = "order", preferences = "order" }
+limits = { times = [1, 1000] }
+defaults = { times = 1 }
+optional = ["regressions", "drivers", "suitability"]
+[tool.nodes]
+ages = "clumondo.ages"
+regressions = "glm.coefficients"
+given = "stack.classes"
+allocate = "clumondo.step"
+[tool.when]
+regressions = ["regressions", "!suitability"]
+given = "suitability"
+[tool.loops.simulation]
+nodes = ["allocate"]
+carry = { landscape = "allocate.landscape", age = "allocate.age", elasticity = "allocate.elasticity" }
+collect = { maps = "allocate.landscape", info = "allocate.info" }
+until = "allocate.stop"
+[tool.wires]
+"allocate.landscape" = "@landscape"
+"allocate.age" = "@age"
+"allocate.elasticity" = "@elasticity"
+"allocate.step" = "@step"
+"allocate.model" = "regressions.model"
+"allocate.suitability" = "given.stack"
+"simulation.age" = "ages.age"
+[tool.given]
+"simulation.elasticity" = 0.0
+[tool.inputs]
+start = ["simulation.landscape", "ages.landscape"]
+drivers = "allocate.drivers"
+suitability = "given.stack"
+history = "ages.history"
+restrictions = "allocate.restrictions"
+allow = "allocate.allow"
+preferences = "allocate.preferences"
+seed = "ages.seed"
+[tool.settings]
+settings = "allocate.settings"
+regressions = "regressions.*"
+times = "simulation.times"
+max_age = "ages.max_age"
+[tool.results]
+maps = "simulation.maps"
+map = "simulation.landscape"
+info = "simulation.info"
+
+[[tool]]
+name = "simulate_crafty"
+op = "crafty.allocate"
+title = "Simulate the competition for land (CRAFTY)"
+help = "Kinds of managers (farmers, foresters...) compete for the cells: each produces services from the capitals of its land, and takes the cells where what it produces is most wanted (CRAFTY)."
+tags = ["crafty", "agent functional types", "competition", "ecosystem services", "land use change"]
+shared = ["land"]
+create = ["cover"]
+shown = ["afts", "times"]
+names = { start = "Who manages each cell at the start", capitals = "Capitals", demand = "Demand of each service (table)", afts = "Kinds of managers (table)", search = "Share of the cells offered at each step", giving_up_rate = "Chance of leaving when below the threshold", times = "Steps to simulate" }
+docs = { start = "The number of the kind of manager: 1 the first row of their table, 2 the second... 0: nobody.", capitals = "A layer each, from 0 to 1: fertility, infrastructure...", demand = "A column per service and a row per step; the last row holds for the steps after it.", afts = "A row each: name, class (its land cover), giving_up and giving_in (thresholds), production_<service> (food, timber...) and sensitivity_<capital> for each service and capital." }
+kinds = { afts = "types" }
+layers = { capitals = "names" }
+limits = { times = [1, 1000], search = [0, 1], giving_up_rate = [0, 1] }
+defaults = { seed = 1, times = 10 }
+output_names = { cover = "Land cover at each step", land = "Who manages each cell at each step", info = "Demand and supply at each step" }
+output_docs = { info = "The services are numbered from 0 in the order of the demand's columns." }
+[tool.nodes]
+compete = "crafty.allocate"
+[tool.loops.simulation]
+nodes = ["compete"]
+carry = { land = "compete.land" }
+collect = { lands = "compete.land", cover = "compete.cover", info = "compete.info" }
+[tool.wires]
+"compete.land" = "@land"
+"compete.step" = "@step"
+[tool.inputs]
+start = "simulation.land"
+capitals = "compete.capitals"
+demand = "compete.demand"
+seed = "compete.seed"
+[tool.settings]
+afts = "compete.afts"
+times = "simulation.times"
+search = "compete.search"
+giving_up_rate = "compete.giving_up_rate"
+[tool.results]
+cover = "simulation.cover"
+land = "simulation.lands"
+info = "simulation.info"
+
+[[tool]]
+name = "simulate_agents"
+op = "agents.update"
+title = "Simulate agents on their parcels"
+help = "An agent per parcel (a farmer, an owner) decides year by year by rules you write: lines name = expression over its attributes, the step and the mean of each map on its land. One attribute is mapped at every step."
+tags = ["agent-based model", "abm", "farmers", "parcels", "decisions", "rules"]
+shared = ["land"]
+create = ["maps", "summary"]
+shown = ["begin", "rules", "column", "times"]
+names = { parcels = "Parcels", maps = "Maps the agents know", table = "Attributes of the agents (table)", begin = "Attributes at the start", rules = "Rules of each step", column = "Attribute mapped", times = "Steps to simulate" }
+docs = { parcels = "The number of the parcel of each cell.", maps = "Fertility, distance to roads...: each agent has the mean on its parcel, by the name of the layer.", table = "A row per agent, with its parcel's number in the column id. Empty: an agent per parcel, with id, cells and the means of the maps.", begin = "Lines name = value, such as wealth = 20.", rules = "Applied in order, each line seeing the ones before: wealth = wealth + fertility * 10 - 7. The number of the step is step.", column = "One of the attributes." }
+lines = ["begin", "rules"]
+layers = { maps = "names" }
+limits = { times = [1, 1000] }
+defaults = { times = 10 }
+optional = ["maps", "table", "begin"]
+output_names = { maps = "Attribute mapped at each step", summary = "Sums and means at each step", agents = "Agents at the end" }
+[tool.nodes]
+parcels = "agents.parcels"
+table = "agents.table"
+begin = "agents.update"
+year = "agents.update"
+paint = "agents.map"
+totals = "agents.summary"
+[tool.when]
+table = "table"
+parcels = "!table"
+begin = "begin"
+[tool.loops.simulation]
+nodes = ["year", "paint", "totals"]
+carry = { agents = "year.agents" }
+collect = { maps = "paint.map", summary = "totals.table" }
+[tool.wires]
+"begin.agents" = ["table.agents", "parcels.agents"]
+"simulation.agents" = ["begin.agents", "table.agents", "parcels.agents"]
+"year.agents" = "@agents"
+"year.step" = "@step"
+"paint.agents" = "year.agents"
+"totals.agents" = "year.agents"
+[tool.inputs]
+parcels = ["parcels.parcels", "paint.parcels"]
+maps = "parcels.*"
+table = "table.table"
+[tool.settings]
+begin = "begin.rules"
+rules = "year.rules"
+column = "paint.column"
+times = "simulation.times"
+[tool.results]
+maps = "simulation.maps"
+summary = "simulation.summary"
+agents = "simulation.agents"
+
+# -- FUTURES -------------------------------------------------------------------------------------------------------------
+[shared.futures]
+names = { landscape = "Developed land at the start", pressure = "Development pressure at the start", drivers = "Predictors", subregions = "Subregions", potential_subregions = "Subregions of the coefficients", weight = "Weight of the probability", zoning = "Zones", restrictions = "Cells never developed", catchments = "Catchments (floods)", adaptive_capacity = "Adaptive capacity (floods)", hand = "Height above the nearest drainage (floods)", floods = "Depth or probability of the floods", damage_regions = "Regions of the depth-damage curves (floods)", adaptation = "Return period cells are protected against (floods)", potential = "Coefficients of the potential (table)", demand = "Cells to develop (table)", patch_sizes = "Sizes of the patches (table)", neighborhood = "Radius of the pressure's window (cells)", approach = "Decay of the pressure with distance", gamma = "Exponent of the decay", scaling_factor = "Scaling factor of the pressure", discount_factor = "Factor of the patch sizes", compactness_mean = "Compactness of the patches", compactness_range = "Range of the compactness", num_neighbors = "Neighbours of a cell", seed_search = "How the seeds are drawn", incentive_power = "Infill (above 1) or sprawl (below 1)", zoning_effects = "Effects of the zones (JSON)", climate = "Flood submodel (JSON)", end = "Developed land at the end", compactness_means = "Compactnesses tried", compactness_ranges = "Ranges tried", discount_factors = "Factors tried", repeat = "Simulations of each combination", threshold = "Smallest patch kept (map units)", per_subregion = "Sizes of each subregion apart", seed = "Seed" }
+docs = { landscape = "1 developed, 0 not, no value outside.", end = "1 developed, 0 not, of the end of the observed period.", pressure = "Empty: computed from the developed land with the settings below.", drivers = "The layers the table of coefficients names.", subregions = "Empty: a single one, with the number 1.", weight = "-1 to 1: below 0 lowers the probability, above 0 raises it.", potential = "A row per subregion: subregion, intercept, devpressure and a column per predictor, named by its layer (as r.futures.potential writes).", demand = "A row per step and a column per subregion, named by its number; a column year is taken as the date (as r.futures.demand writes).", patch_sizes = "Columns subregion and size, as the tool that measures the patches writes them.", compactness_means = "Separated by commas.", compactness_ranges = "Separated by commas.", discount_factors = "Separated by commas.", zoning_effects = "ids, stringency, zones and effects.", climate = "The settings of the damage, retreat and adaptation, as the Python library writes them." }
+kinds = { potential = "futures_potential", demand = "futures_demand", patch_sizes = "futures_patches", zoning_effects = "json", climate = "json", compactness_means = "list", compactness_ranges = "list", discount_factors = "list" }
+layers = { drivers = "names", floods = "order" }
+defaults = { seed = 1, neighborhood = 10, approach = "gravity", gamma = 1.5, scaling_factor = 1, discount_factor = 1, compactness_mean = 0.4, compactness_range = 0.05, num_neighbors = "4", seed_search = "probability", incentive_power = 1, repeat = 10, per_subregion = false }
+
+[flows.futures]
+optional = ["pressure"]
+[flows.futures.nodes]
+pressure = "futures.devpressure"
+[flows.futures.when]
+pressure = "!pressure"
+[flows.futures.wires]
+"do.pressure" = "pressure.map"
+[flows.futures.inputs]
+landscape = ["do.landscape", "pressure.developed"]
+pressure = "do.pressure"
+[flows.futures.settings]
+neighborhood = ["do.neighborhood", "pressure.size"]
+approach = ["do.approach", "pressure.method"]
+gamma = ["do.gamma", "pressure.gamma"]
+scaling_factor = ["do.scaling_factor", "pressure.scaling_factor"]
+
+[[tool]]
+name = "simulate_futures"
+op = "futures.simulation"
+flow = "futures"
+title = "Simulate urban growth (FUTURES)"
+help = "Simulates urban growth in patches that grow from seeds, where the potential and the development around are highest, until each subregion has developed the cells asked for (FUTURES, as GRASS's r.futures.simulation)."
+tags = ["urban growth", "futures", "development", "patch growing", "sprawl", "r.futures"]
+shared = ["futures"]
+shown = ["potential", "demand", "patch_sizes", "neighborhood"]
+kinds_outputs = { maps = "raster", development = "raster", info = "tables" }
+create = ["maps"]
+output_names = { maps = "Developed land at each step", development = "Step each cell was developed in", info = "Cells developed at each step" }
+[tool.results]
+maps = "do.maps"
+development = "do.development"
+info = "do.info"
+
+[[tool]]
+op = "futures.calibrate"
+name = "futures_calibrate"
+flow = "futures"
+title = "Calibrate the patches of urban growth (FUTURES)"
+help = "Tries combinations of the size and compactness of the patches and tells which give patches most like those observed between two dates (as GRASS's r.futures.calib)."
+tags = ["urban growth", "futures", "calibration", "patches", "r.futures"]
+shared = ["futures"]
+shown = ["potential", "demand", "compactness_means", "compactness_ranges", "discount_factors", "repeat"]
+kinds_outputs = { library = "futures_library" }
+create = ["table"]
+output_names = { table = "Combinations, the best first", library = "Sizes of the patches observed" }
+[tool.results]
+table = "do.table"
+library = "do.library"
+
+[[tool]]
+op = "futures.devpressure"
+title = "Development pressure (FUTURES)"
+help = "How much developed land there is around each cell, weighing less with the distance (as GRASS's r.futures.devpressure): a predictor of urban growth."
+tags = ["urban growth", "futures", "development pressure", "neighbourhood", "r.futures"]
+shared = ["futures"]
+shown = ["size", "method"]
+names = { developed = "Developed land", size = "Radius of the window (cells)", method = "Decay with distance", pad = "Cells beyond the edges count as not developed" }
+defaults = { size = 10, pad = true }
+output_names = { map = "Development pressure" }
+
+[[tool]]
+op = "futures.patch_library"
+title = "Sizes of the patches developed (FUTURES)"
+help = "The size, in cells, of each patch of land developed between two dates, by subregion if you want: what the simulation of urban growth draws its patches from."
+tags = ["urban growth", "futures", "patch size", "development", "r.futures"]
+shared = ["futures"]
+names = { start = "Developed land at the start" }
+docs = { start = "1 developed, 0 not, no value outside." }
+output_names = { table = "Sizes of the patches" }
+
+# -- Dinamica EGO's functors ------------------------------------------------------------------------------------------
+[shared.roads]
+names = { network = "Roads", friction = "Effort to cross each cell", attraction = "Attraction", mask = "Where roads may end", seed = "Seed", step = "Step", sources = "Sources", quadrants = "Parts of the map (across, down)", distance = "Distance of a new end from the roads (least, most)", spacing = "Least distance between new ends (map units)", per_quadrant = "New ends in each part", max_attempts = "Draws of an end, at most", lottery = "Ties drawn by chance", diagonal = "Diagonal steps cost more", relative = "Effort per map unit", times = "Steps to simulate", cost = "Cost of reaching the network", directions = "Or the directions of a cost map", merge = "The network with the new paths", value = "Value of the new paths", min_distance = "Least distance between destinations (map units)" }
+docs = { network = "Cells other than 0 are the network.", friction = "Above 0; a cell without a value cannot be crossed.", attraction = "How much each cell attracts: 0 or no value, never.", sources = "Cells other than 0.", quadrants = "Two numbers, such as 2, 10.", distance = "Two distances in map units, such as 1500, 3000." }
+kinds = { quadrants = "list", distance = "list" }
+defaults = { seed = 1 }
+
+[[tool]]
+name = "simulate_roads"
+op = "dinamica.roads"
+title = "Simulate the opening of roads"
+help = "Opens roads step by step: ends drawn where they attract most, near the roads there are, each joined to the network by the easiest path, as Dinamica EGO's road constructor."
+tags = ["roads", "road constructor", "dinamica ego", "endogenous roads", "deforestation"]
+shared = ["roads"]
+create = ["maps"]
+shown = ["times", "distance", "spacing", "quadrants"]
+output_names = { maps = "Roads at each step", distances = "Distance to the roads at each step" }
+limits = { times = [1, 1000] }
+defaults = { seed = 1, times = 5, relative = false }
+[tool.nodes]
+build = "dinamica.roads"
+[tool.loops.simulation]
+nodes = ["build"]
+carry = { network = "build.network" }
+collect = { maps = "build.network", distances = "build.distance" }
+[tool.wires]
+"build.network" = "@network"
+"build.step" = "@step"
+[tool.inputs]
+network = "simulation.network"
+friction = "build.friction"
+attraction = "build.attraction"
+mask = "build.mask"
+seed = "build.seed"
+[tool.settings]
+times = "simulation.times"
+distance = "build.distance"
+spacing = "build.spacing"
+quadrants = "build.quadrants"
+per_quadrant = "build.per_quadrant"
+max_attempts = "build.max_attempts"
+lottery = "build.lottery"
+diagonal = "build.diagonal"
+relative = "build.relative"
+[tool.results]
+maps = "simulation.maps"
+distances = "simulation.distances"
+
+[[tool]]
+op = "dinamica.cost_map"
+title = "Cost of reaching the nearest source (Dinamica EGO)"
+help = "The accumulated effort from each cell to the nearest source, and the direction of the way there, as Dinamica EGO's CalcCostMap."
+tags = ["cost distance", "friction", "accumulated cost", "dinamica ego", "direction"]
+shared = ["roads"]
+defaults = { relative = false }
+output_names = { cost = "Accumulated cost", direction = "Directions" }
+
+[[tool]]
+op = "dinamica.destinations"
+title = "Draw destinations by attraction"
+help = "Draws cells by how much they attract, some in each part of the map and not too close to each other, as Dinamica EGO's CalcDestinationMap."
+tags = ["destinations", "random draw", "dinamica ego", "roads"]
+shared = ["roads"]
+shown = ["per_quadrant", "quadrants", "min_distance"]
+output_names = { map = "Destinations" }
+
+[[tool]]
+op = "dinamica.pathways"
+title = "Paths to a network"
+help = "The path from each source cell down a cost map to a network, or along the directions of the cost map, as Dinamica EGO's CalcPathwayMap."
+tags = ["path", "least cost", "network", "dinamica ego", "roads"]
+shared = ["roads"]
+shown = ["merge"]
+defaults = { lottery = false }
+output_names = { map = "Network with the paths" }
+
+[[tool]]
+op = "dinamica.continuous_patcher"
+title = "Take a stock in patches (logging, clearing)"
+help = "Makes patches that take the stock of their cells (timber, biomass, carbon) where the probability is highest until a quota is met, as Dinamica EGO's Patcher of a continuous state."
+tags = ["logging", "harvest", "biomass", "patcher", "dinamica ego", "stock", "quota"]
+shown = ["mean", "variance", "unit"]
+hidden = ["window"]
+names = { stock = "Stock of each cell", probability = "Probability", quota = "Stock to take", step = "Step", seed = "Seed", mean = "Mean size of a patch", variance = "Variance of the sizes", isometry = "Isometry of the patches", unit = "Unit of the sizes and of the stock's area", prune_factor = "Stock ranked, times the quota" }
+docs = { quota = "In the units of the stock times the area: with a stock per hectare, its total.", isometry = "0 single cells, 1 the shapes of the probability, 2 compact." }
+defaults = { seed = 1 }
+output_names = { stock = "Stock left", probability = "Probability left", taken = "Stock taken", patch = "Patches", info = "Summary" }
+create = ["stock", "taken"]
+
+# -- Drivers that follow the map --------------------------------------------------------------------------------------
+[[tool]]
+op = "dynamic.distance_to"
+title = "Distance to the cells of some classes"
+help = "The exact distance from each cell to the nearest cell of the classes given, in map units or cells: a driver of land change."
+tags = ["distance", "proximity", "driver", "euclidean distance"]
+hidden = ["cost", "layout"]
+shown = ["classes", "unit"]
+names = { landscape = "Land use", classes = "Classes", unit = "Unit" }
+docs = { classes = "Separated by commas." }
+output_names = { distance = "Distance" }
+
+[[tool]]
+op = "dynamic.share_of"
+title = "Share of some classes around each cell"
+help = "The share of the cells in a window around each cell that are of the classes given: a driver of land change."
+tags = ["neighbourhood", "share", "moving window", "driver", "enrichment"]
+shown = ["classes", "window"]
+kinds = { window = "integer" }
+names = { landscape = "Land use", classes = "Classes", window = "Side of the window (cells)" }
+docs = { classes = "Separated by commas.", window = "Odd. Empty: 3." }
+output_names = { share = "Share" }

@@ -1,0 +1,83 @@
+# The QGIS plugin's tools: tables. What each key means is in README.md.
+
+[shared.table_data]
+names = { table = "Table", by = "Columns", columns = "Columns" }
+output_names = { table = "Result" }
+
+[[tool]]
+op = "table.aggregate"
+title = "Group and summarise a table"
+help = "A row for each group of rows with the same values in some columns, with the number of rows (n) and statistics of other columns, as dplyr's group_by and summarise."
+tags = ["group by", "summarise", "aggregate", "statistics by category"]
+shared = ["table_data"]
+shown = ["by", "columns", "stats"]
+names = { by = "Group by the columns", columns = "Columns summarised", stats = "Statistics" }
+docs = { by = "Names separated by commas. Empty: the whole table is one group.", columns = "Names separated by commas. Empty: every other column.", stats = "Separated by commas: sum, mean, count, min, max, sd, median. Empty: sum." }
+output_names = { table = "Summary" }
+
+[[tool]]
+op = "table.calc"
+title = "Table calculator"
+help = "Computes a column row by row from an expression over the others, in Python's syntax (area / 10000)."
+tags = ["field calculator", "expression", "compute column", "mutate"]
+shared = ["table_data"]
+shown = ["expression", "column"]
+names = { expression = "Expression", column = "Name of the new column" }
+docs = { expression = "Such as area / 10000, or cells if class == 1 else 0.", column = "A column of this name is replaced." }
+output_names = { table = "Table with the column" }
+
+[[tool]]
+op = "table.filter"
+title = "Filter the rows of a table"
+help = "Keeps the rows where an expression over the columns is true (class == 3 and area > 10), as dplyr's filter."
+tags = ["filter", "query", "select rows", "where"]
+shared = ["table_data"]
+names = { expression = "Keep where" }
+docs = { expression = "Such as class == 3 and area > 10." }
+output_names = { table = "Rows kept" }
+
+[[tool]]
+op = "table.join"
+title = "Join two tables"
+help = "Puts the columns of a second table beside those of the first, where their key columns are equal (left, inner or full join, as dplyr)."
+tags = ["join", "merge", "lookup", "key"]
+shared = ["table_data"]
+shown = ["on", "right_on", "how"]
+names = { left = "First table", right = "Second table", on = "Key columns", right_on = "Key columns of the second table", how = "Rows kept", suffix = "Suffix of repeated column names" }
+docs = { on = "Names separated by commas, in the first table.", right_on = "Empty: the same names.", how = "left: every row of the first. inner: only rows with a match. full: every row of both." }
+output_names = { table = "Joined table" }
+
+[[tool]]
+op = "table.pivot"
+title = "Pivot a table (long and wide)"
+help = "Turns a long table into a wide one (a column for each value of a column) or back, as tidyr's pivot_wider and pivot_longer."
+tags = ["pivot", "reshape", "wide", "long", "cross tabulation"]
+shared = ["table_data"]
+shown = ["direction", "id", "names", "values", "columns"]
+defaults = { direction = "wider" }
+names = { direction = "Direction", id = "Columns kept as rows", names = "Column that names the new columns (wider)", values = "Column that fills them (wider)", prefix = "Prefix of the names", fill = "Value of an absent combination (wider)", columns = "Columns turned into rows (longer)", names_to = "Column of the names (longer)", values_to = "Column of the values (longer)" }
+docs = { id = "Names separated by commas.", columns = "Names separated by commas. Empty: all but the kept ones.", prefix = "Wider: before each value in the new names. Longer: what precedes the number in the names." }
+output_names = { table = "Pivoted table" }
+
+[[tool]]
+op = "table.select"
+title = "Choose the columns of a table"
+help = "Keeps the columns listed, in that order, or drops some."
+tags = ["select columns", "drop columns", "reorder"]
+shared = ["table_data"]
+hidden = ["rename"]
+shown = ["columns", "drop"]
+names = { columns = "Columns kept (in this order)", drop = "Columns left out" }
+docs = { columns = "Names separated by commas. Empty: all.", drop = "Names separated by commas." }
+output_names = { table = "Columns chosen" }
+
+[[tool]]
+op = "table.sort"
+title = "Sort the rows of a table"
+help = "Sorts the rows by one or more columns, and may keep only the first ones (the ten largest, say)."
+tags = ["sort", "order", "arrange", "top"]
+shared = ["table_data"]
+shown = ["by", "descending", "top"]
+names = { by = "Sort by the columns", descending = "From the largest", top = "Keep the first rows" }
+docs = { by = "Names separated by commas; the next one breaks ties.", top = "Empty: all." }
+output_names = { table = "Sorted table" }

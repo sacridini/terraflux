@@ -11,3 +11,363 @@ shown = ["expression"]
 names = { a = "Map a", b = "Map b", c = "Map c", d = "Map d", e = "Map e", f = "Map f", expression = "Expression" }
 docs = { a = "Called a in the expression.", b = "Called b in the expression.", c = "Called c in the expression.", d = "Called d in the expression.", e = "Called e in the expression.", f = "Called f in the expression." }
 output_names = { map = "Result" }
+
+# -- Layers of several bands -------------------------------------------------------------------------------------------
+[[tool]]
+op = "stack.rename"
+title = "Stack maps and name the bands"
+help = "Puts several maps of one grid, or the bands of a file, into one file, a band for each, with the names given; the values can be scaled and shifted on the way (digital numbers to reflectance)."
+tags = ["stack", "merge", "bands", "rename", "scale", "reflectance"]
+layers = { stack = "order" }
+shown = ["names", "scale", "offset"]
+kinds = { names = "list" }
+names = { stack = "Maps or bands", names = "Name of each band, in the order of the list", scale = "Multiply the values by", offset = "Then add" }
+docs = { names = "One name for every band, separated by commas (blue, green, red, nir). Names, not only digits.", scale = "Empty: 1.", offset = "Empty: 0." }
+output_names = { stack = "Stacked bands" }
+
+[[tool]]
+op = "stack.extract_layer"
+title = "Take one band out of a file"
+help = "Writes one band of a file, or one map of a list, as a map of its own, chosen by its name or its number."
+tags = ["band", "extract", "split", "layer"]
+layers = { stack = "names" }
+shown = ["layer"]
+kinds = { layer = "value" }
+names = { stack = "Bands or maps", layer = "Band (its name, or its number from 0)" }
+output_names = { map = "Band" }
+
+[[tool]]
+op = "stack.set"
+title = "Add or replace a band"
+help = "Puts a map in the band of a name: it replaces the band of that name, or is added after the last one."
+tags = ["band", "replace", "add", "stack", "driver"]
+layers = { stack = "names" }
+shown = ["name"]
+names = { stack = "Bands or maps", map = "Map to put in", name = "Name of its band" }
+output_names = { stack = "Bands with the map" }
+
+[[tool]]
+op = "stack.reduce"
+title = "Statistics across bands or maps (cell statistics)"
+help = "One map from several, or from the bands of a file: at every cell the mean, median, minimum, majority, percentile or other statistic of the values there, or which band has the largest."
+tags = ["cell statistics", "composite", "mean", "median", "maximum", "time series", "argmax"]
+layers = { maps = "order" }
+shown = ["stat"]
+kinds = { stat = "text" }
+names = { maps = "Maps or bands", stat = "Statistic" }
+docs = { stat = "mean, std, var, min, max, range, median, sum, count, nodata, majority, minority, unique, percentile_<p> (percentile_90), argmax or argmin (the number of the band, from 1)." }
+defaults = { stat = "mean" }
+kinds_outputs = { map = "map" }
+output_names = { map = "Statistic" }
+
+[[tool]]
+op = "raster.phenology"
+title = "Seasons of a time series (phenology, harmonics)"
+help = "Measures the season of every cell along a series of maps: peak, amplitude, start, end, length and integral (TIMESAT's amplitude method), and harmonic fits (Jakubauskas et al. 2001). Each date is read from the layer's name (2020-01-15) unless given."
+tags = ["phenology", "timesat", "season", "harmonics", "ndvi", "time series"]
+layers = { series = "names" }
+shown = ["groups", "dates", "smooth", "season_threshold"]
+names = { series = "Maps of the series (a band or a layer per date)", dates = "Dates (YYYY-MM-DD), in the order of the layers", groups = "Measures (phenology, harmonics)", smooth = "Smoothing before the season", window = "Window of Savitzky-Golay (dates)", order = "Order of its polynomial", n = "Number of harmonics", trend = "Straight trend with the harmonics", season_threshold = "Season starts and ends at (0 to 1 of the amplitude)" }
+docs = { series = "The maps of each date, or one file with a band for each.", dates = "Separated by commas. Empty: read from the layers' names.", groups = "phenology, harmonics or both. Empty: phenology." }
+defaults = { trend = false }
+limits = { season_threshold = [0, 1], n = [1, 6] }
+output_names = { metrics = "Season measures" }
+
+# -- Values of one map --------------------------------------------------------------------------------------------------
+[[tool]]
+op = "raster.reclassify"
+title = "Reclassify by rules"
+help = "Changes the values of a map by rules separated by semicolons, such as 1 2 3 -> 1; 4..10 -> 2; * -> nan."
+tags = ["reclassify", "recode", "lookup", "classes"]
+shown = ["rules"]
+names = { map = "Map", rules = "Rules (separated by semicolons)" }
+docs = { rules = "old values -> new value: '3 -> 1', '1 2 -> 1', '0..10 -> 2' (both ends in), '* -> nan' for every other value. Values no rule takes stay. The first rule that takes a value wins." }
+output_names = { map = "Reclassified" }
+
+[[tool]]
+op = "raster.classify"
+title = "Classify values into classes (quantiles, Jenks)"
+help = "Puts the values of a map in numbered classes by quantiles, equal intervals, natural breaks (Jenks), standard deviations or breaks you give, with a table of the classes."
+tags = ["classify", "quantile", "jenks", "natural breaks", "graduated"]
+shown = ["method", "n", "breaks"]
+names = { map = "Map of values", method = "Method", n = "Number of classes", breaks = "Breaks between classes", sd_width = "Width of a class (standard deviations)", sample = "Most values used (Jenks)" }
+docs = { breaks = "Only for the method breaks: values separated by commas." }
+output_names = { map = "Classes", table = "Limits of the classes" }
+
+[[tool]]
+op = "raster.standardize"
+title = "Standardize maps (z-score, 0 to 1)"
+help = "Puts maps on a common scale: the z-score, minimum to maximum as 0 to 1, or a percentile stretch. A table tells the centre and scale used."
+tags = ["normalize", "z-score", "rescale", "percentile", "stretch"]
+layers = { map = "order" }
+shown = ["method"]
+names = { map = "Maps or bands", method = "Method", low = "Lower percentile", high = "Upper percentile" }
+limits = { low = [0, 100], high = [0, 100] }
+kinds_outputs = { map = "map" }
+output_names = { map = "Standardized", table = "Centre and scale" }
+
+[[tool]]
+op = "raster.match_histogram"
+title = "Match the histogram of a reference image"
+help = "Brings a scene to the radiometry of another, band by band, so that a model fitted on the first reads the second (as scikit-image's match_histograms)."
+tags = ["histogram matching", "radiometry", "normalization", "scene"]
+layers = { raster = "order", reference = "order" }
+names = { raster = "Scene to change", reference = "Scene to imitate", mask = "Cells that make the distributions" }
+docs = { mask = "Non-zero where both scenes show the same ground (no change, no clouds). Empty: all cells." }
+kinds_outputs = { raster = "raster" }
+output_names = { raster = "Matched scene" }
+
+# -- Windows and neighbours ---------------------------------------------------------------------------------------------
+[[tool]]
+op = "raster.focal"
+title = "Focal statistics (moving window)"
+help = "A statistic of the cells around every cell, in a square, circle, ring or Gaussian window, as terra's focal or GRASS's r.neighbors."
+tags = ["focal", "moving window", "neighborhood", "r.neighbors", "smooth", "filter"]
+shown = ["stat", "shape", "radius"]
+names = { map = "Map", stat = "Statistic", shape = "Shape of the window", radius = "Radius of the window (cells)", inner = "Inner radius of the ring (cells)", sigma = "Standard deviation of the Gaussian (cells)", fill = "Also where the cell has no value" }
+docs = { stat = "mean, median, majority, minority, std, var, unique, range, min, max, sum, count, nodata or percentile_<p>." }
+defaults = { stat = "mean", radius = 1, fill = false }
+output_names = { map = "Focal statistic" }
+
+[[tool]]
+op = "raster.local_correlation"
+title = "Local correlation of two maps"
+help = "Correlation, slope, intercept and r2 of two maps in a moving window around every cell (local regression, as terra's focalReg)."
+tags = ["correlation", "local regression", "moving window", "slope"]
+shown = ["radius", "shape"]
+names = { x = "First map (x)", y = "Second map (y)", radius = "Radius of the window (cells)", shape = "Shape of the window", min_cells = "Fewest pairs in a window" }
+create = ["correlation"]
+output_names = { correlation = "Correlation", slope = "Slope of y on x", intercept = "Intercept", r2 = "R squared" }
+
+[[tool]]
+op = "raster.majority"
+title = "Majority filter"
+help = "Cleans a map of classes: each cell takes the most common class around it, as ArcGIS's Majority Filter."
+tags = ["majority", "filter", "clean", "speckle", "classes"]
+shown = ["radius", "replace", "iterations"]
+names = { map = "Map of classes", neighbours = "Neighbours (4 or 8)", radius = "Radius of the neighbourhood (cells)", replace = "Replace when", iterations = "Times applied" }
+defaults = { neighbours = 8 }
+output_names = { map = "Filtered classes" }
+
+[[tool]]
+op = "raster.expand"
+title = "Expand classes"
+help = "Grows the given classes of a map into the others by a number of cells, as ArcGIS's Expand."
+tags = ["expand", "grow", "dilate", "classes"]
+shown = ["classes", "cells"]
+names = { map = "Map of classes", classes = "Classes to grow", cells = "Number of cells", neighbours = "Neighbours (4 or 8)", into_missing = "Also into cells without a value" }
+defaults = { neighbours = 8, into_missing = false }
+output_names = { map = "Expanded classes" }
+
+[[tool]]
+op = "raster.shrink"
+title = "Shrink classes"
+help = "Shrinks the given classes of a map by a number of cells, as ArcGIS's Shrink."
+tags = ["shrink", "erode", "classes"]
+shown = ["classes", "cells"]
+names = { map = "Map of classes", classes = "Classes to shrink", cells = "Number of cells", neighbours = "Neighbours (4 or 8)" }
+defaults = { neighbours = 8 }
+output_names = { map = "Shrunk classes" }
+
+[[tool]]
+op = "raster.sieve"
+title = "Remove small patches (sieve)"
+help = "Merges every patch smaller than a number of cells into its largest neighbour, as gdal_sieve."
+tags = ["sieve", "speckle", "small patches", "clean", "minimum mapping unit"]
+shown = ["threshold"]
+names = { map = "Map of classes", threshold = "Fewest cells of a patch kept", neighbours = "Neighbours (4 or 8)" }
+defaults = { threshold = 10, neighbours = 4 }
+output_names = { map = "Sieved classes" }
+
+[[tool]]
+op = "raster.label"
+title = "Number the patches"
+help = "Gives every group of connected cells of one value its own number, with a table of each patch's value, cells and area, as GRASS's r.clump."
+tags = ["clump", "label", "patches", "connected components", "regions"]
+shown = ["classes", "neighbours"]
+names = { map = "Map of classes", neighbours = "Neighbours (4 or 8)", classes = "Classes numbered" }
+docs = { classes = "Separated by commas. Empty: every class." }
+defaults = { neighbours = 4 }
+output_names = { map = "Patch numbers", table = "Patches" }
+
+# -- Zones and summaries ------------------------------------------------------------------------------------------------
+[[tool]]
+op = "raster.zonal"
+title = "Zonal statistics of a map by zones"
+help = "Statistics of a map, or of each band, in the zones of a map of zone numbers, as a table and as a map of each cell's zone statistic (GRASS r.univar, terra's zonal)."
+tags = ["zonal statistics", "zones", "r.univar", "terra"]
+layers = { map = "order" }
+shown = ["stats", "to_map"]
+names = { map = "Maps of values", zones = "Map of zones", stats = "Statistics", to_map = "Statistic of the map" }
+docs = { stats = "count, nodata, sum, mean, min, max, range, std, var, median, majority, minority, unique, percentile_<p>; separated by commas. Empty: count, mean, min, max, std." }
+kinds_inputs = { map = "raster" }
+output_names = { table = "Statistics by zone", map = "Statistic in each zone" }
+
+[[tool]]
+op = "raster.tabulate"
+title = "Tabulate areas of classes by zone"
+help = "The area of every class of a map in every zone of another, as ArcGIS's Tabulate Area."
+tags = ["tabulate area", "cross tabulation", "zones", "land cover by region"]
+shown = ["units"]
+names = { zones = "Map of zones", classes = "Map of classes", units = "Units" }
+output_names = { table = "Areas by zone" }
+
+[[tool]]
+op = "raster.stats"
+title = "Statistics and histogram of maps"
+help = "A summary of a map or of each band (count, mean, deviation, percentiles) and a histogram, as tables."
+tags = ["statistics", "histogram", "summary", "percentiles"]
+layers = { map = "order" }
+shown = ["stats", "bins"]
+names = { map = "Maps or bands", stats = "Statistics", bins = "Bins of the histogram", range = "Range of the histogram (from, to)" }
+docs = { stats = "Separated by commas. Empty: count, nodata, sum, mean, std, min, the percentiles 5, 25, 50, 75, 95 and max.", range = "Two numbers. Empty: from the minimum to the maximum." }
+output_names = { table = "Statistics", histogram = "Histogram" }
+
+[[tool]]
+op = "raster.correlation"
+title = "Correlation between maps"
+help = "Pearson's or Spearman's correlation, and covariance, between every pair of the maps over their cells, with the line of one on the other (as terra's layerCor)."
+tags = ["correlation", "covariance", "pearson", "spearman", "collinearity"]
+layers = { x = "names", y = "names" }
+shown = ["method"]
+names = { x = "Maps or bands", y = "More maps (of the same grid)", method = "Method" }
+output_names = { matrix = "Correlations", covariance = "Covariances", pairs = "Pairs of maps" }
+
+# -- Grids, extents and formats -----------------------------------------------------------------------------------------
+[[tool]]
+op = "raster.match"
+title = "Put a raster on the grid of another"
+help = "Reprojects and resamples a raster to the coordinate system, extent and cells of a reference raster, so that their cells are the same cells (GDAL's gdalwarp)."
+tags = ["align", "snap", "match grid", "resample", "warp"]
+shown = ["resampling"]
+hidden = ["path"]
+names = { raster = "Raster", like = "Raster with the grid wanted", resampling = "Resampling", source_crs = "CRS of the raster, if the file does not say" }
+docs = { resampling = "auto chooses by the data: nearest or mode for classes, bilinear or average for values." }
+output_names = { raster = "Raster on the grid" }
+
+[[tool]]
+op = "raster.reproject"
+title = "Reproject a raster"
+help = "Brings a raster to another coordinate system and, if wanted, another cell size, choosing the resampling by the data (gdalwarp)."
+tags = ["reproject", "warp", "crs", "gdalwarp"]
+shown = ["crs", "resolution"]
+hidden = ["path"]
+names = { raster = "Raster", crs = "New coordinate system (EPSG:4326)", resolution = "Cell size (units of the new CRS)", resampling = "Resampling", source_crs = "CRS of the raster, if the file does not say", extent = "Extent (xmin, ymin, xmax, ymax in the new CRS)", options = "More options of gdalwarp" }
+docs = { crs = "EPSG code, WKT or PROJ string. Empty: the same.", resolution = "One number, or two (x, y). Empty: kept by GDAL.", extent = "Four numbers separated by commas." }
+kinds = { resolution = "value" }
+output_names = { raster = "Reprojected" }
+
+[[tool]]
+op = "raster.resample"
+title = "Change the cell size"
+help = "Resamples a raster to another cell size in its own coordinate system, choosing by the data: classes by the nearest cell or the most common, values by bilinear or the mean."
+tags = ["resample", "cell size", "aggregate", "resolution"]
+shown = ["resolution", "resampling"]
+hidden = ["path"]
+names = { raster = "Raster", resolution = "New cell size (map units)", resampling = "Resampling" }
+docs = { resolution = "One number, or two (x, y)." }
+kinds = { resolution = "value" }
+defaults = { resolution = 30 }
+output_names = { raster = "Resampled" }
+
+[[tool]]
+op = "raster.clip"
+title = "Clip a raster to an extent"
+help = "Cuts a raster to a rectangle given in its own coordinates, without changing its cells (gdal_translate)."
+tags = ["clip", "crop", "extent", "subset"]
+shown = ["extent"]
+hidden = ["path"]
+kinds = { extent = "list" }
+names = { raster = "Raster", extent = "Extent (xmin, ymin, xmax, ymax)" }
+docs = { extent = "Four numbers separated by commas, in the raster's coordinates." }
+output_names = { raster = "Clipped" }
+
+[[tool]]
+op = "raster.convert"
+title = "Change the cell type of a raster"
+help = "Copies a raster with another cell type, such as Byte, Int16 or Float32 (gdal_translate)."
+tags = ["convert", "data type", "translate", "int16", "float32"]
+shown = ["type"]
+hidden = ["path", "format"]
+names = { raster = "Raster", type = "Cell type", options = "More options of gdal_translate" }
+output_names = { raster = "Converted" }
+
+[[tool]]
+op = "raster.fill"
+title = "Fill gaps without value"
+help = "Fills the cells without a value from the cells around them (inverse distance weighting, gdal_fillnodata), then smooths them if asked."
+tags = ["fill", "nodata", "gaps", "interpolation", "fillnodata"]
+shown = ["max_distance", "smoothing"]
+hidden = ["path"]
+names = { raster = "Raster", max_distance = "Farthest value used (cells)", smoothing = "Smoothing passes" }
+output_names = { raster = "Filled" }
+
+[[tool]]
+name = "raster_mosaic"
+op = "raster.mosaic"
+title = "Mosaic a folder of tiles"
+help = "Joins the rasters of a folder, or of a pattern, into one; where they overlap the cells of the last file count (gdalwarp)."
+tags = ["mosaic", "merge", "tiles", "gdalwarp"]
+shown = ["folder", "crs", "resolution", "resampling"]
+names = { folder = "Folder of the tiles (or a pattern, such as C:/tiles/*.tif)", crs = "Coordinate system of the mosaic", resolution = "Cell size of the mosaic", resampling = "Resampling" }
+docs = { folder = "The path typed or pasted: every raster in it is a tile.", crs = "Empty: that of the first file.", resolution = "One number, or two (x, y). Empty: kept by GDAL." }
+kinds = { resolution = "value" }
+output_names = { raster = "Mosaic" }
+[tool.nodes]
+read = "raster.read"
+mosaic = "raster.mosaic"
+[tool.wires]
+"mosaic.raster" = "read.raster"
+[tool.settings]
+folder = "read.path"
+crs = "mosaic.crs"
+resolution = "mosaic.resolution"
+resampling = "mosaic.resampling"
+[tool.results]
+raster = "mosaic.raster"
+
+# -- Surfaces and visibility --------------------------------------------------------------------------------------------
+[[tool]]
+op = "raster.terrain"
+title = "Slope, aspect, hillshade or roughness"
+help = "A measure of an elevation model by GDAL's gdaldem: slope, aspect, hillshade, ruggedness (TRI), topographic position (TPI) or roughness."
+tags = ["slope", "aspect", "hillshade", "gdaldem", "tri", "tpi", "roughness"]
+shown = ["measure"]
+hidden = ["path"]
+names = { raster = "Elevation model", measure = "Measure", options = "More options of gdaldem" }
+docs = { options = "As on the command line: -p for slope in percent, -s 111120 for degrees of latitude and longitude." }
+defaults = { measure = "slope" }
+output_names = { raster = "Measure" }
+
+[[tool]]
+op = "raster.viewshed"
+title = "Viewshed (what observers see)"
+help = "Counts how many observers see each cell of an elevation model, as gdal_viewshed or GRASS's r.viewshed."
+tags = ["viewshed", "visibility", "line of sight", "observers"]
+geometry = { points = "point" }
+shown = ["x", "y", "observer_height", "radius"]
+names = { map = "Elevation model", points = "Observers", x = "Observer's x (without points)", y = "Observer's y (without points)", observer_height = "Height of the eye above ground (map units)", target_height = "Height seen above ground", radius = "How far an observer sees (map units)", curvature = "Earth's curvature and refraction" }
+docs = { radius = "Empty: the whole map." }
+defaults = { curvature = false, observer_height = 2, target_height = 0 }
+output_names = { map = "Observers that see the cell" }
+
+[[tool]]
+op = "raster.contour"
+title = "Contour lines"
+help = "Lines of equal value of a map, at every interval or at the levels given, as gdal_contour."
+tags = ["contour", "isoline", "isohypse", "elevation"]
+shown = ["interval", "base", "levels"]
+names = { map = "Map (elevation)", interval = "Distance between levels", base = "Level the others start from", levels = "Levels (instead of an interval)" }
+docs = { levels = "Separated by commas." }
+output_geometry = { vector = "line" }
+create = ["vector"]
+output_names = { vector = "Contour lines", table = "Levels of the lines" }
+
+[[tool]]
+op = "raster.cell_area"
+title = "Area of each cell"
+help = "A map of the true area of every cell: on the WGS84 ellipsoid for degrees, width times height for a projected map (as terra's cellSize)."
+tags = ["cell size", "area", "cellsize", "geographic"]
+shown = ["units"]
+names = { map = "Map (only its grid is used)", units = "Units", geographic = "Coordinates are degrees" }
+output_names = { map = "Cell area" }

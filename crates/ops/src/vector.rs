@@ -36,6 +36,17 @@ pub fn join_rows(
     on: Option<&str>,
     key: usize,
 ) -> std::result::Result<Vec<Option<usize>>, String> {
+    // a key of names on an attribute of names: by the names, not by their codes in the table
+    let name = &t.columns[key];
+    if let (true, Some(Column::Texts(x))) = (t.is_text(name), on.and_then(|on| v.column(on))) {
+        let mut index = std::collections::HashMap::new();
+        for (r, row) in t.rows.iter().enumerate() {
+            if let Some(name) = t.label(name, row[key]) {
+                index.entry(name.trim()).or_insert(r);
+            }
+        }
+        return Ok(x.iter().map(|s| index.get(s.trim()).copied()).collect());
+    }
     let of_feature: Vec<f64> = match on {
         None => (1..=v.len()).map(|i| i as f64).collect(),
         Some(name) => match v.column(name) {
@@ -89,10 +100,15 @@ impl Operator for Join {
         let rows = join_rows(v, t, on.as_deref(), key).map_err(fail)?;
         let mut out = (**v).clone();
         for (j, name) in t.columns.iter().enumerate().filter(|(j, _)| *j != key) {
-            let values = rows.iter().map(|r| r.map_or(f64::NAN, |r| t.rows[r][j])).collect();
+            let of = |r: &Option<usize>| r.map_or(f64::NAN, |r| t.rows[r][j]);
+            let values = if t.is_text(name) {
+                Column::Texts(rows.iter().map(|r| t.label(name, of(r)).unwrap_or_default().to_string()).collect())
+            } else {
+                Column::Numbers(rows.iter().map(of).collect())
+            };
             match out.attributes.iter_mut().find(|(n, _)| n == name) {
-                Some((_, c)) => *c = Column::Numbers(values),
-                None => out.attributes.push((name.clone(), Column::Numbers(values))),
+                Some((_, c)) => *c = values,
+                None => out.attributes.push((name.clone(), values)),
             }
         }
         Ok(outputs([("vector", Value::Vector(Arc::new(out)))]))
@@ -1299,6 +1315,25 @@ pub fn adjacency_matrix(geoms: &[Geometry]) -> crate::milp::Matrix {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_join_keeps_names() {
+        let mut t = Table::new(["land", "note", "n"].map(String::from).to_vec());
+        t.rows = vec![vec![1.0, 2.0, 7.0], vec![2.0, 1.0, 8.0]];
+        t.labels.insert("land".into(), vec!["forest".into(), "water".into()]);
+        t.labels.insert("note".into(), vec!["wet".into(), "dry".into()]);
+        let v = Vector {
+            geometries: vec![Geometry::Empty; 3],
+            attributes: vec![("use".into(), Column::Texts(["water", "forest", "city"].map(String::from).to_vec()))],
+            crs: None,
+        };
+        let inputs = [("vector".to_string(), Value::Vector(Arc::new(v))), ("table".to_string(), Value::Table(t))].into();
+        let params = serde_json::json!({"on": "use", "key": "land"}).as_object().unwrap().clone();
+        let out = Join.run(&mut Ctx::default(), &Args { node: "join", inputs, params: &params }).unwrap();
+        let Some(Value::Vector(v)) = out.get("vector") else { panic!() };
+        assert!(matches!(v.column("note"), Some(Column::Texts(x)) if *x == ["wet", "dry", ""]));
+        assert!(matches!(v.column("n"), Some(Column::Numbers(x)) if x[..2] == [8.0, 7.0] && x[2].is_nan()));
+    }
 
     #[test]
     fn distance_is_exact() {

@@ -1,0 +1,159 @@
+# The QGIS plugin's tools: SWAT+. What each key means is in README.md.
+
+[shared.swat]
+names = { dem = "Elevation model", landuse = "Land use", soils = "Soils", landuse_lookup = "Land use codes (table)", soil_lookup = "Soil codes (table)", soil_table = "Soils' properties (table)", outlets = "Outlets", stream_threshold = "Drainage area of a stream (km²)", snap = "Largest move of an outlet (map units)", slope_bands = "Limits of the slope bands (%)", hru_method = "How the HRUs are made", thresholds = "Smallest land use, soil and slope (%)", min_area = "Smallest HRU", area_in_ha = "The smallest HRU is in hectares (not %)", exempt = "Land uses never removed", stations = "Weather stations (table)", pcp = "Daily precipitation (mm)", tmax = "Daily maximum temperature (°C)", tmin = "Daily minimum temperature (°C)", slr = "Daily solar radiation (MJ/m²)", hmd = "Daily relative humidity (0 to 1)", wnd = "Daily wind speed (m/s)", dewpoint = "Daily dew point (°C)", wgn = "Weather generator's statistics", start = "First day simulated", end = "Last day simulated", nyskip = "Years left out at the start", c_factor = "MUSLE's C factor", variable = "Result of the HRUs mapped", column = "Result of the channels mapped", step = "Step of the tables", parameter = "Parameter changed", change = "How it changes", value = "Change", parameter_2 = "Second parameter changed", change_2 = "How the second changes", value_2 = "Second change", folder = "Project's folder (TxtInOut)", zip = "Or a zip of the project", monthly = "Values not in the daily data (JSON)" }
+docs = { dem = "In metres and a projected coordinate system.", landuse_lookup = "Two columns: the code of the raster and the name of the plant or urban land use of SWAT+ (FRSD, PAST...).", soil_lookup = "Two columns: the code of the raster and the name of the soil in the table of the soils.", soil_table = "A usersoil table of ArcSWAT or QSWAT+, or a row per layer in the columns of SWAT+'s soils.sol.", outlets = "Points, each moved to the nearest stream. Empty: every stream that leaves the map.", stream_threshold = "Empty: 1% of the area of the elevation model.", slope_bands = "Separated by commas, such as 5, 15. Empty: a single band.", hru_method = "dominant_hru: one per landscape unit, the largest combination. dominant: the dominant land use, soil and slope. filter: every combination above the thresholds. area: those above the smallest area.", thresholds = "Three numbers separated by commas, for filter.", min_area = "For area.", exempt = "Names separated by commas.", stations = "Columns name, lat, lon (degrees) and elev (m).", pcp = "Year and day of the year (or a date) and a column per station, named as in the table of the stations.", tmax = "As the precipitation.", tmin = "As the precipitation.", slr = "Empty: made by SWAT+'s weather generator.", hmd = "Empty: made by SWAT+'s weather generator.", wnd = "Empty: made by SWAT+'s weather generator.", wgn = "Empty: computed from the series.", start = "As 2001-01-31. Empty: the first day with weather.", end = "As 2010-12-31. Empty: the last day with weather.", nyskip = "The years the soil and the aquifers take to settle. Empty: what the project says.", step = "aa: the mean year.", parameter = "By its name in SWAT+'s calibration, such as cn2 (curve number) or awc (water the soil holds). Empty: none.", change = "pctchg: a percentage of the value (10 is 10% more). abschg: an amount added. absval: the value itself.", variable = "The mean year of a variable of SWAT+'s tables: sedyld is the soil lost (t/ha), surq_gen the runoff (mm).", column = "The daily mean: flo_out is the discharge (m³/s).", monthly = "Such as {\"pcp_hhr\": 8, \"dew_ave\": 4}, by column of the statistics." }
+kinds = { slope_bands = "list", thresholds = "list", exempt = "list", monthly = "json", folder = "folder", zip = "file" }
+geometry = { outlets = "point" }
+
+[[tool]]
+op = "swat.watershed"
+title = "Divide a watershed into HRUs (SWAT+)"
+help = "Divides the area into subbasins, channels and hydrologic response units from the elevation, the land use and the soils, as QSWAT+ does."
+tags = ["swat", "swat+", "qswat", "hru", "subbasin", "watershed", "hydrology"]
+shared = ["swat"]
+shown = ["stream_threshold", "hru_method", "slope_bands"]
+defaults = { area_in_ha = true }
+create = ["hrus", "subbasins"]
+output_names = { subbasins = "Subbasins", channels = "Channels", hrus = "HRUs", table = "Table of the HRUs" }
+
+[[tool]]
+op = "swat.wgn"
+title = "Weather generator's statistics (SWAT+)"
+help = "The monthly statistics of each station that SWAT+'s weather generator needs, computed from its daily series."
+tags = ["swat", "swat+", "weather generator", "wgn", "climate", "wxgen"]
+shared = ["swat"]
+output_names = { wgn = "Statistics by station and month" }
+
+# (a project, changed by up to two parameters, run and mapped)
+[flows.swat]
+main = ""
+optional = ["parameter", "change", "value", "parameter_2", "change_2", "value_2", "folder", "zip", "monthly"]
+[flows.swat.nodes]
+do = ""
+set = "swat.set"
+again = "swat.set"
+run = "swat.run"
+yearly = "swat.run"
+daily = "swat.run"
+hrus = "swat.hru_map"
+channels = "swat.channel_map"
+discharge = "swat.reach_discharge"
+[flows.swat.when]
+set = "parameter"
+again = "parameter_2"
+[flows.swat.wires]
+"set.project" = "project.project"
+"again.project" = ["set.project", "project.project"]
+"run.project" = ["again.project", "set.project", "project.project"]
+"yearly.project" = ["again.project", "set.project", "project.project"]
+"daily.project" = ["again.project", "set.project", "project.project"]
+"hrus.project" = ["again.project", "set.project", "project.project"]
+"channels.project" = ["again.project", "set.project", "project.project"]
+"hrus.hru_wb" = "yearly.hru_wb"
+"hrus.hru_nb" = "yearly.hru_nb"
+"hrus.hru_ls" = "yearly.hru_ls"
+"hrus.hru_pw" = "yearly.hru_pw"
+"channels.channel_sd" = "daily.channel_sd"
+"discharge.channel_sd" = "daily.channel_sd"
+[flows.swat.fixed]
+"yearly.step" = "aa"
+"yearly.tables" = ["hru_wb", "hru_nb", "hru_ls", "hru_pw"]
+"daily.step" = "day"
+"daily.tables" = ["channel_sd"]
+"hrus.how" = "annual"
+"channels.how" = "mean"
+[flows.swat.settings]
+parameter = "set.parameter"
+change = "set.change"
+value = "set.value"
+parameter_2 = "again.parameter"
+change_2 = "again.change"
+value_2 = "again.value"
+step = "run.step"
+nyskip = ["run.nyskip", "yearly.nyskip", "daily.nyskip"]
+c_factor = ["run.c_factor", "yearly.c_factor", "daily.c_factor"]
+variable = "hrus.variable"
+column = "channels.column"
+[flows.swat.results]
+hru_map = "hrus.map"
+channel_map = "channels.map"
+discharge = "discharge.table"
+hru_wb = "run.hru_wb"
+hru_nb = "run.hru_nb"
+hru_ls = "run.hru_ls"
+hru_pw = "run.hru_pw"
+basin_wb = "run.basin_wb"
+basin_nb = "run.basin_nb"
+basin_ls = "run.basin_ls"
+basin_pw = "run.basin_pw"
+channel_sd = "run.channel_sd"
+aquifer = "run.aquifer"
+weather = "run.weather"
+
+[shared.swat_results]
+output_names = { hru_map = "Result of the HRUs, on the map", channel_map = "Result of the channels, on the map", discharge = "Daily discharge of each channel (m³/s)", hru_wb = "Water balance of the HRUs", hru_nb = "Nutrients of the HRUs", hru_ls = "Losses of the HRUs (soil, nutrients)", hru_pw = "Plants of the HRUs", basin_wb = "Water balance of the basin", basin_nb = "Nutrients of the basin", basin_ls = "Losses of the basin", basin_pw = "Plants of the basin", channel_sd = "Channels", aquifer = "Aquifers", weather = "Weather used" }
+output_docs = { hru_map = "The mean year of the variable chosen, at each cell of its HRU.", channel_map = "The daily mean of the result chosen, on the cells of the channels.", discharge = "A row per day and a column per channel." }
+
+[[tool]]
+name = "swat_from_maps"
+op = "swat.from_tables"
+flow = "swat"
+title = "Run SWAT+ from maps"
+help = "Makes a SWAT+ project from the elevation, the land use, the soils and the daily weather, as QSWAT+ and the SWAT+ Editor do, runs it and maps the results: the soil lost and the runoff of each HRU, the flow of each channel."
+tags = ["swat", "swat+", "hydrology", "runoff", "sediment", "discharge", "erosion", "watershed"]
+shared = ["swat", "swat_results"]
+shown = ["stream_threshold", "hru_method", "variable", "column"]
+create = ["hru_map", "channel_map", "discharge"]
+defaults = { variable = "sedyld", column = "flo_out", area_in_ha = true }
+[tool.nodes]
+watershed = "swat.watershed"
+project = "swat.from_tables"
+[tool.wires]
+"project.watershed" = "watershed.watershed"
+[tool.inputs]
+dem = "watershed.dem"
+landuse = "watershed.landuse"
+soils = "watershed.soils"
+landuse_lookup = "watershed.landuse_lookup"
+soil_lookup = "watershed.soil_lookup"
+soil_table = "watershed.soil_table"
+outlets = "watershed.outlets"
+stations = "project.stations"
+pcp = "project.pcp"
+tmax = "project.tmax"
+tmin = "project.tmin"
+slr = "project.slr"
+hmd = "project.hmd"
+wnd = "project.wnd"
+wgn = "project.wgn"
+[tool.settings]
+stream_threshold = "watershed.stream_threshold"
+snap = "watershed.snap"
+slope_bands = "watershed.slope_bands"
+hru_method = "watershed.hru_method"
+thresholds = "watershed.thresholds"
+min_area = "watershed.min_area"
+area_in_ha = "watershed.area_in_ha"
+exempt = "watershed.exempt"
+start = "project.start"
+end = "project.end"
+monthly = "project.monthly"
+
+[[tool]]
+name = "swat_project"
+op = "swat.load"
+flow = "swat"
+title = "Run a SWAT+ project"
+help = "Runs a SWAT+ project (its TxtInOut folder, or a zip of it) as SWAT+ 62 does, with up to two parameters changed, and gives its tables and the daily discharge of the channels. The project's files are not changed."
+tags = ["swat", "swat+", "hydrology", "txtinout", "discharge", "water balance", "calibration"]
+shared = ["swat", "swat_results"]
+shown = ["folder", "zip", "step", "nyskip"]
+create = ["basin_wb", "discharge"]
+[tool.nodes]
+project = "swat.load"
+hrus = ""
+channels = ""
+[tool.settings]
+folder = "project.path"
+zip = "project.path"

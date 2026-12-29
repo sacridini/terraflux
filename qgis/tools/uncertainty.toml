@@ -1,0 +1,260 @@
+# The QGIS plugin's tools: uncertainty, sensitivity, checks, plugins and values. What each key means is in README.md.
+
+[shared.check]
+names = { message = "Message when it fails", warn = "Only warn when it fails" }
+docs = { message = "Empty: a standard message.", warn = "The run goes on with a warning instead of stopping with an error." }
+output_names = { ok = "Passed" }
+
+# -- Uncertainty ------------------------------------------------------------------------------------------------------
+[[tool]]
+op = "uncertainty.interval"
+title = "Confidence interval of a map"
+help = "The lower and upper bounds of a value map, value -/+ z times its standard deviation, at the confidence level you choose."
+tags = ["uncertainty", "confidence interval", "standard deviation", "error"]
+kinds_inputs = { value = "raster", sd = "raster" }
+kinds_outputs = { low = "map", high = "map" }
+names = { value = "Value map", sd = "Standard deviation map", level = "Confidence level (0 to 1)" }
+limits = { level = [0, 1] }
+shown = ["level"]
+create = ["low", "high"]
+output_names = { low = "Lower bound", high = "Upper bound" }
+
+[[tool]]
+op = "uncertainty.product_sd"
+title = "Standard deviation of a product of two maps"
+help = "The standard deviation of x times v, cell by cell, from the standard deviations of both (Goodman's formula)."
+tags = ["uncertainty", "error propagation", "product", "standard deviation", "goodman"]
+kinds_inputs = { x = "raster", sd_x = "raster", v = "raster", sd_v = "raster" }
+kinds_outputs = { sd = "map" }
+hidden = ["total", "method"]
+names = { x = "First map (x)", sd_x = "Standard deviation of x", v = "Second map (v)", sd_v = "Standard deviation of v" }
+output_names = { sd = "Standard deviation of the product" }
+
+[[tool]]
+name = "uncertainty_product_sd_total"
+op = "uncertainty.product_sd"
+title = "Standard deviation of a total of products"
+help = "The standard deviation of the sum over the map of x times v, from the standard deviations of both."
+tags = ["uncertainty", "error propagation", "total", "standard deviation"]
+kinds_inputs = { x = "raster", sd_x = "raster", v = "raster", sd_v = "raster" }
+kinds_outputs = { sd = "number" }
+names = { x = "First map (x)", sd_x = "Standard deviation of x", v = "Second map (v)", sd_v = "Standard deviation of v", method = "How errors add up" }
+docs = { method = "quadratic: independent errors. linear: errors that add up." }
+defaults = { method = "quadratic" }
+shown = ["method"]
+main = "do"
+output_names = { sd = "Standard deviation of the total" }
+
+[tool.nodes]
+do = "uncertainty.product_sd"
+
+[tool.fixed]
+"do.total" = true
+
+[tool.results]
+sd = "do.sd"
+
+[[tool]]
+op = "uncertainty.sum_sd"
+title = "Standard deviation of a total"
+help = "The standard deviation of the sum of uncertain cell values times weights, from the standard deviation of each cell."
+tags = ["uncertainty", "error propagation", "sum", "total", "correlation"]
+kinds_inputs = { weights = "raster" }
+names = { sd = "Standard deviation map", weights = "Weight map", method = "How errors add up", correlation = "Correlation between errors (-1 to 1)" }
+docs = { weights = "Empty: every cell weighs 1.", method = "quadratic: independent errors. linear: errors that add up.", correlation = "Of every pair of cells. Empty: use the method instead." }
+defaults = { method = "quadratic" }
+limits = { correlation = [-1, 1] }
+shown = ["method", "correlation"]
+output_names = { sd = "Standard deviation of the total" }
+
+# -- Sensitivity ------------------------------------------------------------------------------------------------------
+[[tool]]
+name = "sensitivity_morris"
+op = "sensitivity.analyze"
+title = "Morris sensitivity indices from model runs"
+help = "The importance (mu*) and the interactions (sigma) of each factor from a table of Morris runs and a table of their results, with bootstrap intervals, as SALib."
+tags = ["sensitivity analysis", "morris", "salib", "uncertainty"]
+names = { design = "Table of runs", results = "Table of results", column = "Result column", resamples = "Bootstrap samples", confidence = "Confidence level of the intervals", seed = "Seed of the bootstrap", levels = "Grid levels of the design" }
+docs = { design = "A column run and a column per factor, one row per run, as made by Morris's sampling.", results = "One row per run, in the same order.", column = "Empty: the last column." }
+defaults = { seed = 1 }
+shown = ["column", "levels"]
+main = "do"
+skip = ["s2", "s2_conf"]
+output_names = { indices = "Indices by factor" }
+
+[tool.nodes]
+do = "sensitivity.analyze"
+
+[tool.fixed]
+"do.method" = "morris"
+"do.second_order" = false
+
+[tool.results]
+indices = "do.indices"
+
+[[tool]]
+name = "sensitivity_sobol"
+op = "sensitivity.analyze"
+title = "Sobol sensitivity indices from model runs"
+help = "The share of the variance due to each factor alone (S1) and with its interactions (ST), and of pairs, from a table of Saltelli runs and a table of their results, as SALib."
+tags = ["sensitivity analysis", "sobol", "salib", "uncertainty"]
+names = { design = "Table of runs", results = "Table of results", column = "Result column", resamples = "Bootstrap samples", confidence = "Confidence level of the intervals", seed = "Seed of the bootstrap", second_order = "Indices of pairs" }
+docs = { design = "A column run and a column per factor, one row per run, as made by Saltelli's sampling of Sobol's method.", results = "One row per run, in the same order.", column = "Empty: the last column." }
+defaults = { second_order = true, seed = 1 }
+shown = ["column", "second_order"]
+main = "do"
+create = ["indices"]
+needs = { s2 = ["second_order"], s2_conf = ["second_order"] }
+output_names = { indices = "Indices by factor", s2 = "Indices of pairs", s2_conf = "Intervals of the pair indices" }
+
+[tool.nodes]
+do = "sensitivity.analyze"
+
+[tool.fixed]
+"do.method" = "sobol"
+
+[tool.results]
+indices = "do.indices"
+s2 = "do.s2"
+s2_conf = "do.s2_conf"
+
+# -- Checks -----------------------------------------------------------------------------------------------------------
+[[tool]]
+op = "check.accuracy"
+title = "Check the agreement of a map with a reference"
+help = "Stops with an error (or warns) when a map of classes agrees less than the minimum with a reference, by overall agreement or kappa."
+tags = ["check", "test", "accuracy", "kappa", "model designer"]
+shared = ["check"]
+names = { map = "Map to check", reference = "Reference map", min = "Least agreement (0 to 1)", measure = "Measure" }
+defaults = { min = 0.8, measure = "overall" }
+limits = { min = [0, 1] }
+shown = ["min", "measure", "warn"]
+said = ["ok"]
+
+[[tool]]
+op = "check.area_kept"
+title = "Check that an area was kept between two maps"
+help = "Stops with an error (or warns) when the cells of a class differ between two maps beyond the tolerance, or a protected area changed."
+tags = ["check", "test", "protected area", "area", "model designer"]
+shared = ["check"]
+names = { before = "Map before", after = "Map after", within = "Protected area", class = "Class to keep", tolerance = "Cells the area may differ by" }
+docs = { within = "No cell with a value here may change class.", class = "Empty: the cells with a value." }
+shown = ["class", "tolerance", "warn"]
+said = ["ok"]
+
+[[tool]]
+name = "check_demand"
+op = "check.demand"
+title = "Check an allocation against its demand"
+help = "Stops with an error (or warns) when the classes of a simulated map do not match the demand of a step, the demand taken from a series of maps."
+tags = ["check", "test", "demand", "land change", "allocation", "model designer"]
+shared = ["check"]
+layers = { maps = "dates" }
+names = { landscape = "Simulated map", maps = "Maps that give the demand", step = "Step of the demand (0 is the start)", tolerance = "Cells a class may differ by", relative = "Tolerance as a share of the demand", times = "Dates of the maps" }
+docs = { step = "1 is the first date after the start; the dates between the maps are interpolated, one a year." }
+defaults = { relative = false }
+shown = ["times", "tolerance", "relative", "warn"]
+said = ["ok"]
+
+[tool.nodes]
+demand = "demand.from_maps"
+do = "check.demand"
+
+[tool.wires]
+"do.demand" = "demand.demand"
+
+[tool.inputs]
+maps = "demand.maps"
+landscape = "do.landscape"
+step = "do.step"
+
+[tool.settings]
+times = "demand.times"
+tolerance = "do.tolerance"
+relative = "do.relative"
+message = "do.message"
+warn = "do.warn"
+
+[tool.results]
+ok = "do.ok"
+
+[[tool]]
+op = "check.no_nodata"
+title = "Check that a map has no missing cells"
+help = "Stops with an error (or warns) when a map (every band) has cells without a value, inside the study area if given, beyond the share allowed."
+tags = ["check", "test", "nodata", "quality control", "model designer"]
+shared = ["check"]
+kinds_inputs = { map = "raster" }
+names = { map = "Map to check", within = "Study area", max_share = "Share of cells allowed without a value (0 to 1)" }
+docs = { within = "Values are expected where this map has one. Empty: everywhere." }
+limits = { max_share = [0, 1] }
+shown = ["max_share", "warn"]
+said = ["ok"]
+
+[[tool]]
+op = "check.range"
+title = "Check that the values of a map are in a range"
+help = "Stops with an error (or warns) when a cell of a map (every band) is below the least or above the greatest value allowed."
+tags = ["check", "test", "range", "quality control", "model designer"]
+shared = ["check"]
+kinds_inputs = { value = "raster" }
+names = { value = "Map to check", min = "Least value allowed", max = "Greatest value allowed" }
+shown = ["min", "max", "warn"]
+said = ["ok"]
+
+[[tool]]
+op = "check.assert"
+title = "Check a condition on maps and numbers"
+help = "Stops with an error (or warns) when an expression over up to four maps (a to d) and a number (n) is false in any cell, for example a + b <= n."
+tags = ["check", "test", "assert", "expression", "model designer"]
+shared = ["check"]
+extra = { a = "map", b = "map", c = "map", d = "map", n = "number" }
+required = ["a"]
+hidden = ["row"]
+names = { a = "Map a", b = "Map b", c = "Map c", d = "Map d", n = "Number n", expression = "Expression that must be true" }
+docs = { a = "Called a in the expression.", b = "Called b in the expression.", c = "Called c in the expression.", d = "Called d in the expression.", n = "Called n in the expression.", expression = "Written as in the raster calculator, e.g. a >= 0 and a <= n." }
+shown = ["expression", "warn"]
+said = ["ok"]
+
+# -- Plugins and values -----------------------------------------------------------------------------------------------
+[[tool]]
+op = "plugin.wasm"
+title = "Map computed by a WebAssembly plugin"
+help = "Runs a WebAssembly function (written in any language, in a sandbox) on up to four maps, cell by cell or on the window around each cell."
+tags = ["wasm", "webassembly", "plugin", "custom function", "raster calculator"]
+extra = { a = "map", b = "map", c = "map", d = "map" }
+required = ["a"]
+hidden = ["outputs", "table_outputs"]
+names = { a = "Map a", b = "Map b", c = "Map c", d = "Map d", path = "Module file (.wasm or .wat)", interface = "How the function is called", function = "Function name", args = "Order of the arguments", radius = "Window radius (cells)", fuel = "Instruction limit per cell" }
+docs = { path = "The full path of the module file.", interface = "cell: once per cell. window: with the cells around each. map: once with the whole maps.", function = "Empty: named as the interface (cell, window or map).", args = "Names of the maps in the order of the parameters, e.g. b, a. Empty: by name.", a = "First map." }
+defaults = { interface = "cell" }
+limits = { radius = [1, 255] }
+shown = ["path", "interface", "function", "args", "radius"]
+
+[[tool]]
+op = "value.calc"
+title = "Calculate a number"
+help = "A number from an expression over up to three numbers (a, b, c) and a table's values (t.column of a row): for use in models."
+tags = ["calculator", "expression", "number", "model designer"]
+extra = { a = "number", b = "number", c = "number", t = "table" }
+hidden = ["text"]
+skip = ["text"]
+names = { a = "Number a", b = "Number b", c = "Number c", t = "Table t", expression = "Expression", row = "Row of the table (-1 is the last)" }
+docs = { a = "Called a in the expression.", b = "Called b in the expression.", c = "Called c in the expression.", t = "Its columns are read as t.column.", expression = "E.g. a / 10000, or 0.3 if a < 2010 else t.share." }
+shown = ["expression", "row"]
+output_names = { value = "Result" }
+
+[[tool]]
+name = "value_text"
+op = "value.calc"
+title = "Build a text from numbers"
+help = "Fills a template such as out/map_{a}.tif with numbers (a, b, c) and, as {value}, the result of an expression: for names of files in models."
+tags = ["text", "template", "file name", "model designer"]
+extra = { a = "number", b = "number", c = "number" }
+skip = ["value"]
+said = ["text"]
+hidden = ["row"]
+names = { a = "Number a", b = "Number b", c = "Number c", text = "Template", expression = "Expression for {value}" }
+docs = { a = "Replaces {a}.", b = "Replaces {b}.", c = "Replaces {c}.", text = "Text with {a}, {b}, {c} or {value} in it.", expression = "Empty: none." }
+shown = ["text", "expression"]
+output_names = { text = "Text" }

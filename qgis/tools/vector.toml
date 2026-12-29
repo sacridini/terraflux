@@ -1,0 +1,578 @@
+# The QGIS plugin's tools: vector layers. What each key means is in README.md.
+
+# (the attributes alone, a table beside most layers, only repeat the layer's)
+[shared.vector_layer]
+skip = ["table"]
+names = { vector = "Features", other = "Other layer" }
+output_names = { vector = "Result" }
+
+# -- Geometry ---------------------------------------------------------------------------------------------------------
+[[tool]]
+op = "vector.buffer"
+title = "Buffer"
+help = "The area within a distance of every feature (GEOS): circles around points, corridors along lines, polygons grown or, with a negative distance, shrunk."
+tags = ["buffer", "distance", "proximity", "zone of influence", "geos"]
+shared = ["vector_layer"]
+shown = ["distance", "dissolve", "segments"]
+names = { distance = "Distance (layer units)", segments = "Segments of a quarter circle", dissolve = "Merge all buffers into one" }
+docs = { distance = "In the layer's units: reproject a layer in degrees first. A negative distance shrinks polygons.", segments = "More segments, rounder buffers." }
+output_geometry = { vector = "polygon" }
+output_names = { vector = "Buffers" }
+
+[[tool]]
+op = "vector.centroid"
+title = "Centroids"
+help = "The centroid of every feature as a point, with its attributes; or a point that always lies on the feature (point on surface)."
+tags = ["centroid", "centre", "point on surface", "label point"]
+shared = ["vector_layer"]
+shown = ["inside"]
+names = { inside = "Point always on the feature" }
+docs = { inside = "The centroid of a concave polygon (a C, a river bend) can fall outside it." }
+output_geometry = { vector = "point" }
+output_names = { vector = "Centroids" }
+
+[[tool]]
+op = "vector.boundary"
+title = "Boundary"
+help = "The boundary of every feature: the rings of polygons as lines, the end points of lines as points (PostGIS's ST_Boundary)."
+tags = ["boundary", "outline", "rings", "end points", "polygons to lines"]
+shared = ["vector_layer"]
+output_names = { vector = "Boundaries" }
+
+[[tool]]
+op = "vector.envelope"
+title = "Bounding boxes"
+help = "The bounding box of every feature as a polygon, with its attributes. A point's box is the point itself."
+tags = ["envelope", "extent", "bounding box", "rectangle"]
+shared = ["vector_layer"]
+output_names = { vector = "Bounding boxes" }
+
+[[tool]]
+op = "vector.hull"
+title = "Convex or concave hull"
+help = "The convex or concave hull of each feature, of the features of each value of a field, or of all of them (PostGIS's ST_ConvexHull and ST_ConcaveHull)."
+tags = ["hull", "convex", "concave", "outline", "minimum convex polygon"]
+shared = ["vector_layer"]
+fields = { by = "vector" }
+shown = ["kind", "by", "dissolve", "ratio"]
+names = { kind = "Kind of hull", ratio = "Tightness of a concave hull (0 tightest, 1 convex)", allow_holes = "Concave hull may have holes", by = "One hull per value of", dissolve = "One hull of all features" }
+docs = { by = "Empty: a hull per feature.", dissolve = "Not together with a field.", ratio = "0.3 is a good start." }
+limits = { ratio = [0, 1] }
+output_names = { vector = "Hulls" }
+
+[[tool]]
+op = "vector.dissolve"
+title = "Dissolve"
+help = "Features merged into one, or one for each value of a field, with the number of features merged (count)."
+tags = ["dissolve", "merge", "union", "aggregate"]
+shared = ["vector_layer"]
+fields = { by = "vector" }
+shown = ["by"]
+names = { by = "Keep apart the values of" }
+docs = { by = "Empty: all features are merged into one." }
+output_names = { vector = "Dissolved" }
+
+[[tool]]
+op = "vector.explode"
+title = "Multipart to singleparts"
+help = "Each part of the multi-part features as a feature of its own, with the attributes repeated."
+tags = ["explode", "singlepart", "multipart", "dump", "parts"]
+shared = ["vector_layer"]
+output_names = { vector = "Parts" }
+
+[[tool]]
+op = "vector.make_valid"
+title = "Fix invalid geometries"
+help = "Repairs invalid geometries (GEOS): a self-crossing polygon becomes its two parts. Valid ones are kept as they are."
+tags = ["make valid", "repair", "fix", "invalid", "self-intersection"]
+shared = ["vector_layer"]
+output_names = { vector = "Repaired features" }
+
+[[tool]]
+op = "vector.geometry"
+title = "Geometry measures (area, length, centroid)"
+help = "Adds to every feature its area and perimeter, the length of lines and the x and y of the centroid."
+tags = ["area", "perimeter", "length", "geometry attributes", "measure"]
+shared = ["vector_layer"]
+shown = ["geodesic"]
+names = { geodesic = "Areas on the ellipsoid (m²)" }
+docs = { geodesic = "For layers in degrees: the areas in square metres on the WGS84 ellipsoid (GDAL 3.9 or later)." }
+output_names = { vector = "Features with measures" }
+
+[[tool]]
+op = "vector.shape"
+title = "Shape of polygons"
+help = "Shape descriptors of each polygon: inscribed and bounding circles, FRAGSTATS's circle index, minimum rotated rectangle, elongation and orientation."
+tags = ["shape index", "elongation", "orientation", "inscribed circle", "fragstats", "patch depth"]
+shared = ["vector_layer"]
+geometry = { vector = "polygon" }
+shown = ["geometry"]
+names = { vector = "Polygons", tolerance = "Precision of the inscribed circle (layer units)", geometry = "Geometry of the result" }
+docs = { geometry = "The feature itself, or its inscribed circle, bounding circle or minimum rotated rectangle.", tolerance = "Empty: a thousandth of each feature's size." }
+output_geometry = { vector = "polygon" }
+output_names = { vector = "Polygons with shape measures" }
+
+[[tool]]
+op = "vector.simplify"
+title = "Simplify"
+help = "Drops the vertices that are closer than a tolerance to the line between their neighbours (Douglas-Peucker)."
+tags = ["simplify", "generalize", "douglas peucker", "vertices"]
+shared = ["vector_layer"]
+shown = ["tolerance", "preserve_topology"]
+names = { tolerance = "Tolerance (layer units)", preserve_topology = "Keep the geometries valid" }
+output_names = { vector = "Simplified" }
+
+[[tool]]
+op = "vector.smooth"
+title = "Smooth lines and polygons"
+help = "Rounds the corners of lines and polygons by Chaikin's corner cutting. Polygons shrink a little, so measure before smoothing."
+tags = ["smooth", "chaikin", "corners", "generalize"]
+shared = ["vector_layer"]
+shown = ["iterations", "preserve_ends"]
+names = { iterations = "Times the corners are cut (1 to 10)", preserve_ends = "Keep the ends of lines" }
+limits = { iterations = [1, 10] }
+output_names = { vector = "Smoothed" }
+
+# -- Polygon coverages ------------------------------------------------------------------------------------------------
+[[tool]]
+op = "vector.coverage_node"
+title = "Add shared vertices between polygons"
+help = "Adds to each polygon the vertices of its neighbours that lie on its edges, so that shared edges match vertex for vertex. Needed by polygons made from a raster before simplifying them together."
+tags = ["coverage", "topology", "node", "shared edges", "snap"]
+shared = ["vector_layer"]
+geometry = { vector = "polygon" }
+shown = ["tolerance"]
+names = { vector = "Polygons", tolerance = "Largest distance of a vertex to the edge (layer units)" }
+docs = { tolerance = "0: exactly on the edge, as for polygons made from a raster." }
+output_geometry = { vector = "polygon" }
+output_names = { vector = "Polygons with shared vertices" }
+
+[[tool]]
+op = "vector.coverage_simplify"
+title = "Simplify polygons together (coverage)"
+help = "Simplifies polygons that tile an area so that neighbours keep sharing their edges, with no new gaps or overlaps (GEOS, Visvalingam-Whyatt). Check the layer with Validate a polygon coverage first."
+tags = ["coverage", "simplify", "topology", "shared edges", "visvalingam"]
+shared = ["vector_layer"]
+geometry = { vector = "polygon" }
+shown = ["tolerance", "preserve_boundary"]
+names = { vector = "Polygons", tolerance = "Tolerance (layer units)", preserve_boundary = "Leave the outer boundary as it is" }
+output_geometry = { vector = "polygon" }
+output_names = { vector = "Simplified polygons" }
+
+[[tool]]
+op = "vector.coverage_validate"
+title = "Validate a polygon coverage"
+help = "Finds the edges of polygons that overlap their neighbours, leave gaps or do not match them: each feature with those edges as lines and valid (1 or 0)."
+tags = ["coverage", "validate", "topology", "gaps", "overlaps"]
+shared = ["vector_layer"]
+geometry = { vector = "polygon" }
+shown = ["gap_width"]
+names = { vector = "Polygons", gap_width = "Also flag gaps narrower than (layer units)" }
+docs = { gap_width = "0: only overlaps and edges that do not match." }
+output_names = { vector = "Invalid edges" }
+
+# -- Points and triangles ---------------------------------------------------------------------------------------------
+[[tool]]
+op = "vector.delaunay"
+title = "Delaunay triangulation"
+help = "Triangles (or their edges) joining all the vertices of the features (GEOS)."
+tags = ["delaunay", "triangulation", "tin", "neighbours"]
+shared = ["vector_layer"]
+shown = ["edges"]
+names = { vector = "Points or other features", edges = "Edges as lines instead of triangles", tolerance = "Snapping tolerance (layer units)" }
+output_names = { vector = "Triangles" }
+
+[[tool]]
+op = "vector.voronoi"
+title = "Voronoi polygons"
+help = "For each point, the area closer to it than to any other point (Thiessen polygons), with its attributes."
+tags = ["voronoi", "thiessen", "nearest area", "polygons"]
+shared = ["vector_layer"]
+geometry = { vector = "point", clip = "polygon" }
+names = { vector = "Points", clip = "Cut the polygons to", tolerance = "Snapping tolerance (layer units)" }
+docs = { clip = "Polygons of the study area: without them the outer cells end at an arbitrary margin." }
+output_geometry = { vector = "polygon" }
+output_names = { vector = "Voronoi polygons" }
+
+[[tool]]
+op = "vector.points"
+title = "Random or regular points in polygons"
+help = "Points inside each polygon, random (a number per polygon) or on a regular grid (a spacing), with the polygon's attributes."
+tags = ["random points", "regular points", "sampling", "grid"]
+shared = ["vector_layer"]
+geometry = { vector = "polygon" }
+shown = ["method", "n", "spacing", "seed"]
+names = { vector = "Polygons", method = "How the points are placed", n = "Points in each polygon (random)", spacing = "Spacing (map units, regular)", seed = "Seed of the random numbers (random)" }
+docs = { method = "random: drawn uniformly over each polygon. regular: the points of a grid." }
+limits = { n = [1, 100000000] }
+output_geometry = { vector = "point" }
+output_names = { vector = "Points" }
+
+[[tool]]
+op = "vector.points_along"
+title = "Points along lines"
+help = "Points at a fixed spacing along each line, or a fixed number of them, with the line's attributes and the distance along it."
+tags = ["interpolate", "stations", "chainage", "transect", "spacing"]
+shared = ["vector_layer"]
+geometry = { vector = "line" }
+shown = ["spacing", "n", "start"]
+kinds = { n = "integer" }
+names = { vector = "Lines", spacing = "Spacing (layer units)", n = "Or the number of points on each line", start = "Distance of the first point (with a spacing)" }
+docs = { spacing = "Give the spacing or the number of points.", n = "Spread from the start to the end of each line." }
+output_geometry = { vector = "point" }
+output_names = { vector = "Points" }
+
+[[tool]]
+op = "vector.split_lines"
+title = "Split lines by maximum length"
+help = "Cuts each line into consecutive pieces no longer than a length."
+tags = ["split", "segments", "reaches", "maximum length"]
+shared = ["vector_layer"]
+geometry = { vector = "line" }
+names = { vector = "Lines", length = "Longest piece (layer units)" }
+output_geometry = { vector = "line" }
+output_names = { vector = "Pieces" }
+
+[[tool]]
+op = "vector.substring"
+title = "Part of each line between two distances"
+help = "Cuts each line between a start and an end distance along it, or two fractions of its length."
+tags = ["line substring", "cut", "measure", "linear referencing"]
+shared = ["vector_layer"]
+geometry = { vector = "line" }
+shown = ["start", "end", "normalized"]
+names = { vector = "Lines", start = "Start (layer units, or a fraction)", end = "End (layer units, or a fraction)", normalized = "Start and end are fractions of the length" }
+output_geometry = { vector = "line" }
+output_names = { vector = "Pieces" }
+
+# -- Between layers ---------------------------------------------------------------------------------------------------
+[[tool]]
+op = "vector.clip"
+title = "Clip"
+help = "Cuts the features to the area of polygons: each one's part inside them, with its attributes."
+tags = ["clip", "cut", "mask", "extract"]
+shared = ["vector_layer"]
+geometry = { mask = "polygon" }
+names = { mask = "Clip to" }
+output_names = { vector = "Clipped" }
+
+[[tool]]
+op = "vector.overlay"
+title = "Overlay (intersection, union, difference)"
+help = "Overlays two layers: intersection, union, difference, symmetric difference or identity, as geopandas' overlay. The second layer is of polygons."
+tags = ["overlay", "intersection", "union", "difference", "identity", "erase"]
+shared = ["vector_layer"]
+geometry = { other = "polygon" }
+shown = ["how"]
+names = { vector = "First layer", other = "Second layer (polygons)", how = "What is kept", suffix = "Suffix of repeated field names" }
+docs = { vector = "Polygons; lines or points too for intersection, difference and identity." }
+output_names = { vector = "Overlaid" }
+
+[[tool]]
+op = "vector.split"
+title = "Split with lines"
+help = "Cuts polygons or lines by the lines (or polygon boundaries) of another layer, one feature per piece, numbered from the largest (part, parts)."
+tags = ["split", "cut", "st_split", "pieces", "blades"]
+shared = ["vector_layer"]
+names = { vector = "Polygons or lines to cut", lines = "Cut with" }
+output_names = { vector = "Pieces" }
+
+[[tool]]
+op = "vector.select_by_location"
+title = "Extract by location"
+help = "The features that meet those of another layer by a spatial relation (intersects, within, within a distance and others), or those that do not."
+tags = ["select", "extract", "spatial filter", "intersects", "within"]
+shared = ["vector_layer"]
+shown = ["predicate", "distance", "invert"]
+names = { other = "Compared with", predicate = "Spatial relation", distance = "Distance (map units, for dwithin)", invert = "Keep those that do not" }
+docs = { predicate = "dwithin: no farther than the distance. disjoint: meets none." }
+output_names = { vector = "Selected" }
+
+[[tool]]
+op = "vector.spatial_join"
+title = "Spatial join"
+help = "Gives each feature the attributes of the one of another layer it meets, a feature per pair, or the number met with sums and means of their fields (count points in polygons)."
+tags = ["spatial join", "join by location", "count points in polygon", "summarise", "sjoin"]
+shared = ["vector_layer"]
+shown = ["mode", "predicate", "fields", "distance"]
+names = { vector = "Join to", other = "Attributes from", mode = "What each feature takes", predicate = "Spatial relation", distance = "Distance (map units, for dwithin)", fields = "Fields summed and averaged (summary)", suffix = "Suffix of repeated field names" }
+docs = { mode = "attributes: those of the first met. all: a feature per pair. summary: the number met and the sums and means of fields.", fields = "Names of fields of the other layer, separated by commas." }
+output_names = { vector = "Joined" }
+
+[[tool]]
+op = "vector.nearest"
+title = "Nearest feature"
+help = "Joins to each feature the nearest one of another layer (or of its own), with the distance, as geopandas' sjoin_nearest. With the same layer it is the nearest-neighbour distance between patches (FRAGSTATS's ENN)."
+tags = ["nearest neighbour", "join by nearest", "distance", "enn", "k nearest"]
+shared = ["vector_layer"]
+fields = { by = "vector", other_by = "other" }
+shown = ["k", "max_distance", "by"]
+names = { other = "Nearest among", max_distance = "Farthest distance (map units)", k = "Nearest features per feature", by = "Only neighbours with the same", other_by = "That field in the other layer", suffix = "Suffix of repeated field names" }
+docs = { other = "Empty: the layer itself, each feature apart from itself.", max_distance = "Empty: any.", other_by = "Empty: the same name." }
+limits = { k = [1, 1000000] }
+output_names = { vector = "Features with the nearest" }
+
+[[tool]]
+op = "vector.shortest_line"
+title = "Shortest line to another layer"
+help = "A line from each feature to the nearest one of another layer, with both sets of attributes and the distance."
+tags = ["shortest line", "nearest", "connect", "hub distance"]
+shared = ["vector_layer"]
+names = { vector = "From", other = "To", suffix = "Suffix of repeated field names" }
+output_geometry = { vector = "line" }
+output_names = { vector = "Shortest lines" }
+
+[[tool]]
+op = "vector.closest_point"
+title = "Snap points to the nearest features"
+help = "Moves each point to the nearest place (on a segment, not only a vertex) of the features of another layer, adding the distance moved (moved) and whether it was set on them (snapped)."
+tags = ["snap", "closest point", "move points", "roads", "rivers"]
+shared = ["vector_layer"]
+geometry = { vector = "point" }
+shown = ["max_distance"]
+names = { vector = "Points", other = "Move onto", max_distance = "Largest move (layer units)" }
+docs = { max_distance = "A point farther than this stays where it is. Empty: any distance." }
+output_geometry = { vector = "point" }
+output_names = { vector = "Moved points" }
+
+[[tool]]
+op = "vector.locate"
+title = "Locate features along lines"
+help = "For each feature, the nearest line of another layer, the distance along it to the closest point and the distance to it (PostGIS's ST_LineLocatePoint)."
+tags = ["linear referencing", "measure", "chainage", "nearest line"]
+shared = ["vector_layer"]
+geometry = { lines = "line" }
+names = { lines = "Lines" }
+output_names = { vector = "Located features" }
+
+# -- Attributes -------------------------------------------------------------------------------------------------------
+[[tool]]
+op = "vector.calc"
+title = "Field calculator (Terraflux)"
+help = "Computes a field for every feature from an expression over its fields and geometry (geometry.area, geometry.length), in Python's syntax; a script of several lines gives several fields."
+tags = ["field calculator", "expression", "compute field", "attribute", "script"]
+shared = ["vector_layer"]
+shown = ["expression", "column"]
+names = { expression = "Expression or script", column = "Name of the new field" }
+docs = { expression = "Such as geometry.area / 10000, or lines of name = value with out name for each field given.", column = "Not needed by a script that says out." }
+defaults = { column = "" }
+output_names = { vector = "Features with the field" }
+
+[[tool]]
+op = "vector.filter"
+title = "Filter features by an expression"
+help = "Keeps the features where an expression over their fields and geometry is true, in Python's syntax (geometry.area > 10000 and land == \"forest\")."
+tags = ["filter", "query", "select by expression", "where"]
+shared = ["vector_layer"]
+names = { expression = "Keep where" }
+docs = { expression = "Such as geometry.area > 10000 and uso == \"forest\"." }
+output_names = { vector = "Features kept" }
+
+[[tool]]
+op = "vector.cluster"
+title = "Cluster features by distance (DBSCAN)"
+help = "Adds to each feature the number of its cluster by DBSCAN on the distance between geometries (-1: noise). With a minimum of 1 it gives the connected groups."
+tags = ["cluster", "dbscan", "groups", "distance", "noise"]
+shared = ["vector_layer"]
+shown = ["distance", "min_points"]
+kinds = { min_points = "integer" }
+names = { distance = "Neighbourhood distance (layer units)", min_points = "Neighbours of a core feature (itself included)", column = "Name of the cluster field" }
+limits = { min_points = [1, 1000000] }
+defaults = { min_points = 1 }
+output_names = { vector = "Clustered features" }
+
+[[tool]]
+op = "vector.join"
+title = "Join a table to a layer"
+help = "Adds the columns of a table to the features whose field (by default their number, 1, 2...) equals the table's key column."
+tags = ["join", "attributes", "table", "lookup", "merge"]
+shared = ["vector_layer"]
+fields = { on = "vector", key = "table" }
+shown = ["on", "key"]
+names = { table = "Table", on = "Field of the layer", key = "Key column of the table" }
+docs = { on = "Empty: the number of the feature, 1, 2...", key = "Empty: zone, feature, plot_id or id if there is one, else the first column." }
+output_names = { vector = "Joined" }
+
+[[tool]]
+op = "vector.from_table"
+title = "Points from a table"
+help = "A point for each row of a table that has coordinates, with the other columns as fields."
+tags = ["xy", "coordinates", "csv", "create points", "longitude latitude"]
+shared = ["vector_layer"]
+fields = { x = "table", y = "table" }
+shown = ["x", "y", "crs"]
+names = { table = "Table", x = "Column of x (longitude)", y = "Column of y (latitude)", crs = "Coordinate system (such as EPSG:4326)" }
+docs = { crs = "Empty: unknown." }
+output_geometry = { vector = "point" }
+output_names = { vector = "Points" }
+
+[[tool]]
+name = "vector_reproject"
+op = "vector.reproject"
+title = "Reproject a layer"
+help = "Transforms a layer to another coordinate system, given by its code or taken from a raster or a vector layer."
+tags = ["reproject", "crs", "projection", "transform", "warp"]
+shared = ["vector_layer"]
+shown = ["crs"]
+names = { like_map = "Or take the system of this raster", like_vector = "Or take the system of this layer", crs = "Coordinate system (such as EPSG:31983)" }
+docs = { like_map = "When given, it is used instead of the code and of the layer below.", like_vector = "When given, it is used instead of the code.", crs = "An EPSG code, a WKT or a PROJ string. Used when no raster and no layer is given." }
+kinds_inputs = { like_map = "raster", like_vector = "vector" }
+output_names = { vector = "Reprojected" }
+
+[tool.nodes]
+do = "vector.reproject"
+
+[tool.inputs]
+vector = "do.vector"
+like_vector = "do.like"
+like_map = "do.like"
+
+[tool.settings]
+crs = "do.crs"
+
+[tool.results]
+vector = "do.vector"
+
+# -- Maps and layers --------------------------------------------------------------------------------------------------
+[[tool]]
+op = "vector.polygonize"
+title = "Raster to polygons"
+help = "A polygon for each patch of cells of one value, with its value, number of cells and area (as gdal_polygonize)."
+tags = ["polygonize", "vectorize", "patches", "raster to vector"]
+shared = ["vector_layer"]
+shown = ["neighbours"]
+names = { map = "Map of classes", neighbours = "Cells joined by sides (4) or also corners (8)" }
+docs = { map = "Each patch of equal values becomes a polygon." }
+output_geometry = { vector = "polygon" }
+output_names = { vector = "Polygons" }
+
+[[tool]]
+op = "vector.rasterize"
+title = "Vector to raster"
+help = "Burns the features into the grid of a map, with a field's value or one value (GDAL's rasterizer). The map only gives the grid."
+tags = ["rasterize", "burn", "vector to raster", "mask"]
+shared = ["vector_layer"]
+hidden = ["block_rows", "path"]
+fields = { field = "vector" }
+shown = ["field", "value", "fill", "all_touched"]
+names = { like = "Map whose cells to use", field = "Field burnt", value = "Or one value for every feature", fill = "Value of the cells without features", all_touched = "Burn every cell a feature touches", merge = "Where features overlap" }
+docs = { field = "Empty: the value below.", merge = "replace: the last feature wins. add: the values are summed." }
+defaults = { fill = 0 }
+output_names = { map = "Raster" }
+
+[[tool]]
+op = "vector.distance"
+title = "Distance to features"
+help = "The exact distance from every cell of a grid to the nearest cell of the features (Euclidean distance transform), in map units."
+tags = ["distance", "proximity", "euclidean", "raster"]
+shared = ["vector_layer"]
+hidden = ["block_rows", "path"]
+shown = ["all_touched"]
+names = { like = "Map whose cells to use", all_touched = "Every cell a feature touches counts" }
+output_names = { map = "Distance" }
+
+[[tool]]
+op = "vector.density"
+title = "Point density (kernel)"
+help = "The density of points on the grid of a map, by a kernel over a radius, or the number of points in each cell; points can be weighted by a field."
+tags = ["kernel density", "heatmap", "kde", "count points", "density"]
+shared = ["vector_layer"]
+geometry = { vector = "point" }
+fields = { field = "vector" }
+shown = ["kernel", "radius", "units", "field"]
+names = { vector = "Points", map = "Map whose cells to use", kernel = "Kernel", radius = "Radius (map units)", field = "Weight of each point", units = "Density per" }
+docs = { radius = "Empty: Silverman's rule.", field = "Empty: 1.", units = "map: per square map unit. hectares or km2 for a map in metres.", kernel = "count: the points in each cell." }
+output_names = { map = "Density" }
+
+[[tool]]
+name = "vector_zonal"
+op = "vector.zonal"
+title = "Statistics of a raster in each polygon"
+help = "Zonal statistics: for every polygon, the statistics of the cells of a raster (or of each band) inside it, as a table and as the polygons with the columns added."
+tags = ["zonal statistics", "mean", "polygons", "raster", "exactextract"]
+shown = ["stats", "all_touched"]
+names = { vector = "Polygons", map = "Raster", stats = "Statistics", all_touched = "Every cell a polygon touches" }
+docs = { stats = "Separated by commas: count, nodata, sum, mean, min, max, range, std, var, median, majority, minority, unique, percentile_90. Empty: count, mean, min, max, std." }
+geometry = { vector = "polygon" }
+kinds_inputs = { map = "raster" }
+create = ["vector"]
+output_geometry = { vector = "polygon" }
+output_names = { vector = "Polygons with statistics", table = "Statistics" }
+
+[tool.nodes]
+do = "vector.zonal"
+join = "vector.join"
+
+[tool.wires]
+"join.table" = "do.table"
+
+[tool.fixed]
+"join.key" = "feature"
+
+[tool.inputs]
+vector = ["do.vector", "join.vector"]
+map = "do.map"
+
+[tool.settings]
+stats = "do.stats"
+all_touched = "do.all_touched"
+
+[tool.results]
+vector = "join.vector"
+table = "do.table"
+
+[[tool]]
+name = "vector_exact_sum"
+op = "vector.exact_sum"
+title = "Sum of a raster in polygons, by exact cell coverage"
+help = "The sum of a raster (or of each band) in every polygon, each cell weighted by the share of it the polygon covers, as exactextractr's sum."
+tags = ["zonal sum", "exactextract", "coverage fraction", "planning units"]
+names = { vector = "Polygons", map = "Raster" }
+geometry = { vector = "polygon" }
+kinds_inputs = { map = "raster" }
+create = ["vector"]
+output_geometry = { vector = "polygon" }
+output_names = { vector = "Polygons with sums", table = "Sums" }
+
+[tool.nodes]
+do = "vector.exact_sum"
+join = "vector.join"
+
+[tool.wires]
+"join.table" = "do.table"
+
+[tool.fixed]
+"join.key" = "feature"
+
+[tool.inputs]
+vector = ["do.vector", "join.vector"]
+map = "do.map"
+
+[tool.results]
+vector = "join.vector"
+table = "do.table"
+
+[[tool]]
+op = "vector.extract"
+title = "Raster values at points"
+help = "The values of a raster (or of each band) at points: of the cell, interpolated, or statistics of the cells around them."
+tags = ["sample raster", "extract", "point values", "bilinear", "buffer statistics"]
+shared = ["vector_layer"]
+geometry = { vector = "point" }
+kinds_inputs = { map = "raster" }
+hidden = ["block_rows"]
+shown = ["method", "buffer", "stats"]
+names = { vector = "Points", map = "Raster", method = "Value taken", buffer = "Radius around each point (map units)", stats = "Statistics within the radius", all_touched = "Every cell the circle touches" }
+defaults = { all_touched = false }
+docs = { method = "nearest: the cell of the point. bilinear: between the four nearest cell centres.", stats = "Only with a radius: count, mean, min, max, std, sum, median... separated by commas." }
+output_geometry = { vector = "point" }
+output_names = { vector = "Points with values" }
+
+[[tool]]
+op = "vector.grid_zones"
+title = "Square zones covering a raster"
+help = "Squares of one size tiling a map, numbered, to summarise it by zones."
+tags = ["grid", "tiles", "fishnet", "zones", "squares"]
+names = { map = "Map whose extent to cover", size = "Side of the squares (map units)" }
+output_geometry = { zones = "polygon" }
+output_names = { zones = "Zones" }

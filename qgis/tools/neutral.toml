@@ -1,7 +1,7 @@
 # The QGIS plugin's tools: neutral landscapes. What each key means is in README.md.
 
 [shared.neutral]
-names = { like = "Map to copy the size from", rows = "Rows", columns = "Columns", resolution = "Cell size", crs = "Coordinate system", seed = "Seed", rescale = "Values from 0 to 1" }
+names = { like = "Map to copy the size from", rows = "Rows", columns = "Columns", resolution = "Cell size", crs = "Coordinate system", seed = "Seed", rescale = "Values from 0 to 1", nlmr_compat = "Same results as NLMR" }
 docs = { like = "The new map takes this map's size, place and coordinate system; rows, columns and cell size are then not used.", crs = "A code such as EPSG:31983. Empty: none.", seed = "The same seed gives the same map." }
 defaults = { seed = 1 }
 
@@ -34,3 +34,195 @@ tags = ["landscapetools", "neutral landscape", "classes", "share"]
 names = { map = "Map of values", real = "Map with the shares to copy", n = "Number of classes", weights = "Share of each class", mask_value = "Value left out" }
 shown = ["weights", "n"]
 output_names = { classes = "Classes" }
+
+[[tool]]
+op = "nlm.random"
+title = "Random values landscape"
+help = "A map with an independent random value from 0 to 1 in every cell, as NLMR's nlm_random: the null model of a landscape without structure."
+tags = ["nlmr", "neutral landscape", "random", "noise"]
+shared = ["neutral"]
+shown = ["rows", "columns", "resolution", "seed"]
+output_names = { map = "Landscape" }
+
+[[tool]]
+op = "nlm.percolation"
+title = "Random binary landscape (percolation)"
+help = "A map of 1 and 0 where each cell is 1 with the probability you give, as NLMR's nlm_percolation."
+tags = ["nlmr", "neutral landscape", "percolation", "binary", "random"]
+shared = ["neutral"]
+shown = ["prob", "rows", "columns", "resolution", "seed"]
+names = { prob = "Probability of a 1 (0 to 1)" }
+limits = { prob = [0, 1] }
+output_names = { map = "Landscape" }
+
+[[tool]]
+op = "nlm.gaussian_field"
+title = "Smooth random surface (Gaussian field)"
+help = "A random surface from 0 to 1 whose values are alike up to the distance you give, as NLMR's nlm_gaussianfield: a driver or elevation to try a model on."
+tags = ["nlmr", "neutral landscape", "gaussian field", "autocorrelation", "surface"]
+shared = ["neutral"]
+shown = ["range", "variance", "nugget", "rows", "columns", "resolution", "seed"]
+names = { range = "Range of the autocorrelation (cells)", variance = "Variance of the structured part", nugget = "Variance of the noise" }
+output_names = { map = "Surface" }
+
+[[tool]]
+op = "nlm.mpd"
+title = "Fractal surface by midpoint displacement"
+help = "A random fractal surface made by the diamond-square algorithm, as NLMR's nlm_mpd. With NLMR's grid the size may differ a little from the one asked for."
+tags = ["nlmr", "neutral landscape", "fractal", "midpoint displacement", "diamond square", "terrain"]
+shared = ["neutral"]
+shown = ["roughness", "rows", "columns", "resolution", "seed"]
+names = { roughness = "Roughness (0 to 1)", deviation = "Deviation of the first step", torus = "Wrap the edges around" }
+limits = { roughness = [0, 1] }
+output_names = { map = "Surface" }
+
+[[tool]]
+op = "nlm.planar_gradient"
+title = "Linear gradient landscape"
+help = "A plane that rises across the map in a direction, as NLMR's nlm_planargradient."
+tags = ["nlmr", "neutral landscape", "gradient", "planar", "direction"]
+shared = ["neutral"]
+shown = ["direction", "rows", "columns", "resolution", "seed"]
+names = { direction = "Direction (degrees, 90 is east)" }
+docs = { direction = "0 is north, 90 east. Empty: drawn with the seed." }
+output_docs = { direction = "The direction used, in degrees." }
+output_names = { map = "Gradient", direction = "Direction used (degrees)" }
+
+[[tool]]
+op = "nlm.edge_gradient"
+title = "Gradient falling to the edges"
+help = "A gradient that is highest along the middle of the map and falls to its edges, as NLMR's nlm_edgegradient."
+tags = ["nlmr", "neutral landscape", "gradient", "edge", "direction"]
+shared = ["neutral"]
+shown = ["direction", "rows", "columns", "resolution", "seed"]
+names = { direction = "Direction (degrees, 90 is east)" }
+docs = { direction = "0 is north, 90 east. Empty: drawn with the seed." }
+output_names = { map = "Gradient", direction = "Direction used (degrees)" }
+
+[[tool]]
+op = "nlm.distance_gradient"
+title = "Distance to a rectangle landscape"
+help = "The distance of every cell to a rectangle of cells you give, as NLMR's nlm_distancegradient."
+tags = ["nlmr", "neutral landscape", "gradient", "distance", "rectangle"]
+shared = ["neutral"]
+shown = ["origin", "rows", "columns", "resolution", "seed"]
+names = { origin = "Rectangle: row from, row to, column from, column to" }
+docs = { origin = "Four cell numbers from 1, separated by commas. Without NLMR's results: column from, column to, row from, row to." }
+defaults = { seed = 1 }
+output_names = { map = "Distance" }
+
+[[tool]]
+op = "nlm.random_rectangular_cluster"
+title = "Random rectangles landscape"
+help = "Overlapping rectangles of random values until the map is covered, as NLMR's nlm_randomrectangularcluster."
+tags = ["nlmr", "neutral landscape", "rectangles", "cluster", "random", "patches"]
+shared = ["neutral"]
+shown = ["minl", "maxl", "rows", "columns", "resolution", "seed"]
+names = { minl = "Shortest side (cells)", maxl = "Longest side (cells)" }
+defaults = { minl = 5, maxl = 15, seed = 1 }
+output_names = { map = "Landscape" }
+
+[[tool]]
+op = "nlm.mosaic_tess"
+title = "Random Voronoi mosaic"
+help = "A mosaic of polygons around random points, each with a random value, as NLMR's nlm_mosaictess."
+tags = ["nlmr", "neutral landscape", "voronoi", "mosaic", "tessellation", "fields"]
+shared = ["neutral"]
+shown = ["germs", "rows", "columns", "resolution", "seed"]
+names = { germs = "Number of polygons" }
+defaults = { germs = 30, seed = 1 }
+output_names = { map = "Landscape" }
+
+[[tool]]
+op = "nlm.mosaic_gibbs"
+title = "Voronoi mosaic of classes"
+help = "A mosaic of classes around random points kept apart from each other, as NLMR's nlm_mosaicgibbs."
+tags = ["nlmr", "neutral landscape", "voronoi", "mosaic", "gibbs", "classes", "fields"]
+shared = ["neutral"]
+shown = ["germs", "r", "patch_classes", "rows", "columns", "resolution", "seed"]
+names = { germs = "Number of polygons", r = "Least distance between points (cells)", patch_classes = "Number of classes" }
+defaults = { germs = 30, r = 5, patch_classes = 3, seed = 1 }
+output_names = { map = "Landscape" }
+
+[[tool]]
+op = "nlm.mosaic_field"
+title = "Mosaic random field"
+help = "The sum of random mosaics cut by random lines, as NLMR's nlm_mosaicfield; optionally each step of the sum and the infinite field."
+tags = ["nlmr", "neutral landscape", "mosaic", "poisson lines", "random field", "spatstat"]
+shared = ["neutral"]
+shown = ["n", "mean", "sd", "rows", "columns", "resolution", "seed"]
+names = { n = "Number of mosaics", mean = "Mean of the tile values", sd = "Standard deviation of the tile values" }
+hidden = ["collect", "infinit"]
+sets = { steps = { collect = true }, infinit = { infinit = true } }
+docs = { n = "0 only for the infinite field." }
+create = ["map"]
+output_names = { map = "Landscape", steps = "Sum after each step", infinit = "Infinite field" }
+
+[[tool]]
+op = "nlm.neigh"
+title = "Classes grown from neighbours"
+help = "A map of categories filled cell by cell, taking the category of the neighbours with one probability and a random one with another, as NLMR's nlm_neigh."
+tags = ["nlmr", "neutral landscape", "categories", "neighbourhood", "clusters", "classes"]
+shared = ["neutral"]
+shown = ["p_neigh", "p_empty", "categories", "proportions", "rows", "columns", "resolution", "seed"]
+names = { p_neigh = "Probability next to filled cells", p_empty = "Probability without filled neighbours", categories = "Number of categories", neighbourhood = "Neighbours", proportions = "Share of each category" }
+defaults = { p_neigh = 0.8, p_empty = 0.1, seed = 1 }
+limits = { p_neigh = [0, 1], p_empty = [0, 1] }
+output_names = { map = "Landscape" }
+
+[[tool]]
+op = "nlm.curds"
+title = "Hierarchical binary landscape (curdling)"
+help = "A binary map made by splitting cells level by level and turning a share into matrix at each level, as NLMR's nlm_curds; its side is the product of the splits."
+tags = ["nlmr", "neutral landscape", "curdling", "fractal", "binary", "hierarchical"]
+shown = ["curds", "steps", "wheyes", "resolution", "seed"]
+names = { curds = "Share of matrix at each level", steps = "Split at each level", wheyes = "Share of matrix turned to habitat", seed = "Seed", resolution = "Cell size" }
+docs = { curds = "A share from 0 to 1 for each level, separated by commas.", steps = "A whole number for each level, separated by commas.", wheyes = "A share for each level (wheyed curdling). Empty: none.", seed = "The same seed gives the same map." }
+defaults = { curds = "0.5, 0.3, 0.6", steps = "8, 4, 2", seed = 1 }
+output_names = { map = "Landscape" }
+
+[[tool]]
+op = "nlm.binarize"
+title = "Habitat and matrix from a continuous map"
+help = "Habitat (2) in the cells with the highest values, up to the share you give, and matrix (1) elsewhere, as NLMR's util_binarize; for values from 0 up (cells below 0 get no value). Several shares give a band each."
+tags = ["nlmr", "neutral landscape", "binary", "habitat", "threshold"]
+names = { map = "Map of values", breaks = "Share of habitat (0 to 1)" }
+docs = { breaks = "One share, or several separated by commas." }
+kinds = { breaks = "value" }
+defaults = { breaks = "0.5" }
+shown = ["breaks"]
+kinds_inputs = { map = "raster" }
+kinds_outputs = { map = "map" }
+output_names = { map = "Habitat and matrix" }
+
+[[tool]]
+op = "nlm.rescale"
+title = "Rescale a map to 0 to 1"
+help = "Rescales the values of a map to go from 0 to 1, (x - min) / (max - min), as NLMR's util_rescale."
+tags = ["nlmr", "normalize", "rescale", "min max"]
+names = { map = "Map" }
+output_names = { map = "Rescaled map" }
+
+[[tool]]
+op = "nlm.merge"
+title = "Merge landscapes"
+help = "Adds other maps, times a factor, to a main one, as NLMR's util_merge: a gradient with noise on it, for example."
+tags = ["nlmr", "neutral landscape", "combine", "sum"]
+kinds_inputs = { secondary = "layers" }
+layers = { secondary = "order" }
+names = { primary = "Main map", secondary = "Maps to add", rescale = "Values from 0 to 1", scaling = "Factor of the added maps" }
+shown = ["scaling"]
+output_names = { map = "Merged landscape" }
+
+[[tool]]
+op = "nlm.image"
+title = "Synthetic satellite image of a class map"
+help = "A made-up multispectral image (blue to swir2) of a map of classes, with the truth known, for testing a classification. The default signatures are of water, forest, grassland, cropland and urban (classes 1 to 5)."
+tags = ["synthetic image", "multispectral", "neutral landscape", "test data", "classification"]
+hidden = ["signatures"]
+names = { classes = "Map of classes", bands = "Bands to make", noise = "Noise (reflectance)", texture = "Variation inside a class (share)", blur = "Edge blur (cells)", seed = "Seed" }
+docs = { bands = "Names separated by commas: blue, green, red, nir, swir1, swir2. Empty: all.", seed = "The same seed gives the same image." }
+defaults = { seed = 1 }
+shown = ["noise", "texture", "blur", "seed"]
+create = ["image"]
+output_names = { image = "Image", truth = "Classes as given", signatures = "Signatures of the classes" }
