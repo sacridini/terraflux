@@ -299,6 +299,69 @@ Marxan 4's algorithm in Terraflux). In the results: the best run's cost, area, b
 met, the selection frequency map, and how many runs met every target. Ardron et al. (2010) give a full list of good
 practices, among them: never present the best run alone, since many runs are almost as good.
 
+### In QGIS
+
+With the [QGIS plugin](/app/qgis-plugin/), add `features.tif`, `cost.tif`, `protected.tif` and `urban.tif` of [serra-verde.zip](/data/tutorials/spatial-prioritization/systematic-conservation-planning/serra-verde.zip).
+
+The status of the cells comes from the calculator, as in the graph: 2 in every solution, 3 in none.
+
+```tfqgisrun
+tool: raster_calc
+id: status
+with:
+  a: "protected.tif"
+  b: "urban.tif"
+  expression: "3 if b > 0 else 2 if a > 0 else 0"
+```
+
+**Penalty of a target missed** (the SPF), the number of iterations and the seed are in **Advanced Parameters**. *Runs* is the
+`summary` of the graph.
+
+```tfqgisrun
+tool: prioritize_marxan
+id: marxan
+with:
+  features: [features.tif]
+  cost: cost.tif
+  status: "@status.map"
+  prop: 0.3
+  spf: 10
+  blm: 0.01
+  num_iters: 10000000
+make: [map, frequency_map, summary, penalties]
+```
+
+```tfqgisrun
+tool: prioritize_proxirr
+id: cells
+with:
+  features: [features.tif]
+  prop: 0.3
+make: [targets, beta]
+```
+
+![Selection frequency in QGIS](/img/tutorials/spatial-prioritization/marxan/qgis-frequency.png "The share of the ten runs that choose each cell, in QGIS.")
+
+On blocks of 5 x 5 cells:
+
+```tfqgisrun
+tool: prioritize_coarsen
+id: blocks
+with:
+  cost: cost.tif
+  features: [features.tif]
+  factor: 5
+```
+
+```tfqgisrun
+tool: prioritize_proxirr
+id: large
+with:
+  features: ["@blocks.features"]
+  prop: 0.3
+make: [targets, beta]
+```
+
 ### In Python
 
 Marxan is [`tf.prioritize.marxan`][terraflux.prioritize.marxan], the algorithm of Marxan 4 (annealing, iterative

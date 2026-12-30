@@ -291,6 +291,49 @@ curves, and give a table of the share of every feature in the top fractions that
 10, 17 and 30 %). The `features` output gives every feature's sum, cells and quantization error, worth a line in the
 supplementary material.
 
+### In QGIS
+
+With the [QGIS plugin](/app/qgis-plugin/), add `features.tif`, `cost.tif` and `protected.tif` of [serra-verde.zip](/data/tutorials/spatial-prioritization/systematic-conservation-planning/serra-verde.zip).
+
+*Share of each feature left* is the table of the performance curves, *Area under the curve* a number in the **Log**.
+
+```tfqgisrun
+tool: prioritize_zonation
+id: ranking
+with:
+  features: [features.tif]
+  cost: cost.tif
+make: [rank, curves, features, auc]
+expect:
+  auc: 0.78
+```
+
+![Zonation's rank map in QGIS](/img/tutorials/spatial-prioritization/zonation/qgis-rank.png "The rank of the cells of Serra Verde, from the first given up to the last kept, in QGIS.")
+
+The protected areas on top, and the tamarin and the mangrove weighted 3:
+
+```tfqgisrun
+tool: prioritize_zonation
+id: protected
+with:
+  features: [features.tif]
+  cost: cost.tif
+  hierarchic_mask: protected.tif
+  weights: [1, 1, 1, 1, 3, 1, 1, 3]
+make: [rank, curves, features, auc]
+```
+
+Condition and connectivity have no field in the tool: write them in a project of Zonation, below, or use the application. The best
+17 % of the land:
+
+```tfqgisrun
+tool: raster_calc
+id: best
+with:
+  a: "@ranking.rank"
+  expression: "1 if a >= 0.83 else 0"
+```
+
 ### In Python
 
 The same ranking is [`tf.prioritize.zonation`][terraflux.prioritize.zonation], Zonation 5 in C++ with the same rank
@@ -658,6 +701,20 @@ tracked or in the ranking, `-h` hierarchic mask, `-a` analysis area, `-d`/`-i`/`
 impact scenarios, `-p` a post-processing file. `mode` is z5's `--mode` (`CAZ2`, `"ABF 0.25"`...). The project above
 gives exactly the rank map of [[prioritize.zonation]] with the same inputs (the largest difference between the two
 maps is 0), which the figure script checks.
+
+### Zonation 5 projects in QGIS
+
+Unzip [serra-verde-z5.zip](/data/tutorials/spatial-prioritization/zonation/serra-verde-z5.zip) and give the path of its
+settings file:
+
+```tfqgisrun
+tool: prioritize_zonation_project
+id: project
+with:
+  path: serra-verde-z5/settings.z5
+  flags: "-whX"
+  mode: CAZ2
+```
 
 ### Zonation 5 projects in Python
 

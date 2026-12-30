@@ -327,6 +327,59 @@ the cost layer and its units, the targets, the objective and the solver with its
 cost, area and the share of every feature it holds, and a map. Part 6 gives a full checklist and shows how to
 compare plans.
 
+### In QGIS
+
+With the [QGIS plugin](/app/qgis-plugin/), add `features.tif` and `cost.tif` of [serra-verde.zip](/data/tutorials/spatial-prioritization/systematic-conservation-planning/serra-verde.zip).
+
+*Conservation planning (exact, as prioritizr)* is the third step. **Largest gap to the best solution** is in **Advanced Parameters**.
+*The solution* and *Targets met* are tables that are not made by default.
+
+```tfqgisrun
+tool: prioritize_optimize
+id: plan
+with:
+  features: [features.tif]
+  cost: cost.tif
+  relative_targets: 0.3
+  gap: 0.001
+make: [solution, summary, coverage]
+expect:
+  solution: |
+    value,cells
+    0,4013
+    1,812
+  coverage: |
+    feature,held,met
+    jaguar,571.42,1
+    harpy_eagle,432.14,1
+    mangrove,19.81,1
+```
+
+```tfqgisrun
+tool: prioritize_evaluate
+id: evaluation
+with:
+  features: [features.tif]
+  cost: cost.tif
+  solution: "@plan.solution"
+  relative_targets: 0.3
+expect:
+  representation: |
+    feature,relative_held
+    jaguar,0.300
+    lowland_tapir,0.300
+    harpy_eagle,0.437
+    maned_wolf,0.302
+    golden_lion_tamarin,0.300
+    neotropical_otter,0.300
+    araucaria_forest,0.602
+    mangrove,0.300
+```
+
+![The plan of 30 % in QGIS](/img/tutorials/spatial-prioritization/systematic-conservation-planning/qgis-plan.png "The cheapest cells that hold 30 % of every feature, in QGIS.")
+
+For the price of the target, **Run as Batch Process...** with a row for each share.
+
 ### In Python
 
 The library behind the operators is [`tf.prioritize`](/python/api/prioritization/). Serra Verde ships with it

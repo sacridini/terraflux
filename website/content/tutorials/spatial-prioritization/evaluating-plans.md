@@ -324,6 +324,81 @@ The plan meets **exactly** what was asked, at the least cost, and nothing more. 
 ranking does better (a lower sum of risks); by the targets, the plan does. A good workflow uses both: the ranking to
 explore before targets are agreed, the plan once they are, and this comparison to show what the targets leave out.
 
+### In QGIS
+
+With the [QGIS plugin](/app/qgis-plugin/), add `features.tif`, `cost.tif` and `protected.tif` of [serra-verde.zip](/data/tutorials/spatial-prioritization/systematic-conservation-planning/serra-verde.zip).
+
+The importance of the places has a result for each measure, none made by default: *Replacement cost* also needs its box ticked, and
+takes a solution for each cell chosen. **Largest gap to the best solution** is in **Advanced Parameters**.
+
+```tfqgisrun
+tool: prioritize_optimize
+id: plan
+with:
+  features: [features.tif]
+  cost: cost.tif
+  relative_targets: 0.3
+  gap: 0.001
+expect:
+  solution: |
+    value,cells
+    1,812
+```
+
+```tfqgisrun
+tool: prioritize_evaluate
+id: evaluation
+with:
+  features: [features.tif]
+  cost: cost.tif
+  solution: "@plan.solution"
+  relative_targets: 0.3
+  replacement: true
+  rank: 10
+  extinction_z: 0.25
+make: [summary, representation, coverage, ferrier, rarity, replacement, rank, rank_budgets, extinction_risk]
+```
+
+![Replacement cost in QGIS](/img/tutorials/spatial-prioritization/evaluating-plans/qgis-replacement.png "The replacement cost of the cells of the plan, in QGIS.")
+
+The gap analysis is the same tool with the protected areas as the solution:
+
+```tfqgisrun
+tool: prioritize_evaluate
+id: gaps
+with:
+  features: [features.tif]
+  cost: cost.tif
+  solution: protected.tif
+  relative_targets: 0.3
+expect:
+  coverage: |
+    feature,relative_held,met
+    jaguar,0.040,0
+    lowland_tapir,0.002,0
+    harpy_eagle,0.068,0
+    maned_wolf,0.058,0
+    golden_lion_tamarin,0.000,0
+    neotropical_otter,0.099,0
+    araucaria_forest,0.068,0
+    mangrove,0.000,0
+```
+
+The boundary penalties, tried in one go, each for a minute at most; *Best trade-off* is the map of the best of them:
+
+```tfqgisrun
+tool: prioritize_calibrate
+id: calibration
+with:
+  features: [features.tif]
+  cost: cost.tif
+  values: [0.001, 0.002, 0.005, 0.01, 0.02]
+  objective: min_set
+  relative_targets: 0.3
+  gap: 0.01
+  time_limit: 60
+```
+
 ### In Python
 
 Everything on this page is a function of [`tf.prioritize`](/python/api/prioritization/) that takes the problem and any

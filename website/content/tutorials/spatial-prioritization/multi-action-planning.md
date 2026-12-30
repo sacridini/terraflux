@@ -255,6 +255,77 @@ conservation, the objective, the solver's gap, and the plan's costs by action an
 actions. Like every plan of this series, it is a decision-support tool: the costs and the sensitivities are estimates,
 and the people who will carry out the actions should see them.
 
+### In QGIS
+
+With the [QGIS plugin](/app/qgis-plugin/), add `features.tif`, `cost.tif` and `threats.tif` of [serra-verde.zip](/data/tutorials/spatial-prioritization/systematic-conservation-planning/serra-verde.zip).
+
+**Cost of acting** takes a number for each threat, in the order of the bands: deforestation, then fire. The target of conservation and
+the gap are in **Advanced Parameters**.
+
+```tfqgisrun
+tool: prioritize_actions_raster
+id: plan
+with:
+  monitoring_cost: cost.tif
+  features: [features.tif]
+  threats: [threats.tif]
+  action_cost: [30, 10]
+  target_recovery: 0.3
+  target_conservation: 0.1
+  gap: 0.01
+make: [maps, cost, benefit, potential]
+```
+
+![The plan of actions in QGIS](/img/tutorials/spatial-prioritization/multi-action-planning/qgis-actions.png "Where the plan fights fire, in QGIS.")
+
+On tables, those of [actions.zip](/data/tutorials/spatial-prioritization/multi-action-planning/actions.zip), the small example of six units:
+
+```tfqgisrun
+tool: prioritize_actions
+id: tables
+with:
+  pu: pu.csv
+  features: features.csv
+  dist_features: dist_features.csv
+  threats: threats.csv
+  dist_threats: dist_threats.csv
+```
+
+The table of the sensitivity says that deforestation harms only the tamarin and the mangrove:
+
+```tfqgisrun
+tool: prioritize_actions_raster
+id: sensitive
+with:
+  monitoring_cost: cost.tif
+  features: [features.tif]
+  threats: [threats.tif]
+  sensitivity: sensitivity.csv
+  action_cost: [30, 10]
+  target_recovery: 0.3
+  target_conservation: 0.1
+  gap: 0.01
+make: [maps, cost, benefit]
+```
+
+With a budget, the **Problem** is *maximizeBenefits*:
+
+```tfqgisrun
+tool: prioritize_actions_raster
+id: budget
+with:
+  monitoring_cost: cost.tif
+  features: [features.tif]
+  threats: [threats.tif]
+  action_cost: [30, 10]
+  target_recovery: 0.3
+  target_conservation: 0.1
+  model: maximizeBenefits
+  budget: 30000
+  gap: 0.01
+make: [maps, cost, benefit]
+```
+
 ### In Python
 
 The library has both forms of the operators: from rasters, [`tf.prioritize.actions_raster_data`][terraflux.prioritize.actions_raster_data],

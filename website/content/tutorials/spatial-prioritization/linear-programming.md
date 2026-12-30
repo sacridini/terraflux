@@ -289,6 +289,48 @@ gap asked. In the results: the cost, the number and area of the units, the gap p
 the map. A sentence such as "the plan costs 44.0 million USD, within 0.003 % of the cheapest possible" is something
 Marxan's results cannot say. [Part 6](../evaluating-plans/) adds the importance of each place and a checklist.
 
+### In QGIS
+
+With the [QGIS plugin](/app/qgis-plugin/), add `features.tif`, `cost.tif`, `protected.tif` and `urban.tif` of [serra-verde.zip](/data/tutorials/spatial-prioritization/systematic-conservation-planning/serra-verde.zip).
+
+**Cells always chosen** and **Cells never chosen** lock the cells. **Largest gap to the best solution** is in **Advanced Parameters**.
+
+```tfqgisrun
+tool: prioritize_optimize
+id: plan
+with:
+  features: [features.tif]
+  cost: cost.tif
+  locked_in: protected.tif
+  locked_out: urban.tif
+  relative_targets: 0.3
+  gap: 0.001
+make: [solution, summary, coverage]
+expect:
+  solution: |
+    value,cells
+    0,3936
+    1,889
+```
+
+The same tool spends a budget, with another **Objective**. Half the cost of the plan without locks, and the least shortfall:
+
+```tfqgisrun
+tool: prioritize_optimize
+id: shortfall
+with:
+  features: [features.tif]
+  cost: cost.tif
+  objective: min_shortfall
+  budget: 18570
+  relative_targets: 0.3
+  gap: 0.005
+make: [solution, summary, coverage]
+```
+
+The most features held, each weighted by one over its total, asks for a list in **Weight of each feature**. The tool gives one
+plan: for a portfolio, the application or Python.
+
 ### In Python
 
 The chain of [part 1](../systematic-conservation-planning/#in-python), now with the locked areas. The two rasters are

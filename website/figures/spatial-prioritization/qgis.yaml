@@ -1,0 +1,11 @@
+# The pictures of QGIS in the spatial prioritisation tutorials (website/tools/qgis_shots.py).
+tutorials/spatial-prioritization/systematic-conservation-planning:
+  - { name: qgis-plan, window: plan, show: [solution], search: plan }
+tutorials/spatial-prioritization/marxan:
+  - { name: qgis-frequency, window: marxan, show: [frequency_map], search: marxan }
+tutorials/spatial-prioritization/zonation:
+  - { name: qgis-rank, window: ranking, show: [rank], search: zonation }
+tutorials/spatial-prioritization/evaluating-plans:
+  - { name: qgis-replacement, window: evaluation, show: [replacement], search: evaluate }
+tutorials/spatial-prioritization/multi-action-planning:
+  - { name: qgis-actions, window: plan, show: [maps], band: fire, search: actions }

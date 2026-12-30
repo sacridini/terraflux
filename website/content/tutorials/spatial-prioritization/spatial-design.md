@@ -423,6 +423,125 @@ Without the 20 % of strict protection, the plan has 452 strictly protected cells
 they move 81 cells into strict protection. Zoning plans make visible a choice that a plan of protected areas hides:
 how much of the targets may be met by land that is used.
 
+### In QGIS
+
+With the [QGIS plugin](/app/qgis-plugin/), add `features.tif` and `cost.tif` of [serra-verde.zip](/data/tutorials/spatial-prioritization/systematic-conservation-planning/serra-verde.zip).
+
+**Largest gap to the best solution** is in **Advanced Parameters**.
+
+```tfqgisrun
+tool: prioritize_optimize
+id: compact
+with:
+  features: [features.tif]
+  cost: cost.tif
+  relative_targets: 0.3
+  boundary_penalty: 0.01
+  gap: 0.01
+make: [solution, summary, coverage]
+```
+
+```tfqgisrun
+tool: prioritize_evaluate
+id: evaluation
+with:
+  features: [features.tif]
+  cost: cost.tif
+  solution: "@compact.solution"
+  relative_targets: 0.3
+```
+
+**Neighbours.** On blocks of 3 x 3 cells, each block chosen with at least two chosen neighbours, then back to the cells:
+
+```tfqgisrun
+tool: prioritize_coarsen
+id: blocks
+with:
+  cost: cost.tif
+  features: [features.tif]
+  factor: 3
+```
+
+```tfqgisrun
+tool: prioritize_optimize
+id: neighbours
+with:
+  features: ["@blocks.features"]
+  cost: "@blocks.cost"
+  relative_targets: 0.2
+  neighbors: 2
+  gap: 0.01
+  time_limit: 120
+```
+
+```tfqgisrun
+tool: prioritize_refine
+id: fine
+with:
+  selection: "@neighbours.solution"
+  like: cost.tif
+expect:
+  map: |
+    value,cells
+    1,572
+```
+
+**Connectivity.** The tapir is the second band of the features:
+
+```tfqgisrun
+tool: raster_calc
+id: tapir
+with:
+  a: "@blocks.features"
+  a_band: 2
+  expression: "a"
+```
+
+```tfqgisrun
+tool: prioritize_connectivity_matrix
+id: links
+with:
+  units: "@blocks.cost"
+  y: "@tapir.map"
+```
+
+```tfqgisrun
+tool: prioritize_optimize
+id: linked
+with:
+  features: ["@blocks.features"]
+  cost: "@blocks.cost"
+  connectivity_data: "@links.table"
+  relative_targets: 0.2
+  connectivity_penalty: 0.005
+  gap: 0.01
+```
+
+**Hexagons.** The hexagons are a layer of polygons, and the units chosen a table: join it to the hexagons to see them.
+
+```tfqgisrun
+tool: prioritize_h3_units
+id: hexagons
+with:
+  cost: cost.tif
+  resolution: 7
+expect:
+  units: 984
+```
+
+```tfqgisrun
+tool: prioritize_optimize_polygons
+id: hexplan
+with:
+  polygons: "@hexagons.units"
+  features: [features.tif]
+  relative_targets: 0.3
+  gap: 0.01
+make: [selection, summary, coverage]
+```
+
+The plan with **zones** needs a cost for each zone, which the tool does not take: use the application or Python.
+
 ### In Python
 
 The part's five plans are one chain each, on Serra Verde's own rasters. The first, with a boundary penalty
