@@ -170,6 +170,18 @@ height: 300
 caption: The GBIF records of the sloth by decade and basis of record. Before 1980 they are museum specimens; since 2000, observations (mostly photographs shared through iNaturalist), 8 452 of them in the 2020s alone. Recent records match recent climate layers better, but they are also the most clustered around towns and parks.
 ```
 
+### Download in QGIS
+
+*Download the records of a species (GBIF)*, of the [QGIS plugin](/app/qgis-plugin/), takes the same filters. It needs the network.
+
+```tfqgisrun
+tool: sdm_download_gbif
+id: gbif
+with:
+  species: Bradypus variegatus
+  limit: 300
+```
+
 ### Download in Python
 
 [`tf.sdm.download_gbif`][terraflux.sdm.download_gbif] is the same search and takes the same filters: `country` (a code
@@ -302,6 +314,38 @@ precise photographs of today.
     `coordinateUncertaintyInMeters` of a few metres) rarely suffer from centroid errors. [[sdm.reference_data]]
     returns any of the reference data sets (capitals and centroids, institutions, Natural Earth's land, urban
     areas and countries) as features, to draw them over your records and see what the tests compare against.
+
+### Cleaning in QGIS
+
+Add [acaule.csv](/data/tutorials/species-distributions/occurrence-data/acaule.csv). 284 of its records have no coordinates, and a table without them makes
+no point: the other 1,082 are the points that the tests look at. **Suspicious records** set to *flag* keeps them all, with a
+field for each test.
+
+```tfqgisrun
+tool: vector_from_table
+id: potato
+with:
+  table: acaule.csv
+  x: lon
+  y: lat
+  crs: "EPSG:4326"
+```
+
+```tfqgisrun
+tool: sdm_clean_occurrences
+id: flagged
+with:
+  occurrences: "@potato.vector"
+  action: flag
+  countries: ISO2
+expect:
+  counts: |
+    equal,zeros,capitals,seas,countries,outliers,total
+    2,6,5,15,28,24,40
+```
+
+The names of the species are spelled in 12 ways, but without a field in **Field with the species** all the points are one
+species. To see the suspicious records on the map, colour the points by the field `flagged` in **Layer Styling**.
 
 ### Cleaning in Python
 
@@ -464,6 +508,53 @@ How to choose the distance? There is no rule, but three guides:
 
 Thinning is random: another `seed` may keep different records (the same number or nearly). Report the distance
 and the seed.
+
+### One record per cell and thinning in QGIS
+
+With [bradypus.csv](/data/tutorials/species-distributions/ideas/bradypus.csv) and [bioclim.tif](/data/tutorials/species-distributions/ideas/bioclim.tif):
+
+```tfqgisrun
+tool: vector_from_table
+id: sloth
+with:
+  table: bradypus.csv
+  x: lon
+  y: lat
+  crs: "EPSG:4326"
+expect:
+  vector: 116
+```
+
+```tfqgisrun
+tool: sdm_clean_occurrences
+id: clean
+with:
+  occurrences: "@sloth.vector"
+expect:
+  occurrences: 113
+```
+
+```tfqgisrun
+tool: sdm_one_per_cell
+id: cells
+with:
+  occurrences: "@clean.occurrences"
+  raster: bioclim.tif
+expect:
+  occurrences: 92
+```
+
+```tfqgisrun
+tool: sdm_thin
+id: thin
+with:
+  occurrences: "@cells.occurrences"
+  distance: 50000
+expect:
+  occurrences: 83
+```
+
+For the other distances of the slider, **Run as Batch Process...** with a row for each.
 
 ### One record per cell and thinning in Python
 
@@ -680,6 +771,32 @@ share their bias; what the model learns from it is part 4's subject.
 The template [Species distribution model](../ideas/#a-virtual-species-first) uses the same input the other way
 round: it draws the *presences* of its virtual species with the suitability as the bias. [Part
 3](../predictors-and-background/) covers the background in full: how many points, from which area.
+
+### Target-group background in QGIS
+
+The records of the group are a GBIF download of your own, so these blocks take the sloth's cleaned records in their place, as
+the Python section does:
+
+```tfqgisrun
+tool: sdm_bias_surface
+id: effort
+with:
+  occurrences: "@clean.occurrences"
+  env: [bioclim.tif]
+```
+
+```tfqgisrun
+tool: sdm_background
+id: background
+with:
+  env: [bioclim.tif]
+  occurrences: "@thin.occurrences"
+  bias: "@effort.bias"
+  n: 2000
+  tryf: 1
+expect:
+  points: 1928
+```
 
 ### Target-group background in Python
 

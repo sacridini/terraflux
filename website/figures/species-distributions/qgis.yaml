@@ -1,0 +1,7 @@
+# The pictures of QGIS in the species distribution tutorials (website/tools/qgis_shots.py).
+tutorials/species-distributions/ideas:
+  - { name: qgis-suitability, window: first, show: [map], search: species distribution }
+tutorials/species-distributions/evaluation-and-thresholds:
+  - { name: qgis-binary, window: binary, show: [map], search: suitability }
+tutorials/species-distributions/projection-and-extrapolation:
+  - { name: qgis-shift, window: shift, show: [map], search: novel }

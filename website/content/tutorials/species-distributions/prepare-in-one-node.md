@@ -187,6 +187,48 @@ CoordinateCleaner's tests (capitals, seas, institutions), 21 duplicated a cell o
 at 50 km, leaving 83. Background points (2 000) were drawn within 500 km of the records; four predictors with VIF
 below 10 were kept (bio5, bio7, bio16, bio17); the records were split into five folds of spatial blocks of 500 km."
 
+### In QGIS
+
+With the [QGIS plugin](/app/qgis-plugin/), add [bradypus.csv](/data/tutorials/species-distributions/ideas/bradypus.csv) and [bioclim.tif](/data/tutorials/species-distributions/ideas/bioclim.tif). The records are a
+table: make points of them first.
+
+```tfqgisrun
+tool: vector_from_table
+id: sloth
+with:
+  table: bradypus.csv
+  x: lon
+  y: lat
+  crs: "EPSG:4326"
+expect:
+  vector: 116
+```
+
+The settings of the graph are those of *Species distribution model (Maxent)*, whose first step is this node. The cleaning, one
+record per cell and the VIF of 10 are always on; the rest has a field. *Preparation, step by step* is the report:
+
+```tfqgisrun
+tool: species_distribution
+id: careful
+with:
+  occurrences: "@sloth.vector"
+  env: [bioclim.tif]
+  accessible: 500000
+  background: 2000
+  thin: 50000
+  block_size: 500000
+  regmult: 2
+  classes: lqh
+make: [map, metrics, importance, records, report]
+expect:
+  report: |
+    step,presences,removed
+    input,116,0
+    clean,113,3
+    one per cell,92,21
+    thin,83,9
+```
+
 ### In Python
 
 [`tf.sdm.prepare`][terraflux.sdm.prepare] is the node: its arguments are the settings of the table, with the same names.

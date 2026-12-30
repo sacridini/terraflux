@@ -225,6 +225,80 @@ The selection drops bio1, bio6, bio9, bio12 and bio8, one at a time, and keeps f
 A threshold of 5 keeps the same four. They make ecological sense for a sloth: a slow mammal with a low and
 variable body temperature, sensitive to cold and to seasonality, that feeds on the leaves of evergreen trees.
 
+### Area and collinearity in QGIS
+
+With the [QGIS plugin](/app/qgis-plugin/), add [bradypus.csv](/data/tutorials/species-distributions/ideas/bradypus.csv) and [bioclim.tif](/data/tutorials/species-distributions/ideas/bioclim.tif). The records are a
+table: make points of them first.
+
+```tfqgisrun
+tool: vector_from_table
+id: sloth
+with:
+  table: bradypus.csv
+  x: lon
+  y: lat
+  crs: "EPSG:4326"
+expect:
+  vector: 116
+```
+
+The cleaning, one record per cell and the thinning of part 2, then the area within reach and the collinearity inside it:
+
+```tfqgisrun
+tool: sdm_clean_occurrences
+id: clean
+with:
+  occurrences: "@sloth.vector"
+```
+
+```tfqgisrun
+tool: sdm_one_per_cell
+id: cells
+with:
+  occurrences: "@clean.occurrences"
+  raster: bioclim.tif
+```
+
+```tfqgisrun
+tool: sdm_thin
+id: thin
+with:
+  occurrences: "@cells.occurrences"
+  distance: 50000
+expect:
+  occurrences: 83
+```
+
+```tfqgisrun
+tool: sdm_accessible_area
+id: area
+with:
+  occurrences: "@thin.occurrences"
+  distance: 500000
+```
+
+```tfqgisrun
+tool: sdm_vif
+id: vif
+with:
+  env: [bioclim.tif]
+  area: "@area.area"
+expect:
+  vif: |
+    bio5,bio7,bio8,bio12,bio16,bio17
+    5812.8,5452.5,39.0,36.9,18.7,9.0
+```
+
+```tfqgisrun
+tool: sdm_select_predictors
+id: select
+with:
+  env: [bioclim.tif]
+  area: "@area.area"
+```
+
+*Maps kept* is one file with a band for each variable left: bio5, bio7, bio16 and bio17.
+
 ### Area and collinearity in Python
 
 The same steps with the same seed, on the cleaned records of part 2 (the graph above thins the raw records for brevity;
@@ -316,6 +390,17 @@ unequal sizes. We use **500 km**, a common order of magnitude for climate at thi
     [[sdm.prepare]] takes `folds = { size = "auto" }` to size its blocks by the range of autocorrelation. Read the
     `layers` table first: with runaway ranges like these, give a size yourself.
 
+### The range of autocorrelation in QGIS
+
+The median range, in metres, is a number, in the **Log** of the tool; the table has the variogram of each map:
+
+```tfqgisrun
+tool: sdm_autocorrelation_range
+id: range
+with:
+  env: ["@select.env"]
+```
+
 ### The range of autocorrelation in Python
 
 [`tf.sdm.autocorrelation_range`][terraflux.sdm.autocorrelation_range] returns a dictionary: `range` (the median, in
@@ -386,6 +471,31 @@ Compare with a background drawn from the whole map:
 caption: Background points drawn from the accessible area (left of the handle) and from the whole map (right). The whole-map background includes the deserts of Mexico, the high Andes and Patagonia, places a sloth has never had access to and that are easy to tell apart from its records.
 before: { src: /img/tutorials/species-distributions/predictors-and-background/background_area.png, label: Accessible area }
 after: { src: /img/tutorials/species-distributions/predictors-and-background/background_all.png, label: Whole map }
+```
+
+### Background in QGIS
+
+```tfqgisrun
+tool: sdm_background
+id: background
+with:
+  env: ["@select.env"]
+  occurrences: "@thin.occurrences"
+  area: "@area.area"
+  n: 2000
+expect:
+  points: 2000
+```
+
+```tfqgisrun
+tool: sdm_dataset
+id: dataset
+with:
+  presences: "@thin.occurrences"
+  background: "@background.points"
+  env: ["@select.env"]
+expect:
+  records: 2083
 ```
 
 ### Background in Python

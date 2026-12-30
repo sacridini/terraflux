@@ -492,6 +492,115 @@ background and the folds they depend on: AUC, TSS, Boyce and the omission rates 
 binary map, give the method and the value of the threshold, the sensitivity it keeps, and the suitable area, and
 say why that method suits the use.
 
+### In QGIS
+
+With the [QGIS plugin](/app/qgis-plugin/), add [bradypus.csv](/data/tutorials/species-distributions/ideas/bradypus.csv) and [bioclim.tif](/data/tutorials/species-distributions/ideas/bioclim.tif). The records are a
+table: make points of them first.
+
+```tfqgisrun
+tool: vector_from_table
+id: sloth
+with:
+  table: bradypus.csv
+  x: lon
+  y: lat
+  crs: "EPSG:4326"
+expect:
+  vector: 116
+```
+
+The model of the part, with *Records used* and *Predictions for the records left out*, which are not made by default:
+
+```tfqgisrun
+tool: species_distribution
+id: model
+with:
+  occurrences: "@sloth.vector"
+  env: [bioclim.tif]
+  accessible: 500000
+  background: 2000
+  thin: 50000
+  block_size: 500000
+  regmult: 2
+  classes: lqh
+make: [map, metrics, summary, importance, records, predictions]
+```
+
+*Evaluate a map of suitability* takes the map, the presences and the background, from this model or from any other. The
+records are in one table: filter it twice, and make points of each.
+
+```tfqgisrun
+tool: table_filter
+id: p
+with:
+  table: "@model.records"
+  expression: presence == 1
+expect:
+  table: 83
+```
+
+```tfqgisrun
+tool: table_filter
+id: q
+with:
+  table: "@model.records"
+  expression: presence == 0
+expect:
+  table: 2000
+```
+
+```tfqgisrun
+tool: vector_from_table
+id: present
+with:
+  table: "@p.table"
+  x: x
+  y: y
+  crs: "EPSG:4326"
+```
+
+```tfqgisrun
+tool: vector_from_table
+id: around
+with:
+  table: "@q.table"
+  x: x
+  y: y
+  crs: "EPSG:4326"
+```
+
+```tfqgisrun
+tool: evaluate_suitability
+id: score
+with:
+  suitability: "@model.map"
+  presences: "@present.vector"
+  background: "@around.vector"
+expect:
+  stats: |
+    auc,max_tss,boyce
+    0.72,0.31,0.92
+  thresholds: |
+    max_spec_sens,p10,no_omission
+    0.66,0.33,0.18
+```
+
+The threshold of the largest sensitivity plus specificity, 0.66, makes the binary map:
+
+```tfqgisrun
+tool: raster_calc
+id: binary
+with:
+  a: "@model.map"
+  expression: "1 if a >= 0.66 else 0"
+expect:
+  map: |
+    value,cells
+    1,1041
+```
+
+![Where the sloth finds suitable places, in QGIS](/img/tutorials/species-distributions/evaluation-and-thresholds/qgis-binary.png "The cells above the threshold of 0.66 in QGIS.")
+
 ### In Python
 
 [`tf.sdm.evaluate`][terraflux.sdm.evaluate], [`tf.sdm.threshold`][terraflux.sdm.threshold],

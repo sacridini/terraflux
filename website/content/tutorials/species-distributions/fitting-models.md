@@ -213,6 +213,53 @@ From the command line, add `[outputs.summary]` with `from = "fit.summary"` (and 
 `curves.curves` and `importance.importance`) and run `terraflux run sloth-fit.toml --out results`: each table is
 written as a CSV file.
 
+### Prepare, fit and predict in QGIS
+
+With the [QGIS plugin](/app/qgis-plugin/), add [bradypus.csv](/data/tutorials/species-distributions/ideas/bradypus.csv) and [bioclim.tif](/data/tutorials/species-distributions/ideas/bioclim.tif). The records are a
+table: make points of them first.
+
+```tfqgisrun
+tool: vector_from_table
+id: sloth
+with:
+  table: bradypus.csv
+  x: lon
+  y: lat
+  crs: "EPSG:4326"
+expect:
+  vector: 116
+```
+
+**Least distance between records (m)** and **Side of the blocks (m)** are in **Advanced Parameters**. *Cross-validation in all*,
+*Response curves* and the *Preparation, step by step* are not made by default.
+
+```tfqgisrun
+tool: species_distribution
+id: maxent
+with:
+  occurrences: "@sloth.vector"
+  env: [bioclim.tif]
+  accessible: 500000
+  background: 2000
+  thin: 50000
+  block_size: 500000
+make: [map, metrics, summary, importance, curves, records]
+expect:
+  metrics: |
+    fold,n_test,auc_train,auc_test,tss,boyce
+    1,20,0.73,0.69,0.32,0.57
+    2,17,0.72,0.77,0.43,0.80
+    3,16,0.77,0.58,0.23,0.37
+    4,14,0.73,0.78,0.51,0.70
+    5,16,0.77,0.62,0.26,0.14
+  importance: |
+    predictor,importance
+    bio7,0.160
+    bio16,0.031
+    bio5,0.023
+    bio17,0.005
+```
+
 ### Prepare, fit and predict in Python
 
 The preparation of the graph is one call, [`tf.sdm.prepare`][terraflux.sdm.prepare] ([part 7](../prepare-in-one-node/#in-python)
@@ -330,6 +377,48 @@ params = { model = "random_forest", n_estimators = 500, max_depth = 3 }
 limit how finely each tree may split the records; `max_features` how many predictors a split tries (the square root
 of their number by default); `random_state` the seed. The forest is scikit-learn's, tree for tree.
 
+### The other algorithms in QGIS
+
+**Model** has the three. The trees of the forest are in **Advanced Parameters**:
+
+```tfqgisrun
+tool: species_distribution
+id: glm
+with:
+  occurrences: "@sloth.vector"
+  env: [bioclim.tif]
+  algorithm: glm
+  accessible: 500000
+  background: 2000
+  thin: 50000
+  block_size: 500000
+make: [map, metrics, summary, importance]
+expect:
+  summary: |
+    auc_test_mean,tss_mean
+    0.71,0.39
+```
+
+```tfqgisrun
+tool: species_distribution
+id: forest
+with:
+  occurrences: "@sloth.vector"
+  env: [bioclim.tif]
+  algorithm: random_forest
+  accessible: 500000
+  background: 2000
+  thin: 50000
+  block_size: 500000
+  trees: 500
+  depth: 3
+make: [map, metrics, summary, importance]
+expect:
+  summary: |
+    auc_test_mean,tss_mean
+    0.68,0.37
+```
+
 ### The other algorithms in Python
 
 `tf.sdm.fit` takes a dictionary of any scikit-learn estimators (anything with `fit` and `predict_proba`), fits each on
@@ -427,6 +516,39 @@ inputs = { records = "clusters.records" }
 [[sdm.spatial_blocks]] (`size` in metres on longitude and latitude records, `k`, hexagons or squares),
 [[sdm.quadrant_folds]], [[sdm.checkerboard_folds]] (which also needs the predictors on `env`, for their grid) and
 [[sdm.jackknife_folds]] (a fold per presence, for very few records) work the same way.
+
+### Other folds in QGIS
+
+**Folds are**, in **Advanced Parameters**: blocks, at random, quadrants, a checkerboard, clusters, or a fold for each record.
+
+```tfqgisrun
+tool: species_distribution
+id: random_folds
+with:
+  occurrences: "@sloth.vector"
+  env: [bioclim.tif]
+  accessible: 500000
+  background: 2000
+  thin: 50000
+  fold_method: random
+make: [map, metrics, summary, importance]
+```
+
+```tfqgisrun
+tool: species_distribution
+id: clusters
+with:
+  occurrences: "@sloth.vector"
+  env: [bioclim.tif]
+  accessible: 500000
+  background: 2000
+  thin: 50000
+  fold_method: clusters
+make: [map, metrics, summary, importance]
+```
+
+The tools of the folds (*Folds by spatial blocks* and the others of the group) give a layer of points with the field `fold`,
+for a model fitted elsewhere.
 
 ### Other folds in Python
 
@@ -652,6 +774,30 @@ difference is often large (Roberts et al., 2017; Valavi et al., 2019). Clusters 
 holds a whole region (Central America, the Atlantic forest), and omits a third of its presences, a test of
 **transfer** to regions the model has not seen. Choose the design for the use of the model: blocks for mapping
 within the region, clusters or quadrants when the model will be projected elsewhere.
+
+### Tuning in QGIS
+
+**Regularisation (maxnet)** and **Feature classes (maxnet)** are in **Advanced Parameters**. For the sweep of the slider, a
+row for each value in **Run as Batch Process...**. The model of the next parts:
+
+```tfqgisrun
+tool: species_distribution
+id: tuned
+with:
+  occurrences: "@sloth.vector"
+  env: [bioclim.tif]
+  accessible: 500000
+  background: 2000
+  thin: 50000
+  block_size: 500000
+  regmult: 2
+  classes: lqh
+make: [map, metrics, summary, importance]
+expect:
+  summary: |
+    auc_test_mean,boyce_mean
+    0.70,0.55
+```
 
 ### Tuning in Python
 

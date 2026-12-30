@@ -310,6 +310,121 @@ one assumption (the response continues) with another (it stops). Neither is data
 - Whether the model clamps, and the assumptions (no dispersal limits, no adaptation, the same accessible area).
 - With several climate models, the agreement between them (in how many is a cell suitable).
 
+### In QGIS
+
+With the [QGIS plugin](/app/qgis-plugin/), add [bradypus.csv](/data/tutorials/species-distributions/ideas/bradypus.csv) and [bioclim.tif](/data/tutorials/species-distributions/ideas/bioclim.tif). The records are a
+table: make points of them first.
+
+```tfqgisrun
+tool: vector_from_table
+id: sloth
+with:
+  table: bradypus.csv
+  x: lon
+  y: lat
+  crs: "EPSG:4326"
+expect:
+  vector: 116
+```
+
+The scenario is today's climate with two bands changed: bio5, the second band of the file, and bio17, the ninth.
+*Map a: band*, in **Advanced Parameters** of the calculator, chooses the band; *Add or replace a band* puts each back in its place.
+
+```tfqgisrun
+tool: raster_calc
+id: hotter
+with:
+  a: "bioclim.tif"
+  a_band: 2
+  expression: "a + 20"
+```
+
+```tfqgisrun
+tool: raster_calc
+id: drier
+with:
+  a: "bioclim.tif"
+  a_band: 9
+  expression: "a * 0.8"
+```
+
+```tfqgisrun
+tool: stack_set
+id: warm
+with:
+  stack: [bioclim.tif]
+  map: "@hotter.map"
+  name: bio5
+```
+
+```tfqgisrun
+tool: stack_set
+id: scenario
+with:
+  stack: ["@warm.stack"]
+  map: "@drier.map"
+  name: bio17
+```
+
+The model of parts 4 and 5 with the scenario in **Environment to project to**; choose where to save *Suitability projected*
+and *Records used*:
+
+```tfqgisrun
+tool: species_distribution
+id: model
+with:
+  occurrences: "@sloth.vector"
+  env: [bioclim.tif]
+  future: ["@scenario.stack"]
+  accessible: 500000
+  background: 2000
+  thin: 50000
+  block_size: 500000
+  regmult: 2
+  classes: lqh
+make: [map, projected, metrics, importance, records]
+```
+
+```tfqgisrun
+tool: raster_calc
+id: shift
+with:
+  a: "@model.map"
+  b: "@model.projected"
+  expression: "b - a"
+```
+
+![The change of the suitability in QGIS](/img/tutorials/species-distributions/projection-and-extrapolation/qgis-shift.png "The change of the sloth's suitability in the scenario, in QGIS: lower in nearly every place.")
+
+Where the scenario is new to the model: the three tools of the novelty take the *Records used*, and the model kept four of
+the variables.
+
+```tfqgisrun
+tool: sdm_mess
+id: mess
+with:
+  records: "@model.records"
+  env: ["@scenario.stack"]
+  full: true
+```
+
+```tfqgisrun
+tool: sdm_mop
+id: mop
+with:
+  records: "@model.records"
+  env: ["@scenario.stack"]
+  type: detailed
+```
+
+```tfqgisrun
+tool: sdm_exdet
+id: exdet
+with:
+  records: "@model.records"
+  env: ["@scenario.stack"]
+```
+
 ### In Python
 
 The model is the one of parts 4 and 5: the sloth prepared with the part's settings and MaxNet with `regmult=2` and

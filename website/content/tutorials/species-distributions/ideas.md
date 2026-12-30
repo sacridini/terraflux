@@ -392,6 +392,50 @@ this inflates the scores and how to draw a fairer background.
     area), which algorithm and settings, how it was evaluated (the folds) and with which scores, and which output
     the map shows. The `settings` output of [[sdm.prepare]] lists every choice, seeds included.
 
+### In QGIS
+
+With the [QGIS plugin](/app/qgis-plugin/), add [bradypus.csv](/data/tutorials/species-distributions/ideas/bradypus.csv) and [bioclim.tif](/data/tutorials/species-distributions/ideas/bioclim.tif). The records are a
+table: make points of them first.
+
+```tfqgisrun
+tool: vector_from_table
+id: sloth
+with:
+  table: bradypus.csv
+  x: lon
+  y: lat
+  crs: "EPSG:4326"
+expect:
+  vector: 116
+```
+
+*Species distribution model (Maxent)* does the rest of the graph, from the cleaning of the records to the map. The nine
+variables are the bands of one file. *Preparation, step by step*, the report, is not made by default.
+
+```tfqgisrun
+tool: species_distribution
+id: first
+with:
+  occurrences: "@sloth.vector"
+  env: [bioclim.tif]
+  background: 5000
+make: [map, metrics, summary, importance, report]
+expect:
+  report: |
+    step,presences,removed
+    input,116,0
+    clean,113,3
+    one per cell,92,21
+  summary: |
+    auc_test_mean,boyce_mean
+    0.86,0.63
+```
+
+![The suitability of the sloth in QGIS](/img/tutorials/species-distributions/ideas/qgis-suitability.png "The first model of the sloth in QGIS: its suitability, from 0 to 1.")
+
+The virtual species is made of the same tools as its graph: *Smooth random surface (Gaussian field)*, *Raster calculator
+(Terraflux)* and *Background points of a species*, with the suitability as **Sampling bias (weight of each cell)**.
+
 ### In Python
 
 The library ships the sloth's records and the climate as example data (the two files of the downloads above), so
