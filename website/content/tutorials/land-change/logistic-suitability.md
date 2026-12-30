@@ -313,6 +313,40 @@ The second number is the one that matters for a simulation. Report it, not the f
 (2001) introduced the ROC to land change modelling precisely to measure how well a suitability map points at
 the observed change, on the Ipswich watershed, in the same region of Massachusetts as these data.
 
+### In QGIS
+
+With the [QGIS plugin](/app/qgis-plugin/), add [pie_landuse.tif](/data/tutorials/land-change/clue-s-ideas/pie_landuse.tif) and [pie_drivers.tif](/data/tutorials/land-change/clue-s-ideas/pie_drivers.tif). **Drivers of each class**, in **Advanced Parameters**, has a line for each class with the names of its layers; empty, each class takes every driver.
+
+```tfqgisrun
+tool: suitability_logistic
+id: suitability
+with:
+  landscape: pie_landuse.tif
+  drivers: [pie_drivers.tif]
+  formulas: "1: elevation, slope; 2: elevation, slope, dist_built_1985; 3: elevation, slope"
+make: [suitability, model]
+expect:
+  suitability: |
+    band,mean
+    1,0.432
+    2,0.327
+    3,0.242
+```
+
+![The suitability of built land in QGIS](/img/tutorials/land-change/logistic-suitability/qgis-suitability.png "The suitability of built land, from the regression of its three drivers, in QGIS: band 2, with **Min / max** in **Symbology**.")
+
+*Regressions* is a file with the coefficients: *Suitability from regressions already fitted* takes it to the drivers of another year or
+place.
+
+```tfqgisrun
+tool: suitability_from_regressions
+id: again
+with:
+  drivers: [pie_drivers.tif]
+  landscape: pie_landuse.tif
+  regressions: "@suitability.model"
+```
+
 ### In Python
 
 [`S.LogisticRegression`][terraflux.simulate.LogisticRegression] does the work of [[glm.fit]] and [[glm.predict]] (R's

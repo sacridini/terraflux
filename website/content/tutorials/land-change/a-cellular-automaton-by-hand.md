@@ -318,6 +318,83 @@ the landscape, is deciding where change goes.
 **The limits.** The city stops at the water (blue) and leaves holes where the suitability is low: the
 suitability does constrain it, but only at its edge.
 
+### In QGIS
+
+The [QGIS plugin](/app/qgis-plugin/) has the tools of the landscape:
+
+```tfqgisrun
+tool: nlm_gaussian_field
+id: relief
+with:
+  rows: 150
+  columns: 150
+  range: 30
+  nugget: 0
+  seed: 41
+```
+
+```tfqgisrun
+tool: nlm_gaussian_field
+id: attraction
+with:
+  rows: 150
+  columns: 150
+  range: 20
+  seed: 42
+```
+
+```tfqgisrun
+tool: nlm_distance_gradient
+id: centre
+with:
+  rows: 150
+  columns: 150
+  origin: [72, 78, 72, 78]
+  nlmr_compat: false
+  rescale: false
+```
+
+```tfqgisrun
+tool: raster_calc
+id: suitability
+with:
+  a: "@attraction.map"
+  b: "@centre.map"
+  c: "@relief.map"
+  expression: "None if c < 0.3 or c > 0.75 else 0.6 * a + 0.4 * (1 - b / 106)"
+expect:
+  map: |
+    measure,value
+    cells,20319
+```
+
+```tfqgisrun
+tool: raster_calc
+id: town
+with:
+  a: "@centre.map"
+  b: "@suitability.map"
+  expression: "None if isnull(b) else a == 0"
+expect:
+  map: |
+    value,cells
+    1,33
+```
+
+One step of the rule is the calculator too, here the step 1:
+
+```tfqgisrun
+tool: raster_calc
+id: step1
+with:
+  a: "@town.map"
+  b: "@suitability.map"
+  expression: "1 if a == 0 and nbsum(a == 1, 1) >= 2 and b > 0.6 - 1 * 0.004 else a"
+```
+
+The next step takes this map as **Map a**, with 2 in place of 1. A loop of 40 steps is work for the application or for Python: the
+model designer of QGIS has no loops. The simulations of the next parts are tools with their loop inside.
+
 ### In Python
 
 An automaton like this one is a loop over numpy arrays, with scipy for the neighbourhood: the library supplies the

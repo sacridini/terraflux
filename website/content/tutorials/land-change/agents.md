@@ -463,6 +463,57 @@ concepts, Details) is the standard way to do it (Grimm et al., 2006, updated by 
 Terraflux the model file itself holds the rules, so publish it with the paper. Report the outcomes as
 distributions over runs with different parameters, as below, not as one run.
 
+### In QGIS
+
+*Simulate agents on their parcels*, of the [QGIS plugin](/app/qgis-plugin/), is the loop: the attributes at the start, the rules of each year and the attribute to map.
+
+```tfqgisrun
+tool: nlm_mosaic_tess
+id: mosaic
+with:
+  rows: 120
+  columns: 120
+  germs: 60
+  seed: 51
+```
+
+```tfqgisrun
+tool: raster_calc
+id: parcels
+with:
+  a: "@mosaic.map"
+  expression: "1 + floor(a * 100000)"
+```
+
+```tfqgisrun
+tool: nlm_gaussian_field
+id: fertility
+with:
+  rows: 120
+  columns: 120
+  range: 25
+  seed: 52
+save: { map: fertility.tif }
+```
+
+The rules call the maps by the names of their layers: rename the last one *fertility* (++f2++ in the **Layers** panel). They are the
+rules of the graph.
+
+```tfqgisrun
+tool: simulate_agents
+id: years
+with:
+  parcels: "@parcels.map"
+  maps: ["@fertility.map"]
+  begin: "wealth = 20\nfarming = 1"
+  rules: "price = 10 - step * 0.25\nincome = fertility * price * 2 if farming == 1 else 1\nwealth = wealth + income - 7\nfarming = farming if wealth > 0 else 0"
+  column: farming
+  times: 20
+make: [maps, summary, agents]
+```
+
+![The parcels still farmed, in QGIS](/img/tutorials/land-change/agents/qgis-farms.png "The parcels still farmed after 20 years, in QGIS: the layer has a band for each year, and **Symbology**, **Band**, chooses the one shown.")
+
 ## Settings that change the answer
 
 The yearly cost of 7 is a guess, as most numbers in agent rules are. Move the slider to see the parcels still

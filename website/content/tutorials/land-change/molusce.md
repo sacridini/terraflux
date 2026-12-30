@@ -273,6 +273,77 @@ changed (`info`), against the counts; and the validation, with the figure of mer
 disagreement rather than kappa alone ([[validate.kappa]] gives MOLUSCE's kappas; [[validate.error_budget]] its
 error budget).
 
+### In QGIS
+
+The [QGIS plugin](/app/qgis-plugin/) has the plugin's simulator. Add [sibuyan_landuse.tif](/data/tutorials/land-change/what-land-change-models-are/sibuyan_landuse.tif) and [sibuyan_drivers.tif](/data/tutorials/land-change/what-land-change-models-are/sibuyan_drivers.tif). The changes to make come from the two maps, with every change, however small:
+
+```tfqgisrun
+tool: change_suggest
+id: changes
+with:
+  maps: [sibuyan_landuse.tif]
+  least: 0
+```
+
+The potential from logistic regressions on three drivers, and one iteration from 1997:
+
+```tfqgisrun
+tool: suitability_logistic
+id: potential
+with:
+  landscape: sibuyan_landuse.tif
+  drivers: [sibuyan_drivers.tif]
+  formulas: "1: elevation, slope, dist_roads; 2: elevation, slope, dist_roads; 3: elevation, slope, dist_roads; 4: elevation, slope, dist_roads; 5: elevation, slope, dist_roads"
+```
+
+```tfqgisrun
+tool: simulate_molusce
+id: logistic
+with:
+  start: sibuyan_landuse.tif
+  potential: ["@potential.suitability"]
+  counts: "@changes.table"
+  times: 1
+  seed: 1
+make: [maps, info]
+```
+
+```tfqgisrun
+tool: validate_three_map
+id: three
+with:
+  t0: sibuyan_landuse.tif
+  t1: sibuyan_landuse.tif
+  t1_band: 2
+  simulated: "@logistic.maps"
+  simulated_band: 1
+  factors: [1, 2, 4, 8]
+make: [table, figure_of_merit]
+```
+
+The weights of evidence fitted in MOLUSCE or in Python come in a file, `molusce_weights.json` of [land-change-tables.zip](/data/tutorials/land-change/land-change-tables.zip). Two iterations from 2011:
+
+```tfqgisrun
+tool: molusce_total
+id: weights
+with:
+  drivers: [sibuyan_drivers.tif]
+  weights: molusce_weights.json
+```
+
+```tfqgisrun
+tool: simulate_molusce
+id: simulation
+with:
+  start: sibuyan_landuse.tif
+  start_band: 2
+  total: ["@weights.total"]
+  counts: "@changes.table"
+  times: 2
+  seed: 1
+make: [maps, info]
+```
+
 ### In Python
 
 The plugin's pieces are [`MolusceWoE`][terraflux.simulate.MolusceWoE] (its weights of evidence, fitted on the two

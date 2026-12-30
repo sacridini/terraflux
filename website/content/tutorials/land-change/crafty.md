@@ -342,6 +342,63 @@ against the demand of each service over time (the chart above), the land cover a
 unmanaged land. Compare scenarios of demand, and of behaviour (the thresholds), rather than presenting one run as
 a forecast.
 
+### In QGIS
+
+With the [QGIS plugin](/app/qgis-plugin/), the capitals and the managers at the start. The table of the kinds of managers has a column for each production and each sensitivity, and the
+demand a column for each service and a row for each step: `managers.csv` and `food_timber.csv`, of [land-change-tables.zip](/data/tutorials/land-change/land-change-tables.zip).
+
+```tfqgisrun
+tool: nlm_gaussian_field
+id: fertility
+with:
+  rows: 100
+  columns: 100
+  range: 15
+  seed: 101
+save: { map: fertility.tif }
+```
+
+```tfqgisrun
+tool: nlm_gaussian_field
+id: wood
+with:
+  rows: 100
+  columns: 100
+  range: 25
+  seed: 102
+save: { map: wood.tif }
+```
+
+```tfqgisrun
+tool: nlm_random_cluster
+id: start
+with:
+  rows: 100
+  columns: 100
+  p: 0.5
+  weights: [0.5, 0.5]
+  seed: 103
+```
+
+The managers call the capitals by the names of the layers: rename the first two *fertility* and *wood* (++f2++ in the **Layers** panel).
+
+```tfqgisrun
+tool: simulate_crafty
+id: simulation
+with:
+  start: "@start.map"
+  capitals: ["@fertility.map", "@wood.map"]
+  demand: food_timber.csv
+  seed: 7
+  afts: managers.csv
+  times: 20
+  search: 0.2
+  giving_up_rate: 0.2
+make: [cover, info]
+```
+
+![The land of farmers and foresters, in QGIS](/img/tutorials/land-change/crafty/qgis-cover.png "Who manages each cell after 20 steps (band 20, chosen in **Symbology**), in QGIS: 1 the farmers, 2 the foresters, 0 no one.")
+
 ## Settings that change the answer
 
 ### The share of cells offered each step

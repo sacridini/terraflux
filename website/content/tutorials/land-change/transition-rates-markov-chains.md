@@ -235,6 +235,25 @@ The period and its number of steps; the period's matrix (in probabilities, and t
 of one step or the rates of the transitions you simulate; any transition left out (negative or too rare); and, for
 a scenario, the matrix you gave and why.
 
+### In QGIS
+
+With the [QGIS plugin](/app/qgis-plugin/), add [sibuyan_landuse.tif](/data/tutorials/land-change/what-land-change-models-are/sibuyan_landuse.tif). The later map is another band of the same file: choose it in **Advanced Parameters**. The table has the rates of the whole period (`single`) and those
+of a year (`multi`), a row per pair of classes.
+
+```tfqgisrun
+tool: transition_rates
+id: chain
+with:
+  t0: sibuyan_landuse.tif
+  t1: sibuyan_landuse.tif
+  t1_band: 2
+  steps: 14
+```
+
+This table goes into the tools that simulate, and a scenario is the same table with other numbers: save it as CSV, halve the
+losses of the forest in a spreadsheet or with **Open Attribute Table** and give it to the next tool. The projection of the areas
+alone, without a map, is in the application and in Python.
+
 ### In Python
 
 [`S.Markov.from_maps`][terraflux.simulate.Markov] is [[markov.fit]]: the two maps and the number of steps between

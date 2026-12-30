@@ -349,6 +349,131 @@ allocation disagreement; the figure of merit at several resolutions (or the fuzz
 as a curve; the same numbers for persistence; and the map of hits, misses and false alarms. Say which seed or how
 many replicates (the mean and range over replicates are better than one run).
 
+### In QGIS
+
+With the [QGIS plugin](/app/qgis-plugin/), add [sibuyan_landuse.tif](/data/tutorials/land-change/what-land-change-models-are/sibuyan_landuse.tif) and [sibuyan_drivers.tif](/data/tutorials/land-change/what-land-change-models-are/sibuyan_drivers.tif), and simulate Sibuyan as in [part 3 of the Dinamica series](/tutorials/land-change/dinamica-on-sibuyan/#in-qgis):
+
+```tfqgisrun
+tool: simulate_dinamica
+id: simulation
+with:
+  t0: sibuyan_landuse.tif
+  t1: sibuyan_landuse.tif
+  t1_band: 2
+  drivers: [sibuyan_drivers.tif]
+  start: sibuyan_landuse.tif
+  steps: 14
+  times: 14
+  ranges: "dist_sea: 250, dist_roads: 250, dist_urban: 250, dist_streams: 250, elevation: 50, slope: 2, aspect: 30, pop_density: 50"
+  categorical: [diorite, ultramafic, sediments, no_erosion, moderate_erosion]
+make: [maps]
+```
+
+Each comparison is a tool. The simulated map is the band 14 of the result, in **Advanced Parameters**:
+
+```tfqgisrun
+tool: validate_agreement
+id: agreement
+with:
+  start: sibuyan_landuse.tif
+  observed: sibuyan_landuse.tif
+  observed_band: 2
+  simulated: "@simulation.maps"
+  simulated_band: 14
+expect:
+  table: |
+    figure_of_merit,hits,misses,false_alarms,wrong_hits
+    0.466,461,219,247,63
+```
+
+```tfqgisrun
+tool: validate_similarity
+id: similarity
+with:
+  start: sibuyan_landuse.tif
+  observed: sibuyan_landuse.tif
+  observed_band: 2
+  simulated: "@simulation.maps"
+  simulated_band: 14
+  windows: [1, 3, 5, 7, 9, 11]
+expect:
+  table: |
+    window,simulated,observed,minimum
+    1,0.598,0.620,0.598
+    3,0.744,0.706,0.706
+    5,0.789,0.742,0.742
+    11,0.802,0.759,0.759
+```
+
+```tfqgisrun
+tool: validate_three_map
+id: three
+with:
+  t0: sibuyan_landuse.tif
+  t1: sibuyan_landuse.tif
+  t1_band: 2
+  simulated: "@simulation.maps"
+  simulated_band: 14
+  factors: [1, 2, 4, 8, 16]
+make: [table, budget, figure_of_merit]
+```
+
+```tfqgisrun
+tool: validate_futures
+id: futures
+with:
+  reference: sibuyan_landuse.tif
+  reference_band: 2
+  original: sibuyan_landuse.tif
+  simulated: "@simulation.maps"
+  simulated_band: 14
+```
+
+```tfqgisrun
+tool: validate_kappa
+id: kappa
+with:
+  reference: sibuyan_landuse.tif
+  reference_band: 2
+  simulated: "@simulation.maps"
+  simulated_band: 14
+```
+
+```tfqgisrun
+tool: validate_error_budget
+id: levels
+with:
+  reference: sibuyan_landuse.tif
+  reference_band: 2
+  simulated: "@simulation.maps"
+  simulated_band: 14
+```
+
+![The hits and the misses in QGIS](/img/tutorials/land-change/validating-a-simulation/qgis-hits.png "Simulated against observed change, in QGIS.")
+
+The map of the hits comes from the calculator:
+
+```tfqgisrun
+tool: raster_calc
+id: hits
+with:
+  a: "sibuyan_landuse.tif"
+  b: "sibuyan_landuse.tif"
+  b_band: 2
+  c: "@simulation.maps"
+  c_band: 14
+  expression: "0 if a == b and a == c else 1 if a == b else 2 if a == c else 3 if b == c else 4"
+expect:
+  map: |
+    value,cells
+    1,247
+    2,219
+    3,461
+    4,63
+```
+
+0 is persistence, 1 a false alarm, 2 a miss, 3 a hit and 4 a change to the wrong class.
+
 ### In Python
 
 [`S.validate`][terraflux.simulate.validate] gathers the four comparisons of the model above (and

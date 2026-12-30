@@ -672,6 +672,58 @@ drivers were recomputed at each step and how, give the period of calibration and
 report the figure of merit at several resolutions for the model with and without the dynamic driver, with a
 null model of no change for reference.
 
+### In QGIS
+
+The [QGIS plugin](/app/qgis-plugin/) has the driver and the regressions, with [pie_landuse.tif](/data/tutorials/land-change/clue-s-ideas/pie_landuse.tif) and [pie_drivers.tif](/data/tutorials/land-change/clue-s-ideas/pie_drivers.tif):
+
+```tfqgisrun
+tool: dynamic_distance_to
+id: near
+with:
+  landscape: pie_landuse.tif
+  classes: 2
+  unit: cells
+```
+
+```tfqgisrun
+tool: raster_calc
+id: metres
+with:
+  a: "@near.distance"
+  expression: "a * 99.92"
+```
+
+```tfqgisrun
+tool: stack_set
+id: drivers
+with:
+  stack: [pie_drivers.tif]
+  map: "@metres.map"
+  name: dist_built_1985
+```
+
+```tfqgisrun
+tool: raster_calc
+id: expansion
+with:
+  a: "pie_landuse.tif"
+  b: "pie_landuse.tif"
+  b_band: 2
+  expression: "None if a == 2 else b"
+```
+
+```tfqgisrun
+tool: suitability_logistic
+id: suitability
+with:
+  landscape: "@expansion.map"
+  drivers: ["@drivers.stack"]
+  formulas: "1: elevation, slope; 2: elevation, slope, dist_built_1985; 3: elevation, slope"
+```
+
+The tools that simulate keep the drivers of the start in every year. A model whose drivers move with the map is a loop of its own: use the
+application or Python.
+
 ### In Python
 
 The same model with [`tf.simulate`](/python/api/simulate/): [`S.distance_to`][terraflux.simulate.distance_to] is

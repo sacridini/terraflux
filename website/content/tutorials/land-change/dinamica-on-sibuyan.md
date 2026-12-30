@@ -423,6 +423,68 @@ the drivers, their ranges and the significant weights (part 1); the patch settin
 number of replicates; the validation against an observed map with its metrics at several resolutions (the next
 series). Publish the model file: it holds every one of these choices, readable.
 
+### In QGIS
+
+The [QGIS plugin](/app/qgis-plugin/) has the whole model in one tool. Add [sibuyan_landuse.tif](/data/tutorials/land-change/what-land-change-models-are/sibuyan_landuse.tif) and [sibuyan_drivers.tif](/data/tutorials/land-change/what-land-change-models-are/sibuyan_drivers.tif). **Land use the simulation starts from** is the map of 1997, to
+compare the end with 2011; empty, the simulation goes on from 2011. The steps of the drivers and the categorical drivers are in
+**Advanced Parameters**; *Steps* and *Weights of evidence* are not made by default.
+
+```tfqgisrun
+tool: simulate_dinamica
+id: simulation
+with:
+  t0: sibuyan_landuse.tif
+  t1: sibuyan_landuse.tif
+  t1_band: 2
+  drivers: [sibuyan_drivers.tif]
+  start: sibuyan_landuse.tif
+  steps: 14
+  times: 14
+  ranges: "dist_sea: 250, dist_roads: 250, dist_urban: 250, dist_streams: 250, elevation: 50, slope: 2, aspect: 30, pop_density: 50"
+  categorical: [diorite, ultramafic, sediments, no_erosion, moderate_erosion]
+make: [maps, info, weights]
+```
+
+![The simulated map of 2011 in QGIS](/img/tutorials/land-change/dinamica-on-sibuyan/qgis-simulated.png "The last of the 14 simulated years, in QGIS: band 14, chosen in **Symbology**.")
+
+The result has a band for each year. The comparison with 2011 takes the last:
+
+```tfqgisrun
+tool: validate_agreement
+id: agreement
+with:
+  start: sibuyan_landuse.tif
+  observed: sibuyan_landuse.tif
+  observed_band: 2
+  simulated: "@simulation.maps"
+  simulated_band: 14
+expect:
+  table: |
+    figure_of_merit,hits,misses,false_alarms,wrong_hits
+    0.466,461,219,247,63
+```
+
+```tfqgisrun
+tool: validate_similarity
+id: similarity
+with:
+  start: sibuyan_landuse.tif
+  observed: sibuyan_landuse.tif
+  observed_band: 2
+  simulated: "@simulation.maps"
+  simulated_band: 14
+  windows: [1, 3, 5]
+expect:
+  table: |
+    window,minimum
+    1,0.598
+    3,0.706
+    5,0.742
+```
+
+Another **Seed** draws other patches. For the projection of the part, leave **Land use the simulation starts from** empty and set the
+steps to simulate.
+
 ### In Python
 
 The three fitted pieces of step 1 and the loop of step 2 are one [`Model`][terraflux.simulate.Model]:

@@ -378,6 +378,39 @@ and the transitions (a cross table of the start and the end, or the map above). 
 demand, a CLUMondo result is a *scenario*: say which assumptions drive it (here, the rice yield of twice the
 grassland's is what makes intensification attractive).
 
+### In QGIS
+
+*Simulate land systems (CLUMondo)*, of the [QGIS plugin](/app/qgis-plugin/), is the loop. Add [sibuyan_landuse.tif](/data/tutorials/land-change/what-land-change-models-are/sibuyan_landuse.tif) and [sibuyan_drivers.tif](/data/tutorials/land-change/what-land-change-models-are/sibuyan_drivers.tif), and take `clumondo_settings.json` from [land-change-tables.zip](/data/tutorials/land-change/land-change-tables.zip): the settings of step 5 in one file,
+which a text editor opens. The regressions first, with the five drivers of each system in **Drivers of each class**; *Regressions* is not made by default:
+
+```tfqgisrun
+tool: suitability_logistic
+id: suitability
+with:
+  landscape: sibuyan_landuse.tif
+  drivers: [sibuyan_drivers.tif]
+  formulas: "1: dist_sea, elevation, slope, dist_roads, dist_urban; 2: dist_sea, elevation, slope, dist_roads, dist_urban; 3: dist_sea, elevation, slope, dist_roads, dist_urban; 4: dist_sea, elevation, slope, dist_roads, dist_urban; 5: dist_sea, elevation, slope, dist_roads, dist_urban"
+make: [suitability, model]
+```
+
+The ten years, with the starting ages drawn from 1 to 10:
+
+```tfqgisrun
+tool: simulate_clumondo
+id: years
+with:
+  start: sibuyan_landuse.tif
+  drivers: [sibuyan_drivers.tif]
+  seed: 1
+  settings: clumondo_settings.json
+  regressions: "@suitability.model"
+  times: 10
+  max_age: 10
+make: [maps, info]
+```
+
+![The tenth year of CLUMondo in QGIS](/img/tutorials/land-change/clumondo/qgis-year-10.png "The land systems of Sibuyan after ten years, in QGIS: band 10, chosen in **Symbology**.")
+
 ### In Python
 
 The settings of step 5 are the arguments of [`CLUMondo`][terraflux.simulate.CLUMondo], with the tables as

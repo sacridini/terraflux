@@ -337,6 +337,55 @@ How to report a demand in a paper: its source (trend of which maps, which Markov
 table itself (or its first and last rows and its rate), the conversion from hectares to cells if any, and, for
 scenarios, the storyline behind each column.
 
+### In QGIS
+
+With the [QGIS plugin](/app/qgis-plugin/), add [pie_landuse.tif](/data/tutorials/land-change/clue-s-ideas/pie_landuse.tif). The trend, with the dates wanted in **Advanced Parameters**:
+
+```tfqgisrun
+tool: demand_from_maps
+id: trend
+with:
+  maps: [pie_landuse.tif]
+  out_times: [1985, 1990, 1995, 2000, 2005, 2010, 2015, 2020, 2025, 2030]
+expect:
+  demand: |
+    year,class_1,class_2
+    2030,38968,55487
+```
+
+The chain is a table of rates, which *Simulate land change (PLUS)* and *(Dinamica EGO)* fit by themselves:
+
+```tfqgisrun
+tool: transition_rates
+id: markov
+with:
+  t0: pie_landuse.tif
+  t1: pie_landuse.tif
+  t1_band: 3
+  steps: 14
+```
+
+A demand of your own is a table: a column for each class and a row for each year, the first the start, with the date in `year`. `protection.csv`, of
+[land-change-tables.zip](/data/tutorials/land-change/land-change-tables.zip), keeps the forest. Give it to *Simulate land change (CLUE-S)* in **Demand of your own (table)**, with [pie_drivers.tif](/data/tutorials/land-change/clue-s-ideas/pie_drivers.tif):
+
+```tfqgisrun
+tool: simulate_clue_s
+id: protected
+with:
+  start: pie_landuse.tif
+  drivers: [pie_drivers.tif]
+  seed: 1
+  elasticity: 0.2
+  formulas: "1: elevation, slope; 2: elevation, slope, dist_built_1985; 3: elevation, slope"
+  jitter: 0.0002
+  scale: 0.000001
+  max_iter: 1000
+  max_diff: 50
+  mean_diff: 50
+  demand_table: protection.csv
+make: [maps, info]
+```
+
 ### In Python
 
 The three demands are objects of [`tf.simulate`][terraflux.simulate.AreaDemand]: a table of cells with a row per year

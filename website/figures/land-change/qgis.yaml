@@ -1,0 +1,21 @@
+# The pictures of QGIS in the land change tutorials (website/tools/qgis_shots.py).
+tutorials/land-change/dinamica-on-sibuyan:
+  - { name: qgis-simulated, window: simulation, show: [maps], band: "14", search: simulate land }
+tutorials/land-change/clue-s-model:
+  - { name: qgis-simulated, window: simulation, show: [maps], band: "14", search: simulate land }
+tutorials/land-change/validating-a-simulation:
+  - { name: qgis-hits, window: hits, show: [map], search: simulated map }
+tutorials/land-change/roads-that-grow:
+  - { name: qgis-roads, window: roads, show: [distances], search: roads }
+tutorials/land-change/logistic-suitability:
+  - { name: qgis-suitability, window: suitability, show: [suitability], band: "2", search: suitability }
+tutorials/land-change/futures:
+  - { name: qgis-development, window: simulation, show: [development], search: futures,
+      band: "8", colours: { -1: ["#e6e6e6", Not developed], 0: ["#a8a8a8", Developed before], 1: ["#fed976", "1992"], 2: ["#feb24c", "1993"],
+        3: ["#fd8d3c", "1994"], 4: ["#fc4e2a", "1995"], 5: ["#e31a1c", "1996"], 6: ["#bd0026", "1997"], 7: ["#800026", "1998"], 8: ["#4d0018", "1999"] } }
+tutorials/land-change/agents:
+  - { name: qgis-farms, window: years, show: [maps], band: "20", search: agents }
+tutorials/land-change/crafty:
+  - { name: qgis-cover, window: simulation, show: [cover], band: "20", search: crafty }
+tutorials/land-change/clumondo:
+  - { name: qgis-year-10, window: years, show: [maps], band: "10", search: clumondo }

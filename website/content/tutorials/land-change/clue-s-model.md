@@ -375,6 +375,67 @@ The demand (its source, its table); the regressions (formulas, coefficients, the
 elasticities and any rules; the allocation's settings; whether every year converged (`steps.csv`); the validation
 on an observed map at several resolutions, against persistence.
 
+### In QGIS
+
+*Simulate land change (CLUE-S)*, of the [QGIS plugin](/app/qgis-plugin/), is the whole model. Add [pie_landuse.tif](/data/tutorials/land-change/clue-s-ideas/pie_landuse.tif) and [pie_drivers.tif](/data/tutorials/land-change/clue-s-ideas/pie_drivers.tif): the three bands of the first are the observed maps,
+from which the demand comes, and its first band the start. **Drivers of each class**, in **Advanced Parameters**, has a line for each class with the names of its layers; empty, each class takes every driver.
+
+```tfqgisrun
+tool: simulate_clue_s
+id: simulation
+with:
+  start: pie_landuse.tif
+  drivers: [pie_drivers.tif]
+  observed: [pie_landuse.tif]
+  seed: 1
+  elasticity: 0.2
+  formulas: "1: elevation, slope; 2: elevation, slope, dist_built_1985; 3: elevation, slope"
+  jitter: 0.0002
+  scale: 0.000001
+  max_iter: 1000
+  max_diff: 50
+  mean_diff: 50
+make: [maps, info]
+expect:
+  info: |
+    step,cells_1,cells_2,cells_3
+    1,48690,37610,27263
+    2,48374,38151,27038
+    14,45355,43427,24781
+```
+
+![The simulated map of 1999 in QGIS](/img/tutorials/land-change/clue-s-model/qgis-simulated.png "CLUE-S's map of 1999, in QGIS: band 14, chosen in **Symbology**.")
+
+The result has a band for each year; the last against the map observed in 1999:
+
+```tfqgisrun
+tool: validate_agreement
+id: agreement
+with:
+  start: pie_landuse.tif
+  observed: pie_landuse.tif
+  observed_band: 3
+  simulated: "@simulation.maps"
+  simulated_band: 14
+expect:
+  table: |
+    overall,figure_of_merit,hits,misses,false_alarms,wrong_hits
+    0.790,0.063,1609,5948,16892,1021
+```
+
+```tfqgisrun
+tool: validate_three_map
+id: three
+with:
+  t0: pie_landuse.tif
+  t1: pie_landuse.tif
+  t1_band: 3
+  simulated: "@simulation.maps"
+  simulated_band: 14
+  factors: [1, 2, 4, 8, 16]
+make: [table, figure_of_merit]
+```
+
 ### In Python
 
 The whole model is a [`Model`][terraflux.simulate.Model]: the regressions of node 1 and 2

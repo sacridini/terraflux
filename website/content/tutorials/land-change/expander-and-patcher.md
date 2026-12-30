@@ -348,6 +348,70 @@ The patch settings of every transition (a table like the one above), how they we
 calibration period, given, or calibrated), the isometry, the `prune_factor` and the window. If the settings were
 calibrated, the metric and the range tried ([Calibration and many runs](/tutorials/land-change/calibration-and-many-runs/)).
 
+### In QGIS
+
+The [QGIS plugin](/app/qgis-plugin/) has the landscape drawn by chance, and *Simulate land change (Dinamica EGO)* has the rest: the chain, the weights, the
+probabilities and the two functions.
+
+```tfqgisrun
+tool: nlm_random_cluster
+id: land
+with:
+  rows: 150
+  columns: 150
+  p: 0.5
+  weights: [0.8, 0.2]
+  seed: 4
+```
+
+```tfqgisrun
+tool: nlm_gaussian_field
+id: suitability
+with:
+  rows: 150
+  columns: 150
+  range: 30
+  seed: 5
+save: { map: suitability.tif }
+```
+
+```tfqgisrun
+tool: raster_calc
+id: observed
+with:
+  a: "@land.map"
+  b: "@suitability.map"
+  expression: "2 if a == 1 and b > 0.68 else a"
+```
+
+**Share of the change that expands patches** is the Expander's share; the sizes of the patches are measured on the observed change.
+
+```tfqgisrun
+tool: simulate_dinamica
+id: step
+with:
+  t0: "@land.map"
+  t1: "@observed.map"
+  drivers: ["@suitability.map"]
+  start: "@land.map"
+  steps: 1
+  times: 1
+  expansion: 0.5
+  increment: 0.05
+make: [maps, info]
+```
+
+The sizes measured on Sibuyan, with [sibuyan_landuse.tif](/data/tutorials/land-change/what-land-change-models-are/sibuyan_landuse.tif):
+
+```tfqgisrun
+tool: patch_sizes_observed
+id: patches
+with:
+  t0: sibuyan_landuse.tif
+  t1: sibuyan_landuse.tif
+  t1_band: 2
+```
+
 ### In Python
 
 [`ExpanderPatcher`][terraflux.simulate.ExpanderPatcher] is node 8 and 9 in one: its settings are the `expansion`

@@ -549,6 +549,162 @@ those of Brandão & Souza, 2006); a constructor that builds several times faster
 simulated forest too fast. Report the landscape metrics that matter to your question (the interior, the
 patches, the edge) for runs with and without growing roads.
 
+### In QGIS
+
+The frontier of step 1, with the tools of the [QGIS plugin](/app/qgis-plugin/):
+
+```tfqgisrun
+tool: nlm_distance_gradient
+id: highway
+with:
+  rows: 250
+  columns: 250
+  resolution: 100
+  origin: [40, 40, 1, 250]
+  nlmr_compat: false
+  rescale: false
+```
+
+```tfqgisrun
+tool: nlm_gaussian_field
+id: noise
+with:
+  rows: 250
+  columns: 250
+  resolution: 100
+  range: 15
+  seed: 21
+```
+
+```tfqgisrun
+tool: nlm_gaussian_field
+id: relief
+with:
+  rows: 250
+  columns: 250
+  resolution: 100
+  range: 40
+  seed: 22
+```
+
+```tfqgisrun
+tool: nlm_gaussian_field
+id: worth
+with:
+  rows: 250
+  columns: 250
+  resolution: 100
+  range: 30
+  seed: 23
+```
+
+```tfqgisrun
+tool: raster_calc
+id: roads0
+with:
+  a: "@highway.map"
+  expression: "1 if a == 0 else 0"
+expect:
+  map: |
+    value,cells
+    1,250
+```
+
+```tfqgisrun
+tool: raster_calc
+id: land0
+with:
+  a: "@highway.map"
+  b: "@noise.map"
+  expression: "2 if a < 500 + 2500 * b else 1"
+```
+
+```tfqgisrun
+tool: raster_calc
+id: friction
+with:
+  a: "@relief.map"
+  expression: "1 + 30 * a * a * a"
+```
+
+```tfqgisrun
+tool: raster_calc
+id: attraction
+with:
+  a: "@land0.map"
+  b: "@worth.map"
+  expression: "b if a == 1 else 0"
+```
+
+One step by hand, a tool for each functor:
+
+```tfqgisrun
+tool: dynamic_distance_to
+id: near
+with:
+  landscape: "@roads0.map"
+  classes: 1
+```
+
+```tfqgisrun
+tool: raster_calc
+id: band
+with:
+  a: "@attraction.map"
+  b: "@near.distance"
+  expression: "a if b >= 1500 and b <= 4000 else None"
+```
+
+```tfqgisrun
+tool: dinamica_destinations
+id: ends
+with:
+  attraction: "@band.map"
+  seed: 1
+  quadrants: [2, 2]
+  min_distance: 2000
+```
+
+```tfqgisrun
+tool: dinamica_cost_map
+id: cost
+with:
+  sources: "@roads0.map"
+  friction: "@friction.map"
+```
+
+```tfqgisrun
+tool: dinamica_pathways
+id: paths
+with:
+  network: "@roads0.map"
+  sources: "@ends.map"
+  cost: "@cost.cost"
+  seed: 2
+  lottery: true
+```
+
+*Simulate the opening of roads* repeats the four, with the same attraction at every step:
+
+```tfqgisrun
+tool: simulate_roads
+id: roads
+with:
+  network: "@roads0.map"
+  friction: "@friction.map"
+  attraction: "@attraction.map"
+  seed: 1
+  times: 5
+  distance: [1500, 4000]
+  spacing: 2000
+  quadrants: [2, 2]
+make: [maps, distances]
+```
+
+![Five steps of roads in QGIS](/img/tutorials/land-change/roads-that-grow/qgis-roads.png "The distance to the roads after five steps, in QGIS.")
+
+Roads and clearing that feed each other, as in step 3, are a loop of both: the application or Python.
+
 ### In Python
 
 [`S.RoadBuilder`][terraflux.simulate.RoadBuilder] is [[dinamica.roads]], and

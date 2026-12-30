@@ -372,6 +372,90 @@ Every rule, in words and as the model writes it: the matrix with its codes, the 
 restricted areas (their source and area), the history at the start and where it came from. And for each run,
 whether every year converged (`steps.csv`): rules make convergence harder.
 
+### In QGIS
+
+The rules are fields of *Simulate land change (CLUE-S)*, of the [QGIS plugin](/app/qgis-plugin/). Add [pie_landuse.tif](/data/tutorials/land-change/clue-s-ideas/pie_landuse.tif), [pie_drivers.tif](/data/tutorials/land-change/clue-s-ideas/pie_drivers.tif), [pie_restrictions.tif](/data/tutorials/land-change/clue-s-rules/pie_restrictions.tif) and [pie_history.tif](/data/tutorials/land-change/clue-s-rules/pie_history.tif); the conversion matrices are the tables
+`built_stays.csv` and `lulcc_matrix.csv` of [land-change-tables.zip](/data/tutorials/land-change/land-change-tables.zip). The cells that may not change:
+
+```tfqgisrun
+tool: simulate_clue_s
+id: restricted
+with:
+  start: pie_landuse.tif
+  drivers: [pie_drivers.tif]
+  observed: [pie_landuse.tif]
+  seed: 1
+  elasticity: 0.2
+  formulas: "1: elevation, slope; 2: elevation, slope, dist_built_1985; 3: elevation, slope"
+  jitter: 0.0002
+  scale: 0.000001
+  max_iter: 1000
+  max_diff: 50
+  mean_diff: 50
+  restrictions: pie_restrictions.tif
+make: [maps, info]
+```
+
+Built land that stays built:
+
+```tfqgisrun
+tool: simulate_clue_s
+id: stays
+with:
+  start: pie_landuse.tif
+  drivers: [pie_drivers.tif]
+  observed: [pie_landuse.tif]
+  seed: 1
+  elasticity: 0.2
+  formulas: "1: elevation, slope; 2: elevation, slope, dist_built_1985; 3: elevation, slope"
+  jitter: 0.0002
+  scale: 0.000001
+  max_iter: 1000
+  max_diff: 50
+  mean_diff: 50
+  allowed: built_stays.csv
+make: [maps, info]
+```
+
+Every rule at once. The codes of time and demand of lulcc's matrix work as in the graph; **Share of the neighbours each class needs** takes `2: 0.3`:
+
+```tfqgisrun
+tool: simulate_clue_s
+id: every
+with:
+  start: pie_landuse.tif
+  drivers: [pie_drivers.tif]
+  observed: [pie_landuse.tif]
+  seed: 1
+  elasticity: 0.2
+  formulas: "1: elevation, slope; 2: elevation, slope, dist_built_1985; 3: elevation, slope"
+  jitter: 0.0002
+  scale: 0.000001
+  max_iter: 1000
+  max_diff: 50
+  mean_diff: 50
+  restrictions: pie_restrictions.tif
+  history: pie_history.tif
+  allowed: lulcc_matrix.csv
+  neighbourhood: "2: 0.3"
+make: [maps, info]
+```
+
+```tfqgisrun
+tool: validate_agreement
+id: agreement
+with:
+  start: pie_landuse.tif
+  observed: pie_landuse.tif
+  observed_band: 3
+  simulated: "@every.maps"
+  simulated_band: 14
+expect:
+  table: |
+    overall,figure_of_merit
+    0.851,0.061
+```
+
 ### In Python
 
 Every rule is an argument of [`Rules`][terraflux.simulate.Rules] (the settings of node 7 and the inputs of the

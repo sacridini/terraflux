@@ -278,6 +278,49 @@ The drivers and why each is there; the transitions modelled; the increments (or 
 driver; the bars of the most important drivers of each transition (as above); the association between drivers;
 and any weight edited by hand, with its reason.
 
+### In QGIS
+
+With the [QGIS plugin](/app/qgis-plugin/), add [sibuyan_landuse.tif](/data/tutorials/land-change/what-land-change-models-are/sibuyan_landuse.tif) and [sibuyan_drivers.tif](/data/tutorials/land-change/what-land-change-models-are/sibuyan_drivers.tif). The step of each driver goes in **Step of each driver**, in **Advanced Parameters**, by the name of the
+band; the soil maps in **Categorical drivers**.
+
+```tfqgisrun
+tool: transition_rates
+id: chain
+with:
+  t0: sibuyan_landuse.tif
+  t1: sibuyan_landuse.tif
+  t1_band: 2
+  steps: 14
+```
+
+```tfqgisrun
+tool: weights_of_evidence
+id: weights
+with:
+  t0: sibuyan_landuse.tif
+  t1: sibuyan_landuse.tif
+  t1_band: 2
+  drivers: [sibuyan_drivers.tif]
+  ranges: "dist_sea: 250, dist_roads: 250, dist_urban: 250, dist_streams: 250, elevation: 50, slope: 2, aspect: 30, pop_density: 50"
+  categorical: [diorite, ultramafic, sediments, no_erosion, moderate_erosion]
+  rates: "@chain.markov"
+make: [table, model]
+expect:
+  table: 677
+```
+
+```tfqgisrun
+tool: change_probability
+id: probability
+with:
+  landscape: sibuyan_landuse.tif
+  drivers: [sibuyan_drivers.tif]
+  weights: "@weights.model"
+```
+
+In the table, a row per range of each driver and transition. The drivers are numbered from 0 in the order of their names.
+*Probability of each change* has a band per transition, such as `1->3`.
+
 ### In Python
 
 [`S.WeightsOfEvidence`][terraflux.simulate.WeightsOfEvidence] is [[woe.fit]], with the same settings, and its

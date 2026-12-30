@@ -338,6 +338,69 @@ What to report from this step, in a paper: the maps of both dates and their clas
 cells or km² and in % of the class), the share of the landscape that changed, and which transitions you model and
 why.
 
+### In QGIS
+
+With the [QGIS plugin](/app/qgis-plugin/), add [sibuyan_landuse.tif](/data/tutorials/land-change/what-land-change-models-are/sibuyan_landuse.tif). The later map is another band of the same file: choose it in **Advanced Parameters**.
+
+```tfqgisrun
+tool: change_crosstab
+id: crosstab
+with:
+  from: sibuyan_landuse.tif
+  to: sibuyan_landuse.tif
+  to_band: 2
+expect:
+  table: |
+    from,from_1,from_2,from_3,from_4,from_5
+    1,4160,126,320,116,1
+    2,0,1140,18,0,0
+    3,0,77,745,16,1
+    4,0,61,7,156,0
+    5,0,0,0,0,282
+```
+
+```tfqgisrun
+tool: change_components
+id: components
+with:
+  from: sibuyan_landuse.tif
+  to: sibuyan_landuse.tif
+  to_band: 2
+expect:
+  overall: |
+    quantity,exchange,shift,overall
+    563,50,130,743
+```
+
+```tfqgisrun
+tool: change_suggest
+id: suggest
+with:
+  maps: [sibuyan_landuse.tif]
+expect:
+  table: |
+    cells,from,to,of_change,of_class
+    320,1,3,43.1,6.8
+    126,1,2,17.0,2.7
+    116,1,4,15.6,2.5
+    77,3,2,10.4,9.2
+    61,4,2,8.2,27.2
+```
+
+```tfqgisrun
+tool: raster_calc
+id: changed
+with:
+  a: "sibuyan_landuse.tif"
+  b: "sibuyan_landuse.tif"
+  b_band: 2
+  expression: "b if a != b else 0"
+expect:
+  map: |
+    value,cells
+    0,6483
+```
+
 ### In Python
 
 The library's land change module is [`tf.simulate`](/python/api/simulate/), and it ships Sibuyan's two maps, so nothing

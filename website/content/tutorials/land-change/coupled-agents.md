@@ -606,6 +606,13 @@ one place, with a demand that does not change, moves the change elsewhere: the d
 another model. To make the east's protection *reduce* the change, the demand itself must come from agents that
 respond to it, as the population does in the coupled model above.
 
+### In QGIS
+
+The [QGIS plugin](/app/qgis-plugin/) has the models apart, not the loop that joins them: *Simulate agents on their parcels*
+([Agents](/tutorials/land-change/agents/#in-qgis)), *Simulate the competition for land (CRAFTY)* ([CRAFTY](/tutorials/land-change/crafty/#in-qgis)) and *Simulate
+land change (CLUE-S)* ([The CLUE-S model](/tutorials/land-change/clue-s-model/#in-qgis)). People who answer to the land at every step need the
+application or Python.
+
 ## Settings that change the answer
 
 ### The growth of the population

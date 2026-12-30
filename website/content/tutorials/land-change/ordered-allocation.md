@@ -288,6 +288,34 @@ one when you want a single, repeatable map that depends on nothing but the suita
 The order and why; stochastic or deterministic and the seeds; whether every year met the demand (`steps.csv` and
 the warnings); the regressions and the demand as for CLUE-S; and the validation at several resolutions.
 
+### In QGIS
+
+With the [QGIS plugin](/app/qgis-plugin/), add [pie_landuse.tif](/data/tutorials/land-change/clue-s-ideas/pie_landuse.tif) and [pie_drivers.tif](/data/tutorials/land-change/clue-s-ideas/pie_drivers.tif). **Drivers of each class**, in **Advanced Parameters**, has a line for each class with the names of its layers; empty, each class takes every driver. **Classes in the order served** is the order of the part: built, forest, other.
+
+```tfqgisrun
+tool: simulate_ordered
+id: simulation
+with:
+  start: pie_landuse.tif
+  drivers: [pie_drivers.tif]
+  observed: [pie_landuse.tif]
+  seed: 1
+  order: [2, 1, 3]
+  formulas: "1: elevation, slope; 2: elevation, slope, dist_built_1985; 3: elevation, slope"
+make: [maps, info]
+```
+
+```tfqgisrun
+tool: validate_agreement
+id: agreement
+with:
+  start: pie_landuse.tif
+  observed: pie_landuse.tif
+  observed_band: 3
+  simulated: "@simulation.maps"
+  simulated_band: 14
+```
+
 ### In Python
 
 The ordered allocation is [`S.Ordered`][terraflux.simulate.Ordered] (`order`, and `stochastic=False` for the

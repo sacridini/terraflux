@@ -434,6 +434,110 @@ their unit, the isometry, the `prune_factor`, the regrowth rule and whether logg
 Report the stock taken and the remaining quota per step, the area logged, and how far from the roads the harvest
 went; with several seeds, their range.
 
+### In QGIS
+
+The [QGIS plugin](/app/qgis-plugin/) has the tools of the forest, of its timber and of one harvest:
+
+```tfqgisrun
+tool: nlm_random_cluster
+id: land
+with:
+  rows: 200
+  columns: 200
+  resolution: 100
+  p: 0.55
+  weights: [0.8, 0.2]
+  seed: 7
+expect:
+  map: |
+    value,cells
+    1,30873
+```
+
+```tfqgisrun
+tool: nlm_gaussian_field
+id: richness
+with:
+  rows: 200
+  columns: 200
+  resolution: 100
+  range: 25
+  seed: 8
+```
+
+```tfqgisrun
+tool: nlm_distance_gradient
+id: road
+with:
+  rows: 200
+  columns: 200
+  resolution: 100
+  origin: [60, 60, 1, 200]
+  nlmr_compat: false
+  rescale: false
+```
+
+```tfqgisrun
+tool: raster_calc
+id: timber
+with:
+  a: "@land.map"
+  b: "@richness.map"
+  expression: "10 + 30 * b if a == 1 else 0"
+```
+
+```tfqgisrun
+tool: raster_calc
+id: access
+with:
+  a: "@timber.map"
+  b: "@road.map"
+  expression: "exp(-b / 3000) if a > 0 else 0"
+```
+
+```tfqgisrun
+tool: dinamica_continuous_patcher
+id: logging
+with:
+  stock: "@timber.map"
+  probability: "@access.map"
+  quota: 15000
+  seed: 1
+  mean: 25
+  variance: 200
+  isometry: 1.5
+make: [stock, probability, taken, info]
+```
+
+A second year takes *Stock left* and *Probability left* of the first, after the calculator gives the forest a year of growth, with 2 in
+**Step** (an advanced setting) so that other patches are drawn:
+
+```tfqgisrun
+tool: raster_calc
+id: regrown
+with:
+  a: "@logging.stock"
+  b: "@timber.map"
+  expression: "min(b, a + b / 30)"
+```
+
+```tfqgisrun
+tool: dinamica_continuous_patcher
+id: second
+with:
+  stock: "@regrown.map"
+  probability: "@logging.probability"
+  quota: 15000
+  step: 2
+  seed: 1
+  mean: 25
+  variance: 200
+  isometry: 1.5
+make: [stock, taken, info]
+```
+
+Thirty years are a loop, in the application or in Python.
+
 ### In Python
 
 [`S.ContinuousPatcher`][terraflux.simulate.ContinuousPatcher] is [[dinamica.continuous_patcher]]. The graph's forest,

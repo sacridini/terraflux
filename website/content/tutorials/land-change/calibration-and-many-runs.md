@@ -116,6 +116,59 @@ worker ran each task, in how many seconds, and any error. The full help of the c
 submit
 ```
 
+### Replicates in QGIS
+
+The [QGIS plugin](/app/qgis-plugin/) runs a simulation once, with the **Seed** of its form. For replicates, use **Run as Batch Process...** at the foot of *Simulate land change
+(Dinamica EGO)*, with a row for each seed. The settings are those of [Dinamica EGO on Sibuyan](/tutorials/land-change/dinamica-on-sibuyan/#in-qgis), with the maps
+[sibuyan_landuse.tif](/data/tutorials/land-change/what-land-change-models-are/sibuyan_landuse.tif) and [sibuyan_drivers.tif](/data/tutorials/land-change/what-land-change-models-are/sibuyan_drivers.tif). Two of them, and the cells that changed in both:
+
+```tfqgisrun
+tool: simulate_dinamica
+id: first
+with:
+  t0: sibuyan_landuse.tif
+  t1: sibuyan_landuse.tif
+  t1_band: 2
+  drivers: [sibuyan_drivers.tif]
+  start: sibuyan_landuse.tif
+  steps: 14
+  times: 14
+  ranges: "dist_sea: 250, dist_roads: 250, dist_urban: 250, dist_streams: 250, elevation: 50, slope: 2, aspect: 30, pop_density: 50"
+  categorical: [diorite, ultramafic, sediments, no_erosion, moderate_erosion]
+make: [maps]
+```
+
+```tfqgisrun
+tool: simulate_dinamica
+id: other
+with:
+  t0: sibuyan_landuse.tif
+  t1: sibuyan_landuse.tif
+  t1_band: 2
+  drivers: [sibuyan_drivers.tif]
+  start: sibuyan_landuse.tif
+  steps: 14
+  times: 14
+  ranges: "dist_sea: 250, dist_roads: 250, dist_urban: 250, dist_streams: 250, elevation: 50, slope: 2, aspect: 30, pop_density: 50"
+  categorical: [diorite, ultramafic, sediments, no_erosion, moderate_erosion]
+  seed: 2
+make: [maps]
+```
+
+```tfqgisrun
+tool: raster_calc
+id: changed
+with:
+  a: "sibuyan_landuse.tif"
+  b: "@first.maps"
+  b_band: 14
+  c: "@other.maps"
+  c_band: 14
+  expression: "(b != a) + (c != a)"
+```
+
+Fifty replicates, scenarios and the calibration are one command each in the application and in Python.
+
 ### Replicates in Python
 
 [`S.scenarios`][terraflux.simulate.scenarios] runs a model many times, in parallel, replicate `r` with the seed

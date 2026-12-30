@@ -275,6 +275,45 @@ south-west lose 81 and 103 cells as before: the regions do not exchange their de
 The regions and why (administrative, ecological), their demands (tables or chains, and their source), whether the
 potential is global or per region, and the simulated change per region next to the observed one.
 
+### In QGIS
+
+With the [QGIS plugin](/app/qgis-plugin/), add [sibuyan_landuse.tif](/data/tutorials/land-change/what-land-change-models-are/sibuyan_landuse.tif), [sibuyan_drivers.tif](/data/tutorials/land-change/what-land-change-models-are/sibuyan_drivers.tif) and, of [land-change-tables.zip](/data/tutorials/land-change/land-change-tables.zip), `sectors.tif` and `sectors_demand.csv`: a row for each sector and year, with the cells of each class. Both go into
+the fields of the regions of *Simulate land change (CLUE-S)*; the table is in **Advanced Parameters**.
+
+```tfqgisrun
+tool: simulate_clue_s
+id: simulation
+with:
+  start: sibuyan_landuse.tif
+  drivers: [sibuyan_drivers.tif]
+  regions: sectors.tif
+  seed: 1
+  elasticity: 0.3
+  regional_table: sectors_demand.csv
+  formulas: "1: dist_sea, elevation, slope, dist_roads, dist_urban; 2: dist_sea, elevation, slope, dist_roads, dist_urban; 3: dist_sea, elevation, slope, dist_roads, dist_urban; 4: dist_sea, elevation, slope, dist_roads, dist_urban; 5: dist_sea, elevation, slope, dist_roads, dist_urban"
+  jitter: 0.0001
+  scale: 0.0005
+  max_iter: 1000
+  max_diff: 20
+  mean_diff: 10
+make: [maps, info]
+```
+
+The forest of each sector, at the start and at the end:
+
+```tfqgisrun
+tool: raster_calc
+id: forest
+with:
+  a: "sectors.tif"
+  b: "sibuyan_landuse.tif"
+  c: "@simulation.maps"
+  c_band: 14
+  expression: "100 * a + 10 * (b == 1) + (c == 1)"
+```
+
+The first digit is the sector, the second 1 where there was forest, and the third 1 where forest is left.
+
 ### In Python
 
 [`S.Regional`][terraflux.simulate.Regional] is [[demand.regional]]: a map of region ids and a demand for each. The

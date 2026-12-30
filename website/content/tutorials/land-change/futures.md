@@ -362,6 +362,100 @@ The demand of each subregion and its source; the pressure's settings; the potent
 the patch library (its period, the number and sizes of patches); the calibrated compactness and how it was chosen;
 the incentive power; the validation against an observed map; replicates (several seeds).
 
+### In QGIS
+
+With the [QGIS plugin](/app/qgis-plugin/), add [pie_landuse.tif](/data/tutorials/land-change/clue-s-ideas/pie_landuse.tif), [pie_drivers.tif](/data/tutorials/land-change/clue-s-ideas/pie_drivers.tif) and, of [land-change-tables.zip](/data/tutorials/land-change/land-change-tables.zip), `subregions.tif`, `potential.csv` and `development.csv`. The developed land of each year, the pressure and
+the library of patches:
+
+```tfqgisrun
+tool: raster_calc
+id: dev1985
+with:
+  a: "pie_landuse.tif"
+  expression: "a == 2"
+```
+
+```tfqgisrun
+tool: raster_calc
+id: dev1991
+with:
+  a: "pie_landuse.tif"
+  a_band: 2
+  expression: "a == 2"
+expect:
+  map: |
+    value,cells
+    1,40350
+```
+
+```tfqgisrun
+tool: futures_devpressure
+id: pressure
+with:
+  developed: "@dev1991.map"
+```
+
+```tfqgisrun
+tool: futures_patch_library
+id: patches
+with:
+  start: "@dev1985.map"
+  end: "@dev1991.map"
+  subregions: subregions.tif
+  per_subregion: true
+expect:
+  table: 1139
+```
+
+`potential.csv` has the coefficients of the two regressions of the part, fitted outside the tool, and `development.csv` the cells to develop
+in each year:
+
+```tfqgisrun
+tool: simulate_futures
+id: simulation
+with:
+  landscape: "@dev1991.map"
+  pressure: "@pressure.map"
+  seed: 1
+  drivers: [pie_drivers.tif]
+  subregions: subregions.tif
+  potential: potential.csv
+  demand: development.csv
+  patch_sizes: "@patches.table"
+  compactness_mean: 0.7
+  compactness_range: 0.3
+make: [maps, development, info]
+```
+
+![The year each cell was developed, in QGIS](/img/tutorials/land-change/futures/qgis-development.png "The year in which FUTURES developed each cell, in QGIS: band 8 (1999), with names and quieter colours given in **Symbology**.")
+
+The developed land of 1999 against the simulated:
+
+```tfqgisrun
+tool: raster_calc
+id: dev1999
+with:
+  a: "pie_landuse.tif"
+  a_band: 3
+  expression: "a == 2"
+expect:
+  map: |
+    value,cells
+    1,43455
+```
+
+```tfqgisrun
+tool: validate_futures
+id: validation
+with:
+  reference: "@dev1999.map"
+  original: "@dev1991.map"
+  simulated: "@simulation.maps"
+  simulated_band: 8
+```
+
+The compactness is chosen by *Calibrate the patches of urban growth (FUTURES)*, with the pressure of 1985 and the demand of 1986 to 1991.
+
 ### In Python
 
 Each node of step 1 is a piece of the library: [`development_pressure`][terraflux.simulate.development_pressure]

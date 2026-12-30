@@ -268,6 +268,95 @@ evidence, compare the contrast of the two variables ([Weights of evidence](/tuto
 Report the masses and their source, the exponent and how it was chosen, the units, and whether the potential
 was recomputed during the simulation.
 
+### In QGIS
+
+With the tools of the [QGIS plugin](/app/qgis-plugin/), the towns and their pull:
+
+```tfqgisrun
+tool: nlm_percolation
+id: spots
+with:
+  rows: 250
+  columns: 250
+  resolution: 100
+  prob: 0.0004
+  seed: 31
+```
+
+```tfqgisrun
+tool: nlm_gaussian_field
+id: size
+with:
+  rows: 250
+  columns: 250
+  resolution: 100
+  range: 60
+  seed: 32
+```
+
+```tfqgisrun
+tool: raster_calc
+id: towns
+with:
+  a: "@spots.map"
+  b: "@size.map"
+  expression: "round(500 + 40000 * b * b * b) if a == 1 else None"
+```
+
+```tfqgisrun
+tool: surface_gravity
+id: pull
+with:
+  sources: "@towns.map"
+expect:
+  map: |
+    measure,value
+    min,3.6
+    max,13143
+```
+
+Its use as a driver: the distance to the nearest town, the land cleared around the towns and the probability of clearing.
+
+```tfqgisrun
+tool: raster_calc
+id: is_town
+with:
+  a: "@towns.map"
+  expression: "0 if isnull(a) else 1"
+expect:
+  map: |
+    value,cells
+    1,28
+```
+
+```tfqgisrun
+tool: dynamic_distance_to
+id: nearest
+with:
+  landscape: "@is_town.map"
+  classes: 1
+```
+
+```tfqgisrun
+tool: raster_calc
+id: land
+with:
+  a: "@nearest.distance"
+  expression: "2 if a <= 300 else 1"
+```
+
+```tfqgisrun
+tool: raster_calc
+id: by_pull
+with:
+  a: "@land.map"
+  b: "@pull.map"
+  expression: "b / (b + 500) if a == 1 else 0"
+```
+
+The map of the pull goes among the **Drivers** of the tools that simulate, such as *Simulate land change (Dinamica EGO)*. A study area smaller than
+the region of the towns goes in **Mask**: the towns outside it still pull.
+
 ### In Python
 
 [`tf.surface.gravity`][terraflux.surface.gravity] is node 4: the sources are the cells with a value, the value is

@@ -358,6 +358,61 @@ What this part's runs show, and how to read the same things in your own model:
 In a paper, report the demand (its source and its table), the regressions (their drivers and coefficients),
 the elasticities and rules, the allocation's settings, and whether every step converged.
 
+### In QGIS
+
+With the [QGIS plugin](/app/qgis-plugin/), add [pie_landuse.tif](/data/tutorials/land-change/clue-s-ideas/pie_landuse.tif) and [pie_drivers.tif](/data/tutorials/land-change/clue-s-ideas/pie_drivers.tif). The suitability and the demand each have a tool. **Drivers of each class**, in **Advanced Parameters**, has a line for each class with the names of its layers; empty, each class takes every driver.
+
+```tfqgisrun
+tool: suitability_logistic
+id: suitability
+with:
+  landscape: pie_landuse.tif
+  drivers: [pie_drivers.tif]
+  formulas: "1: elevation, slope; 2: elevation, slope, dist_built_1985; 3: elevation, slope"
+expect:
+  suitability: |
+    band,mean
+    1,0.432
+    2,0.327
+    3,0.242
+```
+
+```tfqgisrun
+tool: demand_from_maps
+id: demand
+with:
+  maps: [pie_landuse.tif]
+expect:
+  demand: |
+    year,class_1,class_2,class_3
+    1985,49013,37122,27428
+    1986,48683,37660,27220
+    1999,45377,43455,24731
+```
+
+*Simulate land change (CLUE-S)* makes both by itself, and the competition: its settings of the iteration are those of the part, in **Advanced
+Parameters**.
+
+```tfqgisrun
+tool: simulate_clue_s
+id: clue
+with:
+  start: pie_landuse.tif
+  drivers: [pie_drivers.tif]
+  observed: [pie_landuse.tif]
+  seed: 1
+  elasticity: 0.2
+  formulas: "1: elevation, slope; 2: elevation, slope, dist_built_1985; 3: elevation, slope"
+  jitter: 0.0002
+  scale: 0.000001
+  max_iter: 1000
+  max_diff: 50
+  mean_diff: 50
+make: [maps, info]
+```
+
+The [next parts](/tutorials/land-change/clue-s-model/#in-qgis) read its result.
+
 ### In Python
 
 [`tf.simulate`](/python/api/simulate/) has CLUE-S as one piece of a model: the suitability

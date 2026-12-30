@@ -401,6 +401,45 @@ allocation's), the CARS settings, and the figure of merit at several resolutions
 if you ran several seeds. The validation tutorials on [the category page](/tutorials/#land-change) explain these
 measures in detail.
 
+### In QGIS
+
+*Simulate land change (PLUS)*, of the [QGIS plugin](/app/qgis-plugin/), has the three steps: the random forests of LEAS, the Markov chain and CARS. Add [pie_landuse.tif](/data/tutorials/land-change/clue-s-ideas/pie_landuse.tif) and [pie_drivers.tif](/data/tutorials/land-change/clue-s-ideas/pie_drivers.tif). The settings are
+those of the part; the forest draws other samples, so the maps differ in detail from the ones above.
+
+```tfqgisrun
+tool: simulate_plus
+id: simulation
+with:
+  t0: pie_landuse.tif
+  t1: pie_landuse.tif
+  t1_band: 2
+  drivers: [pie_drivers.tif]
+  steps: 6
+  times: 8
+  seed: 1
+  weights: "1: 0.5, 2: 1, 3: 0.3"
+  step_size: 50
+  n_estimators: 50
+  sample: 0.05
+make: [maps, info, importance]
+```
+
+The simulation starts from the later map, 1991, when **Land use the simulation starts from** is empty. Against 1999:
+
+```tfqgisrun
+tool: validate_three_map
+id: three
+with:
+  t0: pie_landuse.tif
+  t0_band: 2
+  t1: pie_landuse.tif
+  t1_band: 3
+  simulated: "@simulation.maps"
+  simulated_band: 8
+  factors: [1, 2, 4, 8, 16]
+make: [table, figure_of_merit]
+```
+
 ### CARS in Python
 
 The loop and the validation of steps 3 and 4 are a [`Model`][terraflux.simulate.Model] with
