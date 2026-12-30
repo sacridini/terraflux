@@ -1662,7 +1662,90 @@
   ],
   "access": "global",
   "container": false,
-  "advice": "The stocks of each class in Mg of carbon per hectare (cite them); CO2 is carbon times 44/12. A loss is an emission at once here: decay of the dead wood and the soil over the years is not modelled."
+  "advice": "The stocks of each class in Mg of carbon per hectare (cite them); CO2 is carbon times 44/12. A loss is an emission at once here: carbon.release spreads it over the years, pool by pool."
+ },
+ {
+  "name": "carbon.release",
+  "doc": "The emissions of land change over the years, by carbon pool: what a pool loses where a class gives way to another is committed in the year of the change and released by the pool's schedule, at once, in equal parts over some years or by a constant rate of decay (a bookkeeping model). The year of a change is the first of its release. What a pool gains is a removal in the year of the change; for the growth of a secondary forest with its age, use carbon.emissions.",
+  "inputs": [
+   {
+    "name": "maps",
+    "type": "raster",
+    "required": true,
+    "doc": "the maps of classes, a layer per date (years)"
+   }
+  ],
+  "outputs": [
+   {
+    "name": "years",
+    "type": "table",
+    "required": true,
+    "doc": "a row per year: year, committed, released, removals, net (released less removals), stored (committed and not released yet), t of CO2 or of C"
+   },
+   {
+    "name": "pools",
+    "type": "table",
+    "required": true,
+    "doc": "a row per year and pool: year, pool, committed, released, removals, stored"
+   },
+   {
+    "name": "committed",
+    "type": "map",
+    "required": true,
+    "doc": "every cell's committed emission over the series, t per hectare"
+   }
+  ],
+  "params": [
+   {
+    "name": "stock",
+    "type": "any",
+    "required": true,
+    "doc": "the stock of each class in each pool, tC/ha: {class: {pool: stock}}"
+   },
+   {
+    "name": "release",
+    "type": "any",
+    "required": true,
+    "doc": "how each pool's loss is released: {pool: \"immediate\", {years} (equal parts), {rate} (decay a year; 0 never) or a list of {share, years or rate} whose shares sum to 1}; or \"vmd0055\", Verra's: above_ground and litter at once, below_ground and dead_wood over 10 years, soil and wood_products over 20"
+   },
+   {
+    "name": "until",
+    "type": "integer",
+    "required": false,
+    "doc": "the last year of the tables (default: the last map's)"
+   },
+   {
+    "name": "timing",
+    "type": "text",
+    "required": false,
+    "doc": "the year of the changes between two maps: even (default, the same area every year of the period) or end (all in the later map's year, as carbon.emissions)",
+    "choices": [
+     "even",
+     "end"
+    ]
+   },
+   {
+    "name": "co2",
+    "type": "bool",
+    "required": false,
+    "doc": "in tonnes of CO2 (C × 44/12; default true), else of carbon"
+   },
+   {
+    "name": "times",
+    "type": "any",
+    "required": false,
+    "doc": "the years of the maps (default: the layers' names)"
+   },
+   {
+    "name": "cell_area",
+    "type": "number",
+    "required": false,
+    "doc": "a cell's area in m2 (default: the cells' sides)"
+   }
+  ],
+  "access": "global",
+  "container": false,
+  "advice": "The schedule decides the emissions of each year, never their total: say where it comes from (vmd0055 is Verra's default). The years before the first map are not counted: what older clearings still release is missing."
  },
  {
   "name": "cars.step",
@@ -5534,7 +5617,7 @@
     "name": "id",
     "type": "text",
     "required": false,
-    "doc": "the regions' id column (default 1, 2...)"
+    "doc": "the regions' column of ids or names (default 1, 2...)"
    },
    {
     "name": "distance",
@@ -8196,7 +8279,7 @@
  },
  {
   "name": "forest_code.app",
-  "doc": "The Áreas de Preservação Permanente of Brazil's Forest Code (Lei 12.651/2012, art. 4): the margins of rivers from the channel's edge by their width (30 m below 10 m wide, 50 m to 50, 100 m to 200, 200 m to 600, 500 m beyond), of natural lakes by their area (100 m, 50 m up to 20 ha; 30 m in urban zones), 50 m around springs and from veredas, slopes above 45°, hilltops, land above 1,800 m and protected classes (mangroves, restingas); in rural areas consolidated by 22 July 2008, art. 61-A's narrower margins by the property's fiscal modules (rivers and lakes 5, 8 and 15 m up to 1, 2 and 4 modules, lakes 30 m and rivers the programme's width beyond; springs 15 m; veredas 30 or 50 m); art. 61-B caps the recomposition of a property of up to 4 modules at 10% (up to 2 modules) or 20% of its area (output recompose). In map units of metres.",
+  "doc": "The Áreas de Preservação Permanente of Brazil's Forest Code (Lei 12.651/2012, art. 4): the margins of rivers from the channel's edge by their width (30 m below 10 m wide, 50 m to 50, 100 m to 200, 200 m to 600, 500 m beyond), of natural lakes by their area (100 m, 50 m up to 20 ha; 30 m in urban zones), 50 m around springs and from veredas, slopes above 45°, hilltops, the edges of tablelands, land above 1,800 m and protected classes (mangroves, restingas); in rural areas consolidated by 22 July 2008, art. 61-A's narrower margins by the property's fiscal modules (rivers and lakes 5, 8 and 15 m up to 1, 2 and 4 modules, lakes 30 m and rivers the programme's width beyond; springs 15 m; veredas 30 or 50 m); art. 61-B caps the recomposition of a property of up to 4 modules at 10% (up to 2 modules) or 20% of its area (output recompose). In map units of metres.",
   "inputs": [
    {
     "name": "rivers",
@@ -8253,6 +8336,12 @@
     "doc": "the hilltops' APPs (surface.hilltop, non-zero)"
    },
    {
+    "name": "tablelands",
+    "type": "map",
+    "required": false,
+    "doc": "the tablelands' edges (surface.tableland, non-zero)"
+   },
+   {
     "name": "landcover",
     "type": "map",
     "required": false,
@@ -8276,13 +8365,13 @@
     "name": "app",
     "type": "map",
     "required": true,
-    "doc": "the APP of every cell: 1 river, 2 lake, 3 spring, 4 vereda, 5 slope, 6 hilltop, 7 altitude, 8 protected class (the first that applies); 0 none"
+    "doc": "the APP of every cell: 1 river, 2 lake, 3 spring, 4 vereda, 5 slope, 6 hilltop, 7 altitude, 8 protected class, 9 tableland's edge (the first that applies); 0 none"
    },
    {
     "name": "table",
     "type": "table",
     "required": true,
-    "doc": "a row per kind: kind (1-8), cells, area_ha (overlaps in each)"
+    "doc": "a row per kind: kind (1-9), cells, area_ha (overlaps in each)"
    },
    {
     "name": "recompose",
@@ -8327,6 +8416,85 @@
   "container": false
  },
  {
+  "name": "forest_code.compensate",
+  "doc": "The Reserva Legal's deficits made up for with other properties' surplus (Lei 12.651/2012, art. 66): an equivalent area in the same biome and, in another state, in a priority area (§§ 5 and 6); what was cleared after 22 July 2008 cannot be compensated. The most area compensated in all and, among the ways to do that, the nearest (the least area times distance). The potential of a region, not a market: prices, owners who do not take part and the states' own rules are not in it.",
+  "inputs": [
+   {
+    "name": "properties",
+    "type": "map",
+    "required": true,
+    "doc": "the rural properties (ids), as forest_code.reserve's"
+   },
+   {
+    "name": "reserve",
+    "type": "table",
+    "required": true,
+    "doc": "the balance: forest_code.reserve's table, made with vegetation_2008 (without it every deficit is taken as compensable)"
+   },
+   {
+    "name": "biome",
+    "type": "map",
+    "required": false,
+    "doc": "the biomes (codes); a property is of the one it has most of"
+   },
+   {
+    "name": "state",
+    "type": "map",
+    "required": false,
+    "doc": "the states (codes); a property is of the one it has most of"
+   },
+   {
+    "name": "priority",
+    "type": "map",
+    "required": false,
+    "doc": "the priority areas (non-zero) for the compensation from another state: half a property or more"
+   }
+  ],
+  "outputs": [
+   {
+    "name": "pairs",
+    "type": "table",
+    "required": true,
+    "doc": "a row per arrangement: property (with the deficit), offered_by, area_ha, distance (between their centres), biome"
+   },
+   {
+    "name": "properties",
+    "type": "table",
+    "required": true,
+    "doc": "a row per property: property, biome and state (with their maps), deficit_ha, compensable_ha, compensated_ha, remaining_ha (the deficit left), offer_ha, used_ha"
+   },
+   {
+    "name": "biomes",
+    "type": "table",
+    "required": true,
+    "doc": "a row per biome: biome, deficit_ha, compensable_ha, offer_ha, compensated_ha, uncovered_ha"
+   },
+   {
+    "name": "balance",
+    "type": "map",
+    "required": true,
+    "doc": "every property's surplus not used (positive) or deficit left (negative), ha"
+   }
+  ],
+  "params": [
+   {
+    "name": "max_distance",
+    "type": "number",
+    "required": false,
+    "doc": "the largest distance between two properties' centres, map units (default: any)"
+   },
+   {
+    "name": "small_quotas",
+    "type": "bool",
+    "required": false,
+    "doc": "also offer the vegetation in the Reserva Legal of the properties of up to 4 fiscal modules, which may give quotas (CRA; art. 44, § 4)"
+   }
+  ],
+  "access": "global",
+  "container": false,
+  "advice": "Give forest_code.reserve the vegetation of 22 July 2008: only the deficit there was then can be compensated (art. 66). The pairs are the potential of the region, not a forecast: owners and prices are not in it."
+ },
+ {
   "name": "forest_code.reserve",
   "doc": "The balance of every rural property's Reserva Legal (Lei 12.651/2012): the share of its area it must keep in native vegetation (art. 12: 80% in the Amazon's forests, 35% in its cerrado, 20% in its campos gerais and the rest of the country; a map of the share, or one for all), its native vegetation counted outside the APPs and, as art. 15 allows, inside them, and its deficit or surplus; the properties of up to 4 fiscal modules on 22 July 2008 keep only the vegetation they had then (art. 67).",
   "inputs": [
@@ -8366,7 +8534,7 @@
     "name": "table",
     "type": "table",
     "required": true,
-    "doc": "a row per property: property, area_ha, modules, native_ha, app_ha, app_native_ha, share, required_ha, counted_ha, deficit_ha, surplus_ha"
+    "doc": "a row per property: property, area_ha, modules, native_ha, app_ha, app_native_ha, share, required_ha, counted_ha, deficit_ha, surplus_ha, deficit_2008_ha (the deficit there was on 22 July 2008; NaN without vegetation_2008)"
    },
    {
     "name": "balance",
@@ -10109,6 +10277,129 @@
   "container": false
  },
  {
+  "name": "hydro.remove_barriers",
+  "doc": "The barriers (dams, weirs, culverts) to remove from a river network under a budget: the set that gains the most connectivity, by the dendritic connectivity index. hydro.dci ranks the barriers by what each gives alone; together they give more or less than the sum (of two dams in a row, one is worth little without the other). The best set for every cost up to the budget, proven the best while gap is 0.",
+  "inputs": [
+   {
+    "name": "dem",
+    "type": "map",
+    "required": true,
+    "doc": "the elevations (no value: missing), best with depressions filled"
+   },
+   {
+    "name": "streams",
+    "type": "map",
+    "required": true,
+    "doc": "the river network: non-zero on its cells (hydro.streams, the links)"
+   },
+   {
+    "name": "barriers",
+    "type": "vector",
+    "required": true,
+    "doc": "the barriers as points, moved onto the streams; their cost, and their passability from the attributes pass_u and pass_d, or passability (0 to 1)"
+   },
+   {
+    "name": "weights",
+    "type": "map",
+    "required": false,
+    "doc": "the habitat of each cell: a segment weighs the length of its cells times this (default 1)"
+   }
+  ],
+  "outputs": [
+   {
+    "name": "curve",
+    "type": "table",
+    "required": true,
+    "doc": "the best set of every cost up to the budget, each better than the ones before: cost, removed (how many), dci (the objective, 0 to 100), gain (over no removal)"
+   },
+   {
+    "name": "barriers",
+    "type": "vector",
+    "required": true,
+    "doc": "the barriers moved, their attributes and removed (1 in the best set of the budget, else 0) and first_cost (the cost of the first set of the curve that has it)"
+   },
+   {
+    "name": "table",
+    "type": "table",
+    "required": true,
+    "doc": "a row per network with barriers: network, barriers, removed, cost, dci_p, dci_d and, after the removals of the budget, dci_p_after, dci_d_after"
+   },
+   {
+    "name": "gap",
+    "type": "number",
+    "required": true,
+    "doc": "how far the sets may be from the best, percent of the objective: 0, they are proven the best"
+   }
+  ],
+  "params": [
+   {
+    "name": "flats",
+    "type": "bool",
+    "required": false,
+    "doc": "drain flat areas towards lower terrain and away from higher terrain (Barnes et al. 2014; default true)"
+   },
+   {
+    "name": "budget",
+    "type": "number",
+    "required": true,
+    "doc": "the most the removals may cost together"
+   },
+   {
+    "name": "cost",
+    "type": "text",
+    "required": false,
+    "doc": "the attribute with each barrier's cost; without a value it cannot be removed (default cost, or 1 each without that attribute: the budget is then a number of barriers)"
+   },
+   {
+    "name": "objective",
+    "type": "text",
+    "required": false,
+    "doc": "potamodromous (default: the chance that a fish can swim between two points of the river) or diadromous (between the mouth and a point: species that come from the sea)",
+    "choices": [
+     "potamodromous",
+     "diadromous"
+    ]
+   },
+   {
+    "name": "after",
+    "type": "text",
+    "required": false,
+    "doc": "the attribute with a barrier's passability once treated, each way, for a fish ladder instead of a removal (default pass_after, or 1 without it)"
+   },
+   {
+    "name": "passability",
+    "type": "number",
+    "required": false,
+    "doc": "of the barriers without pass_u, pass_d or passability attributes (0: impassable)"
+   },
+   {
+    "name": "direction",
+    "type": "text",
+    "required": false,
+    "doc": "symmetric (default: the product of the passabilities up and down at every barrier, Cote's) or asymmetric (up through a barrier going upstream, down going downstream)",
+    "choices": [
+     "symmetric",
+     "asymmetric"
+    ]
+   },
+   {
+    "name": "snap",
+    "type": "number",
+    "required": false,
+    "doc": "the largest move of a barrier onto the streams, map units (300 m; 3 cells without a projection)"
+   },
+   {
+    "name": "max_sets",
+    "type": "integer",
+    "required": false,
+    "doc": "the most sets kept at a segment (2000): with more, near twins are thinned out and gap tells what that may have lost"
+   }
+  ],
+  "access": "global",
+  "container": false,
+  "advice": "Read the curve before choosing: where it flattens, more money buys little. The sets need not nest: the best one of a larger budget may leave out a barrier of a smaller one. The cost and the passability of each barrier decide the answer: try other values."
+ },
+ {
   "name": "hydro.snap",
   "doc": "Points moved onto the stream network, as hydrographr's snap_to_network: gauges, dams, records of fish each to the centre of the nearest stream cell within a distance (of equally near ones the first in raster order), or of the nearest whose flow accumulation is at least a minimum (on the river, not a tributary beside it). A point farther than the distance stays where it was, snapped 0.",
   "inputs": [
@@ -11322,7 +11613,7 @@
     "name": "restrictions",
     "type": "map",
     "required": false,
-    "doc": "cells that keep their class (non-zero)"
+    "doc": "cells that keep their class (non-zero), whatever the rules"
    }
   ],
   "outputs": [
@@ -11825,6 +12116,12 @@
     "type": "any",
     "required": false,
     "doc": "the metrics (default every column but the keys: class, patch, plot_id, size, zone, date...)"
+   },
+   {
+    "name": "names",
+    "type": "bool",
+    "required": false,
+    "doc": "a first column, metric, with the metric of each row (default false: the matrix alone, as the heatmap takes it)"
    }
   ],
   "access": "global",
@@ -16245,7 +16542,7 @@
     "name": "paths",
     "type": "vector",
     "required": true,
-    "doc": "the paths: points with x_ and y_ (move.simulate_path)"
+    "doc": "the paths: the columns x_ and y_ (move.simulate_path), or points"
    },
    {
     "name": "like",
@@ -22609,7 +22906,7 @@
     "name": "prop",
     "type": "any",
     "required": false,
-    "doc": "Marxan's PROP: every feature's target as a share of its total; maps: a list, a share per feature"
+    "doc": "maps: the targets as a share of each feature's total, one for all or a list, a share per feature; tables: Marxan's PROP, the share of the units in the first reserve (0; the targets are spec's)"
    },
    {
     "name": "targets",
@@ -25071,7 +25368,7 @@
     "name": "band",
     "type": "text",
     "required": false,
-    "doc": "the band where a node takes a raster or any value (map algebra), by name or 0-based number (default the first)"
+    "doc": "the band where a node takes a raster or any value (map algebra), by name, by 0-based number, or as #1, #2... whatever the names (default the first)"
    },
    {
     "name": "nodata",
@@ -26622,7 +26919,7 @@
     "name": "benefits",
     "type": "table",
     "required": true,
-    "doc": "per benefit (the risk, the linear ones, intactness): value, weight, weighted"
+    "doc": "per benefit (extinction_risk, the linear ones by their names, intactness): value, weight, weighted"
    },
    {
     "name": "weights",
@@ -26634,7 +26931,7 @@
     "name": "species",
     "type": "table",
     "required": true,
-    "doc": "per species counted (its row in the area of habitat's table): the habitat gained, the risk without and with the plan, the reduction"
+    "doc": "per species counted (named by the layers of the gain or the loss, else its row in the area of habitat's table): the habitat gained, the risk without and with the plan, the reduction"
    }
   ],
   "params": [
@@ -27091,7 +27388,7 @@
     "name": "table",
     "type": "table",
     "required": true,
-    "doc": "per species (in the ranges' order): its area of habitat now and potential (km²), its range's cells, and whether it counts (1: habitat now and potential, and suitable classes)"
+    "doc": "per species (in the ranges' order): its name, its area of habitat now and potential (km²), its range's cells, and whether it counts (1: habitat now and potential, and suitable classes)"
    },
    {
     "name": "gain",
@@ -27946,7 +28243,7 @@
     "name": "env",
     "type": "any",
     "required": true,
-    "doc": "the new conditions: a stack of the predictors (by name), or a table"
+    "doc": "the new conditions: a stack of the predictors (by name; maps the reference does not have are left out), or a table"
    }
   ],
   "outputs": [
@@ -28033,7 +28330,7 @@
     "name": "classes",
     "type": "text",
     "required": false,
-    "doc": "the feature classes: default (maxnet's, by each fit's presences: l, lq, lqh or lqph; with cross-validation a fold's model may get fewer than the final one: give the letters to fix them), or letters of l, q, p, h, t"
+    "doc": "the feature classes: default (maxnet's, by the number of presences: l, lq, lqh or lqph; the folds of a cross-validation take the final model's), or letters of l, q, p, h, t"
    },
    {
     "name": "regmult",
@@ -28171,7 +28468,7 @@
     "name": "importance",
     "type": "table",
     "required": true,
-    "doc": "importance and sd per predictor, the most important first"
+    "doc": "predictor, importance and sd, the most important first"
    },
    {
     "name": "predictors",
@@ -28410,7 +28707,7 @@
     "name": "env",
     "type": "any",
     "required": true,
-    "doc": "the new conditions: a stack of the predictors (by name), or a table"
+    "doc": "the new conditions: a stack of the predictors (by name; maps the reference does not have are left out), or a table"
    }
   ],
   "outputs": [
@@ -28571,7 +28868,7 @@
     "name": "env",
     "type": "any",
     "required": true,
-    "doc": "the new conditions: a stack of the predictors (by name), or a table"
+    "doc": "the new conditions: a stack of the predictors (by name; maps the reference does not have are left out), or a table"
    }
   ],
   "outputs": [
@@ -29723,6 +30020,12 @@
      "4",
      "8"
     ]
+   },
+   {
+    "name": "numbers",
+    "type": "bool",
+    "required": false,
+    "doc": "the values are the numbers of objects (a map objects.to_map wrote): an object for each value, whatever its pieces, in the order of the numbers, so that 1, 2, 3... stay as they are; 0 is no object (default false)"
    }
   ],
   "access": "global",
@@ -29741,7 +30044,7 @@
    },
    {
     "name": "like",
-    "type": "map",
+    "type": "raster",
     "required": true,
     "doc": "a map whose grid the objects take"
    }
@@ -29770,6 +30073,12 @@
      "4",
      "8"
     ]
+   },
+   {
+    "name": "skip",
+    "type": "any",
+    "required": false,
+    "doc": "attributes of the polygons left out (a list of names; one the polygons do not have is nothing). By default all come, one called as a column the table already has with a _ after its name"
    }
   ],
   "access": "global",
@@ -31086,6 +31395,190 @@
   "advice": "The pools' table gives the carbon of each class (above and below ground, soil, dead matter) in Mg per hectare: cite its source (IPCC tables, a local inventory). Two maps of land use give the change; the valuation needs a price and a discount rate."
  },
  {
+  "name": "services.coastal_vulnerability",
+  "doc": "Exposure of the coast to erosion and flooding: InVEST's coastal vulnerability model (natcap.invest 3.20), as the Python library computes it. Shore points along the landmass inside the area of interest get a rank from 1 (sheltered) to 5 (exposed) for wind and waves (16 fetch rays and the Wave Watch III points), surge (the distance to the continental shelf contour), relief, habitats and, optionally, geomorphology and sea-level rise; the exposure index is the geometric mean of the ranks, and the role of the habitats is what it would be without them.",
+  "inputs": [
+   {
+    "name": "aoi",
+    "type": "vector",
+    "required": true,
+    "doc": "the area of interest (polygons; a projected CRS in metres)"
+   },
+   {
+    "name": "landmass",
+    "type": "vector",
+    "required": true,
+    "doc": "polygons of the land (their holes, lakes, are not coast)"
+   },
+   {
+    "name": "wwiii",
+    "type": "vector",
+    "required": true,
+    "doc": "Wave Watch III points: REI_PCT, REI_V, WavP_, WavPPCT and V10PCT_ by sector (0, 22, ..., 337)"
+   },
+   {
+    "name": "bathymetry",
+    "type": "raster",
+    "required": true,
+    "doc": "depth (negative at sea) out to the maximum fetch",
+    "one": true
+   },
+   {
+    "name": "shelf_contour",
+    "type": "vector",
+    "required": true,
+    "doc": "lines of the edge of the continental shelf"
+   },
+   {
+    "name": "dem",
+    "type": "raster",
+    "required": true,
+    "doc": "elevation over the coast",
+    "one": true
+   },
+   {
+    "name": "habitat_polygons",
+    "type": "vector",
+    "required": false,
+    "doc": "habitat polygons with an id (the habitat)"
+   },
+   {
+    "name": "habitat_maps",
+    "type": "raster",
+    "required": false,
+    "doc": "a map per habitat, by its name (0: none)"
+   },
+   {
+    "name": "geomorphology",
+    "type": "vector",
+    "required": false,
+    "doc": "lines with a RANK from 1 to 5"
+   },
+   {
+    "name": "population",
+    "type": "raster",
+    "required": false,
+    "doc": "people per cell",
+    "one": true
+   },
+   {
+    "name": "slr",
+    "type": "vector",
+    "required": false,
+    "doc": "sea-level rise points"
+   }
+  ],
+  "outputs": [
+   {
+    "name": "exposure",
+    "type": "vector",
+    "required": true,
+    "doc": "the shore points: the ranks (R_...), exposure, habitat role"
+   },
+   {
+    "name": "intermediate",
+    "type": "vector",
+    "required": true,
+    "doc": "the values before ranking"
+   },
+   {
+    "name": "habitat_protection",
+    "type": "table",
+    "required": true,
+    "doc": "the rank of each habitat by point, and R_hab"
+   },
+   {
+    "name": "fetch",
+    "type": "vector",
+    "required": true,
+    "doc": "the points: Wave Watch III, REI, fetch and depth by sector"
+   },
+   {
+    "name": "fetch_rays",
+    "type": "vector",
+    "required": true,
+    "doc": "the rays cast from the points that start at sea"
+   },
+   {
+    "name": "wave_energies",
+    "type": "vector",
+    "required": true,
+    "doc": "ocean and local wave energies, heights and periods"
+   },
+   {
+    "name": "missing_geomorphology",
+    "type": "vector",
+    "required": true,
+    "doc": "points with no line (with geomorphology)"
+   },
+   {
+    "name": "bathymetry",
+    "type": "map",
+    "required": true,
+    "doc": "the clipped bathymetry, its negative values"
+   },
+   {
+    "name": "relief",
+    "type": "map",
+    "required": true,
+    "doc": "the clipped DEM, its negative values as 0"
+   },
+   {
+    "name": "population",
+    "type": "map",
+    "required": true,
+    "doc": "the clipped population (with population)"
+   }
+  ],
+  "params": [
+   {
+    "name": "habitats",
+    "type": "any",
+    "required": true,
+    "doc": "a list of {id, rank (1 to 5), distance (protection, metres), path}, or InVEST's habitat table (a file: id, path, rank, protection distance (m)); path may be left out when the id is in habitat_polygons or habitat_maps"
+   },
+   {
+    "name": "model_resolution",
+    "type": "number",
+    "required": true,
+    "doc": "spacing of the shore points, metres"
+   },
+   {
+    "name": "max_fetch_distance",
+    "type": "number",
+    "required": true,
+    "doc": "length of the fetch rays, metres"
+   },
+   {
+    "name": "dem_averaging_radius",
+    "type": "number",
+    "required": true,
+    "doc": "radius of the mean elevation, metres"
+   },
+   {
+    "name": "geomorphology_fill_value",
+    "type": "number",
+    "required": false,
+    "doc": "the rank of points with no geomorphology line within half the model resolution"
+   },
+   {
+    "name": "population_radius",
+    "type": "number",
+    "required": false,
+    "doc": "radius of the population density, metres"
+   },
+   {
+    "name": "slr_field",
+    "type": "text",
+    "required": false,
+    "doc": "the field of the sea-level rise points"
+   }
+  ],
+  "access": "global",
+  "container": false,
+  "advice": "The area of interest in a projected CRS in metres; the bathymetry must reach the maximum fetch beyond it. The exposure ranks the shore points against each other (quintiles): compare scenarios over one coast, not the ranks of two areas."
+ },
+ {
   "name": "services.habitat_quality",
   "doc": "Habitat degradation, quality and rarity: InVEST's habitat quality model (natcap.invest 3.20) bit for bit, through the Python library. Each threat degrades the habitat around it, decaying linearly or exponentially with the distance to its nearest cell up to its maximum distance, weighed by its weight, the sensitivity of the cell's class and the access; quality h (1 - D^2.5 / (D^2.5 + k^2.5)). With a base map, the rarity of each class.",
   "inputs": [
@@ -31105,7 +31598,7 @@
     "name": "threat_maps",
     "type": "stack",
     "required": true,
-    "doc": "the current map of each threat, by its name (0 to 1)"
+    "doc": "the current map of each threat (0 to 1), by its name: crops, or with a date, crops_2020"
    },
    {
     "name": "future",
@@ -31244,7 +31737,7 @@
     "name": "biophysical",
     "type": "table",
     "required": true,
-    "doc": "by class: lucode, load_n, eff_n, crit_len_n, proportion_subsurface_n (nitrogen); load_p, eff_p, crit_len_p (phosphorus)"
+    "doc": "by class: lucode, load_n, eff_n, crit_len_n, proportion_subsurface_n (nitrogen); load_p, eff_p, crit_len_p (phosphorus); optionally InVEST's load_type_n and load_type_p"
    },
    {
     "name": "watersheds",
@@ -31386,7 +31879,7 @@
     "name": "load_type_n",
     "type": "any",
     "required": false,
-    "doc": "measured-runoff (default: the load as given) or application-rate (times 1 - eff_n), for every class; or by class, {\"<lucode>\": type}"
+    "doc": "measured-runoff (the load as given) or application-rate (times 1 - eff_n), for every class; or by class, {\"<lucode>\": type}; default the biophysical table's column of this name, else measured-runoff"
    },
    {
     "name": "load_type_p",
@@ -33331,6 +33824,73 @@
   ],
   "access": "global",
   "container": false
+ },
+ {
+  "name": "surface.tableland",
+  "doc": "The edges of tablelands and chapadas as permanent protection areas (Lei 12.651/2012, art. 4, VIII): a strip of 100 m from the break line of the relief, on the tableland's side. With CONAMA 303/2002's definitions: a tableland is flat land (slope below 10%) of more than 10 ha that ends in an escarpment, a ramp of 45° or more. A coarse DEM smooths the escarpments: lower scarp then. A map to start from, not a legal boundary.",
+  "inputs": [
+   {
+    "name": "dem",
+    "type": "map",
+    "required": true,
+    "doc": "the DEM (metres), projected or in longitude / latitude"
+   }
+  ],
+  "outputs": [
+   {
+    "name": "app",
+    "type": "map",
+    "required": true,
+    "doc": "1 in the strip along the edges, 0 elsewhere"
+   },
+   {
+    "name": "tableland",
+    "type": "map",
+    "required": true,
+    "doc": "the tableland of each cell (a row of the table), 0 elsewhere"
+   },
+   {
+    "name": "table",
+    "type": "table",
+    "required": true,
+    "doc": "a row per tableland: tableland, area_ha, mean_slope (percent), elevation (mean), edge_cells (its cells at the top of an escarpment)"
+   }
+  ],
+  "params": [
+   {
+    "name": "width",
+    "type": "number",
+    "required": false,
+    "doc": "the strip's width, m (100, the law's least)"
+   },
+   {
+    "name": "flat",
+    "type": "number",
+    "required": false,
+    "doc": "the slope under which a cell is flat, percent (10)"
+   },
+   {
+    "name": "min_area",
+    "type": "number",
+    "required": false,
+    "doc": "the least area of a tableland, hectares (10)"
+   },
+   {
+    "name": "scarp",
+    "type": "number",
+    "required": false,
+    "doc": "the least slope of an escarpment, degrees (45)"
+   },
+   {
+    "name": "gap",
+    "type": "number",
+    "required": false,
+    "doc": "the widest passage between the flat land and the escarpment, m, where the DEM rounds the break (2 cells)"
+   }
+  ],
+  "access": "global",
+  "container": false,
+  "advice": "On a DEM of 30 m a cliff of 20 m has a slope of about 34° or less: lower scarp until the escarpments you know appear, and check the strip against images."
  },
  {
   "name": "surface.terrain",
@@ -36655,7 +37215,7 @@
  },
  {
   "name": "vector.nearest",
-  "doc": "Each feature joined to the nearest feature of another layer, as geopandas' sjoin_nearest, QGIS's Join Attributes by Nearest and PostGIS's ORDER BY a.geom <-> b.geom LIMIT k (GEOS's distance, through a spatial index): it takes that feature's attributes and `distance` (map units, 0 where they meet); a tie goes to the first feature of the other layer. None within `max_distance`: no values and a NaN distance. The other layer is reprojected to the first's. With `k` above 1 it gives the k nearest, one row per pair, in the order of the features and then by `rank` (1..k; fewer rows when the other layer has fewer features or `max_distance` cuts them; a feature with no neighbour keeps one row with a missing rank). Without `other` the layer is its own: a feature is never its own neighbour (by its place in the layer, so a duplicate at distance 0 counts), all the neighbour's columns take the suffix, and `k` 1 is FRAGSTATS's ENN, the distance between a patch and the nearest of its layer.",
+  "doc": "Each feature joined to the nearest feature of another layer, as geopandas' sjoin_nearest, QGIS's Join Attributes by Nearest and PostGIS's ORDER BY a.geom <-> b.geom LIMIT k (GEOS's distance, through a spatial index): it takes that feature's attributes and `distance` (map units, 0 where they meet); a tie goes to the first feature of the other layer. None within `max_distance`: no values and a NaN distance. The other layer is reprojected to the first's. With `k` above 1 it gives the k nearest, one row per pair, in the order of the features and then by `rank` (1..k; fewer rows when the other layer has fewer features or `max_distance` cuts them; a feature with no neighbour keeps one row with a missing rank). Without `other` the layer is its own: a feature is never its own neighbour (by its place in the layer, so a duplicate at distance 0 counts), all the neighbour's columns take the suffix, and `k` 1 is FRAGSTATS's ENN, the distance between a patch and the nearest of its layer. With `by`, only the features with the same value of that attribute are neighbours: the ENN within each class.",
   "inputs": [
    {
     "name": "vector",
@@ -36698,6 +37258,18 @@
     "doc": "how many nearest features of the other layer (1; 2 or more adds the column rank)"
    },
    {
+    "name": "by",
+    "type": "text",
+    "required": false,
+    "doc": "an attribute the neighbour must share, such as the class (a missing value has no neighbour)"
+   },
+   {
+    "name": "other_by",
+    "type": "text",
+    "required": false,
+    "doc": "that attribute's name in the other layer (the same as by)"
+   },
+   {
     "name": "suffix",
     "type": "text",
     "required": false,
@@ -36706,7 +37278,7 @@
   ],
   "access": "none",
   "container": false,
-  "advice": "The distance is in the layers' units: reproject both to a metric coordinate system first, as degrees give distances that are not metres. A feature that meets one of the other layer has distance 0. Give `max_distance` to leave without values those with nothing near. `k` above 1 gives the k nearest, one row each with its `rank`. Leave `other` unconnected for the distances between the features of one layer (the patches' nearest neighbour, FRAGSTATS's ENN): none is its own neighbour."
+  "advice": "The distance is in the layers' units: reproject both to a metric coordinate system first, as degrees give distances that are not metres. A feature that meets one of the other layer has distance 0. Give `max_distance` to leave without values those with nothing near. `k` above 1 gives the k nearest, one row each with its `rank`. Leave `other` unconnected for the distances between the features of one layer (the patches' nearest neighbour, FRAGSTATS's ENN): none is its own neighbour. `by` = the class's attribute keeps the neighbours to those of the same class."
  },
  {
   "name": "vector.overlay",
