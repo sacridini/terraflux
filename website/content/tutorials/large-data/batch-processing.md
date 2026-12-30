@@ -281,6 +281,48 @@ results by GuidosToolbox's naming. It still runs. In the application, select it 
 nodes** in the Node pane: it becomes the three nodes above, with its folder, operator, settings and output folder,
 its maps seen in the Viewer as any node's.
 
+### In QGIS
+
+QGIS has its own batch: **Run as Batch Process...**, at the bottom of every tool of the [QGIS plugin](/app/qgis-plugin/), has a row for
+each file. In the column of the map, **Autofill > Select Files...** adds the 16 tiles of [large-data.zip](/data/tutorials/large-data/large-data.zip); in the column of the
+result, choose a name and fill it with the **Input** of the row. It runs one file after another. One tile:
+
+```tfqgisrun
+tool: landscape_mspa
+id: one
+with:
+  map: clc_r0c0.tif
+  foreground: [23, 24, 25]
+  edge_width: 2
+```
+
+*Run an operator on every raster of a folder* does all of them in one run, several at a time, and skips what was done before.
+Its settings are the node's, as JSON:
+
+```tfqgisrun
+tool: batch_run
+id: mspa
+with:
+  operator: landscape.mspa
+  inputs: tiles
+  params: '{"foreground": [23, 24, 25], "edge_width": 2}'
+  output_dir: mspa
+  workers: 4
+```
+
+```tfqgisrun
+tool: batch_run
+id: metrics
+with:
+  operator: metrics.class
+  inputs: tiles
+  params: '{"metrics": ["pland", "np", "ed"]}'
+  output_dir: metrics
+  workers: 4
+```
+
+The maps and the tables are in the folder of the results, with a report; *Each raster* says what was done with each file.
+
 ### In Python
 
 The library has the same batch, and more of it: [`tf.load_raster`][terraflux.load_raster] given a folder, a pattern or

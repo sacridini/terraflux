@@ -149,6 +149,21 @@ gigabyte in memory. A map of 1.6 billion cells would need some 30 GB whole, and 
     maps: their `map` output is made only for a map in memory, with `show`. [[metrics.landscape]] gives the whole
     landscape's metrics the same way.
 
+### Landscape metrics by strips in QGIS
+
+With the [QGIS plugin](/app/qgis-plugin/), `big.tif` of [large-data.zip](/data/tutorials/large-data/large-data.zip) goes to the tool as any other map:
+
+```tfqgisrun
+tool: metrics_landscape
+id: metrics
+with:
+  map: big.tif
+  metrics: [ta, np, lpi, ed, area_mn, shdi, contag, ai]
+```
+
+The tools give Terraflux the file, not its cells, so nothing is loaded into QGIS. There is no field for the strips: a map of
+more than 250 million cells is read by blocks without asking, and a smaller one, such as this, is read whole.
+
 ### Landscape metrics by strips in Python
 
 The library reads by strips too, with the same `block_rows`: [`tf.Landscape`][terraflux.Landscape] (and
@@ -281,6 +296,46 @@ The overlap needed is about the size of the largest objects whose classes span a
 kilometres with an opening inside it. GuidosToolbox's defaults, tiles of 6,500 cells overlapping by 2,000 (the
 defaults of `tile_size` and `overlap`), are generous for most maps. Check on a part of your map that fits in memory,
 as here: run both and count the cells that differ.
+
+### MSPA by tiles in QGIS
+
+*Morphological pattern analysis of a large map (tiles)* on the forest of `clc.tif`, of [large-data.zip](/data/tutorials/large-data/large-data.zip). **Overlap of the tiles (cells)**
+is in **Advanced Parameters**:
+
+```tfqgisrun
+tool: landscape_mspa_tiled
+id: tiled
+with:
+  map: clc.tif
+  foreground: [23, 24, 25]
+  edge_width: 2
+  tile_size: 700
+  overlap: 200
+```
+
+The same map as *Morphological pattern analysis (MSPA)* gives in memory: the difference has no cell other than 0.
+
+```tfqgisrun
+tool: landscape_mspa
+id: whole
+with:
+  map: clc.tif
+  foreground: [23, 24, 25]
+  edge_width: 2
+```
+
+```tfqgisrun
+tool: raster_calc
+id: differ
+with:
+  a: "@tiled.map"
+  b: "@whole.map"
+  expression: "1 if a != b else 0"
+expect:
+  map: |
+    value,cells
+    0,4000000
+```
 
 ### MSPA by tiles in Python
 
