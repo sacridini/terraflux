@@ -134,7 +134,11 @@ type Patches = (Vec<[f64; 2]>, Vec<f64>, Vec<bool>);
 /// The patches of a node's port: a table (x, y, area and occupancy columns) or point features (their attributes).
 fn patches_of(args: &Args, area_col: &str, occ_col: &str) -> Result<Patches> {
     let column = |t: &Table, name: &str| -> Result<Vec<f64>> {
-        let k = t.columns.iter().position(|c| c == name).ok_or_else(|| fail(args, format!("patches: no {name}")))?;
+        let k = t
+            .columns
+            .iter()
+            .position(|c| c == name)
+            .ok_or_else(|| fail(args, format!("patches: no column {name:?}")))?;
         Ok(t.rows.iter().map(|r| r[k]).collect())
     };
     let (xy, t): (Vec<[f64; 2]>, Table) = match args.get("patches") {

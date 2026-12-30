@@ -187,8 +187,7 @@ def legend_strip(png: pathlib.Path, items: list[tuple[str, str]], width=900, nco
 
 def weights_rows(path: pathlib.Path, f: int, t: int, var: str) -> list[dict]:
     """The rows of `woe.fit`'s table (weights.csv) of one transition and variable."""
-    k = SORTED.index(var)
-    return [r for r in table(path) if int(r["from"]) == f and int(r["to"]) == t and int(r["variable"]) == k]
+    return [r for r in table(path) if int(r["from"]) == f and int(r["to"]) == t and r["variable"] == var]
 
 
 def weight_bars(ax, rows, xlabel="", categorical=False, unit=""):

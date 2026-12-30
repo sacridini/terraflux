@@ -225,7 +225,7 @@ impl Operator for FromVector {
             Access::Global,
         )
         .input(PortSpec::new("vector", Type::Vector, "the polygons (in the map's coordinate system, or reprojected)"))
-        .input(PortSpec::new("like", Type::Map, "a map whose grid the objects take"))
+        .input(PortSpec::new("like", Type::Raster, "a map whose grid the objects take"))
         .output(PortSpec::new("objects", Type::Objects, "the objects"))
         .output(PortSpec::new(
             "table",
@@ -236,6 +236,12 @@ impl Operator for FromVector {
             PortSpec::optional("neighbours", Type::Integer, "which cells touch: 4 (default, sharing an edge) or 8")
                 .choices([4, 8]),
         )
+        .param(PortSpec::optional(
+            "skip",
+            Type::Any,
+            "attributes of the polygons left out (a list of names; one the polygons do not have is nothing). By \
+             default all come, one called as a column the table already has with a _ after its name",
+        ))
     }
 
     fn run(&self, _ctx: &mut Ctx, args: &Args) -> Result<Outputs> {
@@ -244,20 +250,21 @@ impl Operator for FromVector {
         if n != 4 && n != 8 {
             return Err(Error::msg(format!("node {node:?}: neighbours {n}: 4 or 8")));
         }
-        let like = args.map("like")?;
-        let v = crate::vector::on_grid(crate::vector::vector_of(args, "vector")?, &like.grid)?;
+        let skip = args.opt_param::<Vec<String>>("skip")?.unwrap_or_default();
+        let grid = Arc::new(crate::data::grid_of(args)?);
+        let v = crate::vector::on_grid(crate::vector::vector_of(args, "vector")?, &grid)?;
         if let Some(k) = v.geometries.iter().position(|g| !g.is_polygonal()) {
             return Err(Error::msg(format!("node {node:?}: feature {} is not a polygon", k + 1)));
         }
         // the feature (1..) of each cell, the later winning
-        let mut burnt = vec![f64::NAN; like.grid.cells()];
+        let mut burnt = vec![f64::NAN; grid.cells()];
         let values: Vec<f64> = (1..=v.len()).map(|k| k as f64).collect();
         if !v.is_empty() {
-            crate::vector::burn(&mut burnt, &like.grid, &v, &values, false, false)
+            crate::vector::burn(&mut burnt, &grid, &v, &values, false, false)
                 .map_err(|e| Error::msg(format!("node {node:?}: {e}")))?;
         }
         let region: Vec<u64> = burnt.iter().map(|&x| if x.is_nan() { NO_REGION } else { x as u64 }).collect();
-        let o = Objects::from_regions(like.grid.clone(), &region, n);
+        let o = Objects::from_regions(grid, &region, n);
         // each object's feature: the one of its first cell
         let mut feature = vec![0usize; o.count];
         let mut seen = vec![false; o.count];
@@ -273,7 +280,7 @@ impl Operator for FromVector {
         t.rows = (0..o.count)
             .map(|k| vec![(k + 1) as f64, (feature[k] + 1) as f64, o.cells[k] as f64, o.cells[k] as f64 * area])
             .collect();
-        for (name, col) in &v.attributes {
+        for (name, col) in v.attributes.iter().filter(|(name, _)| !skip.contains(name)) {
             let mut name = name.clone();
             while columns.contains(&name) {
                 name.push('_');

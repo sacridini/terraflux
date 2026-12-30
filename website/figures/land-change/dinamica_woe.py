@@ -96,8 +96,7 @@ trs = sorted({(int(r["from"]), int(r["to"])) for r in rows})
 print("transitions:", trs)
 summary = []
 for v in dc.SORTED:
-    k = dc.SORTED.index(v)
-    rr = [r for r in rows if int(r["variable"]) == k and (int(r["from"]), int(r["to"])) in [(1, 2), (1, 3), (1, 4)]]
+    rr = [r for r in rows if r["variable"] == v and (int(r["from"]), int(r["to"])) in [(1, 2), (1, 3), (1, 4)]]
     sig = sum(r["significant"] for r in rr)
     summary.append((v, len(rr), int(sig), max(abs(r["contrast"]) for r in rr)))
 for s in sorted(summary, key=lambda x: -x[3]):

@@ -1522,7 +1522,7 @@ impl Operator for PathInc {
         ))
     }
 
-    fn run(&self, _ctx: &mut Ctx, args: &Args) -> Result<Outputs> {
+    fn run(&self, ctx: &mut Ctx, args: &Args) -> Result<Outputs> {
         let fail = |m: String| Error::msg(format!("node {:?}: {m}", args.node));
         let t = Transition::of(args, "transition")?;
         let theta = if args.params.get("theta").is_none_or(|v| v.is_null()) {
@@ -1583,11 +1583,29 @@ impl Operator for PathInc {
                 .map_err(|e| fail(e.to_string()))?;
             Ok((u, f))
         };
-        let (ua, fa) = flows(&fc)?;
-        let (ub, fb) = match &tc {
+        let (ua, mut fa) = flows(&fc)?;
+        let (ub, mut fb) = match &tc {
             None => (ua.clone(), fa.clone()),
             Some(tc) => flows(tc)?,
         };
+        // (every walk to another cell passes somewhere: no flow at all is exp(-theta cost) below the smallest number)
+        let mut lost = 0;
+        for (cells, f, told) in [(&ua, &mut fa, true), (&ub, &mut fb, tc.is_some())] {
+            for (p, &c) in cells.iter().enumerate() {
+                let of = &mut f[p * ne..(p + 1) * ne];
+                if theta > 0.0 && c != oc[0] && of.iter().all(|v| *v == 0.0) {
+                    of.fill(f64::NAN);
+                    lost += usize::from(told);
+                }
+            }
+        }
+        if lost > 0 {
+            ctx.warn(format!(
+                "theta {theta} is too large for these costs: the walks to {lost} of the locations have a probability too \
+                 small to compute, so they have no overlap. theta is per unit of cost: try one some hundreds of times \
+                 smaller"
+            ));
+        }
         let (na, nb) = (ua.len(), ub.len());
         let upper = tc.is_none();
         let res = ffi::cost_path_overlap(&fa, na as i64, &fb, nb as i64, ne as i64, &rflat, nr as i64, &[0, 1], upper)?;

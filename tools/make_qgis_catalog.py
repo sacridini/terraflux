@@ -39,7 +39,7 @@ FLOW = {"nodes", "wires", "fixed", "inputs", "settings", "results", "optional", 
 OF_TABLES = ("rows", "lists", "grouped", "nested", "records", "matrix", "counts", "markov", "patches", "demand", "regional_demand", "types", "futures_demand", "futures_potential", "futures_patches")
 # the settings drawn on the map, over an input (`drawn`)
 DRAWN = ("merge_lines", "cut_lines", "delete_points", "absorb_points")
-KINDS = ("bool", "choice", "integer", "number", "list", "value", "text", "by_class", "class_lists", "table", "field", "file", "folder",
+KINDS = ("bool", "choice", "integer", "number", "list", "value", "text", "by_class", "class_lists", "table", "field", "file", "folder", "new_file", "path",
          "json", "pairs", "written", "by_line", *OF_TABLES, *DRAWN)
 SITE = "https://sacridini.github.io/terraflux"
 

@@ -196,6 +196,8 @@ class CatalogAlgorithm(TerrafluxAlgorithm):
         if p["kind"] in ("file", "folder", "json"):
             return QgsProcessingParameterFile(key, label, compat.FOLDER if p["kind"] == "folder" else compat.FILE,
                                               optional=optional)
+        if p["kind"] == "new_file":
+            return QgsProcessingParameterFileDestination(key, label, optional=optional)
         if p["kind"] in model.DRAWN:
             kind = compat.VECTOR_POINT if p["kind"].endswith("points") else compat.VECTOR_LINE
             return QgsProcessingParameterFeatureSource(key, label, [kind], optional=optional)
@@ -322,6 +324,10 @@ class CatalogAlgorithm(TerrafluxAlgorithm):
             return self._features(key, True, parameters, context, feedback)["path"]
         if p["kind"] == "file":
             return _whole(self.parameterAsFile(parameters, key, context)) or None
+        if p["kind"] == "new_file":
+            return os.path.abspath(self.parameterAsFileOutput(parameters, key, context))
+        if p["kind"] == "path":
+            return os.path.abspath(self.parameterAsString(parameters, key, context))
         if p["kind"] == "folder":    # (also one not made yet, or a pattern of files)
             path = self.parameterAsFile(parameters, key, context)
             return path if not path or path.startswith("/vsi") else os.path.abspath(path)
@@ -427,4 +433,5 @@ class CatalogAlgorithm(TerrafluxAlgorithm):
         for o in t["outputs"]:
             if o["name"] in numbers:
                 feedback.pushInfo(f"{o['label']}: {numbers[o['name']]}")
-        return {_output(k): v if k in numbers else str(v) for k, v in {**outputs, **numbers}.items()}
+        written = {p["name"].upper(): params[p["name"]] for p in t["params"] if p["kind"] == "new_file" and p["name"] in params}
+        return written | {_output(k): v if k in numbers else str(v) for k, v in {**outputs, **numbers}.items()}

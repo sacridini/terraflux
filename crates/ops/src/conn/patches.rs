@@ -5,6 +5,7 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 use terraflux_graph::{Access, OpSignature, PortSpec, Type};
+use terraflux_raster::vector::Column;
 
 use super::graph::{Connections, HabitatGraph, table};
 use super::raster::{self, DistanceOptions, Patches};
@@ -474,7 +475,7 @@ impl Operator for ProtConn {
                 Access::Global,
             )
             .input(PortSpec::new("regions", Type::Vector, "the regions, one feature each"))
-            .param(PortSpec::optional("id", Type::Text, "the regions' id column (default 1, 2...)"))
+            .param(PortSpec::optional("id", Type::Text, "the regions' column of ids or names (default 1, 2...)"))
         } else {
             OpSignature::new(
                 "conn.protconn",
@@ -578,11 +579,21 @@ impl Operator for ProtConn {
         let mut columns: Vec<String> = Vec::new();
         let mut rows: Vec<Vec<f64>> = Vec::new();
         let mut delta_out = None;
+        let mut names: Option<Vec<String>> = None;
         if self.regions {
             let Some(Value::Vector(regions)) = args.get("regions") else {
                 return Err(bad(args, "connect the regions"));
             };
             let id: Option<String> = args.opt_param("id")?;
+            // (regions called by a name keep it in the table)
+            let of_id = id.as_ref().and_then(|name| regions.attributes.iter().find(|(n, _)| n == name));
+            names = match of_id {
+                Some((_, Column::Texts(t))) if of_id.is_some_and(|(_, c)| c.numbers().iter().any(|x| x.is_nan())) => {
+                    Some(t.clone())
+                }
+                _ => None,
+            };
+            let id = id.filter(|_| names.is_none());
             let ids = vector::ids_of(regions, id.as_deref()).map_err(|e| bad(args, e))?;
             columns.push("region".into());
             for (k, g) in regions.geometries.iter().enumerate() {
@@ -595,7 +606,7 @@ impl Operator for ProtConn {
                 .map_err(|e| bad(args, e))?;
             rows = r;
             if let Some(d) = delta {
-                use terraflux_raster::vector::{Column, Vector};
+                use terraflux_raster::vector::Vector;
                 let col = |f: &dyn Fn(&super::protconn::DeltaRow) -> f64| Column::Numbers(d.iter().map(f).collect());
                 let v = Vector {
                     geometries: d.iter().map(|x| x.0.clone()).collect(),
@@ -615,6 +626,7 @@ impl Operator for ProtConn {
         columns.extend(INDICATORS.iter().map(|c| c.to_string()));
         let mut t = crate::Table::new(columns);
         t.rows = rows;
+        t.labels.extend(names.map(|n| ("region".to_string(), n)));
         let mut out = outputs([("table", Value::Table(t))]);
         if let Some(d) = delta_out {
             out.insert("delta".into(), d);

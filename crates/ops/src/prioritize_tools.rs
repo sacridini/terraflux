@@ -337,14 +337,19 @@ impl Operator for DecayConnectivity {
         .param(PortSpec::optional("min_probability", Type::Number, "the least kept (default 0.001)"))
     }
 
-    fn run(&self, _ctx: &mut Ctx, args: &Args) -> Result<Outputs> {
+    fn run(&self, ctx: &mut Ctx, args: &Args) -> Result<Outputs> {
         let fail = |m: &str| Error::msg(format!("node {:?}: {m}", args.node));
         let Some(Value::Table(t)) = args.get("distances") else { return Err(fail("connect the distances")) };
         let n = t.rows.len();
         let skip = match t.columns.len() {
             c if c == n => 0,
             c if c == n + 1 => 1,
-            _ => return Err(fail("the distances must be a square matrix of units")),
+            c => {
+                return Err(fail(&format!(
+                    "the distances must be a square matrix of units, a row and a column for each: {n} rows and {c} \
+                     columns given"
+                )));
+            }
         };
         let median: f64 = args.opt_param("median")?.ok_or_else(|| fail("set the median"))?;
         if median.is_nan() || median <= 0.0 {
@@ -364,6 +369,17 @@ impl Operator for DecayConnectivity {
                     entries.push((i, j, p));
                 }
             }
+        }
+        if entries.is_empty() && n > 1 {
+            let of = |(i, row): (usize, &Vec<f64>)| {
+                row[skip..].iter().enumerate().filter(|&(j, d)| j != i && d.is_finite()).map(|(_, &d)| d).collect()
+            };
+            let least = t.rows.iter().enumerate().flat_map(|r| -> Vec<f64> { of(r) }).fold(f64::INFINITY, f64::min);
+            ctx.warn(format!(
+                "no two units are connected: with a median of {median}, none of their distances ({least} the least) has \
+                 a probability of {min_p} or more. The median is in the units of the distances (those of least-cost \
+                 paths are costs)"
+            ));
         }
         Ok(outputs([("table", Value::Table(Sparse { n, entries }.table()))]))
     }

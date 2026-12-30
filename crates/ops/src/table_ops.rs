@@ -645,6 +645,11 @@ impl Operator for Pivot {
                         out.labels.insert(t.columns[j].clone(), names.clone());
                     }
                 }
+                if let Some(names) = t.labels.get(&t.columns[values_c]) {
+                    for c in out.columns[id.len()..].to_vec() {
+                        out.labels.insert(c, names.clone());
+                    }
+                }
                 for k in &keys {
                     let mut row = k.clone();
                     for lv in &levels {
@@ -669,18 +674,33 @@ impl Operator for Pivot {
                 let names_to: String = args.param("names_to", "name".to_string())?;
                 let values_to: String = args.param("values_to", "value".to_string())?;
                 // the number in each name, when every one has one (after a prefix common to them), else its place
-                let common =
-                    if prefix.is_empty() { common_prefix(cols.iter().map(|&j| t.columns[j].as_str())) } else { prefix };
+                let common = if prefix.is_empty() {
+                    common_prefix(cols.iter().map(|&j| t.columns[j].as_str()))
+                } else {
+                    prefix.clone()
+                };
                 let parsed: Option<Vec<f64>> = cols.iter().map(|&j| number_in(&t.columns[j], &common)).collect();
+                // (names without numbers stay names)
+                let called: Option<Vec<String>> = parsed.is_none().then(|| {
+                    cols.iter()
+                        .map(|&j| t.columns[j].strip_prefix(prefix.as_str()).unwrap_or(&t.columns[j]).to_string())
+                        .collect()
+                });
                 let labels: Vec<f64> = parsed.unwrap_or_else(|| (1..=cols.len()).map(|k| k as f64).collect());
                 let mut head: Vec<String> = id.iter().map(|&j| t.columns[j].clone()).collect();
-                head.push(names_to);
+                head.push(names_to.clone());
                 head.push(values_to);
                 let mut out = Table::new(head);
+                out.labels.extend(called.map(|c| (names_to, c)));
                 for &j in &id {
                     if let Some(names) = t.labels.get(&t.columns[j]) {
                         out.labels.insert(t.columns[j].clone(), names.clone());
                     }
+                }
+                // (columns of the same names, or one of names, keep them)
+                let first = cols.first().and_then(|&j| t.labels.get(&t.columns[j]));
+                if let Some(names) = first.filter(|n| cols.iter().all(|&j| t.labels.get(&t.columns[j]) == Some(n))) {
+                    out.labels.insert(out.columns[out.columns.len() - 1].clone(), names.clone());
                 }
                 for r in &t.rows {
                     for (&j, label) in cols.iter().zip(&labels) {
@@ -1071,6 +1091,22 @@ mod tests {
         assert_eq!(l.columns, ["from", "to", "cells"]);
         assert_eq!(l.rows.len(), 9);
         assert_eq!(l.rows[1], [1.0, 2.0, 5.0], "the number in to_2");
+        // names without numbers stay names, and come back
+        let pools = t(&["class", "c_above", "c_soil"], &[&[1.0, 140.0, 95.0], &[2.0, 3.0, 60.0]]);
+        let l = run(
+            "table.pivot",
+            vec![("table", Value::Table(pools.clone()))],
+            serde_json::json!({ "direction": "longer", "id": "class", "names_to": "pool", "prefix": "c_" }),
+        )
+        .unwrap();
+        assert_eq!(l.labels["pool"], ["above", "soil"]);
+        let w = run(
+            "table.pivot",
+            vec![("table", Value::Table(l))],
+            serde_json::json!({ "direction": "wider", "id": "class", "names": "pool", "values": "value", "prefix": "c_" }),
+        )
+        .unwrap();
+        assert_eq!((w.columns, w.rows), (pools.columns, pools.rows));
         assert_eq!(common_prefix(["y1997", "y2011"].into_iter()), "y");
         assert_eq!(common_prefix(["to_1", "to_12"].into_iter()), "to_");
     }

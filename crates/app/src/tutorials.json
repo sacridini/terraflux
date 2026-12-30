@@ -60,6 +60,15 @@
      "files": [
       "/data/tutorials/getting-started/first-model/edge.csv"
      ]
+    },
+    {
+     "slug": "terraflux-in-qgis",
+     "title": "Terraflux in QGIS",
+     "template": null,
+     "models": [],
+     "files": [
+      "/data/tutorials/getting-started/terraflux-in-qgis/forest-pattern.model3"
+     ]
     }
    ]
   },
@@ -266,6 +275,7 @@
      "files": [
       "/data/tutorials/fragmentation/fixed-observation-scale/fac-windows.csv",
       "/data/tutorials/fragmentation/fixed-observation-scale/fos-report.txt",
+      "/data/tutorials/fragmentation/fixed-observation-scale/gscinput.tif",
       "/data/tutorials/fragmentation/fixed-observation-scale/mosaic-shares.csv"
      ]
     },
@@ -391,7 +401,9 @@
       "/data/tutorials/habitat-networks/connectivity-indices/eca-frames.csv",
       "/data/tutorials/habitat-networks/connectivity-indices/fractions.csv",
       "/data/tutorials/habitat-networks/connectivity-indices/overall.csv",
-      "/data/tutorials/habitat-networks/connectivity-indices/toy-importance.csv"
+      "/data/tutorials/habitat-networks/connectivity-indices/toy-gaps.csv",
+      "/data/tutorials/habitat-networks/connectivity-indices/toy-importance.csv",
+      "/data/tutorials/habitat-networks/connectivity-indices/toy-patches.csv"
      ]
     },
     {
@@ -400,7 +412,8 @@
      "template": "Habitat network (Conefor)",
      "models": [],
      "files": [
-      "/data/tutorials/habitat-networks/importance-of-each-patch/top-patches.csv"
+      "/data/tutorials/habitat-networks/importance-of-each-patch/top-patches.csv",
+      "/data/tutorials/habitat-networks/importance-of-each-patch/wider-gap.csv"
      ]
     },
     {
@@ -451,6 +464,7 @@
      "template": "Circuit connectivity",
      "models": [],
      "files": [
+      "/data/tutorials/circuit-connectivity/circuit-theory/circuit.csv",
       "/data/tutorials/circuit-connectivity/circuit-theory/focal.tif",
       "/data/tutorials/circuit-connectivity/circuit-theory/wall.tif",
       "/data/tutorials/circuit-connectivity/circuit-theory/wall_0.tif"
@@ -552,6 +566,7 @@
      "template": null,
      "models": [],
      "files": [
+      "/data/tutorials/terrain-hydrology/depressions-and-flow/elevation.tif",
       "/data/tutorials/terrain-hydrology/depressions-and-flow/exceedance.csv"
      ]
     },
@@ -564,7 +579,8 @@
       "/data/tutorials/terrain-hydrology/streams-watersheds-and-hand/density.csv",
       "/data/tutorials/terrain-hydrology/streams-watersheds-and-hand/hand-elevation.csv",
       "/data/tutorials/terrain-hydrology/streams-watersheds-and-hand/links-head.csv",
-      "/data/tutorials/terrain-hydrology/streams-watersheds-and-hand/orders.csv"
+      "/data/tutorials/terrain-hydrology/streams-watersheds-and-hand/orders.csv",
+      "/data/tutorials/terrain-hydrology/streams-watersheds-and-hand/outlets.geojson"
      ]
     },
     {
@@ -586,6 +602,7 @@
       "/data/tutorials/terrain-hydrology/swat-plus/basin-month.csv",
       "/data/tutorials/terrain-hydrology/swat-plus/basin-year.csv",
       "/data/tutorials/terrain-hydrology/swat-plus/hru-aa.csv",
+      "/data/tutorials/terrain-hydrology/swat-plus/hubbard_brook.zip",
       "/data/tutorials/terrain-hydrology/swat-plus/spin-up.csv"
      ]
     },
@@ -595,10 +612,17 @@
      "template": "SWAT+ from rasters",
      "models": [],
      "files": [
+      "/data/tutorials/terrain-hydrology/swat-plus-from-rasters/landuse_lookup.csv",
       "/data/tutorials/terrain-hydrology/swat-plus-from-rasters/methods.csv",
+      "/data/tutorials/terrain-hydrology/swat-plus-from-rasters/monthly.json",
       "/data/tutorials/terrain-hydrology/swat-plus-from-rasters/parameters.csv",
+      "/data/tutorials/terrain-hydrology/swat-plus-from-rasters/pcp.csv",
+      "/data/tutorials/terrain-hydrology/swat-plus-from-rasters/soil_lookup.csv",
       "/data/tutorials/terrain-hydrology/swat-plus-from-rasters/soil_table.csv",
+      "/data/tutorials/terrain-hydrology/swat-plus-from-rasters/stations.csv",
       "/data/tutorials/terrain-hydrology/swat-plus-from-rasters/threshold.csv",
+      "/data/tutorials/terrain-hydrology/swat-plus-from-rasters/tmax.csv",
+      "/data/tutorials/terrain-hydrology/swat-plus-from-rasters/tmin.csv",
       "/data/tutorials/terrain-hydrology/swat-plus-from-rasters/weather.csv"
      ]
     }
@@ -643,6 +667,7 @@
      "template": null,
      "models": [],
      "files": [
+      "/data/tutorials/distance-restoration/distance-to-habitat/ndvi.tif",
       "/data/tutorials/distance-restoration/distance-to-habitat/reach.csv",
       "/data/tutorials/distance-restoration/distance-to-habitat/thresholds.csv"
      ]
@@ -663,6 +688,8 @@
      "template": "Ecological intactness",
      "models": [],
      "files": [
+      "/data/tutorials/distance-restoration/ecological-intactness/footprint.tif",
+      "/data/tutorials/distance-restoration/ecological-intactness/land_cover.tif",
       "/data/tutorials/distance-restoration/ecological-intactness/radius.csv"
      ]
     },
@@ -674,7 +701,11 @@
      "files": [
       "/data/tutorials/distance-restoration/original-vegetation-and-habitat/aoh.csv",
       "/data/tutorials/distance-restoration/original-vegetation-and-habitat/ecoregions.csv",
-      "/data/tutorials/distance-restoration/original-vegetation-and-habitat/restore_to.csv"
+      "/data/tutorials/distance-restoration/original-vegetation-and-habitat/ecoregions.tif",
+      "/data/tutorials/distance-restoration/original-vegetation-and-habitat/features.tif",
+      "/data/tutorials/distance-restoration/original-vegetation-and-habitat/past_cover.tif",
+      "/data/tutorials/distance-restoration/original-vegetation-and-habitat/restore_to.csv",
+      "/data/tutorials/distance-restoration/original-vegetation-and-habitat/suitability.csv"
      ]
     },
     {
@@ -683,6 +714,7 @@
      "template": "Restoration plan",
      "models": [],
      "files": [
+      "/data/tutorials/distance-restoration/restoration-plan/cost.tif",
       "/data/tutorials/distance-restoration/restoration-plan/frames.csv",
       "/data/tutorials/distance-restoration/restoration-plan/species_100.csv",
       "/data/tutorials/distance-restoration/restoration-plan/target.csv",
@@ -697,10 +729,13 @@
      "models": [],
      "files": [
       "/data/tutorials/distance-restoration/several-benefits/budget.csv",
+      "/data/tutorials/distance-restoration/several-benefits/carbon_potential.tif",
       "/data/tutorials/distance-restoration/several-benefits/cross.csv",
       "/data/tutorials/distance-restoration/several-benefits/ecosystems.csv",
       "/data/tutorials/distance-restoration/several-benefits/regions.csv",
+      "/data/tutorials/distance-restoration/several-benefits/regions.tif",
       "/data/tutorials/distance-restoration/several-benefits/sets.csv",
+      "/data/tutorials/distance-restoration/several-benefits/weight-sets.csv",
       "/data/tutorials/distance-restoration/several-benefits/weights.csv"
      ]
     },
@@ -750,7 +785,9 @@
       "/data/tutorials/change-detection/comparing-maps/disagreement.csv",
       "/data/tutorials/change-detection/comparing-maps/disagreement_classes.csv",
       "/data/tutorials/change-detection/comparing-maps/mad.csv",
-      "/data/tutorials/change-detection/comparing-maps/resolutions.csv"
+      "/data/tutorials/change-detection/comparing-maps/mapped.csv",
+      "/data/tutorials/change-detection/comparing-maps/resolutions.csv",
+      "/data/tutorials/change-detection/comparing-maps/sample.csv"
      ]
     },
     {
@@ -777,6 +814,7 @@
       "/data/tutorials/object-based-image-analysis/first-map-by-objects/classes.csv",
       "/data/tutorials/object-based-image-analysis/first-map-by-objects/matrix.csv",
       "/data/tutorials/object-based-image-analysis/first-map-by-objects/overall.csv",
+      "/data/tutorials/object-based-image-analysis/first-map-by-objects/samples.geojson",
       "/data/tutorials/object-based-image-analysis/first-map-by-objects/scales.csv"
      ]
     },
@@ -842,8 +880,10 @@
       "/data/tutorials/object-based-image-analysis/classifying-by-samples/matrix_rf.csv",
       "/data/tutorials/object-based-image-analysis/classifying-by-samples/nn_settings.csv",
       "/data/tutorials/object-based-image-analysis/classifying-by-samples/reference_samples.csv",
+      "/data/tutorials/object-based-image-analysis/classifying-by-samples/reference_samples.geojson",
       "/data/tutorials/object-based-image-analysis/classifying-by-samples/samples_per_class.csv",
-      "/data/tutorials/object-based-image-analysis/classifying-by-samples/training_samples.csv"
+      "/data/tutorials/object-based-image-analysis/classifying-by-samples/training_samples.csv",
+      "/data/tutorials/object-based-image-analysis/classifying-by-samples/training_samples.geojson"
      ]
     },
     {
@@ -853,6 +893,7 @@
      "models": [],
      "files": [
       "/data/tutorials/object-based-image-analysis/rules-and-class-trees/areas.csv",
+      "/data/tutorials/object-based-image-analysis/rules-and-class-trees/class_tree.csv",
       "/data/tutorials/object-based-image-analysis/rules-and-class-trees/forest_sweep.csv"
      ]
     },
@@ -863,7 +904,9 @@
      "models": [],
      "files": [
       "/data/tutorials/object-based-image-analysis/water-by-thresholds/spectral_difference.csv",
-      "/data/tutorials/object-based-image-analysis/water-by-thresholds/sweep.csv"
+      "/data/tutorials/object-based-image-analysis/water-by-thresholds/sweep.csv",
+      "/data/tutorials/object-based-image-analysis/water-by-thresholds/water_rules.csv",
+      "/data/tutorials/object-based-image-analysis/water-by-thresholds/water_rules_merged.csv"
      ]
     },
     {
@@ -872,6 +915,7 @@
      "template": null,
      "models": [],
      "files": [
+      "/data/tutorials/object-based-image-analysis/levels/class_tree.csv",
       "/data/tutorials/object-based-image-analysis/levels/patches.csv",
       "/data/tutorials/object-based-image-analysis/levels/remove_small.csv",
       "/data/tutorials/object-based-image-analysis/levels/scales.csv"
@@ -905,11 +949,14 @@
      "template": null,
      "models": [],
      "files": [
+      "/data/tutorials/object-based-image-analysis/editing-by-hand/absorb_point.geojson",
       "/data/tutorials/object-based-image-analysis/editing-by-hand/accuracy.csv",
       "/data/tutorials/object-based-image-analysis/editing-by-hand/alternatives.csv",
       "/data/tutorials/object-based-image-analysis/editing-by-hand/changes.csv",
+      "/data/tutorials/object-based-image-analysis/editing-by-hand/cut_line.geojson",
       "/data/tutorials/object-based-image-analysis/editing-by-hand/matrix_after.csv",
       "/data/tutorials/object-based-image-analysis/editing-by-hand/matrix_before.csv",
+      "/data/tutorials/object-based-image-analysis/editing-by-hand/merge_line.geojson",
       "/data/tutorials/object-based-image-analysis/editing-by-hand/other_segmentations.csv",
       "/data/tutorials/object-based-image-analysis/editing-by-hand/reference_samples.csv",
       "/data/tutorials/object-based-image-analysis/editing-by-hand/report.csv",
@@ -930,8 +977,10 @@
       "/data/tutorials/object-based-image-analysis/change-by-objects/matrix_hand.csv",
       "/data/tutorials/object-based-image-analysis/change-by-objects/min.csv",
       "/data/tutorials/object-based-image-analysis/change-by-objects/patch_samples.csv",
+      "/data/tutorials/object-based-image-analysis/change-by-objects/possible_transitions.csv",
       "/data/tutorials/object-based-image-analysis/change-by-objects/sentinel2_brasilia_2019.tif",
       "/data/tutorials/object-based-image-analysis/change-by-objects/training_samples.csv",
+      "/data/tutorials/object-based-image-analysis/change-by-objects/training_samples.geojson",
       "/data/tutorials/object-based-image-analysis/change-by-objects/transitions_hand.csv",
       "/data/tutorials/object-based-image-analysis/change-by-objects/transitions_naive.csv",
       "/data/tutorials/object-based-image-analysis/change-by-objects/variants.csv"
@@ -977,6 +1026,7 @@
      "files": [
       "/data/tutorials/object-based-image-analysis/case-urban-cover-naip/ATTRIBUTION.txt",
       "/data/tutorials/object-based-image-analysis/case-urban-cover-naip/accuracy.csv",
+      "/data/tutorials/object-based-image-analysis/case-urban-cover-naip/first_pass.csv",
       "/data/tutorials/object-based-image-analysis/case-urban-cover-naip/map_areas.csv",
       "/data/tutorials/object-based-image-analysis/case-urban-cover-naip/matrix.csv",
       "/data/tutorials/object-based-image-analysis/case-urban-cover-naip/model.toml",
@@ -1011,8 +1061,10 @@
       "/data/tutorials/object-based-image-analysis/case-protected-area-sentinel2/methods.txt",
       "/data/tutorials/object-based-image-analysis/case-protected-area-sentinel2/model.toml",
       "/data/tutorials/object-based-image-analysis/case-protected-area-sentinel2/reference_points.csv",
+      "/data/tutorials/object-based-image-analysis/case-protected-area-sentinel2/reference_points.geojson",
       "/data/tutorials/object-based-image-analysis/case-protected-area-sentinel2/scales.csv",
-      "/data/tutorials/object-based-image-analysis/case-protected-area-sentinel2/training_points.csv"
+      "/data/tutorials/object-based-image-analysis/case-protected-area-sentinel2/training_points.csv",
+      "/data/tutorials/object-based-image-analysis/case-protected-area-sentinel2/training_points.geojson"
      ]
     },
     {
@@ -1026,6 +1078,7 @@
       "/data/tutorials/object-based-image-analysis/classes-by-parcel/blocks_classes.csv",
       "/data/tutorials/object-based-image-analysis/classes-by-parcel/by_block.csv",
       "/data/tutorials/object-based-image-analysis/classes-by-parcel/by_faces.csv",
+      "/data/tutorials/object-based-image-analysis/classes-by-parcel/class_tree.csv",
       "/data/tutorials/object-based-image-analysis/classes-by-parcel/faces_classes.csv",
       "/data/tutorials/object-based-image-analysis/classes-by-parcel/features_head.csv",
       "/data/tutorials/object-based-image-analysis/classes-by-parcel/scales.csv",
@@ -1039,6 +1092,7 @@
      "template": null,
      "models": [],
      "files": [
+      "/data/tutorials/object-based-image-analysis/shaping-objects/class_tree.csv",
       "/data/tutorials/object-based-image-analysis/shaping-objects/compactness.csv",
       "/data/tutorials/object-based-image-analysis/shaping-objects/grow_ways.csv",
       "/data/tutorials/object-based-image-analysis/shaping-objects/modes.csv",
@@ -1082,6 +1136,8 @@
      "models": [],
      "files": [
       "/data/tutorials/object-based-image-analysis/roads-and-rivers-by-the-skeleton/classes.csv",
+      "/data/tutorials/object-based-image-analysis/roads-and-rivers-by-the-skeleton/gallery_rules.csv",
+      "/data/tutorials/object-based-image-analysis/roads-and-rivers-by-the-skeleton/linear_rules.csv",
       "/data/tutorials/object-based-image-analysis/roads-and-rivers-by-the-skeleton/linear_top.csv",
       "/data/tutorials/object-based-image-analysis/roads-and-rivers-by-the-skeleton/s2_classes.csv",
       "/data/tutorials/object-based-image-analysis/roads-and-rivers-by-the-skeleton/s2_top.csv",
@@ -1099,6 +1155,7 @@
      "models": [],
      "files": [
       "/data/tutorials/object-based-image-analysis/measuring-against-reference-objects/pairs_best.csv",
+      "/data/tutorials/object-based-image-analysis/measuring-against-reference-objects/reference.geojson",
       "/data/tutorials/object-based-image-analysis/measuring-against-reference-objects/scores.csv"
      ]
     },
@@ -1174,6 +1231,7 @@
       "/data/tutorials/biodiversity/richness-and-endemism/range-sizes.csv",
       "/data/tutorials/biodiversity/richness-and-endemism/scatter-200.csv",
       "/data/tutorials/biodiversity/richness-and-endemism/sites.csv",
+      "/data/tutorials/biodiversity/richness-and-endemism/sites.gpkg",
       "/data/tutorials/biodiversity/richness-and-endemism/tree.nex"
      ]
     },
@@ -1281,6 +1339,7 @@
      "template": "Multi-action planning",
      "models": [],
      "files": [
+      "/data/tutorials/spatial-prioritization/multi-action-planning/actions.zip",
       "/data/tutorials/spatial-prioritization/multi-action-planning/budgets.csv"
      ]
     },
@@ -1404,7 +1463,9 @@
      "title": "Projections, interpolation and simulated tracks",
      "template": null,
      "models": [],
-     "files": []
+     "files": [
+      "/data/tutorials/animal-movement/projections-and-interpolation/locations.csv"
+     ]
     },
     {
      "slug": "steps-and-summaries",
@@ -1428,6 +1489,8 @@
       "/data/tutorials/animal-movement/step-selection/clogit.csv",
       "/data/tutorials/animal-movement/step-selection/controls.csv",
       "/data/tutorials/animal-movement/step-selection/distributions.csv",
+      "/data/tutorials/animal-movement/step-selection/elevation.tif",
+      "/data/tutorials/animal-movement/step-selection/forest.tif",
       "/data/tutorials/animal-movement/step-selection/used-available.csv"
      ]
     },
@@ -1498,10 +1561,16 @@
       "/data/tutorials/animal-movement/movement-on-the-relief/coefficients-sim.csv",
       "/data/tutorials/animal-movement/movement-on-the-relief/controls.csv",
       "/data/tutorials/animal-movement/movement-on-the-relief/correlations.csv",
+      "/data/tutorials/animal-movement/movement-on-the-relief/dem.tif",
+      "/data/tutorials/animal-movement/movement-on-the-relief/energy.tif",
       "/data/tutorials/animal-movement/movement-on-the-relief/log-rss-height.csv",
       "/data/tutorials/animal-movement/movement-on-the-relief/log-rss-slope.csv",
       "/data/tutorials/animal-movement/movement-on-the-relief/one-at-a-time.csv",
       "/data/tutorials/animal-movement/movement-on-the-relief/simulation.csv",
+      "/data/tutorials/animal-movement/movement-on-the-relief/slope.tif",
+      "/data/tutorials/animal-movement/movement-on-the-relief/step-of-reference.csv",
+      "/data/tutorials/animal-movement/movement-on-the-relief/steps-to-compare.csv",
+      "/data/tutorials/animal-movement/movement-on-the-relief/tri.tif",
       "/data/tutorials/animal-movement/movement-on-the-relief/use-comparison.csv",
       "/data/tutorials/animal-movement/movement-on-the-relief/used-available.csv",
       "/data/tutorials/animal-movement/movement-on-the-relief/validation.csv",
@@ -2001,6 +2070,7 @@
      "files": [
       "/data/tutorials/uncertainty/monte-carlo/delta.csv",
       "/data/tutorials/uncertainty/monte-carlo/draws.csv",
+      "/data/tutorials/uncertainty/monte-carlo/parameters.csv",
       "/data/tutorials/uncertainty/monte-carlo/spread.csv"
      ]
     }

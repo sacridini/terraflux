@@ -560,6 +560,9 @@ outlines = "objects.to_vector"
 "do.objects" = "attributes.objects"
 "ids.objects" = "do.objects"
 "outlines.objects" = "do.objects"
+[flows.classed.fixed]
+# (what every object has anew: the columns of the classification are not carried twice)
+"read.skip" = ["class", "id", "parent", "feature", "cells", "area"]
 [flows.classed.inputs]
 classified = ["read.vector", "label.samples"]
 image = ["read.like", "attributes.image"]

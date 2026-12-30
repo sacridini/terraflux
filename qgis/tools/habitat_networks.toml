@@ -325,8 +325,9 @@ tags = ["conefor", "files", "graph", "pc", "iic", "dpc"]
 group = "Habitat networks"
 shared = ["netq"]
 shown = ["nodes", "connections", "kind", "dispersal"]
-names = { nodes = "Node file (path)", connections = "Connection file (path)", kind = "What the values are", convention = "Rules of the indices", landscape_area = "Area of the landscape" }
-docs = { nodes = "The path of Conefor's node file (an id and an attribute per line).", connections = "The path of Conefor's connection file (id, id and value per line).", dispersal = "The link distance, or the distance of the probability." }
+kinds = { nodes = "file", connections = "file" }
+names = { nodes = "Node file", connections = "Connection file", kind = "What the values are", convention = "Rules of the indices", landscape_area = "Area of the landscape" }
+docs = { nodes = "Conefor's node file (an id and an attribute per line).", connections = "Conefor's connection file (id, id and value per line).", dispersal = "The link distance, or the distance of the probability." }
 defaults = { dispersal = 1000, probability = 0.5, kind = "distance", convention = "makurhini" }
 output_names = { indices = "Connectivity of the network", importance = "Importance of each node" }
 create = ["indices", "importance"]
@@ -362,8 +363,9 @@ tags = ["conefor", "export", "nodes", "connections", "files"]
 group = "Habitat networks"
 shared = ["graph"]
 shown = ["habitat", "between", "nodes", "connections"]
-names = { nodes = "Node file to write (path)", connections = "Connection file to write (path)", max_distance = "Largest distance of the pairs written" }
-docs = { nodes = "The full path of the node file.", connections = "The full path of the connection file." }
+kinds = { nodes = "new_file", connections = "new_file" }
+names = { nodes = "Node file to write", connections = "Connection file to write", max_distance = "Largest distance of the pairs written" }
+docs = { nodes = "An id and an attribute per line.", connections = "Two ids and the value between them per line." }
 defaults = { between = "centroid", area_unit = "ha" }
 said = ["nodes", "connections"]
 output_names = { nodes = "Node file written", connections = "Connection file written" }
@@ -404,8 +406,9 @@ shared = ["graph"]
 fields = { id = "patches" }
 required = ["patches"]
 shown = ["id", "between", "nodes", "connections"]
-names = { nodes = "Node file to write (path)", connections = "Connection file to write (path)", max_distance = "Largest distance of the pairs written" }
-docs = { nodes = "The full path of the node file.", connections = "The full path of the connection file." }
+kinds = { nodes = "new_file", connections = "new_file" }
+names = { nodes = "Node file to write", connections = "Connection file to write", max_distance = "Largest distance of the pairs written" }
+docs = { nodes = "An id and an attribute per line.", connections = "Two ids and the value between them per line." }
 defaults = { between = "centroid", area_unit = "ha" }
 said = ["nodes", "connections"]
 output_names = { nodes = "Node file written", connections = "Connection file written" }
@@ -566,7 +569,7 @@ title = "Metapopulation over time (Hanski)"
 help = "Which habitat patches stay occupied as colonisations and extinctions happen step after step, by Hanski's incidence function model as the R package MetaLandSim."
 tags = ["metapopulation", "hanski", "occupancy", "extinction", "colonisation", "simulation"]
 group = "Habitat networks"
-shown = ["alpha", "x", "y", "e", "steps"]
+shown = ["area", "occupied", "alpha", "x", "y", "e", "steps"]
 names = { patches = "Patches (points)", steps = "Time steps", alpha = "Kernel alpha (1 / mean dispersal distance)", x = "Extinction: scaling with area (x)", y = "Colonisation: y", e = "Extinction probability of a patch of area 1 (e)", b = "Exponent of the sources' areas (b)", kernel = "Kernel", beta = "Power of the power kernel", connectivity = "Connectivity", c1 = "Exponent of the area connectivity", colonisation = "Colonisation function", c2 = "Colonisation: c2", z = "Colonisation: z", extinction = "Extinction function", r = "Rescue effect: r", area = "Field with the patches' area", occupied = "Field with the occupancy (1 or 0)", seed = "Seed" }
 docs = { patches = "Points, a patch each, with its area and whether it is occupied." }
 fields = { area = "patches", occupied = "patches" }
@@ -586,7 +589,8 @@ help = "Runs a Circuitscape .ini file in pairwise, one-to-all or all-to-one mode
 tags = ["circuitscape", "ini", "pairwise", "one to all", "current"]
 shown = ["path"]
 hidden = ["batch"]
-names = { path = "Circuitscape .ini file (path)", write_outputs = "Also write the files of the project" }
+kinds = { path = "file" }
+names = { path = "Circuitscape .ini file", write_outputs = "Also write the files of the project" }
 defaults = { write_outputs = true }
 only_outputs = ["resistances", "cum", "max", "maps"]
 output_names = { resistances = "Resistances", cum = "Cumulative current", max = "Largest current", maps = "Maps of each pair" }
@@ -600,7 +604,8 @@ help = "Runs a Circuitscape .ini file in advanced mode: the currents and voltage
 tags = ["circuitscape", "ini", "advanced", "current", "voltage"]
 shown = ["path"]
 hidden = ["batch"]
-names = { path = "Circuitscape .ini file (path)", write_outputs = "Also write the files of the project" }
+kinds = { path = "file" }
+names = { path = "Circuitscape .ini file", write_outputs = "Also write the files of the project" }
 defaults = { write_outputs = true }
 only_outputs = ["current", "voltage"]
 output_names = { current = "Current", voltage = "Voltage" }
@@ -612,7 +617,8 @@ title = "Run an Omniscape project"
 help = "Runs an Omniscape .ini file with every option of Omniscape: the cumulative current, flow potential and normalised current."
 tags = ["omniscape", "ini", "moving window", "current"]
 shown = ["path"]
-names = { path = "Omniscape .ini file (path)", write_outputs = "Also write the files of the project" }
+kinds = { path = "file" }
+names = { path = "Omniscape .ini file", write_outputs = "Also write the files of the project" }
 defaults = { write_outputs = true }
 output_names = { current = "Cumulative current", flow_potential = "Flow potential", normalized = "Normalised current", classified_resistance = "Reclassified resistance" }
 create = ["current"]

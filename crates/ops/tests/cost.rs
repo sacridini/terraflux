@@ -455,6 +455,11 @@ fn barriers_areas_mahal_and_path_inc_match_the_library() {
     inc(&sym, pts(0..n), vec![("to", points(&mc["to"], crs.clone()))], serde_json::json!({}), "to");
     inc(&sym, pts(0..4), vec![], serde_json::json!({"theta": 0.001}), "theta/sym");
     inc(&asym, pts(0..4), vec![], serde_json::json!({"theta": 0.001}), "theta/asym");
+    // a theta that leaves no walk a probability: no value, not an overlap of 0
+    let inputs = vec![("transition", sym.clone()), ("origin", pts(2..3)), ("from", pts(0..2))];
+    let r = run("cost.path_inc", inputs, serde_json::json!({"theta": 20}));
+    let t = inc_table(&r["overlap"]);
+    assert!(t[1].is_nan() && t[2].is_nan(), "{t:?}");
 }
 
 // the energy landscapes (tf.cost.energy_landscape, enerscape 1.2.0's): keys `<dem>/dem` and `<dem>/<case>[/c]` of

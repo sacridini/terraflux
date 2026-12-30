@@ -397,7 +397,8 @@ with:
 
 **Rasters of covariates** names each column `cov_` and the name of its layer. Name the two layers `forest` and `elevation` (double-click
 the name in the Layers panel), or take the page's own, [`forest.tif`](/data/tutorials/animal-movement/step-selection/forest.tif)
-and [`elevation.tif`](/data/tutorials/animal-movement/step-selection/elevation.tif) (5 MB). The values are read at the end of each step (**Values taken at**):
+and [`elevation.tif`](/data/tutorials/animal-movement/step-selection/elevation.tif) (5 MB; the elevation produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved; the forest from ESA WorldCover 2021, CC BY 4.0, © ESA WorldCover project, contains modified Copernicus Sentinel data (2021)
+processed by the ESA WorldCover consortium). The values are read at the end of each step (**Values taken at**):
 
 ```tfqgisrun
 tool: move_extract_covariates

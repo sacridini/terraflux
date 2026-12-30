@@ -164,3 +164,25 @@ fn protconn_matches_the_library() {
     }
     eprintln!("to rounding: {rounded:?}");
 }
+
+/// Regions called by a name keep it in the table, in place of a number.
+#[test]
+fn regions_by_their_names() {
+    let square = |x: f64, y: f64, w: f64| {
+        Geometry::Polygon(vec![vec![[x, y], [x + w, y], [x + w, y + w], [x, y + w], [x, y]]])
+    };
+    let vector = |geometries: Vec<Geometry>, attributes: Vec<(String, Column)>| {
+        Value::Vector(Arc::new(Vector { geometries, attributes, crs: None }))
+    };
+    let names = Column::Texts(vec!["North".into(), "South".into()]);
+    let regions = vector(vec![square(0.0, 10.0, 10.0), square(0.0, 0.0, 10.0)], vec![("state".into(), names)]);
+    let protected = vector(vec![square(1.0, 11.0, 2.0), square(5.0, 11.0, 2.0), square(1.0, 1.0, 3.0)], vec![]);
+    let out = run(
+        "conn.protconn_regions",
+        vec![("regions", regions), ("protected", protected)],
+        serde_json::json!({ "id": "state", "distance": [5, 10] }),
+    );
+    let Value::Table(t) = &out["table"] else { panic!("no table") };
+    let regions: Vec<_> = t.rows.iter().map(|r| t.label("region", r[0]).unwrap()).collect();
+    assert_eq!(regions, ["North", "North", "South", "South"]);
+}

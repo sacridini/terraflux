@@ -5387,7 +5387,7 @@
      "kind": "field",
      "required": false,
      "label": "Field with the regions' names",
-     "doc": "The regions' id column (default 1, 2...)",
+     "doc": "The regions' column of ids or names (default 1, 2...)",
      "advanced": false,
      "of": "regions"
     },
@@ -8498,7 +8498,7 @@
     },
     {
      "name": "path",
-     "kind": "text",
+     "kind": "path",
      "required": false,
      "label": "Save as (file or folder)",
      "doc": "Empty: Terraflux's cache.",
@@ -10521,18 +10521,18 @@
    "params": [
     {
      "name": "nodes",
-     "kind": "text",
+     "kind": "file",
      "required": true,
-     "label": "Node file (path)",
-     "doc": "The path of Conefor's node file (an id and an attribute per line).",
+     "label": "Node file",
+     "doc": "Conefor's node file (an id and an attribute per line).",
      "advanced": false
     },
     {
      "name": "connections",
-     "kind": "text",
+     "kind": "file",
      "required": true,
-     "label": "Connection file (path)",
-     "doc": "The path of Conefor's connection file (id, id and value per line).",
+     "label": "Connection file",
+     "doc": "Conefor's connection file (id, id and value per line).",
      "advanced": false
     },
     {
@@ -10714,18 +10714,18 @@
     },
     {
      "name": "nodes",
-     "kind": "text",
+     "kind": "new_file",
      "required": true,
-     "label": "Node file to write (path)",
-     "doc": "The full path of the node file.",
+     "label": "Node file to write",
+     "doc": "An id and an attribute per line.",
      "advanced": false
     },
     {
      "name": "connections",
-     "kind": "text",
+     "kind": "new_file",
      "required": true,
-     "label": "Connection file to write (path)",
-     "doc": "The full path of the connection file.",
+     "label": "Connection file to write",
+     "doc": "Two ids and the value between them per line.",
      "advanced": false
     },
     {
@@ -10904,18 +10904,18 @@
     },
     {
      "name": "nodes",
-     "kind": "text",
+     "kind": "new_file",
      "required": true,
-     "label": "Node file to write (path)",
-     "doc": "The full path of the node file.",
+     "label": "Node file to write",
+     "doc": "An id and an attribute per line.",
      "advanced": false
     },
     {
      "name": "connections",
-     "kind": "text",
+     "kind": "new_file",
      "required": true,
-     "label": "Connection file to write (path)",
-     "doc": "The full path of the connection file.",
+     "label": "Connection file to write",
+     "doc": "Two ids and the value between them per line.",
      "advanced": false
     },
     {
@@ -11920,6 +11920,24 @@
    ],
    "params": [
     {
+     "name": "area",
+     "kind": "field",
+     "required": false,
+     "label": "Field with the patches' area",
+     "doc": "The patches' area column or attribute (default area)",
+     "advanced": false,
+     "of": "patches"
+    },
+    {
+     "name": "occupied",
+     "kind": "field",
+     "required": false,
+     "label": "Field with the occupancy (1 or 0)",
+     "doc": "The occupancy column or attribute (default occupied)",
+     "advanced": false,
+     "of": "patches"
+    },
+    {
      "name": "alpha",
      "kind": "number",
      "required": true,
@@ -12073,24 +12091,6 @@
      "advanced": true
     },
     {
-     "name": "area",
-     "kind": "field",
-     "required": false,
-     "label": "Field with the patches' area",
-     "doc": "The patches' area column or attribute (default area)",
-     "advanced": true,
-     "of": "patches"
-    },
-    {
-     "name": "occupied",
-     "kind": "field",
-     "required": false,
-     "label": "Field with the occupancy (1 or 0)",
-     "doc": "The occupancy column or attribute (default occupied)",
-     "advanced": true,
-     "of": "patches"
-    },
-    {
      "name": "seed",
      "kind": "integer",
      "required": false,
@@ -12140,9 +12140,9 @@
    "params": [
     {
      "name": "path",
-     "kind": "text",
+     "kind": "file",
      "required": true,
-     "label": "Circuitscape .ini file (path)",
+     "label": "Circuitscape .ini file",
      "doc": "The INI file",
      "advanced": false
     },
@@ -12214,9 +12214,9 @@
    "params": [
     {
      "name": "path",
-     "kind": "text",
+     "kind": "file",
      "required": true,
-     "label": "Circuitscape .ini file (path)",
+     "label": "Circuitscape .ini file",
      "doc": "The INI file",
      "advanced": false
     },
@@ -12269,9 +12269,9 @@
    "params": [
     {
      "name": "path",
-     "kind": "text",
+     "kind": "file",
      "required": true,
-     "label": "Omniscape .ini file (path)",
+     "label": "Omniscape .ini file",
      "doc": "The INI file",
      "advanced": false
     },
@@ -26109,7 +26109,7 @@
      "kind": "vector",
      "required": true,
      "label": "Positions of the paths",
-     "doc": "The paths: points with x_ and y_ (move.simulate_path)",
+     "doc": "The paths: the columns x_ and y_ (move.simulate_path), or points",
      "geometry": "point"
     },
     {
@@ -34693,7 +34693,8 @@
      "kind": "raster",
      "required": true,
      "label": "Image",
-     "doc": "The image the objects were made on: it gives the grid and the attributes."
+     "doc": "The image the objects were made on: it gives the grid and the attributes.",
+     "every_band": true
     }
    ],
    "params": [
@@ -34795,7 +34796,16 @@
      "ids.objects": "do.objects",
      "outlines.objects": "do.objects"
     },
-    "fixed": {},
+    "fixed": {
+     "read.skip": [
+      "class",
+      "id",
+      "parent",
+      "feature",
+      "cells",
+      "area"
+     ]
+    },
     "inputs": {
      "classified": [
       "read.vector",
@@ -34863,7 +34873,8 @@
      "kind": "raster",
      "required": true,
      "label": "Image",
-     "doc": "The image the objects were made on: it gives the grid and the attributes."
+     "doc": "The image the objects were made on: it gives the grid and the attributes.",
+     "every_band": true
     }
    ],
    "params": [
@@ -34940,6 +34951,14 @@
      "outlines.objects": "do.objects"
     },
     "fixed": {
+     "read.skip": [
+      "class",
+      "id",
+      "parent",
+      "feature",
+      "cells",
+      "area"
+     ],
      "do.by": "class"
     },
     "inputs": {
@@ -35008,7 +35027,8 @@
      "kind": "raster",
      "required": true,
      "label": "Image",
-     "doc": "The image the objects were made on: it gives the grid and the attributes."
+     "doc": "The image the objects were made on: it gives the grid and the attributes.",
+     "every_band": true
     }
    ],
    "params": [
@@ -35088,7 +35108,16 @@
      "attributes.objects": "label.objects",
      "do.objects": "attributes.objects"
     },
-    "fixed": {},
+    "fixed": {
+     "read.skip": [
+      "class",
+      "id",
+      "parent",
+      "feature",
+      "cells",
+      "area"
+     ]
+    },
     "inputs": {
      "classified": [
       "read.vector",
@@ -35152,7 +35181,8 @@
      "kind": "raster",
      "required": true,
      "label": "Image",
-     "doc": "The image the objects were made on: it gives the grid and the attributes."
+     "doc": "The image the objects were made on: it gives the grid and the attributes.",
+     "every_band": true
     },
     {
      "name": "samples",
@@ -35281,7 +35311,16 @@
      "attributes.objects": "label.objects",
      "do.objects": "attributes.objects"
     },
-    "fixed": {},
+    "fixed": {
+     "read.skip": [
+      "class",
+      "id",
+      "parent",
+      "feature",
+      "cells",
+      "area"
+     ]
+    },
     "inputs": {
      "classified": [
       "read.vector",
@@ -36641,7 +36680,8 @@
      "kind": "raster",
      "required": true,
      "label": "Image",
-     "doc": "The image the objects were made on: it gives the grid and the attributes."
+     "doc": "The image the objects were made on: it gives the grid and the attributes.",
+     "every_band": true
     }
    ],
    "params": [
@@ -36726,7 +36766,16 @@
      "ids.objects": "do.objects",
      "outlines.objects": "do.objects"
     },
-    "fixed": {},
+    "fixed": {
+     "read.skip": [
+      "class",
+      "id",
+      "parent",
+      "feature",
+      "cells",
+      "area"
+     ]
+    },
     "inputs": {
      "classified": [
       "read.vector",
@@ -58021,10 +58070,10 @@
    "params": [
     {
      "name": "path",
-     "kind": "text",
+     "kind": "file",
      "required": true,
      "label": "Module file (.wasm or .wat)",
-     "doc": "The full path of the module file.",
+     "doc": "The module with the function.",
      "advanced": false
     },
     {

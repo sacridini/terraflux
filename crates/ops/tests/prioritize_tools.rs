@@ -119,6 +119,14 @@ fn tools_match_the_library() {
         let out = run("prioritize.decay_connectivity", vec![("distances", Value::Table(dt.clone()))], params);
         check(key, &flat(&out["table"]), &z[key].data, 1e-15);
     }
+    // a median far below the distances: a table without a row, and a warning that says why
+    let params = serde_json::json!({"median": 1e-6});
+    let inputs = [("distances".to_string(), Value::Table(dt.clone()))].into_iter().collect();
+    let args = Args { node: "n", inputs, params: params.as_object().unwrap() };
+    let mut ctx = Ctx::default();
+    let out = Registry::standard().get("prioritize.decay_connectivity").unwrap().run(&mut ctx, &args).unwrap();
+    assert!(flat(&out["table"]).is_empty());
+    assert!(ctx.warnings[0].contains("no two units are connected"), "{:?}", ctx.warnings);
     let out = run(
         "prioritize.coarsen",
         vec![("cost", cost.clone()), ("features", features)],

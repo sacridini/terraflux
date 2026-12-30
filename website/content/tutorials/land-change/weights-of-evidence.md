@@ -208,8 +208,8 @@ from = "weights.table"
 
 `terraflux run weights.toml` writes `output/weights.csv`, Dinamica EGO's weights report: a row per range of each
 driver for each transition, with `from`, `to`, `variable`, `lower`, `upper`, `possible` (\(b\)), `executed`
-(\(n_B\)), `weight` (\(W^+\)), `contrast` and `significant` (1 or 0). The `variable` column numbers the drivers
-in alphabetical order of their names (0 `aspect`, 1 `diorite`, 2 `dist_roads`, 3 `dist_sea`...).
+(\(n_B\)), `weight` (\(W^+\)), `contrast` and `significant` (1 or 0). The `variable` column names the driver
+(`aspect`, `diorite`, `dist_roads`, `dist_sea`...).
 
 ## Read the results
 
@@ -634,7 +634,7 @@ gives it without fitting, for a model to run on other data with the weights of S
 - **Reading non-significant weights.** A grey bar is a weight that could be chance; do not interpret its sign.
 - **Overfitting.** Many drivers with thin ranges reproduce the calibration period well and the future badly. A
   probability map that lights up exactly the cells that changed, and nothing else, is a warning.
-- **The drivers' names.** The report numbers the drivers in alphabetical order; a stack of unnamed bands has
+- **The drivers' names.** The report calls each driver by its name; a stack of unnamed bands has
   names like `band_1`. Name the bands before fitting, and keep them in the same order in every map you simulate.
 
 ## Going further

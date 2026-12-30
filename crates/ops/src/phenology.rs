@@ -353,11 +353,15 @@ struct Fit {
     measures: Vec<f64>,
 }
 
+/// The fewest dates a fit of `n` harmonics (and a trend) takes: one more than its coefficients.
+fn harmonic_dates(n: usize, trend: bool) -> usize {
+    2 * n + 2 + usize::from(trend)
+}
+
 fn fit_harmonics(t: &[f64], y: &[f64], n: usize, trend: bool) -> Option<Fit> {
     let o = origin(t);
     let idx: Vec<usize> = (0..y.len()).filter(|&i| y[i].is_finite()).collect();
-    let need = 2 * n + 2 + usize::from(trend);
-    if n == 0 || idx.len() < need {
+    if n == 0 || idx.len() < harmonic_dates(n, trend) {
         return None;
     }
     let mean_t = idx.iter().map(|&i| t[i] - o).sum::<f64>() / idx.len() as f64;
@@ -571,6 +575,15 @@ impl Operator for Phenology {
         }
         if harm {
             names.extend(harmonic_names(s.n, s.trend));
+        }
+        let need = harmonic_dates(s.n, s.trend);
+        if (harm || pheno && matches!(s.smooth, Smooth::Harmonic)) && t.len() < need {
+            return Err(Error::msg(format!(
+                "node {node:?}: {} dates: {} harmonics{} need {need} at least (fewer harmonics, n, need fewer dates)",
+                t.len(),
+                s.n,
+                if s.trend { " and a trend" } else { "" }
+            )));
         }
         uneven_warning(ctx, node, &t, &s);
         let cells = l.grid.cells();

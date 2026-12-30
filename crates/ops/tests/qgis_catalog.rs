@@ -37,7 +37,7 @@ fn setting_fits(kind: &str, p: &PortSpec) -> bool {
         "integer" | "number" => matches!(p.ty, Type::Number | Type::Integer | Type::Any),
         // (a setting of several forms, one of them a word: the kind of load of every class, or one for each)
         "choice" => !p.choices.is_empty() || p.ty == Type::Any,
-        "text" | "field" | "file" | "folder" | "list" | "value" | "by_class" | "table" => {
+        "text" | "field" | "file" | "folder" | "new_file" | "path" | "list" | "value" | "by_class" | "table" => {
             matches!(p.ty, Type::Text | Type::Any)
         }
         // (JSON, or a table or a drawing the plugin turns into the setting: the generator knows the kinds)

@@ -38,9 +38,17 @@ version.
 - **A threat of `services.habitat_quality` finds its layer with a date** (`crates/ops/src/services.rs`): the threat `crops` is the layer `crops` or `crops_2020`, and the message lists the layers when none is.
 - **A 0 without a name is light grey in QGIS** (`crates/app/src/qgis.rs`), on a map of codes that nothing names (a condition, a map of change): it had the strongest colour.
 - **A legend of ten lines in QGIS for GuidosToolbox's isochrones and resistances** (`crates/app/src/qgis.rs`), with the codes' names: it had a line for each of the 100 costs.
+- **`woe.fit`'s report names the drivers** (`crates/ops/src/woe.rs`): the column `variable` had their numbers in alphabetical order, from 0.
+- **`table.pivot` keeps the names of the columns it stacks** (`crates/ops/src/table_ops.rs`), and those of the values: names that are no numbers became 1, 2, 3.
+- **`conn.protconn_regions` takes the regions' names** (`crates/ops/src/conn/patches.rs`): `id` may be a column of text.
+- **`segment.from_vector`: `skip` leaves out attributes of the polygons** (`crates/ops/src/objects/segment.rs`), and its grid may come from an image of several bands without running once for each.
+- **`move.path_density` takes any points** (`crates/ops/src/movement/simulate.rs`), tracked positions too, not only a table with `x_` and `y_`.
 - **Maps are written faster** (`crates/raster/src/tiff.rs`): the strips of a GeoTIFF are compressed by several threads, within Terraflux's limit of cores. The files are the same, byte by byte.
 
 ### Fixed
+- **`cost.path_inc` with a `theta` too large for the costs** (`crates/ops/src/cost.rs`) gave overlaps of 0, as if the routes shared nothing: they have no value now, and a warning says why.
+- **`prioritize.decay_connectivity` warns when no two units are connected** (`crates/ops/src/prioritize_tools.rs`), a median in metres for distances in costs: the table came empty without a word.
+- **`raster.phenology` says when there are too few dates for the harmonics** (`crates/ops/src/phenology.rs`): it gave maps without a value.
 - **`raster.reproject`, `raster.match` and `raster.resample` leave no 0 outside the map** (`crates/ops/src/prepare.rs`): values whose file declares no no-data value got 0 in the corners a reprojection leaves empty, an elevation or a temperature like any other. They have no value there now.
 - **A Circuitscape or Omniscape project finds its files beside it on Windows** (`crates/ops/src/circuit_ini.rs`): a name with a folder and `/`, as `maps/cells.asc`, was found only when the program ran in the project's folder.
 - **`stack.rename` takes years as names** (`crates/ops/src/dynamic.rs`): a name of digits alone, `2010`, stopped it.

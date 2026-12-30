@@ -225,8 +225,9 @@ tags = ["wasm", "webassembly", "plugin", "custom function", "raster calculator"]
 extra = { a = "map", b = "map", c = "map", d = "map" }
 required = ["a"]
 hidden = ["outputs", "table_outputs"]
+kinds = { path = "file" }
 names = { a = "Map a", b = "Map b", c = "Map c", d = "Map d", path = "Module file (.wasm or .wat)", interface = "How the function is called", function = "Function name", args = "Order of the arguments", radius = "Window radius (cells)", fuel = "Instruction limit per cell" }
-docs = { path = "The full path of the module file.", interface = "cell: once per cell. window: with the cells around each. map: once with the whole maps.", function = "Empty: named as the interface (cell, window or map).", args = "Names of the maps in the order of the parameters, e.g. b, a. Empty: by name.", a = "First map." }
+docs = { path = "The module with the function.", interface = "cell: once per cell. window: with the cells around each. map: once with the whole maps.", function = "Empty: named as the interface (cell, window or map).", args = "Names of the maps in the order of the parameters, e.g. b, a. Empty: by name.", a = "First map." }
 defaults = { interface = "cell" }
 limits = { radius = [1, 255] }
 shown = ["path", "interface", "function", "args", "radius"]

@@ -4230,6 +4230,11 @@ fn the_density_of_paths_is_the_librarys() {
     assert!((total - 1.0).abs() < 1e-12, "{total}");
     assert!(plain[150..160].iter().all(|v| v.is_nan()) && plain[4000..4100].iter().all(|v| v.is_nan()));
     assert!(plain.contains(&0.0));
+    // points without the columns: the places themselves
+    let mut points = Vector::clone(&vector(&o, "paths"));
+    points.attributes.retain(|(n, _)| n != "x_" && n != "y_");
+    let of = vec![("paths", Value::Vector(Arc::new(points))), ("like", like())];
+    same("points", &map(&go("move.path_density", of, serde_json::json!({}))), want("sim/dens/plain"));
     same("with the start", &map(&dens(serde_json::json!({"include_start": true}))), want("sim/dens/start"));
     // one band per path, each summing to 1, in the order of the values
     let by = dens(serde_json::json!({"by": "track"}));
@@ -4256,9 +4261,12 @@ fn path_density_errors() {
         err(vec![("paths", paths.clone()), ("like", like())], serde_json::json!({"by": "nope"}))
             .contains("by: the column \"nope\" is not in paths")
     );
+    let mut lines = Vector::clone(&vector(&o, "paths"));
+    lines.attributes.clear();
+    lines.geometries = vec![terraflux_raster::vector::Geometry::LineString(vec![[0.0, 0.0], [1.0, 1.0]])];
     assert!(
-        err(vec![("paths", set("utm")), ("like", like())], serde_json::json!({}))
-            .contains("a table with the columns x_ and y_")
+        err(vec![("paths", Value::Vector(Arc::new(lines))), ("like", like())], serde_json::json!({}))
+            .contains("points, or a table with the columns x_ and y_")
     );
     // a landscape the paths never reach
     let far = Value::Map(Map::new(sim_grid(10, 10, 5000.0, 6000.0, 100.0, 100.0, "EPSG:32633"), vec![1.0; 100]));

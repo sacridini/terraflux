@@ -634,7 +634,7 @@ with:
 *Integrated step selection (iSSF)* makes the rest of the chain from these locations: the steps, the distributions of all the animals, the random
 steps, the values and the fit. It names each column `cov_` and the layer's name, so name the layers `energy`, `slope`, `tri` and `dem` (++f2++ in the
 **Layers** panel) or take the page's own: [`energy.tif`](/data/tutorials/animal-movement/movement-on-the-relief/energy.tif), [`slope.tif`](/data/tutorials/animal-movement/movement-on-the-relief/slope.tif), [`tri.tif`](/data/tutorials/animal-movement/movement-on-the-relief/tri.tif) and
-[`dem.tif`](/data/tutorials/animal-movement/movement-on-the-relief/dem.tif). The model with the relief at the end of the step:
+[`dem.tif`](/data/tutorials/animal-movement/movement-on-the-relief/dem.tif) (produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved). The model with the relief at the end of the step:
 
 ```tfqgisrun
 tool: issf

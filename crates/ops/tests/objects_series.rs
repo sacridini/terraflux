@@ -396,6 +396,10 @@ fn objects_and_cells_give_the_same_numbers_and_any_threads_the_same_bits() {
             (by_objects, by_cells)
         })
     };
+    // too few dates for the harmonics: said, not a stack without a value
+    let few = stack(&grid, &names[..5], f);
+    let e = run("raster.phenology", vec![("series", few)], serde_json::json!({"groups": "harmonics"}));
+    assert!(e.err().unwrap().to_string().contains("5 dates: 2 harmonics need 6 at least"));
     let ((a, c1), (b, c8)) = (go(1), go(8));
     let (ta, tb) = (table_of(&a, "table"), table_of(&b, "table"));
     assert_eq!(ta.columns, tb.columns);

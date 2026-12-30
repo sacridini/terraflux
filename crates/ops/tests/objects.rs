@@ -429,6 +429,19 @@ fn from_vector_makes_objects_with_the_attributes() {
     assert_eq!(t.label("kind", t.rows[0][5]), Some("stand"));
     assert_eq!(t.label("kind", t.rows[1][5]), Some("meadow"));
     assert_eq!(o.id_at(9, 9), 0);
+    // attributes of the names the table has: with a _, or left out; the grid from a stack of several bands
+    let v = Vector {
+        geometries: vec![cells_square(0.0, 0.0, 4.0, 4.0)],
+        attributes: vec![("id".into(), Column::Numbers(vec![7.0])), ("ndvi".into(), Column::Numbers(vec![0.5]))],
+        ..Default::default()
+    };
+    let bands = stack(10, 10, vec![vec![0.0; 100]; 3]);
+    let of = |params| {
+        let inputs = vec![("vector", Value::Vector(Arc::new(v.clone()))), ("like", bands.clone())];
+        table_of(&run("segment.from_vector", inputs, params).unwrap()).columns.clone()
+    };
+    assert_eq!(of(serde_json::json!({})), ["id", "feature", "cells", "area", "id_", "ndvi"]);
+    assert_eq!(of(serde_json::json!({"skip": ["id", "class"]})), ["id", "feature", "cells", "area", "ndvi"]);
     // later features win where they overlap
     let v = Vector {
         geometries: vec![cells_square(0.0, 0.0, 6.0, 6.0), cells_square(4.0, 4.0, 10.0, 10.0)],

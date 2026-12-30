@@ -7,6 +7,7 @@ op = "data.download_file"
 title = "Download a file from a URL"
 help = "Saves the file a URL names to disk (http or https), optionally unzipping it."
 tags = ["download", "url", "zip", "fetch"]
+kinds = { path = "path" }
 names = { url = "Address (URL)", path = "Save as (file or folder)", unzip = "Unzip a .zip file", refresh = "Download again if already there" }
 docs = { path = "Empty: Terraflux's cache." }
 defaults = { unzip = false, refresh = false }

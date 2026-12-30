@@ -1068,7 +1068,7 @@ impl Operator for PathDensity {
              a column (the track, say), each summing to 1.",
             Access::Global,
         )
-        .input(PortSpec::new("paths", Type::Vector, "the paths: points with x_ and y_ (move.simulate_path)"))
+        .input(PortSpec::new("paths", Type::Vector, "the paths: the columns x_ and y_ (move.simulate_path), or points"))
         .input(PortSpec::new("like", Type::Map, "a raster whose grid is the result's"))
         .output(PortSpec::new("density", Type::Any, "the shares: a map, or a stack with one band per value of by"))
         .param(PortSpec::optional(
@@ -1092,8 +1092,20 @@ impl Operator for PathDensity {
         let by = args.opt_param::<String>("by")?.filter(|b| !b.is_empty());
         let (mut x, mut y) = match (v.column("x_"), v.column("y_")) {
             (Some(x), Some(y)) => (x.numbers(), y.numbers()),
+            // (any points are positions; one without a place is in no cell)
+            _ if !v.geometries.is_empty()
+                && v.geometries.iter().all(|g| matches!(g, Geometry::Point(_) | Geometry::Empty)) =>
+            {
+                let at = |k: usize| {
+                    v.geometries.iter().map(|g| if let Geometry::Point(p) = g { p[k] } else { f64::NAN }).collect()
+                };
+                (at(0), at(1))
+            }
             _ => {
-                return Err(fail(node, "paths: a table with the columns x_ and y_ (the paths of move.simulate_path)"));
+                return Err(fail(
+                    node,
+                    "paths: points, or a table with the columns x_ and y_ (the paths of move.simulate_path)",
+                ));
             }
         };
         to_crs(&mut x, &mut y, v.crs.as_deref(), crate::prepare::crs_of(&like.grid).as_deref()).map_err(e)?;

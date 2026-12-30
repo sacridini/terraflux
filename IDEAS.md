@@ -6406,4 +6406,7 @@ QGIS já tem equivalentes, ou não fazem sentido lá.
    na suíte (`NOT_RUN` em `run.py`): cinco baixam da internet e duas pedem o ONNX Runtime. O que o usuário achou ao
    testar: a janela da ferramenta recusava toda saída `.csv`, até a temporária (o QGIS procura a extensão de uma tabela
    entre as das camadas); `processing.run` não faz essa pergunta, e por isso a suíte não via: agora há um teste dela.
+   As ferramentas que nenhum tutorial usa (171) também rodaram num QGIS com os dados dos tutoriais ou de projetos
+   de referência (2026-12-30), menos cinco: `data_download_file`, `data_environment90m`, `objects_embed`,
+   `services_coastal_vulnerability` e `circuit_network_advanced` (as duas últimas só com os dados pequenos da suíte). Os defeitos achados estão no CHANGELOG.
 9. Depois, quando o usuário pedir: a mesma casca no repositório oficial, com o reparo e o link para o download.

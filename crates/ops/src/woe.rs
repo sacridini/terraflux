@@ -100,7 +100,7 @@ pub struct WoeModel {
 }
 
 impl WoeModel {
-    /// The weights report as a table (the variables by their index in `variables`).
+    /// The weights report as a table (the variables by their names, in alphabetical order), and the names.
     pub fn table(&self) -> (Table, Vec<String>) {
         let mut vars: Vec<String> = self.rows.iter().map(|r| r.variable.clone()).collect();
         vars.sort();
@@ -111,7 +111,7 @@ impl WoeModel {
                 .to_vec(),
         );
         for r in &self.rows {
-            let v = vars.iter().position(|x| x == &r.variable).unwrap() as f64;
+            let v = vars.iter().position(|x| x == &r.variable).unwrap() as f64 + 1.0;
             t.rows.push(vec![
                 r.from,
                 r.to,
@@ -125,6 +125,7 @@ impl WoeModel {
                 if r.significant { 1.0 } else { 0.0 },
             ]);
         }
+        t.labels.insert("variable".into(), vars.clone());
         (t, vars)
     }
 }
