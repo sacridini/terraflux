@@ -1,0 +1,3 @@
+# The pictures of QGIS in the uncertainty tutorials (website/tools/qgis_shots.py).
+tutorials/uncertainty/monte-carlo:
+  - { name: qgis-relative, window: relative, show: [map], search: uncertainty }

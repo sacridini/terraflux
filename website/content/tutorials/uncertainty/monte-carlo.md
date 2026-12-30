@@ -308,6 +308,99 @@ note = "Errors that move together (shared parameters): the sum of the standard d
     (\( s_{tot}^2 = (1-\rho)\sum s_i^2 + \rho\,(\sum s_i)^2 \)). Treating shared errors as independent is the most
     common way of reporting a total far more precise than it is.
 
+### In QGIS
+
+With the [QGIS plugin](/app/qgis-plugin/), make the canopy of the template. Then rename the new layer *canopy* (++f2++ in the
+**Layers** panel): the expression of the next tool calls each map by the name of its layer.
+
+```tfqgisrun
+tool: nlm_gaussian_field
+id: canopy
+with:
+  rows: 100
+  columns: 100
+  range: 15
+  seed: 61
+save: { map: canopy.tif }
+```
+
+**Parameters** is a table with a row for each: its name, its value and its standard deviation
+([parameters.csv](/data/tutorials/uncertainty/monte-carlo/parameters.csv)). *Quantiles* is not made by
+default.
+
+```tfqgisrun
+tool: uncertainty_monte_carlo
+id: carbon
+with:
+  maps: ["@canopy.map"]
+  expression: "a * canopy ** b * fraction"
+  parameters: parameters.csv
+  n: 500
+  seed: 1
+make: [mean, sd, quantiles]
+```
+
+```tfqgisrun
+tool: uncertainty_interval
+id: interval
+with:
+  value: "@carbon.mean"
+  sd: "@carbon.sd"
+  level: 0.9
+```
+
+```tfqgisrun
+tool: raster_calc
+id: relative
+with:
+  a: "@carbon.mean"
+  b: "@carbon.sd"
+  expression: "100 * b / a if a > 0 else None"
+```
+
+![The relative uncertainty in QGIS](/img/tutorials/uncertainty/monte-carlo/qgis-relative.png "The standard deviation as a percentage of the mean, in QGIS: the largest where the canopy is thin.")
+
+The delta method, and the total with independent and with shared errors (numbers, in the **Log** of the tool):
+
+```tfqgisrun
+tool: uncertainty_delta
+id: delta
+with:
+  maps: ["@canopy.map"]
+  expression: "a * canopy ** b * fraction"
+  parameters: parameters.csv
+```
+
+```tfqgisrun
+tool: uncertainty_monte_carlo
+id: many
+with:
+  maps: ["@canopy.map"]
+  expression: "a * canopy ** b * fraction"
+  parameters: parameters.csv
+  n: 5000
+  seed: 1
+```
+
+```tfqgisrun
+tool: uncertainty_sum_sd
+id: independent
+with:
+  sd: "@many.sd"
+expect:
+  sd: 728
+```
+
+```tfqgisrun
+tool: uncertainty_sum_sd
+id: shared
+with:
+  sd: "@many.sd"
+  method: linear
+expect:
+  sd: 71184
+```
+
 ### In Python
 
 Everything above is in the library, as `tf.uncertainty`. The functions take the model as a Python function of the
