@@ -350,6 +350,87 @@ layers = [{ from = "shade.raster" }, { from = "hilltop.app", opacity = 0.6 }]
 For a separator that a Brazilian spreadsheet reads, set [[table.write]]'s **separator** to `;` and **decimal** to
 `,`.
 
+### In QGIS
+
+With the [QGIS plugin](/app/qgis-plugin/), add [`hills.tif`](/data/tutorials/surface-metrics/hilltops/hills.tif) and
+[`plain.tif`](/data/tutorials/surface-metrics/hilltops/plain.tif). Without the plain, two hills qualify:
+
+```tfqgisrun
+tool: surface_hilltop
+id: no_plain
+with:
+  dem: hills.tif
+expect:
+  hills: |
+    hill,height,mean_slope,qualifies,app_cells
+    1,184.3,30.5,1,59
+    3,165.8,31.5,1,37
+```
+
+With it, three do:
+
+```tfqgisrun
+tool: surface_hilltop
+id: hilltop
+with:
+  dem: hills.tif
+  plain: plain.tif
+expect:
+  hills: |
+    hill,height,mean_slope,qualifies,app_cells
+    0,372.0,30.4,1,196
+    1,184.3,30.5,1,59
+    3,165.8,31.5,1,37
+```
+
+![The protected hilltops in QGIS](/img/tutorials/surface-metrics/hilltops/qgis-app.png "The protected hilltops (1) of A, B and C in QGIS.")
+
+*Hills* is the table of every summit. The area is the number of cells by 0.09 ha: 292 cells, 26.3 ha.
+
+The real mountains are [`elevation.tif`](/data/tutorials/terrain-hydrology/depressions-and-flow/elevation.tif), put
+in metres first:
+
+```tfqgisrun
+tool: raster_reproject
+id: elevation
+with:
+  raster: elevation.tif
+  crs: "EPSG:32610"
+  resolution: 30
+  extent: [500010, 4760850, 508110, 4771920]
+  resampling: bilinear
+```
+
+```tfqgisrun
+tool: surface_hilltop
+id: oregon
+with:
+  dem: "@elevation.raster"
+expect:
+  app: |
+    value,cells
+    1,82
+```
+
+One hill of 292 qualifies, with 82 cells. **Least height of a hill** and **Least slope of a hill** are in the form; **Slope
+measured** and **Height where the APP starts**, in **Advanced Parameters**. CONAMA 303/2002's thresholds:
+
+```tfqgisrun
+tool: surface_hilltop
+id: conama
+with:
+  dem: "@elevation.raster"
+  min_height: 50
+  min_slope: 16.7
+  slope: line
+expect:
+  app: |
+    value,cells
+    1,991
+```
+
+991 cells, 89.2 ha.
+
 ### In Python
 
 [`tf.surface.hilltop`][terraflux.surface.hilltop] is [[surface.hilltop]] with its settings by the same names (`min_height`,

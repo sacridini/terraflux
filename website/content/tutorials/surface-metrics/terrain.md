@@ -568,6 +568,152 @@ images:
     terraflux run terrain.toml --out output
     ```
 
+### In QGIS
+
+With the [QGIS plugin](/app/qgis-plugin/), add [`elevation.tif`](/data/tutorials/terrain-hydrology/depressions-and-flow/elevation.tif) and put it
+in metres:
+
+```tfqgisrun
+tool: raster_reproject
+id: elevation
+with:
+  raster: elevation.tif
+  crs: "EPSG:32610"
+  resolution: 30
+  extent: [500010, 4760850, 508110, 4771920]
+  resampling: bilinear
+```
+
+Every index is a tool of **Surface metrics**, and each takes this map:
+
+```tfqgisrun
+tool: surface_terrain
+id: slope
+with:
+  map: "@elevation.raster"
+expect:
+  map: |
+    measure,value
+    mean,18.1
+    max,58.2
+```
+
+```tfqgisrun
+tool: surface_terrain
+id: aspect
+with:
+  map: "@elevation.raster"
+  v: aspect
+```
+
+```tfqgisrun
+tool: raster_terrain
+id: shade
+with:
+  raster: "@elevation.raster"
+  measure: hillshade
+```
+
+```tfqgisrun
+tool: surface_tpi
+id: tpi
+with:
+  map: "@elevation.raster"
+  scale: 15
+expect:
+  map: |
+    measure,value
+    min,-70
+    max,67
+```
+
+```tfqgisrun
+tool: surface_tri
+id: tri
+with:
+  map: "@elevation.raster"
+  s: 3
+expect:
+  map: |
+    measure,value
+    mean,25.8
+```
+
+```tfqgisrun
+tool: surface_vrm
+id: vrm
+with:
+  map: "@elevation.raster"
+  s: 5
+expect:
+  map: |
+    measure,value
+    mean,0.0122
+```
+
+```tfqgisrun
+tool: surface_curvature
+id: profile
+with:
+  map: "@elevation.raster"
+  type: profile
+```
+
+```tfqgisrun
+tool: surface_curvature
+id: planform
+with:
+  map: "@elevation.raster"
+  type: planform
+```
+
+The heat load takes the elevation and makes the slope and the aspect itself; its latitude is the map's.
+**Exponential of the index** (**Advanced Parameters**) is the operator's `scaled`:
+
+```tfqgisrun
+tool: surface_hli
+id: heat
+with:
+  dem: "@elevation.raster"
+  scaled: true
+expect:
+  map: |
+    measure,value
+    min,0.19
+    mean,0.77
+    max,1.07
+```
+
+How the measures of ruggedness go with the slope, and the slope positions of Weiss, whose thresholds are 0.5 and 1
+standard deviation of the TPI (17.8 m, from **Statistics and histogram of maps**):
+
+```tfqgisrun
+tool: raster_correlation
+id: alike
+with:
+  x: ["@slope.map", "@tri.map", "@vrm.map"]
+```
+
+```tfqgisrun
+tool: raster_stats
+id: spread
+with:
+  map: ["@tpi.map"]
+```
+
+```tfqgisrun
+tool: raster_calc
+id: position
+with:
+  a: "@tpi.map"
+  b: "@slope.map"
+  expression: "6 if a > 17.8 else 5 if a > 8.9 else 4 if a >= -8.9 and b > 5 else 3 if a >= -8.9 else 2 if a >= -17.8 else 1"
+```
+
+![The slope positions in QGIS](/img/tutorials/surface-metrics/terrain/qgis-positions.png "The slope positions in QGIS: 1 valley, 2 lower slope, 3 flat, 4 middle slope, 5 upper slope and 6 ridge.")
+
+For the windows of the slider, run the TPI again with a **Window** of 3, 41 or 61 (**Run as Batch Process** takes them all).
+
 ### In Python
 
 Every index of the part is in `tf.surface`, with the example data the part reads: `orelevation` is the

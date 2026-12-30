@@ -352,6 +352,120 @@ model, connect the stack to the model's drivers (see [Species distributions](../
 
     The table is written as `output/metrics.csv`.
 
+### In QGIS
+
+With the [QGIS plugin](/app/qgis-plugin/), add [`ndvi.tif`](/data/tutorials/distance-restoration/distance-to-habitat/ndvi.tif),
+take its trend away and measure what is left (all the metrics when **Metrics** is empty):
+
+```tfqgisrun
+tool: surface_fit_plane
+id: trend
+with:
+  map: ndvi.tif
+expect:
+  residuals: |
+    measure,value
+    min,-0.59
+    max,0.15
+```
+
+```tfqgisrun
+tool: surface_metrics
+id: metrics
+with:
+  map: "@trend.residuals"
+expect:
+  table: |
+    sa,sq,ssk,sku,sal,std
+    0.044,0.064,-1.98,6.83,247.8,90
+```
+
+The same for the elevation, to compare. Add [`elevation.tif`](/data/tutorials/terrain-hydrology/depressions-and-flow/elevation.tif):
+
+```tfqgisrun
+tool: surface_fit_plane
+id: relief_trend
+with:
+  map: elevation.tif
+```
+
+```tfqgisrun
+tool: surface_metrics
+id: relief
+with:
+  map: "@relief_trend.residuals"
+expect:
+  table: |
+    sa,sq,ssk,sal,std
+    79.7,98.8,-0.12,577,135
+```
+
+The curve and the maps behind the numbers:
+
+```tfqgisrun
+tool: surface_bearing
+id: bearing
+with:
+  map: "@trend.residuals"
+```
+
+```tfqgisrun
+tool: surface_peaks
+id: peaks
+with:
+  map: "@trend.residuals"
+```
+
+```tfqgisrun
+tool: surface_aacf
+id: aacf
+with:
+  map: "@trend.residuals"
+```
+
+The bearing area curve is a table (the height against the share of the surface at or above it): draw it with a plugin of
+charts, or in a spreadsheet. The centre of the autocorrelation map is the shift of zero.
+
+The texture around every cell, a band for each metric:
+
+```tfqgisrun
+tool: surface_window
+id: texture
+with:
+  map: "@trend.residuals"
+  metrics: [sa, sku]
+  window: 9
+expect:
+  maps: |
+    band,min,max
+    sa,0.005,0.186
+```
+
+![The roughness around every cell, in QGIS](/img/tutorials/surface-metrics/surface-texture/qgis-texture.png "Sa in windows of 9 × 9 cells, in QGIS: bright around the patches of low greenness.")
+
+The classes that the first model compares it with are a condition on the greenness:
+
+```tfqgisrun
+tool: raster_calc
+id: habitat
+with:
+  a: "ndvi.tif"
+  expression: "2 if a >= 0.7 else 1"
+```
+
+```tfqgisrun
+tool: metrics_class
+id: classes
+with:
+  map: "@habitat.map"
+  metrics: [pland, np]
+expect:
+  table: |
+    class,pland,np
+    1,57.8,438
+    2,42.2,814
+```
+
 ### In Python
 
 The whole of this part is in the library, as `tf.surface` (the metrics follow geodiv, value for value where it is

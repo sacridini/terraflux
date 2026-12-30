@@ -1,0 +1,9 @@
+# The pictures of QGIS in the surface tutorials (website/tools/qgis_shots.py).
+tutorials/surface-metrics/terrain:
+  - { name: qgis-positions, window: position, show: [map], search: slope position }
+tutorials/surface-metrics/geomorphons:
+  - { name: qgis-forms, window: landforms, show: [forms], search: landforms }
+tutorials/surface-metrics/hilltops:
+  - { name: qgis-app, window: hilltop, show: [app], search: hilltops }
+tutorials/surface-metrics/surface-texture:
+  - { name: qgis-texture, window: texture, show: [maps], search: surface }

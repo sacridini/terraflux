@@ -295,6 +295,82 @@ of landforms) you want a coefficient for. Most species distribution methods also
 a categorical predictor; then the coefficients are relative to a reference class (choose a common one, here the
 slope).
 
+### In QGIS
+
+With the [QGIS plugin](/app/qgis-plugin/), add [`elevation.tif`](/data/tutorials/terrain-hydrology/depressions-and-flow/elevation.tif), put it in
+metres and run **Landforms (geomorphons)**. *Share of each landform* is not made by default: choose where to save it.
+
+```tfqgisrun
+tool: raster_reproject
+id: elevation
+with:
+  raster: elevation.tif
+  crs: "EPSG:32610"
+  resolution: 30
+  extent: [500010, 4760850, 508110, 4771920]
+  resampling: bilinear
+```
+
+```tfqgisrun
+tool: surface_geomorphons
+id: landforms
+with:
+  dem: "@elevation.raster"
+  search: 20
+make: [forms, ternary, share]
+expect:
+  share: |
+    form,cells,share
+    3,10864,0.1105
+    6,35567,0.3616
+    9,9708,0.0987
+```
+
+![The landforms in QGIS](/img/tutorials/surface-metrics/geomorphons/qgis-forms.png "The ten landforms in QGIS, in GRASS GIS's colours and with their names.")
+
+For the landforms over the relief, make a hillshade, put it under them and lower the opacity of the landforms in **Layer
+Styling**. The crests are a condition on the forms:
+
+```tfqgisrun
+tool: raster_terrain
+id: shade
+with:
+  raster: "@elevation.raster"
+  measure: hillshade
+```
+
+```tfqgisrun
+tool: raster_calc
+id: crests
+with:
+  a: "@landforms.forms"
+  expression: "1 if a == 2 or a == 3 else 0"
+expect:
+  map: |
+    value,cells
+    1,12224
+```
+
+The measures of each geomorphon are results of the same tool: choose where to save the ones you want.
+
+```tfqgisrun
+tool: surface_geomorphons
+id: measured
+with:
+  dem: "@elevation.raster"
+  search: 20
+make: [forms, intensity, exposition, range]
+expect:
+  intensity: |
+    measure,value
+    mean,2.61
+  exposition: |
+    measure,value
+    mean,6.28
+```
+
+**Inner radius not looked at** (the skip), **Flatness distance** and **Unit of the radii** are in **Advanced Parameters**.
+
 ### In Python
 
 [`tf.surface.geomorphons`][terraflux.surface.geomorphons] is [[surface.geomorphons]], with the same settings and
