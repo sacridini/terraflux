@@ -7,6 +7,10 @@ version.
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-30
+
+**Terraflux is now inside QGIS.** A plugin that comes with it puts 513 tools in QGIS's Processing toolbox, run by Terraflux at its own speed, and the tutorials show how, analysis by analysis. A major version for that new way to use it, not for a break: the models of 1.x open and run as before. Some tables now say names where they had numbers (*Changed*, below): look there if a script reads them.
+
 ### Added
 - **`services.coastal_vulnerability`: InVEST's coastal vulnerability** (`crates/ops/src/services/coastal.rs`, `crates/gdal/src/geos/coast.rs`): the shore points of a coast ranked by their exposure to erosion and flooding in storms (relief, habitats, wind, waves, surge, geomorphology, sea level rise), with the role of the habitats and the people near each point. The same results as InVEST and as the library's `tf.services.coastal_vulnerability`, in projected and geographic inputs.
 - **`hydro.remove_barriers`: the barriers to remove from a river under a budget** (`crates/ops/src/river_network/removal.rs`): the set of dams, weirs and culverts whose removal (or treatment, a fish ladder) gains the most connectivity (DCI), for every cost up to the budget, by dynamic programming on the river's tree: proven the best while `gap` is 0. As the library's `tf.hydro.remove_barriers`.
