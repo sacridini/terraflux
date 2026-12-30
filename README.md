@@ -58,6 +58,9 @@ on a workstation, on the computers of a local network or on a Slurm cluster, and
   classes right. Every automatic choice is a visible node, with a note on why it is there.
 - **One model, many front-ends.** A model is a typed graph saved as readable text (TOML or JSON). The builder,
   Use my data, the command line and Python all read and write the same file.
+- **Inside QGIS too.** A plugin that comes with Terraflux puts 513 tools in QGIS's Processing toolbox, for single
+  runs, batches, QGIS's own models and Python. Terraflux does the computing, and the maps come in its colours:
+  [Terraflux in QGIS](https://sacridini.github.io/terraflux/app/qgis-plugin/).
 - **Any scale.** An exact engine on one machine, and a tiled engine that gives the same maps whatever the number
   of tiles, threads or machines. A quarter of the cores is always left free, so the computer stays usable during a
   long run.
