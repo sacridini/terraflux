@@ -114,6 +114,8 @@ the plugin. On macOS and Linux, take it out before you delete Terraflux.
 
 ## Going further
 
+- [Terraflux in QGIS](/tutorials/getting-started/terraflux-in-qgis/), a tutorial: the first tool, a model with QGIS's tools, a batch.
+- The [tutorials](/tutorials/): each analysis has a section **In QGIS**, with the tools and the settings.
 - [Export to QGIS](/app/qgis/): a run of the application written as a QGIS project.
 - [Operators](/operators/): every tool's method, settings and references.
 - [Models](/cli/models/): how to write and run a model.

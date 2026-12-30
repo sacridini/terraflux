@@ -119,6 +119,19 @@ is still 100%, so what the river and the small woods lose, arable land gains.
     hit it. `mode` gives a cleaner map with biased shares. For the area of each class, compute it on the fine
     map; for a coarse map to model with, use `mode`, and report the shares at both resolutions.
 
+### Coarsen in QGIS
+
+With the [QGIS plugin](/app/qgis-plugin/), add `window.tif` of [getting-started.zip](/data/tutorials/getting-started/getting-started.zip). **Resampling** is mode, the majority:
+
+```tfqgisrun
+tool: raster_resample
+id: coarse
+with:
+  raster: window.tif
+  resolution: 250
+  resampling: mode
+```
+
 ### Coarsen in Python
 
 In the library, [`tf.reproject`][terraflux.reproject] with `res=` and no `crs` changes the cell size in the map's own
@@ -181,6 +194,59 @@ images:
     The same rule decides what `auto` does: Terraflux's `auto` treats a raster stored as **whole numbers** as
     classes and one stored as **decimals** as values. An elevation model stored as `int16`, as SRTM often is,
     would be resampled as classes (nearest or mode); give `resampling = "bilinear"` (or `average`) yourself.
+
+### The three rules in QGIS
+
+The forest as 1 and 0, and its cells of 100 m by the majority, the mean and the sum. The result of the calculator is a map of
+whole numbers, whose means would be whole too, 0 or 1: turn it into decimals first.
+
+```tfqgisrun
+tool: raster_calc
+id: forest
+with:
+  a: "window.tif"
+  expression: "1 if a >= 23 and a <= 25 else 0"
+```
+
+```tfqgisrun
+tool: raster_convert
+id: decimals
+with:
+  raster: "@forest.map"
+  type: Float32
+```
+
+```tfqgisrun
+tool: raster_resample
+id: by_mode
+with:
+  raster: "@decimals.raster"
+  resolution: 100
+  resampling: mode
+expect:
+  raster: |
+    value,cells
+    0,16934
+    1,5566
+```
+
+```tfqgisrun
+tool: raster_resample
+id: by_mean
+with:
+  raster: "@decimals.raster"
+  resolution: 100
+  resampling: average
+```
+
+```tfqgisrun
+tool: raster_resample
+id: by_sum
+with:
+  raster: "@decimals.raster"
+  resolution: 100
+  resampling: sum
+```
 
 ### The three rules in Python
 
@@ -269,6 +335,21 @@ features of a prioritization); it would refuse maps of different grids.
     4. **Put on the reference grid** adds a [[raster.match]] node with that resampling and a note saying why.
        **Every raster > Put the N other rasters off the grid on it** does it for all of them at once.
 
+### Match in QGIS
+
+`forest_share_degrees.tif`, the coarse product in degrees, is in [getting-started.zip](/data/tutorials/getting-started/getting-started.zip) too:
+
+```tfqgisrun
+tool: raster_match
+id: matched
+with:
+  raster: forest_share_degrees.tif
+  like: window.tif
+```
+
+QGIS draws layers of different systems one over the other, which hides that their cells do not match: the tools that take
+several maps refuse them until they are on one grid.
+
 ### Match in Python
 
 [`tf.match_grid`][terraflux.match_grid] is [[raster.match]]: the CRS, cells and extent of `like` (a raster or the
@@ -345,6 +426,37 @@ caption: "Left: four tiles cut from the window, four files in a folder. Right: t
 images:
   - { src: /img/tutorials/getting-started/one-grid/tiles.png, caption: "tiles/*.tif" }
   - { src: /img/tutorials/getting-started/one-grid/mosaic.png, caption: "raster.mosaic" }
+```
+
+### Clip and mosaic in QGIS
+
+The window out of `clc.tif`, and the four files of the folder `tiles` ([getting-started.zip](/data/tutorials/getting-started/getting-started.zip)) joined again:
+
+```tfqgisrun
+tool: raster_clip
+id: window
+with:
+  raster: clc.tif
+  extent: [4261250, 3267500, 4276250, 3282500]
+expect:
+  raster: |
+    value,cells
+    12,180706
+    23,9902
+    40,2092
+```
+
+```tfqgisrun
+tool: raster_mosaic
+id: mosaic
+with:
+  folder: tiles
+expect:
+  raster: |
+    value,cells
+    12,180706
+    23,9902
+    40,2092
 ```
 
 ### Clip and mosaic in Python

@@ -170,6 +170,22 @@ the size of the raster, and the result is again a raster on disk.
     Before you click, check **Its values are**: *classes*, *values* or *counts*. Prepare guesses from the data,
     and the guess decides the resampling.
 
+### Reproject in QGIS
+
+QGIS shows a layer in the project's coordinate system without changing the file. To change the cells themselves, with the
+[QGIS plugin](/app/qgis-plugin/) and `elevation.tif` of [getting-started.zip](/data/tutorials/getting-started/getting-started.zip):
+
+```tfqgisrun
+tool: raster_reproject
+id: utm
+with:
+  raster: elevation.tif
+  crs: "EPSG:32610"
+  resolution: 30
+```
+
+Files on the disk and layers of the project work the same way. **Resampling** is auto, as in the node.
+
 ### Reproject in Python
 
 [`tf.reproject`][terraflux.reproject] is [[raster.reproject]]: the target CRS (`"EPSG:32610"`, a WKT, a PROJ string,
@@ -275,6 +291,33 @@ in both directions), which older versions of GDAL needed, now *underestimates* t
 because it treats the shorter degrees of longitude as if they were degrees of latitude. The safest way, whatever
 the software, is to reproject the elevation model to a projected CRS in metres first.
 
+### Slope in degrees in QGIS
+
+*Slope, aspect, hillshade or roughness* on the map in metres and on the map in degrees; the vertical unit is corrected by
+GDAL when the cells are in degrees:
+
+```tfqgisrun
+tool: raster_terrain
+id: slope_utm
+with:
+  raster: "@utm.raster"
+expect:
+  raster: |
+    measure,value
+    mean,18.0
+```
+
+```tfqgisrun
+tool: raster_terrain
+id: slope_degrees
+with:
+  raster: elevation.tif
+expect:
+  raster: |
+    measure,value
+    mean,18.4
+```
+
 ### Slope in degrees in Python
 
 [`tf.surface.terrain`][terraflux.surface.terrain] knows when the cells are degrees: it converts them to metres
@@ -324,6 +367,20 @@ note = "Classes: the nearest cell (auto)."
 The reprojected map falls at 122.41° to 122.71° E and 12.27° to 12.51° N: on Sibuyan. That check, the result
 landing where the place really is, is the way to confirm a guessed CRS; a basemap under the map (++b++ in the
 viewer) shows it at a glance. [[raster.match]] has the same `source_crs` setting.
+
+### A file without a CRS in QGIS
+
+QGIS puts a question mark beside a layer without a system; click on it to choose one. In the tool, the field is **CRS of the
+raster, if the file does not say**. With `sibuyan_landuse.tif` of [getting-started.zip](/data/tutorials/getting-started/getting-started.zip):
+
+```tfqgisrun
+tool: raster_reproject
+id: wgs84
+with:
+  raster: sibuyan_landuse.tif
+  crs: "EPSG:4326"
+  source_crs: "EPSG:32651"
+```
 
 ### A file without a CRS in Python
 

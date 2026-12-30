@@ -1,0 +1,13 @@
+# The pictures of QGIS in the getting started tutorials (website/tools/qgis_shots.py).
+tutorials/getting-started/first-model:
+  - { name: qgis-mspa, window: mspa, show: [map], search: pattern analysis }
+tutorials/getting-started/first-raster:
+  - { name: qgis-legend, window: legend, show: [map], search: names and colours }
+tutorials/getting-started/reclassify-calculate-save:
+  - { name: qgis-groups, window: named, show: [map], search: reclassify }
+tutorials/getting-started/vector-data:
+  - { name: qgis-reserves, window: share, show: [vector], by: mean, classes: 3, search: polygon }
+tutorials/getting-started/terraflux-in-qgis:
+  - { name: form, form: forest }
+  - { name: mspa, window: mspa, show: [map], search: pattern analysis }
+  - { name: model, model: /data/tutorials/getting-started/terraflux-in-qgis/forest-pattern.model3 }

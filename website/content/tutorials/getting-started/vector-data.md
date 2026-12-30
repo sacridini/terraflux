@@ -148,6 +148,11 @@ layers = [{ from = "landcover.raster" }, { from = "reserves.vector" }, { from = 
     QGIS. For polygons, **Add, and data for it...** does that and opens the data catalog to download data cut to
     the area: a [[data.download]] node with the area at its `area` input, no data outside it.
 
+### Read features in QGIS
+
+The land cover (`window.tif`) and the layers `reserves.gpkg`, `road.gpkg` and `plots.gpkg` are in [getting-started.zip](/data/tutorials/getting-started/getting-started.zip): drag
+them into the map. **Open Attribute Table** shows the attributes. The next sections use them in the [QGIS plugin](/app/qgis-plugin/).
+
 ### Read features in Python
 
 [`tf.load_vector`][terraflux.load_vector] reads a file in any format OGR reads into a `geopandas.GeoDataFrame`
@@ -251,6 +256,23 @@ after: { src: /img/tutorials/getting-started/vector-data/edge_touched.png, label
 Two more settings matter when features overlap: `merge = "replace"` (the default: the last feature wins) or
 `merge = "add"` (values added up, for example to count how many polygons cover each cell).
 
+### Burn polygons in QGIS
+
+```tfqgisrun
+tool: vector_rasterize
+id: burnt
+with:
+  vector: reserves.gpkg
+  like: window.tif
+  field: id
+expect:
+  map: |
+    value,cells
+    1,16837
+    2,17703
+    3,15861
+```
+
 ### Burn polygons in Python
 
 [`tf.rasterize`][terraflux.rasterize] is [[vector.rasterize]]: the vector, the raster whose grid to use (`like`), and
@@ -339,6 +361,50 @@ The area is the number of cells times 625 m² (25 x 25 m). The North reserve is 
 forest: its outline takes in part of a town (the red patch inside it on the map above). That is the kind of
 check a zonal table makes easy.
 
+### Zonal statistics in QGIS
+
+The forest as 1 and 0, whose mean in a polygon is its share, and the commonest class of the land cover:
+
+```tfqgisrun
+tool: raster_reclassify
+id: forest
+with:
+  map: window.tif
+  rules: "23..25 -> 1\n* -> 0"
+```
+
+```tfqgisrun
+tool: vector_zonal
+id: share
+with:
+  vector: reserves.gpkg
+  map: "@forest.map"
+  stats: [count, mean]
+expect:
+  vector: |
+    name,count,mean
+    South,16837,0.790
+    North,17703,0.713
+    West,15861,0.767
+```
+
+```tfqgisrun
+tool: vector_zonal
+id: cover
+with:
+  vector: reserves.gpkg
+  map: window.tif
+  stats: [majority, unique]
+expect:
+  vector: |
+    name,majority,unique
+    South,24,7
+    North,24,9
+    West,24,6
+```
+
+![The reserves by their share of forest, in QGIS](/img/tutorials/getting-started/vector-data/qgis-reserves.png "The three reserves over the land cover in QGIS, coloured by their share of forest.")
+
 ### Zonal statistics in Python
 
 [`tf.zonal_stats`][terraflux.zonal_stats] takes a raster and polygons (or a raster of zone labels) and returns the
@@ -417,6 +483,34 @@ note = "The mean of the 1/0 forest map within 250 m: the share of forest around 
 Seven of the twelve random plots fell on arable land, about what you would expect when half of the area is arable.
 The output `table` holds the plot's attributes and the values; the output `vector` is the points with the values
 as new attributes, to write or to show.
+
+### Values at points in QGIS
+
+The class under each plot, and the share of forest within 250 m of it:
+
+```tfqgisrun
+tool: vector_extract
+id: at_plots
+with:
+  vector: plots.gpkg
+  map: window.tif
+```
+
+```tfqgisrun
+tool: vector_extract
+id: around_plots
+with:
+  vector: plots.gpkg
+  map: "@forest.map"
+  buffer: 250
+  stats: [mean]
+expect:
+  vector: |
+    plot,mean
+    5,0.222
+    11,0.130
+    12,0.663
+```
 
 ### Values at points in Python
 
@@ -504,6 +598,24 @@ the distance to cells of some values (to class 40, water courses, for example), 
     **Distance to these features**, **Burn into the grid** and **Statistics of the reference map in each
     polygon**. Each adds the operator's node, already connected, with a note saying why. See
     [One grid for all your maps](../one-grid/).
+
+### Distances in QGIS
+
+```tfqgisrun
+tool: vector_distance
+id: distance
+with:
+  vector: road.gpkg
+  like: window.tif
+```
+
+```tfqgisrun
+tool: vector_buffer
+id: corridor
+with:
+  vector: road.gpkg
+  distance: 500
+```
 
 ### Distances in Python
 

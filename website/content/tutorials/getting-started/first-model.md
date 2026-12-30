@@ -269,6 +269,36 @@ chart:
 This is why a paper must report the edge width it used, and why a value chosen from the biology of the species is
 better than the default. The tutorial [MSPA](../../habitat-patterns/mspa/) goes through MSPA's other settings.
 
+### In QGIS
+
+With the [QGIS plugin](/app/qgis-plugin/), add `clc.tif` of [getting-started.zip](/data/tutorials/getting-started/getting-started.zip). The model's two nodes are two tools; **Edge width (cells)** is 2,
+the 50 m of the text:
+
+```tfqgisrun
+tool: raster_reclassify
+id: forest
+with:
+  map: clc.tif
+  rules: "23..25 -> 2\n* -> 1"
+expect:
+  map: |
+    value,cells
+    2,824612
+```
+
+```tfqgisrun
+tool: landscape_mspa
+id: mspa
+with:
+  map: "@forest.map"
+  edge_width: 2
+```
+
+![The forest's morphology in QGIS](/img/tutorials/getting-started/first-model/qgis-mspa.png "MSPA of the forest around Hanover in QGIS, with the names and colours of its classes.")
+
+For the other widths of the slider, use **Run as Batch Process...** at the bottom of the tool: one row per width, on
+`window.tif` made the foreground in the same way.
+
 ### In Python
 
 The three nodes are three calls of the library, which ships `clc.tif` as example data (new to the library? Start with

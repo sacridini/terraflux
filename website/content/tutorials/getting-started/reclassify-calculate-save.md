@@ -135,6 +135,38 @@ classes with a [[raster.legend]] node after it, as above.
     fills the table with one row for each of them, ready to edit. For a continuous map it shows the range instead,
     and **4 equal ranges** writes four rules of ranges of the same width, giving 1 to 4.
 
+### Reclassify in QGIS
+
+With the [QGIS plugin](/app/qgis-plugin/), add `clc.tif` of [getting-started.zip](/data/tutorials/getting-started/getting-started.zip). The rules are typed as in the node, one per line;
+the names and colours come from a table, `classes_groups.csv`:
+
+```tfqgisrun
+tool: raster_reclassify
+id: groups
+with:
+  map: clc.tif
+  rules: "1..11 -> 1\n12..22 -> 2\n23..25 -> 3\n26..34 -> 4\n35..39 -> 5\n40..44 -> 6"
+expect:
+  map: |
+    value,cells
+    1,593190
+    2,2448931
+    3,824612
+    4,12242
+    5,59084
+    6,61941
+```
+
+```tfqgisrun
+tool: raster_legend
+id: named
+with:
+  map: "@groups.map"
+  classes: classes_groups.csv
+```
+
+![The six groups in QGIS](/img/tutorials/getting-started/reclassify-calculate-save/qgis-groups.png "The six groups of land cover around Hanover in QGIS.")
+
 ### Reclassify in Python
 
 [`tf.reclassify`][terraflux.reclassify] takes the rules as a dictionary, a list or a table. A range is
@@ -216,6 +248,37 @@ images:
     `nbmean(x, 20)` means 20 cells, so its distance depends on the resolution: 500 m on this 25 m map, 600 m on a
     30 m map. The radius is a whole number, written in the expression or given by a number input of the node
     (`nbmean(forest, r)` with an input `r = 20`), which a batch or a scenario can then change.
+
+### Map algebra in QGIS
+
+*Raster calculator (Terraflux)* takes the node's expressions, neighbourhoods included, with the maps as **a**, **b**, **c**...
+On `window.tif`:
+
+```tfqgisrun
+tool: raster_calc
+id: share
+with:
+  a: "window.tif"
+  expression: "nbmean(a >= 23 and a <= 25, 20)"
+expect:
+  map: |
+    measure,value
+    min,0
+    max,1
+```
+
+```tfqgisrun
+tool: raster_calc
+id: edge
+with:
+  a: "window.tif"
+  expression: "(nbmin(a >= 23 and a <= 25, 1) == 0) + 1 if a >= 23 and a <= 25 else 0"
+expect:
+  map: |
+    value,cells
+    1,78611
+    2,10620
+```
 
 ### Map algebra in Python
 
@@ -306,6 +369,26 @@ Filling invents values: fine for small gaps in a smooth surface, wrong for large
 a land cover map this way (interpolated codes are invented classes); fill a categorical map from another source,
 or leave the gap as no data.
 
+### Fill gaps in QGIS
+
+The elevation without the cells of low NDVI, and the gaps filled, with `elevation.tif` and `ndvi.tif` of the same zip:
+
+```tfqgisrun
+tool: raster_calc
+id: gaps
+with:
+  a: "elevation.tif"
+  b: "ndvi.tif"
+  expression: "None if b < 0.4 else a"
+```
+
+```tfqgisrun
+tool: raster_fill
+id: filled
+with:
+  raster: "@gaps.map"
+```
+
 ## A first derived product: slope and hillshade
 
 [[raster.terrain]] computes measures of a surface with GDAL's `gdaldem`: `slope` (degrees by default; percent with
@@ -351,6 +434,39 @@ images:
   - { src: /img/tutorials/getting-started/reclassify-calculate-save/slope.png, caption: "Slope (degrees)" }
   - { src: /img/tutorials/getting-started/reclassify-calculate-save/hillshade.png, caption: "Hillshade" }
 ```
+
+### Slope and hillshade in QGIS
+
+```tfqgisrun
+tool: raster_reproject
+id: utm
+with:
+  raster: elevation.tif
+  crs: "EPSG:32610"
+  resolution: 30
+```
+
+```tfqgisrun
+tool: raster_terrain
+id: slope
+with:
+  raster: "@utm.raster"
+expect:
+  raster: |
+    measure,value
+    mean,18.0
+```
+
+```tfqgisrun
+tool: raster_terrain
+id: hillshade
+with:
+  raster: "@utm.raster"
+  measure: hillshade
+```
+
+For the relief under another map, put the hillshade below it in **Layers** and lower the opacity of the map above in **Layer
+Styling**.
 
 ### Slope in Python
 
@@ -399,6 +515,19 @@ A map written from a [[raster.legend]] carries its names and colours into the fi
 `terraflux_legend`), so Terraflux shows them when the file is read again. The bands of a stack are written with
 its layers' names as their descriptions (GDAL's band names, which QGIS and R show), so the file reads back with the
 same layers; a band that had no name in the file it came from is written without one.
+
+### Writing in QGIS
+
+A result goes to a temporary file unless you say where: in the field of the result, **... > Save to File...** before the run,
+or **Export > Save As...** on the layer after it. *Change the cell type of a raster* writes a smaller type:
+
+```tfqgisrun
+tool: raster_convert
+id: small
+with:
+  raster: "@groups.map"
+  type: Byte
+```
 
 ### Writing in Python
 

@@ -204,6 +204,19 @@ whole cell or disappears; this is the first thing to keep in mind when you choos
     copies them as text, for your notes or a methods section. For `clc.tif`: EPSG:3035, 2000 x 2000 cells, cell
     size 25 x 25, extent from x 4,261,250 to 4,311,250 and y 3,232,500 to 3,282,500, `uint8`, no data: none.
 
+### Open a raster in QGIS
+
+QGIS opens rasters by itself: drag `clc.tif` of [getting-started.zip](/data/tutorials/getting-started/getting-started.zip) into the map. **Layer Properties > Information** has
+what the Metadata button shows, and **Identify Features** gives the value of a cell. The statistics of a map of
+measurements, such as `elevation.tif`, with the [QGIS plugin](/app/qgis-plugin/):
+
+```tfqgisrun
+tool: raster_stats
+id: heights
+with:
+  map: [elevation.tif]
+```
+
 ### Open a raster in Python
 
 [`tf.load_raster`][terraflux.load_raster] reads a raster into an `xarray.DataArray`: the values, and the facts the
@@ -350,6 +363,22 @@ every band of every file becomes a layer, named after the files (**Open a folder
 operators' pane, or **A folder...** beside `path`). The files must share a grid to form a stack; files of
 different grids are shown one by one, and [[raster.match]] puts them on one grid first (see
 [One grid for all your maps](../one-grid/)).
+
+### Names, colours and bands in QGIS
+
+*Names and colours of the classes of a map* puts a legend on a map of classes, as the node does. The legend is a table with
+the value, the name and the colour of each class (`classes_sibuyan.csv`). `sibuyan_landuse.tif`, of the same [getting-started.zip](/data/tutorials/getting-started/getting-started.zip),
+has two bands; the [QGIS plugin](/app/qgis-plugin/) asks which one in **Advanced Parameters**:
+
+```tfqgisrun
+tool: raster_legend
+id: legend
+with:
+  map: sibuyan_landuse.tif
+  classes: classes_sibuyan.csv
+```
+
+![The land use of Sibuyan in QGIS](/img/tutorials/getting-started/first-raster/qgis-legend.png "The land use of Sibuyan in 1997 in QGIS, with the names and colours given to its classes.")
 
 ### Bands, no data and saving in Python
 

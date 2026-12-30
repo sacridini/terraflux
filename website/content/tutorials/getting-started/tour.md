@@ -321,6 +321,40 @@ model's list, and A is the cell in the model as it is, B the same cell in that s
 cell in two scenarios**). The difference begins at the branch a switch ran, at a setting the scenario changed or at
 a `$` input it set apart, and the sentence names which.
 
+### In QGIS
+
+With the [QGIS plugin](/app/qgis-plugin/), the template's three operators are three tools of the **Processing Toolbox** (no file is needed):
+
+```tfqgisrun
+tool: nlm_random_cluster
+id: landscape
+with:
+  rows: 300
+  columns: 300
+  p: 0.55
+  weights: [0.3, 0.15, 0.55]
+  seed: 7
+```
+
+```tfqgisrun
+tool: raster_reclassify
+id: forest
+with:
+  map: "@landscape.map"
+  rules: "3 -> 2\n* -> 1"
+```
+
+```tfqgisrun
+tool: landscape_mspa
+id: mspa
+with:
+  map: "@forest.map"
+  connectivity: 8
+```
+
+Each tool adds its map to the project, and the next one takes it from the list. For a model of your own in QGIS, put the same
+tools in the **Model Designer**.
+
 ### In Python
 
 The template is three calls of the library; nothing else of this tour (the window, the library of operators, the
