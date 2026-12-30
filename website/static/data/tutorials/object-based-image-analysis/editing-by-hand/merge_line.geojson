@@ -1,0 +1,1 @@
+{"type":"FeatureCollection","crs":{"type":"name","properties":{"name":"urn:ogc:def:crs:EPSG::31983"}},"features":[{"type":"Feature","properties":{},"geometry":{"type":"LineString","coordinates":[[192955,8245655],[193085,8245835],[193255,8245755],[193095,8245425],[193345,8245425],[192835,8245385],[193005,8245915],[192815,8245935]]}}]}

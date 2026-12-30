@@ -738,6 +738,65 @@ note = "Error matrix, accuracies and adjusted areas."
     params = { path = "naip_plano_2020.tif" }
     ```
 
+### In QGIS
+
+With the [QGIS plugin](/app/qgis-plugin/), add [naip_plano_2020.tif](/data/tutorials/object-based-image-analysis/case-urban-cover-naip/naip_plano_2020.tif) and the first pass of rules, [first_pass.csv](/data/tutorials/object-based-image-analysis/case-urban-cover-naip/first_pass.csv). The image holds 8 bit values, so multiply by 1/255:
+
+```tfqgisrun
+tool: stack_rename
+id: refl
+with:
+  stack: [naip_plano_2020.tif]
+  names: [red, green, blue, nir]
+  scale: 0.00392156862745098
+```
+
+```tfqgisrun
+tool: image_objects
+id: segments
+with:
+  image: "@refl.stack"
+  scale: 3
+make: [polygons, map]
+```
+
+The first pass. Its brightness `vis` is written out in the rules, and **Attributes measured** takes `basic` (which has the homogeneity) and `spectral` (which has the NDWI):
+
+```tfqgisrun
+tool: objects_rules
+id: rules
+with:
+  map: "@segments.map"
+  image: "@refl.stack"
+  classes: first_pass.csv
+  features: [basic, spectral]
+make: [map, polygons, table]
+```
+
+The patches of one class:
+
+```tfqgisrun
+tool: merge_objects_of_a_class
+id: patches
+with:
+  classified: "@rules.polygons"
+  image: "@refl.stack"
+make: [map, polygons]
+```
+
+The plugin's *Split objects that touch* cuts every object, not only the pavement and the trees, and its rules do not read the class of the first pass, so the splits by class and the second pass (streets and roofs) are done in the application. Smoothing the outlines works as here:
+
+```tfqgisrun
+tool: objects_resize
+id: clean
+with:
+  map: "@patches.map"
+  image: "@refl.stack"
+  mode: smooth
+  distance: 1.2
+make: [map, polygons]
+```
+
 ## Read the results
 
 ### The map

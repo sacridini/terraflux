@@ -473,6 +473,52 @@ params = { title = "Landscape units" }
     params = { path = "sentinel2_brasilia.tif" }
     ```
 
+### In QGIS
+
+With the [QGIS plugin](/app/qgis-plugin/), add [sentinel2_brasilia.tif](/data/tutorials/object-based-image-analysis/sentinel2_brasilia.tif) and [class_tree.csv](/data/tutorials/object-based-image-analysis/levels/class_tree.csv), the rules of the fine level:
+
+```tfqgisrun
+tool: stack_rename
+id: refl
+with:
+  stack: [sentinel2_brasilia.tif]
+  names: [blue, green, red, nir, swir16]
+  scale: 0.0001
+```
+
+```tfqgisrun
+tool: image_objects
+id: segments
+with:
+  image: "@refl.stack"
+  scale: 2
+make: [polygons, map]
+```
+
+```tfqgisrun
+tool: objects_rules
+id: rules
+with:
+  map: "@segments.map"
+  image: "@refl.stack"
+  classes: class_tree.csv
+  features: spectral
+make: [map, polygons]
+```
+
+The patches, neighbours of one class joined:
+
+```tfqgisrun
+tool: merge_objects_of_a_class
+id: patches
+with:
+  classified: "@rules.polygons"
+  image: "@refl.stack"
+make: [map, polygons, count]
+```
+
+Each patch's polygon has its `area`. The blocks of the level above, segmented from the fine objects, the rules that read the children and the knowledge sent back down have no tool in the plugin: run them in the application.
+
 ## Read the results
 
 What you report from levels is not a single map but a **set of areas and patches at a stated level**.

@@ -301,6 +301,43 @@ classes = [
 It gives **the same map**: the tree and the flat list differ in 0 of the 336,400 cells. The tree is not another method, it
 is the shorter way to write this one, and the one in which a change to `land` (a new threshold) changes every child at once.
 
+### In QGIS
+
+With the [QGIS plugin](/app/qgis-plugin/), add [sentinel2_brasilia.tif](/data/tutorials/object-based-image-analysis/sentinel2_brasilia.tif) and the table of rules, [class_tree.csv](/data/tutorials/object-based-image-analysis/rules-and-class-trees/class_tree.csv):
+
+```tfqgisrun
+tool: stack_rename
+id: refl
+with:
+  stack: [sentinel2_brasilia.tif]
+  names: [blue, green, red, nir, swir16]
+  scale: 0.0001
+```
+
+```tfqgisrun
+tool: image_objects
+id: segments
+with:
+  image: "@refl.stack"
+  scale: 2
+make: [polygons, map]
+```
+
+*Classify objects by rules* measures the attributes again from the objects' map, so an attribute made by *Compute an attribute of the objects* does not reach it: the table writes the brightness `vis` as the expression itself. Set **Attributes measured**, under **Advanced Parameters**, to `spectral`, which has the NDWI:
+
+```tfqgisrun
+tool: objects_rules
+id: rules
+with:
+  map: "@segments.map"
+  image: "@refl.stack"
+  classes: class_tree.csv
+  features: spectral
+make: [map, polygons, table]
+```
+
+The map's values are the class numbers in the order of the table (1 water, 3 forest, 5 built_up, 6 cerrado). The second pass, which reads each object's class and its borders, has no tool in the plugin: run it in the application.
+
 ## Read the results
 
 The classes `rules` gives are in three outputs: `objects` (the objects with their classes and memberships, for the next

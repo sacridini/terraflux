@@ -1,0 +1,9 @@
+# The pictures of QGIS in the object-based image analysis tutorials (website/tools/qgis_shots.py).
+tutorials/object-based-image-analysis/what-is-an-object:
+  - { name: qgis-objects, window: segments, show: [polygons], by: ndvi, classes: 6, extent: [0.3, 0.3, 0.7, 0.7], search: multiresolution }
+tutorials/object-based-image-analysis/classifying-by-samples:
+  - { name: qgis-classes, window: rf, show: [map], search: classify an image }
+tutorials/object-based-image-analysis/case-protected-area-sentinel2:
+  - { name: qgis-classes, window: rf, show: [map], search: classify an image }
+tutorials/object-based-image-analysis/tree-crowns:
+  - { name: qgis-crowns, window: tops, show: [polygons], by: extremum, classes: 2, extent: [0.35, 0.35, 0.55, 0.55], search: highest }

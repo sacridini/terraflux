@@ -161,6 +161,61 @@ note = "The best segmentation measured again: its summary, and the os and us of 
 terraflux run model.toml
 ```
 
+### In QGIS
+
+With the [QGIS plugin](/app/qgis-plugin/), add [sentinel2_brasilia.tif](/data/tutorials/object-based-image-analysis/sentinel2_brasilia.tif) and the twelve reference polygons, [reference.geojson](/data/tutorials/object-based-image-analysis/measuring-against-reference-objects/reference.geojson). For yours, draw a polygon layer in QGIS.
+
+```tfqgisrun
+tool: stack_rename
+id: refl
+with:
+  stack: [sentinel2_brasilia.tif]
+  names: [blue, green, red, nir, swir16]
+  scale: 0.0001
+```
+
+```tfqgisrun
+tool: image_objects
+id: segments
+with:
+  image: "@refl.stack"
+  scale: 6
+make: [polygons, map]
+```
+
+```tfqgisrun
+tool: evaluate_segmentation
+id: evaluate
+with:
+  map: "@segments.map"
+  reference: reference.geojson
+make: [table, summary]
+```
+
+To choose the scale by the reference, *Find the best setting of a segmentation* scores each of the ten scales by ED2:
+
+```tfqgisrun
+tool: segment_optimize
+id: opt
+with:
+  image: "@refl.stack"
+  reference: reference.geojson
+  values: [1, 1.5, 2, 3, 4, 6, 8, 12, 16, 24]
+  objective: ed2
+make: [map, scores, value]
+```
+
+```tfqgisrun
+tool: evaluate_segmentation
+id: best
+with:
+  map: "@opt.map"
+  reference: reference.geojson
+make: [table, summary]
+```
+
+The file is rounded to whole numbers, so the scores can differ a little from the tables below.
+
 ## Read the results
 
 ### The scales, one by one

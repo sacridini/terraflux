@@ -1,0 +1,4 @@
+name,rule,colour
+linear,"above(skel_main_length, 40, 60) and above(skel_length_width, 8, 12)",#2b6cb0
+compact,"above(area, 30, 60) and below(skel_length_width, 8, 12)",#c0504d
+small,"below(area, 30, 60)",#8f8f8f

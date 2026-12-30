@@ -444,6 +444,62 @@ params = { by = ["th_mode", "class"], columns = ["area"], stats = ["sum"] }
 note = "The area of each class by the kind of street the block faces."
 ```
 
+### In QGIS
+
+With the [QGIS plugin](/app/qgis-plugin/), add [sentinel2_brasilia.tif](/data/tutorials/object-based-image-analysis/sentinel2_brasilia.tif), the parcels [blocks.geojson](/data/tutorials/object-based-image-analysis/classes-by-parcel/blocks.geojson) and the rules [class_tree.csv](/data/tutorials/object-based-image-analysis/classes-by-parcel/class_tree.csv):
+
+```tfqgisrun
+tool: stack_rename
+id: refl
+with:
+  stack: [sentinel2_brasilia.tif]
+  names: [blue, green, red, nir, swir16]
+  scale: 0.0001
+```
+
+*Objects of an image (multiresolution segmentation)* takes no boundaries, so use a segmenter that does: Felzenszwalb, which keeps its objects inside the parcels.
+
+```tfqgisrun
+tool: segment_felzenszwalb
+id: segments
+with:
+  image: "@refl.stack"
+  bounds: blocks.geojson
+  k: 2
+```
+
+```tfqgisrun
+tool: objects_rules
+id: rules
+with:
+  map: "@segments.map"
+  image: "@refl.stack"
+  classes: class_tree.csv
+  features: spectral
+```
+
+The area of each class in each parcel, from a map of the parcels' numbers:
+
+```tfqgisrun
+tool: vector_rasterize
+id: parcels
+with:
+  vector: blocks.geojson
+  like: "@refl.stack"
+  field: block
+```
+
+```tfqgisrun
+tool: raster_tabulate
+id: shares
+with:
+  zones: "@parcels.map"
+  classes: "@rules.map"
+  units: area
+```
+
+The classes are numbered in the order of the rules (1 water, 3 forest, 5 built_up, 6 cerrado). The plugin's rules cannot read the parcel an object is in, so `street_trees` and `vacant` stay with forest and cerrado; the application does that.
+
 ## Read the results
 
 Inside the 33 blocks (846 ha) the second pass gives ***571.5 ha of built-up (67.6%)**, **92.7 ha of trees (11.0%)**, **175.8 ha

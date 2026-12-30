@@ -243,6 +243,43 @@ note = "A row per object."
 The run is quick: the attributes of 2,973 objects, with all the texture, take well under a second here. That changes on a large image
 with a fine segmentation, as the pitfalls below say.
 
+### In QGIS
+
+With the [QGIS plugin](/app/qgis-plugin/), add [sentinel2_brasilia.tif](/data/tutorials/object-based-image-analysis/sentinel2_brasilia.tif). Name the short-wave infrared band `swir1`, the name the plugin looks for when it computes the NDMI:
+
+```tfqgisrun
+tool: stack_rename
+id: refl
+with:
+  stack: [sentinel2_brasilia.tif]
+  names: [blue, green, red, nir, swir1]
+  scale: 0.0001
+```
+
+```tfqgisrun
+tool: image_objects
+id: segments
+with:
+  image: "@refl.stack"
+  scale: 2
+make: [polygons, map]
+```
+
+*Compute an attribute of the objects* measures the attributes again: under **Advanced Parameters**, **Attributes measured** `all` gives every one. Its expression can add one more, such as the visible brightness:
+
+```tfqgisrun
+tool: objects_calc
+id: described
+with:
+  map: "@segments.map"
+  image: "@refl.stack"
+  expression: "out vis = (mean_red + mean_green + mean_blue) / 3"
+  features: all
+make: [map, polygons]
+```
+
+Colour the layer *Objects* by `ndvi`, `compactness` or `glcm_homogeneity` (the brightness) (**Symbology**, **Graduated**) to see each attribute on the map, and export its attribute table as CSV for a spreadsheet. The names of the columns are those of the table above.
+
 ## Read the results
 
 Open the table. It has `id`, `cells`, `area` (in square metres, because the clip is in UTM), and then the attributes,

@@ -232,6 +232,87 @@ params = { title = "Water (1) and land (2)" }
     params = { path = "sentinel2_brasilia.tif" }
     ```
 
+### In QGIS
+
+With the [QGIS plugin](/app/qgis-plugin/), add [sentinel2_brasilia.tif](/data/tutorials/object-based-image-analysis/sentinel2_brasilia.tif) and two tables of rules, [water_rules.csv](/data/tutorials/object-based-image-analysis/water-by-thresholds/water_rules.csv) and [water_rules_merged.csv](/data/tutorials/object-based-image-analysis/water-by-thresholds/water_rules_merged.csv):
+
+```tfqgisrun
+tool: stack_rename
+id: refl
+with:
+  stack: [sentinel2_brasilia.tif]
+  names: [blue, green, red, nir, swir16]
+  scale: 0.0001
+```
+
+The NDWI, from the green band (**Map a**) and the near infrared (**Map b**):
+
+```tfqgisrun
+tool: raster_calc
+id: ndwi
+with:
+  a: "@refl.stack"
+  a_band: 2
+  b: "@refl.stack"
+  b_band: 4
+  expression: "(a - b) / (a + b)"
+```
+
+The threshold found by Otsu:
+
+```tfqgisrun
+tool: segment_threshold
+id: split
+with:
+  image: "@ndwi.map"
+  classes: 2
+make: [map, polygons, thresholds]
+```
+
+Name the two kinds of object. The rule reads the mean NDWI of each object, from the image of the bands:
+
+```tfqgisrun
+tool: objects_rules
+id: water
+with:
+  map: "@split.map"
+  image: "@refl.stack"
+  classes: water_rules.csv
+  features: spectral
+make: [map, polygons]
+```
+
+Save the layer *Objects* as `water.gpkg`; for smoother shores, run QGIS's *Smooth* on it.
+
+The second way, with objects first: superpixels on the NDWI, then neighbours of a similar tone joined.
+
+```tfqgisrun
+tool: segment_slic
+id: sl
+with:
+  image: "@ndwi.map"
+  size: 6
+```
+
+```tfqgisrun
+tool: merge_by_spectral_difference
+id: sd
+with:
+  image: "@ndwi.map"
+  map: "@sl.map"
+  max_difference: 0.1
+```
+
+```tfqgisrun
+tool: objects_rules
+id: owater
+with:
+  map: "@sd.map"
+  image: "@refl.stack"
+  classes: water_rules_merged.csv
+  features: spectral
+```
+
 ## Read the results
 
 Otsu's cut on this clip is an NDWI of **0.061**. It gives **15 objects**: four of land, the largest all the ground that touches

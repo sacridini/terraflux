@@ -264,6 +264,50 @@ params = { path = "objects_scale.gpkg" }
     params = { path = "sentinel2_brasilia.tif" }
     ```
 
+### In QGIS
+
+With the [QGIS plugin](/app/qgis-plugin/), add [sentinel2_brasilia.tif](/data/tutorials/object-based-image-analysis/sentinel2_brasilia.tif) and make it reflectance:
+
+```tfqgisrun
+tool: stack_rename
+id: refl
+with:
+  stack: [sentinel2_brasilia.tif]
+  names: [blue, green, red, nir, swir16]
+  scale: 0.0001
+```
+
+*Suggest the scales of a segmentation (ESP)* draws the curve and lists the suggested scales. The file is rounded to whole numbers, so they can differ a little from the server's:
+
+```tfqgisrun
+tool: segmentation_scales
+id: esp
+with:
+  image: "@refl.stack"
+make: [table, scales, scale]
+```
+
+*Find the best setting of a segmentation* scores the ten scales of the model by the objects alone (USPO):
+
+```tfqgisrun
+tool: segment_optimize
+id: opt
+with:
+  image: "@refl.stack"
+  values: [1, 1.5, 2, 3, 4, 6, 8, 12, 16, 24]
+make: [map, scores, value]
+```
+
+The segmentation you use, at the scale ESP suggests on the server's scene:
+
+```tfqgisrun
+tool: image_objects
+id: segments
+with:
+  image: "@refl.stack"
+  scale: 2.48
+```
+
 ## Read the results
 
 ### ESP: where the objects become wholes

@@ -182,6 +182,46 @@ straight lines in time. The window counts **dates**, not days, so use it on date
 terraflux run model.toml
 ```
 
+### In QGIS
+
+With the [QGIS plugin](/app/qgis-plugin/), each window of 16 days is a run of *Composite of satellite scenes from a STAC catalogue*. The first one:
+
+```tfqgisrun
+tool: data_stac
+id: w0
+with:
+  url: "https://earth-search.aws.element84.com/v1"
+  collection: sentinel-2-l2a
+  assets: [red, nir]
+  datetime: "2022-09-01/2022-09-16"
+  extent: [623032, 8632475, 627032, 8636475]
+  cellsize: 10
+  crs: "EPSG:31981"
+  mask: auto
+  composite: median
+  query: '{"earthsearch:boa_offset_applied": {"eq": true}}'
+```
+
+Its NDVI, with no value where the two bands are too dark to divide:
+
+```tfqgisrun
+tool: raster_calc
+id: n0
+with:
+  a: "@w0.raster"
+  a_band: 1
+  b: "@w0.raster"
+  b_band: 2
+  expression: "None if (b + a) < 300 else clamp((b - a) / (b + a), -1, 1)"
+```
+
+Repeat both for the other 22 windows (QGIS's batch mode, the button *Run as Batch Process*, takes a table of dates), saving each NDVI with its date in the name, such as `ndvi_2022-09-01.tif`. Then:
+
+1. *Statistics across bands or maps (cell statistics)* over the maps gives the maximum, the minimum and the mean; *Stack maps and name the bands* puts the three together as `hi`, `lo` and `mid`.
+2. *Objects of an image (multiresolution segmentation)* on that stack, scale 10, gives the parcels.
+3. *Time series and seasons of the objects* takes the parcels and the 23 NDVI maps as **Maps of the series** (**Name of the variable** `ndvi`, **Measures** `phenology, harmonics`).
+4. *Clusters of a table (k-means)* on its attributes, with 4 clusters, and *Join a table to the objects* put the calendar on the map.
+
 ## Read the results
 
 ### The profile of a parcel

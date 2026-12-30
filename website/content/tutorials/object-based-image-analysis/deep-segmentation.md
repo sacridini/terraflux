@@ -225,6 +225,51 @@ note = "576 prompts: about 5 minutes on two cores."
 The nodes after [[segment.sam]] are the ones of the earlier parts: its `objects` are objects like any other (they have a `table` of
 the mean and standard deviation of the three bands), and [[objects.features]] can describe them for a classification.
 
+### In QGIS
+
+With the [QGIS plugin](/app/qgis-plugin/), add [sentinel2_brasilia.tif](/data/tutorials/object-based-image-analysis/sentinel2_brasilia.tif) and [naip_plano.tif](/data/tutorials/object-based-image-analysis/naip_plano.tif). *Objects by Segment Anything (SAM)* needs ONNX Runtime and downloads the model (75 MB) the first time; it takes a few GB of memory.
+
+```tfqgisrun
+tool: stack_rename
+id: refl
+with:
+  stack: [sentinel2_brasilia.tif]
+  names: [blue, green, red, nir, swir16]
+  scale: 0.0001
+```
+
+```tfqgisrun
+tool: segment_sam
+id: sam
+with:
+  image: "@refl.stack"
+  bands: [red, green, blue]
+  points: 8
+```
+
+The NAIP window of 180 m:
+
+```tfqgisrun
+tool: raster_clip
+id: crop
+with:
+  raster: naip_plano.tif
+  extent: [705240.6, 3658728.0, 705420.6, 3658908.0]
+```
+
+```tfqgisrun
+tool: segment_sam
+id: sam_naip
+with:
+  image: "@crop.raster"
+  points: 24
+make: [map, polygons]
+```
+
+Expect a number of objects near the 171 of the figures below (186 when this section was checked).
+
+For the embeddings, *Embeddings of objects by a foundation model* takes the objects, the image and the ONNX encoder you exported (**Encoder of the model (ONNX file)**), with **Side of a patch (cells)** 16, and **Standardise the bands** not ticked. Then group its *Table* with *Clusters of a table (k-means)*.
+
 ## Read the results
 
 ### Sentinel-2: nothing for the model to outline

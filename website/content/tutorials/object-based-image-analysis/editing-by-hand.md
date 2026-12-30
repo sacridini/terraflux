@@ -306,6 +306,49 @@ line on no object), `already one` (a merge of points that are in one object), `n
 nothing), `not touching` (a merge of objects that are apart) and `no neighbour` (a delete into a neighbour of an object that
 has none). Every status but `done` also gives a warning when the model runs.
 
+### In QGIS
+
+With the [QGIS plugin](/app/qgis-plugin/), add [sentinel2_brasilia.tif](/data/tutorials/object-based-image-analysis/sentinel2_brasilia.tif) and the three drawings of this page: [merge_line.geojson](/data/tutorials/object-based-image-analysis/editing-by-hand/merge_line.geojson) (a line with a vertex on each object of the lake), [cut_line.geojson](/data/tutorials/object-based-image-analysis/editing-by-hand/cut_line.geojson) and [absorb_point.geojson](/data/tutorials/object-based-image-analysis/editing-by-hand/absorb_point.geojson). In your own work, draw them in QGIS as new line and point layers.
+
+```tfqgisrun
+tool: stack_rename
+id: refl
+with:
+  stack: [sentinel2_brasilia.tif]
+  names: [blue, green, red, nir, swir16]
+  scale: 0.0001
+```
+
+```tfqgisrun
+tool: image_objects
+id: segments
+with:
+  image: "@refl.stack"
+  scale: 4
+make: [polygons, map]
+```
+
+*Correct objects by hand* does the three edits at once:
+
+```tfqgisrun
+tool: objects_edit
+id: edit
+with:
+  map: "@segments.map"
+  image: "@refl.stack"
+  joined: merge_line.geojson
+  cut: cut_line.geojson
+  absorbed: absorb_point.geojson
+make: [map, polygons]
+```
+
+*Classify an image by its objects* segments the image itself, so it does not take these objects. To classify them, learn from their table, with the [training points](/data/tutorials/object-based-image-analysis/classifying-by-samples/training_samples.geojson) of the part on samples:
+
+1. QGIS's *Join attributes by location*: the corrected *Objects*, that **contain** the points, field `class`, and **Discard records which could not be joined** ticked. The result is the objects with a class.
+2. *Train a random forest or gradient boosting (table)* on it: **Field to learn** `class`, **Predictor fields** `mean_blue, mean_green, mean_red, mean_nir, mean_swir16, ndvi, glcm_homogeneity`.
+3. *Apply a fitted model (table)*: this model, and the table of all the corrected *Objects*. Its column `prediction` is the class.
+4. *Join a table to the objects*: the corrected *Objects (numbers)*, the image and that table, column `prediction`.
+
 ## Read the results
 
 ### The merge: one lake

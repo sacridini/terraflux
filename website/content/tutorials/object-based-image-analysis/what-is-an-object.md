@@ -239,6 +239,35 @@ params = { path = "objects_scale2.gpkg" }
     params = { path = "sentinel2_brasilia.tif" }
     ```
 
+### In QGIS
+
+With the [QGIS plugin](/app/qgis-plugin/), add [sentinel2_brasilia.tif](/data/tutorials/object-based-image-analysis/sentinel2_brasilia.tif). It holds reflectance times 10 000, so first make it run from 0 to 1 and name its bands:
+
+```tfqgisrun
+tool: stack_rename
+id: refl
+with:
+  stack: [sentinel2_brasilia.tif]
+  names: [blue, green, red, nir, swir16]
+  scale: 0.0001
+```
+
+The multiresolution objects at scale 2, with a polygon each. The count is 3,018, and not the 2,973 of the server's scene: the file is rounded to whole numbers, and between two tools QGIS keeps the bands as 32-bit numbers. Differences that small already change which neighbours merge first:
+
+```tfqgisrun
+tool: image_objects
+id: segments
+with:
+  image: "@refl.stack"
+  scale: 2
+expect:
+  polygons: 3018
+```
+
+![The multiresolution objects in QGIS](/img/tutorials/object-based-image-analysis/what-is-an-object/qgis-objects.png "The objects of scale 2 in the middle of the clip, as polygons in QGIS, coloured by their NDVI (**Symbology**, **Graduated**).")
+
+The polygons carry their attributes (`cells`, `area`, the mean and standard deviation of each band), so no separate step writes them: save the layer *Objects* as a GeoPackage.
+
 ## Read the results
 
 Run the model and open `segments` in the Viewer. The scale 2 on this image gives **2,973 objects** over 336,400
@@ -412,6 +441,58 @@ of the series is about it.
     two: a threshold for water, a multiresolution for the rest. Terraflux's other segmenters
     ([[segment.quickshift]], [[segment.meanshift]], [[segment.region_growing]], [[segment.snic]]) are in the operator
     reference.
+
+### The other segmenters in QGIS
+
+SLIC, with superpixels of 12 cells a side:
+
+```tfqgisrun
+tool: segment_slic
+id: slic
+with:
+  image: "@refl.stack"
+  size: 12
+```
+
+Felzenszwalb, with a scale of 2:
+
+```tfqgisrun
+tool: segment_felzenszwalb
+id: fz
+with:
+  image: "@refl.stack"
+  k: 2
+```
+
+The watershed, with its defaults:
+
+```tfqgisrun
+tool: segment_watershed
+id: ws
+with:
+  image: "@refl.stack"
+```
+
+The threshold reads the water index. *Raster calculator (Terraflux)* reads one band of a map, so give the green and the near infrared as **Map a** and **Map b**, with their bands under **Advanced Parameters**:
+
+```tfqgisrun
+tool: raster_calc
+id: ndwi
+with:
+  a: "@refl.stack"
+  a_band: 2
+  b: "@refl.stack"
+  b_band: 4
+  expression: "(a - b) / (a + b)"
+```
+
+```tfqgisrun
+tool: segment_threshold
+id: th
+with:
+  image: "@ndwi.map"
+  classes: 2
+```
 
 ## The multiresolution settings
 

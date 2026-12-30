@@ -320,6 +320,119 @@ terraflux run tree-crowns.toml --out out
 The outputs of every node are in `out/`; to see a map of the pieces add [[objects.to_map]] to the node's `objects` output and a
 [[raster.write]] after it.
 
+### In QGIS
+
+With the [QGIS plugin](/app/qgis-plugin/), add [naip_plano.tif](/data/tutorials/object-based-image-analysis/naip_plano.tif). The NDVI, from the near infrared (band 4) and the red (band 1):
+
+```tfqgisrun
+tool: raster_calc
+id: ndvi
+with:
+  a: naip_plano.tif
+  a_band: 4
+  b: naip_plano.tif
+  b_band: 1
+  expression: "(a - b) / (a + b)"
+```
+
+The smoothed surface, then its band renamed so that the attributes below read `max_ndvi`:
+
+```tfqgisrun
+tool: raster_focal
+id: smoothed
+with:
+  map: "@ndvi.map"
+  stat: mean
+  shape: gaussian
+  radius: 3
+  sigma: 1
+```
+
+```tfqgisrun
+tool: stack_rename
+id: surface
+with:
+  stack: ["@smoothed.map"]
+  names: [ndvi]
+```
+
+The canopy is the cells above 0.3; leave the rest empty, so only the canopy becomes objects:
+
+```tfqgisrun
+tool: raster_calc
+id: canopy
+with:
+  a: "@surface.stack"
+  expression: "a if a > 0.3 else None"
+```
+
+```tfqgisrun
+tool: segment_threshold
+id: clumps
+with:
+  image: "@canopy.map"
+  thresholds: [0.3]
+  neighbours: "8"
+make: [map, polygons]
+expect:
+  polygons: 726
+```
+
+Split the clumps at the saddles of the surface:
+
+```tfqgisrun
+tool: objects_split
+id: split
+with:
+  map: "@clumps.map"
+  image: "@surface.stack"
+  surface: "@surface.stack"
+  by: surface
+  h: 0.03
+  sigma: 1
+  min_size: 10
+expect:
+  polygons: 2549
+make: [map, polygons, report]
+```
+
+Join the pieces whose union is more compact:
+
+```tfqgisrun
+tool: objects_fuse
+id: fuse
+with:
+  map: "@split.map"
+  image: "@surface.stack"
+  fitting: compactness
+  goal: min
+  threshold: 1.5
+  improve: false
+make: [map, polygons, report]
+expect:
+  polygons: 2242
+```
+
+The tops are the objects whose highest NDVI is above that of every other within 15 m:
+
+```tfqgisrun
+tool: objects_extrema
+id: tops
+with:
+  map: "@fuse.map"
+  image: "@surface.stack"
+  attribute: max_ndvi
+  kind: max
+  radius: 15
+  class: top
+  features: [mean, max, area, shape]
+make: [map, polygons]
+```
+
+![The crowns and their tops in QGIS](/img/tutorials/object-based-image-analysis/tree-crowns/qgis-crowns.png "The crowns after the fusion, in QGIS, coloured by `extremum`: the tops in yellow.")
+
+In *Objects*, filter `extremum` = 1 to see the 471 tops.
+
 ## Read the results
 
 ![Four steps on the same 90 m](/img/tutorials/object-based-image-analysis/tree-crowns/step_rgb.png "The same 90 m window as in the figures below: a street with trees, in true colour.")

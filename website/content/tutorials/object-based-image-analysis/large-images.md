@@ -204,6 +204,31 @@ note = "Tiles of 512 with the automatic margin (64)."
     [[raster.read]] (see the pitfalls for why a file is read differently from a map in memory), or the small clip of the
     series, in which case no tiles are needed.
 
+### In QGIS
+
+With the [QGIS plugin](/app/qgis-plugin/), the segmenter that takes tiles is *Objects by growing regions (i.segment)*, with **Side of the tiles (cells)** and **Margin of the tiles (cells)** under **Advanced Parameters**. The multiresolution tool has no tile fields. Try it on the series' clip, [sentinel2_brasilia.tif](/data/tutorials/object-based-image-analysis/sentinel2_brasilia.tif), of 580 by 580 cells:
+
+```tfqgisrun
+tool: stack_rename
+id: refl
+with:
+  stack: [sentinel2_brasilia.tif]
+  names: [blue, green, red, nir, swir16]
+  scale: 0.0001
+```
+
+```tfqgisrun
+tool: segment_region_growing
+id: rg
+with:
+  image: "@refl.stack"
+  threshold: 0.05
+  minsize: 20
+  tile: 512
+```
+
+For a large image of your own, give the same fields; the cluster's settings are those of the application and the command line.
+
 ## Read the results
 
 ### The borders

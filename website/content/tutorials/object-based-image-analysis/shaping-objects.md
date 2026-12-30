@@ -249,6 +249,96 @@ Five of the eleven waters are one to twenty cells (a pool, a roof's glare, a pon
 with 20 m they are gone, the larger ones lose a few cells, and the lake, 20,882 cells, loses 53. The `report` has a row per
 chosen object, so you can see this at once: `before`, `after` and `pieces`, the number of objects the cells ended in.
 
+### Water, grow and shrink in QGIS
+
+With the [QGIS plugin](/app/qgis-plugin/), add [sentinel2_brasilia.tif](/data/tutorials/object-based-image-analysis/sentinel2_brasilia.tif):
+
+```tfqgisrun
+tool: stack_rename
+id: refl
+with:
+  stack: [sentinel2_brasilia.tif]
+  names: [blue, green, red, nir, swir16]
+  scale: 0.0001
+```
+
+```tfqgisrun
+tool: raster_calc
+id: ndwi
+with:
+  a: "@refl.stack"
+  a_band: 2
+  b: "@refl.stack"
+  b_band: 4
+  expression: "(a - b) / (a + b)"
+```
+
+Objects only over water, so the other cells are free to be taken:
+
+```tfqgisrun
+tool: raster_calc
+id: wet
+with:
+  a: "@ndwi.map"
+  expression: "a if a > 0.065 else None"
+```
+
+```tfqgisrun
+tool: segment_threshold
+id: waters
+with:
+  image: "@wet.map"
+  thresholds: [0.065]
+```
+
+A buffer of 40 m on each water object:
+
+```tfqgisrun
+tool: objects_resize
+id: buffer
+with:
+  map: "@waters.map"
+  image: "@refl.stack"
+  mode: grow
+  distance: 40
+make: [map, polygons, report]
+```
+
+Growing ring by ring, 4 steps, within a mask of ones:
+
+```tfqgisrun
+tool: raster_calc
+id: ones
+with:
+  a: "@ndwi.map"
+  expression: "a * 0 + 1"
+```
+
+```tfqgisrun
+tool: objects_resize
+id: ring
+with:
+  map: "@waters.map"
+  image: "@refl.stack"
+  mask: "@ones.map"
+  mode: grow
+  steps: 4
+make: [map, polygons, report]
+```
+
+Shrinking is the same tool with **What is done** `shrink`. Opening the waters by 20 m removes the slivers:
+
+```tfqgisrun
+tool: objects_resize
+id: opened
+with:
+  map: "@waters.map"
+  image: "@refl.stack"
+  mode: open
+  distance: 20
+make: [map, polygons, report]
+```
+
 ## Build the model: built-up patches, open, close, fill, smooth
 
 The lake is a clean shape, because water is easy to separate. A harder outline is **urban**: houses, streets, trees in the
@@ -405,6 +495,92 @@ Two things to know when you read the result.
   outline for shape analysis, not as the urban area. If the number you report is an area, report it from the objects before
   shaping, or from a shaping tested against a reference.
 
+### Built-up patches in QGIS
+
+The rules of part 6 name the classes of the objects. Add [class_tree.csv](/data/tutorials/object-based-image-analysis/shaping-objects/class_tree.csv):
+
+```tfqgisrun
+tool: image_objects
+id: segments
+with:
+  image: "@refl.stack"
+  scale: 2
+make: [polygons, map]
+```
+
+```tfqgisrun
+tool: objects_rules
+id: rules
+with:
+  map: "@segments.map"
+  image: "@refl.stack"
+  classes: class_tree.csv
+  features: spectral
+```
+
+The plugin's morphology changes every object it is given, so keep only the built-up cells (class 5, the fifth rule) and make patches of them:
+
+```tfqgisrun
+tool: raster_calc
+id: built
+with:
+  a: "@rules.map"
+  expression: "1 if a == 5 else None"
+```
+
+```tfqgisrun
+tool: segment_threshold
+id: patches
+with:
+  image: "@built.map"
+  thresholds: [0.5]
+```
+
+Then the four modes in a chain: open, close, fill and smooth.
+
+```tfqgisrun
+tool: objects_resize
+id: open
+with:
+  map: "@patches.map"
+  image: "@refl.stack"
+  mode: open
+  distance: 30
+```
+
+```tfqgisrun
+tool: objects_resize
+id: close
+with:
+  map: "@open.map"
+  image: "@refl.stack"
+  mode: close
+  distance: 30
+```
+
+```tfqgisrun
+tool: objects_resize
+id: fill
+with:
+  map: "@close.map"
+  image: "@refl.stack"
+  mode: fill
+  max_hole: 40
+```
+
+```tfqgisrun
+tool: objects_resize
+id: smooth
+with:
+  map: "@fill.map"
+  image: "@refl.stack"
+  mode: smooth
+  distance: 30
+make: [map, polygons, report]
+```
+
+The application's `into`, which says which classes may be taken, has no field here: the cells of the other classes are simply free.
+
 ## Build the model: refine, the border optimization
 
 The seven modes so far move a border by a distance. `refine` moves it by **similarity**: each cell on a border goes to the
@@ -485,6 +661,34 @@ In the figure the outlines of the bright bare ground in the middle and of the ho
 small objects appear. Node 6, [[objects.remove_small]], joins the pieces of
 fewer than four cells to their neighbour: with it, three passes end at **4,223 objects and 63.3%** of the sum of squares
 (238,826), nearly the sum without the cleaning (234,465) with 1,488 objects fewer. `refine` and `remove_small` come as a pair.
+
+### Refine in QGIS
+
+The border optimization moves cells between the objects of the multiresolution segmentation above, 3 passes of it:
+
+```tfqgisrun
+tool: objects_resize
+id: refine
+with:
+  map: "@segments.map"
+  image: "@refl.stack"
+  mode: refine
+  steps: 3
+make: [map, polygons, report]
+```
+
+Then the crumbs it leaves join the neighbour with the longest border:
+
+```tfqgisrun
+tool: objects_remove_small
+id: clean
+with:
+  map: "@refine.map"
+  image: "@refl.stack"
+  min_cells: 4
+  into: border
+make: [map, polygons, count]
+```
 
 ## Read the results
 

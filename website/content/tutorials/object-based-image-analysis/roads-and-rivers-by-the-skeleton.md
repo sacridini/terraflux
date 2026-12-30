@@ -200,6 +200,54 @@ In the application, open the template, or paste the model into a new graph (the 
 terraflux run roads.toml --out out
 ```
 
+### In QGIS
+
+With the [QGIS plugin](/app/qgis-plugin/), add [naip_plano.tif](/data/tutorials/object-based-image-analysis/naip_plano.tif) and the rules [linear_rules.csv](/data/tutorials/object-based-image-analysis/roads-and-rivers-by-the-skeleton/linear_rules.csv). The light surfaces are the cells that are bright and without vegetation; leave the rest empty, so only they become objects. The four bands go to **Map a** to **Map d**, each with its band under **Advanced Parameters**:
+
+```tfqgisrun
+tool: raster_calc
+id: light
+with:
+  a: naip_plano.tif
+  a_band: 1
+  b: naip_plano.tif
+  b_band: 2
+  c: naip_plano.tif
+  c_band: 3
+  d: naip_plano.tif
+  d_band: 4
+  expression: "1 if ((a + b + c) / 3 > 150 and (d - a) / (d + a) < 0.15) else None"
+```
+
+```tfqgisrun
+tool: segment_threshold
+id: pieces
+with:
+  image: "@light.map"
+  thresholds: [0.5]
+  neighbours: "8"
+make: [map, polygons]
+expect:
+  polygons: 1726
+```
+
+The rules read the skeleton, so ask for `area` and `skeleton` in **Attributes measured**. The branches shorter than 3 cells are cut, as in the model:
+
+```tfqgisrun
+tool: objects_rules
+id: rules
+with:
+  map: "@pieces.map"
+  image: "@light.map"
+  classes: linear_rules.csv
+  features: [area, skeleton]
+make: [map, polygons]
+expect:
+  polygons: 1726
+```
+
+Colour *Objects* by its class. In the map of numbers, 1 is linear, 2 compact and 3 small.
+
 ## Read the results
 
 ![Linear and compact bright surfaces](/img/tutorials/object-based-image-analysis/roads-and-rivers-by-the-skeleton/classes.png "The bright surfaces of the clip by their shape: linear (blue), compact (red) and small (grey). The yellow square is the detail below.")
@@ -378,6 +426,44 @@ There are 6 gallery forests (263 ha), 9 forest patches (115 ha) and 1,162 small 
 a "width" of 390 m that no creek has. Its length over width, 12.6, is above the ramp, so the rule calls it gallery forest, which is right, but for the wrong measure.
 The second (a patch of 59 ha, length over width 8.5, 89 branches) is a thick patch of forest on the east side. The objects of the middle, such as the 20 ha ribbon of 2.3 km and a
 "width" of 87 m, are the typical gallery forests. As in the NAIP case there is no reference: these are the objects the rule calls long and thin, and they look right on the image.
+
+### The gallery forests in QGIS
+
+Add [sentinel2_brasilia.tif](/data/tutorials/object-based-image-analysis/sentinel2_brasilia.tif) and [gallery_rules.csv](/data/tutorials/object-based-image-analysis/roads-and-rivers-by-the-skeleton/gallery_rules.csv). The NDVI is a ratio, so the raw values will do:
+
+```tfqgisrun
+tool: raster_calc
+id: green
+with:
+  a: sentinel2_brasilia.tif
+  a_band: 3
+  b: sentinel2_brasilia.tif
+  b_band: 4
+  expression: "1 if (b - a) / (b + a) > 0.65 else None"
+```
+
+```tfqgisrun
+tool: segment_threshold
+id: woods
+with:
+  image: "@green.map"
+  thresholds: [0.5]
+  neighbours: "8"
+make: [map, polygons]
+expect:
+  polygons: 1177
+```
+
+```tfqgisrun
+tool: objects_rules
+id: gallery
+with:
+  map: "@woods.map"
+  image: "@green.map"
+  classes: gallery_rules.csv
+  features: [area, skeleton]
+make: [map, polygons]
+```
 
 ## How this skeleton differs from eCognition's
 

@@ -313,6 +313,93 @@ params = { design = "objects" }
     node divides it by 10,000). The script that made this page's figures is `classes-without-samples.py`, in
     `website/figures/object-based-image-analysis/`.
 
+### In QGIS
+
+With the [QGIS plugin](/app/qgis-plugin/), add [sentinel2_brasilia.tif](/data/tutorials/object-based-image-analysis/sentinel2_brasilia.tif):
+
+```tfqgisrun
+tool: stack_rename
+id: refl
+with:
+  stack: [sentinel2_brasilia.tif]
+  names: [blue, green, red, nir, swir1]
+  scale: 0.0001
+```
+
+```tfqgisrun
+tool: image_objects
+id: segments
+with:
+  image: "@refl.stack"
+  scale: 2
+make: [polygons, map]
+```
+
+Measure the NDWI and the NDMI as well, with *Compute an attribute of the objects* (the brightness it adds is not needed):
+
+```tfqgisrun
+tool: objects_calc
+id: measured
+with:
+  map: "@segments.map"
+  image: "@refl.stack"
+  expression: "out brightness = (mean_blue + mean_green + mean_red + mean_nir) / 4"
+  features: [basic, ndwi, ndmi]
+make: [map, polygons]
+```
+
+Which number of groups? Give several in **Clusters** and ask for *Choice of the number of clusters*:
+
+```tfqgisrun
+tool: ml_kmeans_table
+id: choose
+with:
+  table: "@measured.polygons"
+  columns: [mean_blue, mean_green, mean_red, mean_nir, mean_swir1, ndvi, ndwi, ndmi, glcm_homogeneity, sd_nir, compactness]
+  k: [2, 3, 4, 5, 6, 7, 8]
+make: [table, choice]
+```
+
+Five groups:
+
+```tfqgisrun
+tool: ml_kmeans_table
+id: km
+with:
+  table: "@measured.polygons"
+  columns: [mean_blue, mean_green, mean_red, mean_nir, mean_swir1, ndvi, ndwi, ndmi, glcm_homogeneity, sd_nir, compactness]
+  k: 5
+make: [table, centres]
+```
+
+Put each object's group back on the map:
+
+```tfqgisrun
+tool: objects_join
+id: clusters
+with:
+  map: "@segments.map"
+  image: "@refl.stack"
+  table: "@km.table"
+make: [map, polygons]
+```
+
+Colour *Objects* by its group (**Symbology**, **Categorized**), read *Centres* and name the groups. The self-organizing map takes the same table:
+
+```tfqgisrun
+tool: ml_som_table
+id: som
+with:
+  table: "@measured.polygons"
+  columns: [mean_blue, mean_green, mean_red, mean_nir, mean_swir1, ndvi, ndwi, ndmi, glcm_homogeneity, sd_nir, compactness]
+  rows: 8
+  cols: 8
+  clusters: 5
+make: [table, codebook]
+```
+
+The groups and their numbers depend on the data and can come out in another order than on this page. The model's two contrast attributes are not in the columns here.
+
 ## Read the results
 
 ### How many groups: the table of choices

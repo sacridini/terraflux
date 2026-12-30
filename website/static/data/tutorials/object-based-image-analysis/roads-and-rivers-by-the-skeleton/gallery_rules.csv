@@ -1,0 +1,4 @@
+name,rule,colour
+gallery forest,"above(area, 20000, 40000) and above(skel_length_width, 8, 14)",#2b6cb0
+forest patch,"above(area, 20000, 40000) and below(skel_length_width, 8, 14)",#c0504d
+small,"below(area, 20000, 40000)",#8f8f8f

@@ -1,0 +1,7 @@
+name,rule,parent,colour
+water,"max(above(ndwi, 0.35, 0.45), min(above(ndwi, 0.15, 0.25), above(glcm_homogeneity, 0.55, 0.75)))",,
+land,"1 - max(above(ndwi, 0.35, 0.45), min(above(ndwi, 0.15, 0.25), above(glcm_homogeneity, 0.55, 0.75)))",,
+veg,"above(ndvi, 0.12, 0.2)",land,
+tree,"max(below(glcm_homogeneity, 0.45, 0.6), below((mean_red + mean_green + mean_blue) / 3, 0.15, 0.2))",veg,#2f7d3b
+lawn,"min(above(glcm_homogeneity, 0.45, 0.6), above((mean_red + mean_green + mean_blue) / 3, 0.15, 0.2))",veg,#a7d676
+pavement,"below(ndvi, 0.12, 0.2)",land,#8c8c8c

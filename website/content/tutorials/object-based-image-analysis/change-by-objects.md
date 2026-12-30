@@ -308,6 +308,62 @@ note = "The second date bound to the first: the table of what changed to what."
     [[raster.read]] of the two clips (the 2024 one in the series' downloads, the 2019 one above); the nodes `refl` and `refl_e` divide by 10,000.
     The script that made this page's figures is `change-by-objects.py`, with `obia_dates.py` for the earlier date, in `website/figures/object-based-image-analysis/`.
 
+### In QGIS
+
+With the [QGIS plugin](/app/qgis-plugin/), add the two dates, [sentinel2_brasilia.tif](/data/tutorials/object-based-image-analysis/sentinel2_brasilia.tif) (2024) and [sentinel2_brasilia_2019.tif](/data/tutorials/object-based-image-analysis/change-by-objects/sentinel2_brasilia_2019.tif), the training points [training_samples.geojson](/data/tutorials/object-based-image-analysis/change-by-objects/training_samples.geojson), the written matrix [possible_transitions.csv](/data/tutorials/object-based-image-analysis/change-by-objects/possible_transitions.csv) and the pairs of classes read on patches, [patch_samples.csv](/data/tutorials/object-based-image-analysis/change-by-objects/patch_samples.csv).
+
+```tfqgisrun
+tool: stack_rename
+id: refl
+with:
+  stack: [sentinel2_brasilia.tif]
+  names: [blue, green, red, nir, swir16]
+  scale: 0.0001
+```
+
+```tfqgisrun
+tool: stack_rename
+id: early
+with:
+  stack: [sentinel2_brasilia_2019.tif]
+  names: [blue, green, red, nir, swir16]
+  scale: 0.0001
+```
+
+*Classify two dates bound by possible transitions* segments both, trains a forest for each and cuts in 2024 the classes that cannot follow 2019. Both forests learn from the same points here. It reads its own attributes, so the numbers differ a little from this page's:
+
+```tfqgisrun
+tool: classify_two_dates
+id: change
+with:
+  before: "@early.stack"
+  after: "@refl.stack"
+  samples_before: training_samples.geojson
+  samples_after: training_samples.geojson
+  matrix: possible_transitions.csv
+  scale: 2
+  trees: 300
+make: [map, polygons, change]
+```
+
+*Possible transitions between classes* estimates the matrix from the pairs, as the other matrix of this page:
+
+```tfqgisrun
+tool: transition_possibilities
+id: estimated
+with:
+  samples: patch_samples.csv
+  from_column: before
+  to_column: after
+expect:
+  matrix: |
+    class,cerrado,forest,urban
+    forest,0.0,1.0,0.091
+    bare soil,0.0,0.0,0.111
+```
+
+Run the first block again with the estimated matrix as **Possible transitions** to compare.
+
 ## Read the results
 
 ### The two maps

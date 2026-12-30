@@ -112,6 +112,89 @@ accuracy than the model will have on other places.
 Click the last node, `plot`, and press ++ctrl+enter++ (**Run to here** in the Model pane's bar): the nodes it needs
 run, and the Viewer shows the map of classes.
 
+### In QGIS
+
+With the [QGIS plugin](/app/qgis-plugin/), the template's scene is drawn by two tools, and the 59 example points are in [samples.geojson](/data/tutorials/object-based-image-analysis/first-map-by-objects/samples.geojson). First the map of classes the scene is drawn from:
+
+```tfqgisrun
+tool: nlm_mosaic_gibbs
+id: land
+with:
+  germs: 30
+  r: 12
+  patch_classes: 5
+  rows: 120
+  columns: 120
+  seed: 4
+  crs: "EPSG:32633"
+  rescale: false
+  nlmr_compat: false
+```
+
+Then the image, a band per wavelength:
+
+```tfqgisrun
+tool: nlm_image
+id: image
+with:
+  classes: "@land.map"
+  seed: 1
+```
+
+The objects at the template's scale of 2:
+
+```tfqgisrun
+tool: image_objects
+id: segments
+with:
+  image: "@image.image"
+  scale: 2
+expect:
+  polygons: 107
+```
+
+*Classify an image by its objects (random forest)* segments the image itself and learns from the points. It reads its own set of attributes and draws no folds by place, so its map is not the template's cell for cell:
+
+```tfqgisrun
+tool: classify_objects
+id: classify
+with:
+  image: "@image.image"
+  samples: samples.geojson
+  scale: 2
+make: [map, polygons, samples_used]
+```
+
+The folds by place, four of them, in blocks of 30 map units, are a tool of their own:
+
+```tfqgisrun
+tool: validate_objects_by_place
+id: folds
+with:
+  image: "@image.image"
+  samples: samples.geojson
+  scale: 2
+  method: blocks
+  k: 4
+  size: 30
+```
+
+To check the map, draw 50 objects of each class. With 107 objects no class has 50, so every object is drawn:
+
+```tfqgisrun
+tool: objects_sample
+id: check
+with:
+  classified: "@classify.polygons"
+  image: "@image.image"
+  per_class: 50
+  seed: 7
+expect:
+  points: 107
+```
+
+Fill the column `reference` of the points in QGIS's attribute table and save them. Then run *Accuracy of a classification of objects* with the polygons, the image and the points, and `reference` as **Field of the true class**. To label objects by clicking, as in the application, select a point of a new layer on each object and give it a `class` field, then use that file as **Samples**.
+
 ## Look at the objects
 
 Click the node `segments`. The Viewer shows the objects, each outlined, and says how many there are: 107 in this

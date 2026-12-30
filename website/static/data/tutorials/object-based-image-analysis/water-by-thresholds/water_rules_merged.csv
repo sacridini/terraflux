@@ -1,0 +1,3 @@
+name,rule,colour
+water,"above(ndwi, 0, 0.13)",#2b6cb0
+land,"below(ndwi, 0, 0.13)",#c8b88a

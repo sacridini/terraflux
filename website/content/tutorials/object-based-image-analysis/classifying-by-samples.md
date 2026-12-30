@@ -346,6 +346,72 @@ params = { design = "objects" }
 
     and run `terraflux run classify.toml --threads 4 --out output`.
 
+### In QGIS
+
+With the [QGIS plugin](/app/qgis-plugin/), add [sentinel2_brasilia.tif](/data/tutorials/object-based-image-analysis/sentinel2_brasilia.tif), the training points [training_samples.geojson](/data/tutorials/object-based-image-analysis/classifying-by-samples/training_samples.geojson) and the reference points [reference_samples.geojson](/data/tutorials/object-based-image-analysis/classifying-by-samples/reference_samples.geojson):
+
+```tfqgisrun
+tool: stack_rename
+id: refl
+with:
+  stack: [sentinel2_brasilia.tif]
+  names: [blue, green, red, nir, swir16]
+  scale: 0.0001
+```
+
+*Classify an image by its objects (random forest)* segments the image and learns from the points with its own attributes (the means and deviations of the bands, the NDVI and shape), not the twelve of the model above. Its numbers are close to this page's but not the same:
+
+```tfqgisrun
+tool: classify_objects
+id: rf
+with:
+  image: "@refl.stack"
+  samples: training_samples.geojson
+  scale: 2
+  trees: 300
+make: [map, polygons, importance]
+```
+
+![The forest's classes in QGIS](/img/tutorials/object-based-image-analysis/classifying-by-samples/qgis-classes.png "The classes of the random forest, from the training points.")
+
+The nearest sample, on the same objects:
+
+```tfqgisrun
+tool: nearest_sample_objects
+id: nn
+with:
+  image: "@refl.stack"
+  samples: training_samples.geojson
+  scale: 2
+make: [map, polygons]
+```
+
+Each map against the reference points:
+
+```tfqgisrun
+tool: objects_accuracy
+id: acc_rf
+with:
+  classified: "@rf.polygons"
+  image: "@refl.stack"
+  samples: reference_samples.geojson
+  design: objects
+make: [table, overall, matrix]
+```
+
+```tfqgisrun
+tool: objects_accuracy
+id: acc_nn
+with:
+  classified: "@nn.polygons"
+  image: "@refl.stack"
+  samples: reference_samples.geojson
+  design: objects
+make: [table, overall, matrix]
+```
+
+To click samples of your own, make a point layer with a text field `class` and click in QGIS on each object, then give it as **Samples**.
+
 ## Read the results
 
 ### The two maps

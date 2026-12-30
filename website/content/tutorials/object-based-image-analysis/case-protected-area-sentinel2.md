@@ -497,6 +497,99 @@ note = "Error matrix, accuracies and adjusted areas."
     params = { path = "esec_wet.tif" }
     ```
 
+### In QGIS
+
+With the [QGIS plugin](/app/qgis-plugin/), add the two composites, [esec_dry.tif](/data/tutorials/object-based-image-analysis/case-protected-area-sentinel2/esec_dry.tif) and [esec_wet.tif](/data/tutorials/object-based-image-analysis/case-protected-area-sentinel2/esec_wet.tif), the boundary [esec_jardim_botanico.gpkg](/data/tutorials/object-based-image-analysis/case-protected-area-sentinel2/esec_jardim_botanico.gpkg), the [training_points.geojson](/data/tutorials/object-based-image-analysis/case-protected-area-sentinel2/training_points.geojson) and the [reference_points.geojson](/data/tutorials/object-based-image-analysis/case-protected-area-sentinel2/reference_points.geojson). The composites hold reflectance times 10 000:
+
+```tfqgisrun
+tool: stack_rename
+id: dry
+with:
+  stack: [esec_dry.tif]
+  names: [blue, green, red, nir, swir1, swir22]
+  scale: 0.0001
+```
+
+The wet season's NDVI, from its near infrared (band 2) and red (band 1):
+
+```tfqgisrun
+tool: raster_calc
+id: ndvi_wet
+with:
+  a: esec_wet.tif
+  a_band: 2
+  b: esec_wet.tif
+  b_band: 1
+  expression: "(a - b) / (a + b)"
+```
+
+```tfqgisrun
+tool: stack_rename
+id: image
+with:
+  stack: ["@dry.stack", "@ndvi_wet.map"]
+  names: [blue, green, red, nir, swir1, swir22, ndvi_wet]
+```
+
+*Classify an image by its objects (random forest)* segments the whole rectangle and reads its own attributes, so its objects and numbers are not those of the model above:
+
+```tfqgisrun
+tool: classify_objects
+id: rf
+with:
+  image: "@image.stack"
+  samples: training_points.geojson
+  scale: 1.5
+  trees: 300
+make: [map, polygons, importance]
+```
+
+![The classes around the reserve in QGIS](/img/tutorials/object-based-image-analysis/case-protected-area-sentinel2/qgis-classes.png "The random forest's classes over the rectangle, in QGIS.")
+
+Then keep only the cells inside the boundary:
+
+```tfqgisrun
+tool: vector_rasterize
+id: inside
+with:
+  vector: esec_jardim_botanico.gpkg
+  like: "@dry.stack"
+```
+
+```tfqgisrun
+tool: raster_calc
+id: land_use
+with:
+  a: "@rf.map"
+  b: "@inside.map"
+  expression: "a if b == 1 else None"
+```
+
+The assessment against the reference points:
+
+```tfqgisrun
+tool: objects_accuracy
+id: acc
+with:
+  classified: "@rf.polygons"
+  image: "@image.stack"
+  samples: reference_points.geojson
+  design: objects
+make: [table, overall, matrix, errors]
+```
+
+To draw a new reference of your own, *Draw objects to check a classification* gives 50 points of each class with an empty column to fill:
+
+```tfqgisrun
+tool: objects_sample
+id: sample
+with:
+  classified: "@rf.polygons"
+  image: "@image.stack"
+  per_class: 50
+  seed: 1
+```
+
 ## Read the results
 
 ### The numbers

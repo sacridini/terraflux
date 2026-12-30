@@ -1,0 +1,7 @@
+name,rule,parent,colour
+water,"above(ndwi, -0.1, 0.2)",,#2b6cb0
+land,"below(ndwi, -0.1, 0.2)",,
+forest,"above(ndvi, 0.45, 0.6)",land,#2f7d3b
+open,"below(ndvi, 0.45, 0.6)",land,
+built_up,"above((mean_red + mean_green + mean_blue) / 3, 0.06, 0.09)",open,#c0504d
+cerrado,"below((mean_red + mean_green + mean_blue) / 3, 0.06, 0.09)",open,#d9b86c
