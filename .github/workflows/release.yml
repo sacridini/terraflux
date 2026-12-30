@@ -188,6 +188,8 @@ jobs:
     container: qgis/qgis:${{ matrix.qgis }}
     name: qgis-test (${{ matrix.qgis }})
     steps:
+      # the image of QGIS 4.4 has no git, which the checkout needs for the submodules
+      - run: command -v git || (apt-get update && apt-get install -y --no-install-recommends git ca-certificates)
       - uses: actions/checkout@v4
         with:
           ref: ${{ env.TAG || github.sha }}
