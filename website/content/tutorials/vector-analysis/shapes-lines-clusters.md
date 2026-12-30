@@ -111,6 +111,49 @@ point, use `inside`. A **hull** is the outline that wraps the points as a rubber
 tightly (concave); with `by` it is the extent of each group, as a minimum convex polygon is the extent of an
 animal's records (see [Animal movement](/tutorials/animal-movement/) for home ranges proper).
 
+### In QGIS
+
+With the [QGIS plugin](/app/qgis-plugin/), add the files above. A point on each patch, its outline with fewer vertices, and the parts of each type:
+
+```tfqgisrun
+tool: vector_centroid
+id: label
+with:
+  vector: forest.gpkg
+  inside: true
+expect:
+  vector: 71
+```
+
+```tfqgisrun
+tool: vector_simplify
+id: simple
+with:
+  vector: forest.gpkg
+  tolerance: 50
+expect:
+  vector: 71
+```
+
+```tfqgisrun
+tool: vector_dissolve
+id: types
+with:
+  vector: forest.gpkg
+  by: type
+expect:
+  vector: 3
+```
+
+```tfqgisrun
+tool: vector_explode
+id: parts
+with:
+  vector: "@types.vector"
+expect:
+  vector: 71
+```
+
 ### In Python
 
 ```python
@@ -219,6 +262,31 @@ note = "The same columns, with the maximum inscribed circle of each patch as its
 
 ![Inscribed circles and rectangles of the largest forest patches](/img/tutorials/vector-analysis/shapes-lines-clusters/shape-circles.png "The six forest patches of 300 ha or more: the largest circle that fits in each (orange, the patch's depth) and the smallest rotated rectangle around it (dashed). Patch 1 is deep and compact; patches 2, 4, 5 and 6 are long and thin.")
 
+### How deep, how round, which way in QGIS
+
+The measures are fields of the result; with **Geometry of the result**, the circle itself:
+
+```tfqgisrun
+tool: vector_shape
+id: shape
+with:
+  vector: forest.gpkg
+expect:
+  vector: |
+    patch,inscribed_radius,circle,elongation
+    1,1315.24,0.60,0.20
+    3,816.37,0.66,0.36
+    2,690.07,0.81,0.57
+```
+
+```tfqgisrun
+tool: vector_shape
+id: circles
+with:
+  vector: forest.gpkg
+  geometry: inscribed
+```
+
 ### How deep, how round, which way in Python
 
 ```python
@@ -320,6 +388,44 @@ inputs = { vector = "records.vector", lines = "road.vector" }
 note = "line, measure and distance for every record."
 ```
 
+### In QGIS
+
+```tfqgisrun
+tool: vector_points_along
+id: stops
+with:
+  vector: road.gpkg
+  spacing: 2000
+expect:
+  vector: 12
+```
+
+```tfqgisrun
+tool: vector_substring
+id: middle
+with:
+  vector: road.gpkg
+  start: 0.25
+  end: 0.75
+  normalized: true
+expect:
+  vector: 1
+```
+
+```tfqgisrun
+tool: vector_locate
+id: along
+with:
+  vector: records.gpkg
+  lines: road.gpkg
+expect:
+  vector: |
+    record,measure,distance
+    1,9131,3121
+    2,19359,5565
+    3,17427,5896
+```
+
 ### In Python
 
 ```python
@@ -412,6 +518,38 @@ params = { predicate = "contains", mode = "summary", fields = ["birds"] }
 note = "Records and birds in every catchment."
 ```
 
+### In QGIS
+
+```tfqgisrun
+tool: vector_voronoi
+id: cells
+with:
+  vector: stations.gpkg
+  clip: window.gpkg
+expect:
+  vector: 6
+```
+
+```tfqgisrun
+tool: vector_spatial_join
+id: per_cell
+with:
+  vector: "@cells.vector"
+  other: records.gpkg
+  predicate: contains
+  mode: summary
+  fields: [birds]
+expect:
+  vector: |
+    station,count
+    S1,123
+    S2,89
+    S6,81
+    S5,33
+    S3,22
+    S4,7
+```
+
 ### In Python
 
 ```python
@@ -485,6 +623,51 @@ inputs = { vector = "kept.vector" }
 params = { kind = "concave", ratio = 0.4, by = "cluster" }
 note = "The extent of every group, and how many records it holds."
 ```
+
+### In QGIS
+
+```tfqgisrun
+tool: vector_cluster
+id: groups
+with:
+  vector: records.gpkg
+  distance: 600
+  min_points: 5
+expect:
+  vector: 355
+```
+
+```tfqgisrun
+tool: vector_filter
+id: kept
+with:
+  vector: "@groups.vector"
+  expression: cluster >= 0
+expect:
+  vector: 296
+```
+
+```tfqgisrun
+tool: vector_hull
+id: colonies
+with:
+  vector: "@kept.vector"
+  kind: concave
+  ratio: 0.4
+  by: cluster
+expect:
+  vector: |
+    cluster,count
+    0,54
+    1,111
+    2,66
+    3,12
+    4,24
+    5,15
+    6,14
+```
+
+![The groups of records in QGIS](/img/tutorials/vector-analysis/shapes-lines-clusters/qgis-colonies.png "The seven groups of records and their concave hulls, in QGIS.")
 
 ### In Python
 
@@ -604,6 +787,44 @@ op = "vector.smooth"
 inputs = { vector = "together.vector" }
 params = { iterations = 2 }
 note = "For drawing, not for measuring."
+```
+
+### In QGIS
+
+```tfqgisrun
+tool: vector_coverage_node
+id: noded
+with:
+  vector: cover_raw.gpkg
+expect:
+  vector: 19
+```
+
+```tfqgisrun
+tool: vector_coverage_validate
+id: valid
+with:
+  vector: "@noded.vector"
+```
+
+```tfqgisrun
+tool: vector_coverage_simplify
+id: together
+with:
+  vector: "@noded.vector"
+  tolerance: 60
+expect:
+  vector: 19
+```
+
+```tfqgisrun
+tool: vector_smooth
+id: drawn
+with:
+  vector: "@together.vector"
+  iterations: 2
+expect:
+  vector: 19
 ```
 
 ### In Python

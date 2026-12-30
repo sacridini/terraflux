@@ -1,0 +1,5 @@
+# The pictures of QGIS in the vector analysis tutorials (website/tools/qgis_shots.py).
+tutorials/vector-analysis/select-join-overlay:
+  - { name: qgis-affected, window: left, show: [affected.vector, vector], search: overlay }
+tutorials/vector-analysis/shapes-lines-clusters:
+  - { name: qgis-colonies, window: colonies, show: [kept.vector, vector], search: hull }

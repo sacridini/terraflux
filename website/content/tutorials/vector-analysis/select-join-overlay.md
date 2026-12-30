@@ -154,6 +154,59 @@ records are within 500 m of the planned road.
     holds it; `covered_by` and `intersects` are true. A record on a fence line is the case. When the edge should
     count, choose `covered_by`.
 
+### In QGIS
+
+With the [QGIS plugin](/app/qgis-plugin/), add the files above. The tools of this part are in the group **Vector analysis**. **Spatial
+relation** has the names of the table above:
+
+```tfqgisrun
+tool: vector_select_by_location
+id: inside
+with:
+  vector: records.gpkg
+  other: reserves.gpkg
+  predicate: within
+expect:
+  vector: 196
+```
+
+```tfqgisrun
+tool: vector_select_by_location
+id: near_road
+with:
+  vector: records.gpkg
+  other: road.gpkg
+  predicate: dwithin
+  distance: 500
+expect:
+  vector: 26
+```
+
+The records outside the reserves, with **Keep those that do not**, and those in no forest:
+
+```tfqgisrun
+tool: vector_select_by_location
+id: outside
+with:
+  vector: records.gpkg
+  other: reserves.gpkg
+  predicate: within
+  invert: true
+expect:
+  vector: 159
+```
+
+```tfqgisrun
+tool: vector_select_by_location
+id: no_forest
+with:
+  vector: records.gpkg
+  other: forest.gpkg
+  predicate: disjoint
+expect:
+  vector: 100
+```
+
 ### In Python
 
 The library has one function for each predicate, with the PostGIS name, and [`tf.vector.select`][terraflux.vector.select]
@@ -309,6 +362,73 @@ note = "No 'other': each patch and the nearest other patch, with the distance (E
 The order of the layers decides what is joined to what. The first graph node starts from the records and takes
 the reserve's attributes; the second starts from the reserves and counts the records: the same predicate, seen from
 the other side, and the same pairs.
+
+### In QGIS
+
+```tfqgisrun
+tool: vector_spatial_join
+id: home
+with:
+  vector: records.gpkg
+  other: reserves.gpkg
+  predicate: within
+expect:
+  vector: 355
+```
+
+```tfqgisrun
+tool: vector_spatial_join
+id: per_reserve
+with:
+  vector: reserves.gpkg
+  other: records.gpkg
+  predicate: contains
+  mode: summary
+  fields: [birds]
+expect:
+  vector: |
+    reserve,count,birds_sum,birds_mean
+    North,112,307,2.74
+    East,72,224,3.11
+    South,12,32,2.67
+```
+
+The nearest water within 2 km, the three nearest of each record, and, without a second layer, the nearest other patch:
+
+```tfqgisrun
+tool: vector_nearest
+id: near_water
+with:
+  vector: records.gpkg
+  other: water.gpkg
+  max_distance: 2000
+```
+
+```tfqgisrun
+tool: vector_nearest
+id: three_water
+with:
+  vector: records.gpkg
+  other: water.gpkg
+  k: 3
+expect:
+  vector: 1065
+```
+
+```tfqgisrun
+tool: vector_nearest
+id: enn
+with:
+  vector: forest.gpkg
+```
+
+```tfqgisrun
+tool: vector_nearest
+id: enn_type
+with:
+  vector: forest.gpkg
+  by: type
+```
 
 ### In Python
 
@@ -493,6 +613,76 @@ The overlay of a layer with a **line** shows the most common use of the line for
 forest, and how long a stretch. [[vector.overlay]] with the road as the first layer and the forest as the second
 gives the road cut at every forest patch, with the patch's attributes.
 
+### In QGIS
+
+```tfqgisrun
+tool: vector_buffer
+id: verge
+with:
+  vector: road.gpkg
+  distance: 500
+```
+
+```tfqgisrun
+tool: vector_overlay
+id: affected
+with:
+  vector: forest.gpkg
+  other: "@verge.vector"
+expect:
+  vector: 14
+```
+
+```tfqgisrun
+tool: vector_overlay
+id: left
+with:
+  vector: forest.gpkg
+  other: "@verge.vector"
+  how: difference
+expect:
+  vector: 71
+```
+
+```tfqgisrun
+tool: vector_clip
+id: protected
+with:
+  vector: forest.gpkg
+  mask: reserves.gpkg
+expect:
+  vector: 14
+```
+
+```tfqgisrun
+tool: vector_dissolve
+id: by_type
+with:
+  vector: forest.gpkg
+  by: type
+expect:
+  vector: |
+    type,count
+    coniferous,38
+    mixed,17
+    broad-leaved,16
+```
+
+![The forest near the planned road in QGIS](/img/tutorials/vector-analysis/select-join-overlay/qgis-affected.png "The forest within 500 m of the planned road (orange) in QGIS.")
+
+The hectares are *Field calculator (Terraflux)*, with `geometry.area / 10000`. The patches cut along the road (the
+next heading) are *Split with lines*:
+
+```tfqgisrun
+tool: vector_split
+id: pieces
+with:
+  vector: forest.gpkg
+  lines: road.gpkg
+expect:
+  vector: 89
+```
+
 ### In Python
 
 ```python
@@ -661,6 +851,34 @@ note = "Four new attributes, one value per patch."
 A script can combine them with the geometry's measures, so that `within(reserves) and geometry.area > 1e6` is the
 patches of more than 100 ha inside a reserve; [[vector.filter]] keeps them. The page of the calculator has the rest
 of the rules, and says why the playground there cannot run them: it has no second layer to read.
+
+### In QGIS
+
+**Other layers the expression names** takes the layers the functions read, each by the name it has in **Layers**:
+
+```tfqgisrun
+tool: vector_calc
+id: patches
+with:
+  vector: forest.gpkg
+  others: [reserves.gpkg, road.gpkg, records.gpkg]
+  expression: "out in_reserve = intersects(reserves)\nout near_road = dwithin(road, 500)\nout n_records = count(records, \"contains\")\nout road_km = distance(road) / 1000"
+expect:
+  vector: 71
+```
+
+*Filter features by an expression* takes them too. The patches near the road that touch a reserve:
+
+```tfqgisrun
+tool: vector_filter
+id: both
+with:
+  vector: forest.gpkg
+  others: [reserves.gpkg, road.gpkg]
+  expression: intersects(reserves) and dwithin(road, 500)
+expect:
+  vector: 8
+```
 
 ### In Python
 
