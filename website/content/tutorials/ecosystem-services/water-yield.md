@@ -331,6 +331,79 @@ caption: "The two watersheds in 2020 and 2040. Clearing forest raises the yield 
 This is the value of going from supply to service: the yield alone says the scenario is good for water, the
 realized supply says the gain goes to the new consumers, not to the reservoir.
 
+### In QGIS
+
+With the [QGIS plugin](/app/qgis-plugin/), add the files of [ribeirao-claro.zip](/data/tutorials/ecosystem-services/ideas/ribeirao-claro.zip). **Seasonality constant (Z)** is 10 here.
+
+```tfqgisrun
+tool: services_water_yield
+id: water
+with:
+  lulc: lulc_2020.tif
+  biophysical: biophysical_wy.csv
+  precipitation: precipitation.tif
+  eto: eto.tif
+  depth: depth.tif
+  pawc: pawc.tif
+  seasonality: 10
+expect:
+  wyield: |
+    measure,value
+    mean,722.1
+```
+
+With the watersheds, the demand and the hydropower table, the totals; they are not made by default, so choose where to save
+them:
+
+```tfqgisrun
+tool: services_water_yield
+id: supply
+with:
+  lulc: lulc_2020.tif
+  biophysical: biophysical_wy.csv
+  precipitation: precipitation.tif
+  eto: eto.tif
+  depth: depth.tif
+  pawc: pawc.tif
+  watersheds: watersheds.gpkg
+  subwatersheds: subwatersheds.gpkg
+  demand: demand.csv
+  valuation: valuation.csv
+  seasonality: 10
+make: [wyield, aet, watershed_table, subwatershed_table]
+expect:
+  watershed_table: |
+    ws_id,precip_mn,AET_mn,wyield_mn,consum_vol,rsupply_vl,hp_energy
+    1,1481.6,792.7,688.9,561225.0,12023875.4,627934.9
+    2,1506.0,797.7,708.3,554700.0,8215086.9,429024.7
+  subwatershed_table: |
+    subws_id,wyield_mn
+    1,760.9
+    4,668.4
+```
+
+![The water yield in QGIS](/img/tutorials/ecosystem-services/water-yield/qgis-yield.png "The water yield of each cell, in mm a year, in QGIS.")
+
+The scenario:
+
+```tfqgisrun
+tool: services_water_yield
+id: scenario
+with:
+  lulc: lulc_2040.tif
+  biophysical: biophysical_wy.csv
+  precipitation: precipitation.tif
+  eto: eto.tif
+  depth: depth.tif
+  pawc: pawc.tif
+  watersheds: watersheds.gpkg
+  subwatersheds: subwatersheds.gpkg
+  demand: demand.csv
+  valuation: valuation.csv
+  seasonality: 10
+make: [wyield, watershed_table]
+```
+
 ### In Python
 
 [`tf.services.water_yield`][terraflux.services.water_yield] takes the land use map, the biophysical table, four

@@ -443,6 +443,45 @@ fill the yield whatever the wild bees do, so their y_wild does not tell what the
     scenario the mean abundance on the crop and the farms' yields. Say that the abundances are relative indices and
     that the yields are shares of the yield with full pollination.
 
+### In QGIS
+
+With the [QGIS plugin](/app/qgis-plugin/), add `lulc_2020.tif` of [ribeirao-claro.zip](/data/tutorials/ecosystem-services/ideas/ribeirao-claro.zip) and the files of
+[pollination-inputs.zip](/data/tutorials/ecosystem-services/pollination/pollination-inputs.zip). The results on the farms are
+not made by default: choose where to save them.
+
+```tfqgisrun
+tool: services_pollination
+id: pollination
+with:
+  lulc: lulc_2020.tif
+  biophysical: biophysical.csv
+  farms: farms.gpkg
+  guilds: guilds.csv
+make: [total_abundance, abundance, wild_yield, farm_table]
+expect:
+  farm_table: |
+    farm,p_abund,y_tot,y_wild
+    1,0.189,0.954,0.204
+    2,0.188,0.954,0.204
+    3,0.185,1.000,0.175
+```
+
+![The abundance of the bees in QGIS](/img/tutorials/ecosystem-services/pollination/qgis-abundance.png "The abundance of the bees in the wet season, in QGIS.")
+
+*Abundance by season* has a band for each season: choose it in **Layer Styling**. The scenario is the same tool with the
+map of 2040:
+
+```tfqgisrun
+tool: services_pollination
+id: scenario
+with:
+  lulc: lulc_2040.tif
+  biophysical: biophysical.csv
+  farms: farms.gpkg
+  guilds: guilds.csv
+make: [total_abundance, farm_table]
+```
+
 ### In Python
 
 [`tf.services.pollination`][terraflux.services.pollination] takes the land use map, the guild table and the

@@ -305,6 +305,28 @@ When you report a study, give for each model: the version of the model (InVEST 3
 maps and their resolution, the tables (in a supplement), the settings, and the totals for each scenario; show
 the maps of the **difference** between scenarios, not only the maps of each.
 
+### In QGIS
+
+InVEST's models are tools of the [QGIS plugin](/app/qgis-plugin/), in the group **Ecosystem services**. Unzip [ribeirao-claro.zip](/data/tutorials/ecosystem-services/ideas/ribeirao-claro.zip), add its
+maps, layers and tables, and choose each one in its field. The tables are InVEST's CSV files as they are. Carbon first:
+
+```tfqgisrun
+tool: services_carbon
+id: carbon
+with:
+  lulc: lulc_2020.tif
+  pools: carbon_pools.csv
+expect:
+  totals: |
+    baseline
+    583479.63
+```
+
+![Carbon stored, in QGIS](/img/tutorials/ecosystem-services/ideas/qgis-carbon.png "The carbon stored in 2020, in QGIS, and the table of the totals.")
+
+The other three models of the comparison are in the next parts, each with its settings. A class of the map that a table lacks
+stops the tool, which lists the codes missing.
+
 ### In Python
 
 The four models live in `tf.services` ([`carbon`][terraflux.services.carbon],

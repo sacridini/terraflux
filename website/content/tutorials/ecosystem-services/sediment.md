@@ -292,6 +292,57 @@ digits: 0
 caption: "The two watersheds in 2020 and 2040. Soil loss rises by 63% and export by 40%: the riparian restoration traps part of the extra sediment, so export grows less than soil loss."
 ```
 
+### In QGIS
+
+With the [QGIS plugin](/app/qgis-plugin/), add the files of [ribeirao-claro.zip](/data/tutorials/ecosystem-services/ideas/ribeirao-claro.zip):
+
+```tfqgisrun
+tool: services_sdr
+id: sediment
+with:
+  dem: dem.tif
+  erosivity: erosivity.tif
+  erodibility: erodibility.tif
+  lulc: lulc_2020.tif
+  biophysical: biophysical_sdr.csv
+  watersheds: watersheds.gpkg
+make: [usle, sed_export, sed_deposition, sdr, watershed_table]
+expect:
+  watershed_table: |
+    ws_id,usle_tot,sed_export,sed_dep,avoid_exp
+    1,20176.3,1046.3,19149.2,57517.3
+    2,16612.5,875.2,15718.2,43248.8
+```
+
+![The sediment exported, in QGIS](/img/tutorials/ecosystem-services/sediment/qgis-export.png "The sediment that reaches the streams from each cell, in QGIS.")
+
+The roads as drains, in **Other drainage**, and the scenario of 2040:
+
+```tfqgisrun
+tool: services_sdr
+id: roads
+with:
+  dem: dem.tif
+  erosivity: erosivity.tif
+  erodibility: erodibility.tif
+  lulc: lulc_2020.tif
+  biophysical: biophysical_sdr.csv
+  watersheds: watersheds.gpkg
+  drainage: roads_2020.tif
+```
+
+```tfqgisrun
+tool: services_sdr
+id: scenario
+with:
+  dem: dem.tif
+  erosivity: erosivity.tif
+  erodibility: erodibility.tif
+  lulc: lulc_2040.tif
+  biophysical: biophysical_sdr.csv
+  watersheds: watersheds.gpkg
+```
+
 ### In Python
 
 [`tf.services.sdr`][terraflux.services.sdr] takes the elevation, the two soil factors R and K, the land use map, the

@@ -329,6 +329,58 @@ hectare cleared loses.
     change. For a valuation, give the price, its unit (per ton of C or of CO₂), the discount rate and the change
     of the price, and test other rates (next section).
 
+### In QGIS
+
+With the [QGIS plugin](/app/qgis-plugin/), add the maps and `carbon_pools.csv` of [ribeirao-claro.zip](/data/tutorials/ecosystem-services/ideas/ribeirao-claro.zip). The pools are not made by default:
+choose where to save them.
+
+```tfqgisrun
+tool: services_carbon
+id: today
+with:
+  lulc: lulc_2020.tif
+  pools: carbon_pools.csv
+make: [storage, pools, totals]
+expect:
+  totals: |
+    baseline
+    583479.63
+```
+
+With the map of 2040, the change; with a price, what it is worth. The years are in **Advanced Parameters**:
+
+```tfqgisrun
+tool: services_carbon
+id: scenario
+with:
+  lulc: lulc_2020.tif
+  pools: carbon_pools.csv
+  future: lulc_2040.tif
+  price: 50
+  discount_rate: 5
+  year: 2020
+  future_year: 2040
+make: [storage, storage_future, change, npv, totals]
+expect:
+  totals: |
+    baseline,alternate,change,npv
+    583479.6,471459.3,-112020.3,-3664555.4
+```
+
+![The change of the carbon in QGIS](/img/tutorials/ecosystem-services/carbon/qgis-change.png "The change of the carbon from 2020 to 2040 in QGIS: the forest edges cleared, and the forest restored along the rivers.")
+
+The totals by class are *Zonal statistics of a map by zones*, with the land use map as the zones (the sums are of t/ha:
+times 0.09 ha, the area of a cell):
+
+```tfqgisrun
+tool: raster_zonal
+id: by_class
+with:
+  map: ["@scenario.storage"]
+  zones: lulc_2020.tif
+  stats: [sum]
+```
+
 ### In Python
 
 [`tf.services.carbon`][terraflux.services.carbon] is the carbon model: the land use map and the table of pools, and

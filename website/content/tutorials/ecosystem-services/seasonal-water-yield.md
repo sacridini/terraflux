@@ -527,6 +527,64 @@ poor condition, or the next soil group, and run again. The unchanged cells keep 
 −0.004 mm on average): with \(\gamma = 1\) a cell's baseflow is the positive part of its own recharge, and the
 recharge of an unchanged cell hardly moves.
 
+### In QGIS
+
+With the [QGIS plugin](/app/qgis-plugin/), add the files of [ribeirao-claro.zip](/data/tutorials/ecosystem-services/ideas/ribeirao-claro.zip) and of
+[seasonal-inputs.zip](/data/tutorials/ecosystem-services/seasonal-water-yield/seasonal-inputs.zip). The rain and the
+evapotranspiration are files of 12 bands, one for each month; twelve files work too, in their order.
+
+```tfqgisrun
+tool: services_seasonal_water_yield
+id: swy
+with:
+  dem: dem.tif
+  lulc: lulc_2020.tif
+  biophysical: biophysical_swy.csv
+  watersheds: watersheds.gpkg
+  precipitation: [precipitation_monthly.tif]
+  et0: [et0_monthly.tif]
+  soil_group: soil_group.tif
+  rain_events: [18, 15, 13, 7, 6, 4, 3, 3, 6, 10, 12, 16]
+make: [quickflow, local_recharge, baseflow, aet, watershed_table, monthly_table]
+expect:
+  watershed_table: |
+    ws_id,qb,vri_sum
+    1,368.76,0.397
+    2,431.46,0.315
+  quickflow: |
+    measure,value
+    mean,95.2
+  local_recharge: |
+    measure,value
+    mean,436.5
+  baseflow: |
+    measure,value
+    mean,464.0
+```
+
+![The baseflow in QGIS](/img/tutorials/ecosystem-services/seasonal-water-yield/qgis-baseflow.png "The baseflow of each cell in a year, in mm, in QGIS.")
+
+*Totals by watershed and month* is the table of the months. **Alpha**, **Beta** and **Gamma** are in **Advanced Parameters**
+(a value, or twelve for alpha). The scenario:
+
+```tfqgisrun
+tool: services_seasonal_water_yield
+id: scenario
+with:
+  dem: dem.tif
+  lulc: lulc_2040.tif
+  biophysical: biophysical_swy.csv
+  watersheds: watersheds.gpkg
+  precipitation: [precipitation_monthly.tif]
+  et0: [et0_monthly.tif]
+  soil_group: soil_group.tif
+  rain_events: [18, 15, 13, 7, 6, 4, 3, 3, 6, 10, 12, 16]
+expect:
+  local_recharge: |
+    measure,value
+    mean,466.8
+```
+
 ### In Python
 
 [`tf.services.seasonal_water_yield`][terraflux.services.seasonal_water_yield] takes the elevation, the land use map,

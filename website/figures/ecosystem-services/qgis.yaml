@@ -1,0 +1,17 @@
+# The pictures of QGIS in the ecosystem service tutorials (website/tools/qgis_shots.py).
+tutorials/ecosystem-services/ideas:
+  - { name: qgis-carbon, window: carbon, show: [storage], search: carbon }
+tutorials/ecosystem-services/carbon:
+  - { name: qgis-change, window: scenario, show: [change], search: carbon }
+tutorials/ecosystem-services/habitat-quality:
+  - { name: qgis-quality, window: habitat, show: [quality], search: habitat quality }
+tutorials/ecosystem-services/nutrients:
+  - { name: qgis-nitrogen, window: nutrients, show: [n_total_export], search: nutrient }
+tutorials/ecosystem-services/pollination:
+  - { name: qgis-abundance, window: pollination, show: [total_abundance], band: wet, search: pollination }
+tutorials/ecosystem-services/seasonal-water-yield:
+  - { name: qgis-baseflow, window: swy, show: [baseflow], search: water yield }
+tutorials/ecosystem-services/sediment:
+  - { name: qgis-export, window: sediment, show: [sed_export], search: sediment }
+tutorials/ecosystem-services/water-yield:
+  - { name: qgis-yield, window: supply, show: [wyield], search: water yield }

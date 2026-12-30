@@ -459,6 +459,105 @@ Rarity is a property of classes, not of places: every cell of a class has the sa
     quality-weighted area for each scenario, the maps of degradation and of the change of quality, and say that
     the index is relative.
 
+### In QGIS
+
+With the [QGIS plugin](/app/qgis-plugin/), add the maps, `access.gpkg` and the tables of [ribeirao-claro.zip](/data/tutorials/ecosystem-services/ideas/ribeirao-claro.zip). In **Threat maps** tick the
+three maps of 2020: each goes by the name of its layer, with or without the year. **Threats table** is `threats.csv`.
+
+```tfqgisrun
+tool: services_habitat_quality
+id: default
+with:
+  lulc: lulc_2020.tif
+  sensitivity: sensitivity.csv
+  threat_maps: [crops_2020.tif, roads_2020.tif, urban_2020.tif]
+  threats: threats.csv
+make: [quality, degradation, threats]
+```
+
+The highest degradation is 0.70, so the half-saturation constant is 0.35:
+
+```tfqgisrun
+tool: services_habitat_quality
+id: habitat
+with:
+  lulc: lulc_2020.tif
+  sensitivity: sensitivity.csv
+  threat_maps: [crops_2020.tif, roads_2020.tif, urban_2020.tif]
+  threats: threats.csv
+  half_saturation: 0.35
+```
+
+![The habitat quality in QGIS](/img/tutorials/ecosystem-services/habitat-quality/qgis-quality.png "The habitat quality of 2020 in QGIS, with k = 0.35.")
+
+The park and its buffer zone go in **Access to the threats**: polygons with a field `access`.
+
+```tfqgisrun
+tool: services_habitat_quality
+id: protected
+with:
+  lulc: lulc_2020.tif
+  sensitivity: sensitivity.csv
+  threat_maps: [crops_2020.tif, roads_2020.tif, urban_2020.tif]
+  threats: threats.csv
+  access: access.gpkg
+  half_saturation: 0.35
+```
+
+The scenario of 2040, and the rarity against 1985. These results are not made by default: choose where to save them.
+
+```tfqgisrun
+tool: services_habitat_quality
+id: scenario
+with:
+  lulc: lulc_2020.tif
+  sensitivity: sensitivity.csv
+  threat_maps: [crops_2020.tif, roads_2020.tif, urban_2020.tif]
+  threats: threats.csv
+  future: lulc_2040.tif
+  future_threat_maps: [crops_2040.tif, roads_2040.tif, urban_2040.tif]
+  base: lulc_1985.tif
+  half_saturation: 0.35
+make: [quality, quality_future, rarity, rarity_table]
+expect:
+  rarity_table: |
+    rarity,scenario,lucode
+    0.593,0,1
+    0.473,0,2
+    0.289,0,3
+    0.111,0,5
+    0.679,1,1
+    0.505,1,2
+```
+
+The mean quality of the forest is *Zonal statistics of a map by zones*, with the land use map as the zones:
+
+```tfqgisrun
+tool: raster_zonal
+id: forest
+with:
+  map: ["@habitat.quality"]
+  zones: lulc_2020.tif
+  stats: [mean]
+expect:
+  table: |
+    zone,mean
+    1,0.757
+```
+
+```tfqgisrun
+tool: raster_zonal
+id: forest_2040
+with:
+  map: ["@scenario.quality_future"]
+  zones: lulc_2040.tif
+  stats: [mean]
+expect:
+  table: |
+    zone,mean
+    1,0.674
+```
+
 ### In Python
 
 [`tf.services.habitat_quality`][terraflux.services.habitat_quality] takes the land use map, the threats table, the

@@ -201,8 +201,8 @@ and, in the same table, phosphorus:
 The loads are measured runoff (export coefficients), Terraflux's default. The critical lengths follow InVEST's
 guide, which reports 10 to 300 m from the literature on riparian buffers and suggests 150 m as a start (and the
 size of a cell where nothing is known); here forest has 150 m, and cropland and the town the size of a cell. In
-InVEST the load types are columns of the table (`load_type_n`, `load_type_p`); in Terraflux they are settings of
-the node (below). For the subsurface path the tutorial uses the
+InVEST the load types are columns of the table (`load_type_n`, `load_type_p`); Terraflux reads them too, or takes them as
+settings of the node (below). For the subsurface path the tutorial uses the
 global averages the guide suggests after Mayer et al. (2007): a critical length of 200 m and an efficiency of 0.8.
 
 ## Build the model
@@ -397,6 +397,48 @@ on it. So the total nitrogen export still rises by 8%. Two lessons: a riparian s
 surface path only, and how much nitrogen you assign to the subsurface (`proportion_subsurface_n`) can decide whether
 a scenario looks better or worse. The index of connectivity is the same in both years (it does not depend on the
 land use); everything that changes comes from the loads and the retention.
+
+### In QGIS
+
+With the [QGIS plugin](/app/qgis-plugin/), add the files of [ribeirao-claro.zip](/data/tutorials/ecosystem-services/ideas/ribeirao-claro.zip) and of
+[ribeirao-claro-ndr.zip](/data/tutorials/ecosystem-services/nutrients/ribeirao-claro-ndr.zip). The runoff proxy is the annual
+rain. The critical length and the efficiency of the subsurface path are in **Advanced Parameters**, with the values of the
+part as their defaults.
+
+```tfqgisrun
+tool: services_ndr
+id: nutrients
+with:
+  dem: dem.tif
+  lulc: lulc_2020.tif
+  runoff_proxy: precipitation.tif
+  biophysical: biophysical_ndr.csv
+  watersheds: watersheds.gpkg
+make: [n_total_export, p_surface_export, ndr_n, watershed_table]
+expect:
+  watershed_table: |
+    ws_id,n_surface_export,n_subsurface_export,n_total_export,p_surface_export
+    1,1395.9,1087.3,2334.1,134.0
+    2,1100.6,798.7,1800.0,108.3
+```
+
+![The nitrogen exported, in QGIS](/img/tutorials/ecosystem-services/nutrients/qgis-nitrogen.png "The nitrogen that reaches the streams, kg/ha/yr, in QGIS.")
+
+For loads given as application rates, choose it in **Nitrogen loads are** (**Advanced Parameters**), for every class; for one
+type per class, add to the table InVEST's column `load_type_n`, with `application-rate` or `measured-runoff` in each row.
+
+The scenario of 2040 is the same tool with the other map:
+
+```tfqgisrun
+tool: services_ndr
+id: scenario
+with:
+  dem: dem.tif
+  lulc: lulc_2040.tif
+  runoff_proxy: precipitation.tif
+  biophysical: biophysical_ndr.csv
+  watersheds: watersheds.gpkg
+```
 
 ### In Python
 
