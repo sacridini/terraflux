@@ -5,9 +5,9 @@
   without Windows' prompt): in %LOCALAPPDATA%\Programs\Terraflux, a shortcut in the user's Start menu and the folder
   on the user's PATH (for `terraflux run`), with the application's icon. Windows' firewall asks, the first time,
   only when Terraflux is opened to the computers of the local network (other computers helping with its runs).
-  Its pages: the progress, then the end, which says Terraflux is installed and opens it (left ticked). Built by
-  tools\make-installer.ps1, which stages the files and gives Version, Stage, Icon and the pages' pictures (Dialog,
-  Banner).
+  Its pages: the progress, then the end, which says Terraflux is installed, adds its tools to QGIS (when ticked, where
+  there is a QGIS) and opens it (left ticked). Built by tools\make-installer.ps1, which stages the files and gives
+  Version, Stage, Icon and the pages' pictures (Dialog, Banner).
 -->
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
   <Package
@@ -49,23 +49,69 @@
       <DialogRef Id="ProgressDlg" />
       <DialogRef Id="ResumeDlg" />
       <DialogRef Id="UserExit" />
-      <Publish Dialog="ExitDialog" Control="Finish" Event="DoAction" Value="OpenTerraflux"
-               Condition="WIXUI_EXITDIALOGOPTIONALCHECKBOX = 1 and NOT Installed" />
-      <Publish Dialog="ExitDialog" Control="Finish" Event="EndDialog" Value="Return" Order="999" />
+      <!-- the last page: WixUI's ExitDialog (which has room for one box only) with a second box, for QGIS -->
+      <Dialog Id="InstalledDlg" Width="370" Height="270" Title="!(loc.ExitDialog_Title)">
+        <Control Id="Finish" Type="PushButton" X="236" Y="243" Width="56" Height="17" Default="yes" Cancel="yes"
+                 Text="!(loc.WixUIFinish)">
+          <!-- (the plugin before Terraflux opens: it would offer it) -->
+          <Publish Event="DoAction" Value="AddToQgis" Order="1"
+                   Condition="ADDTOQGIS = 1 AND QGISHERE AND NOT Installed" />
+          <Publish Event="DoAction" Value="OpenTerraflux" Order="2" Condition="OPENTERRAFLUX = 1 AND NOT Installed" />
+          <Publish Event="EndDialog" Value="Return" Order="999" />
+        </Control>
+        <Control Id="Cancel" Type="PushButton" X="304" Y="243" Width="56" Height="17" Disabled="yes"
+                 Text="!(loc.WixUICancel)" />
+        <Control Id="Bitmap" Type="Bitmap" X="0" Y="0" Width="370" Height="234" TabSkip="no"
+                 Text="!(loc.ExitDialogBitmap)" />
+        <Control Id="Back" Type="PushButton" X="180" Y="243" Width="56" Height="17" Disabled="yes"
+                 Text="!(loc.WixUIBack)" />
+        <Control Id="BottomLine" Type="Line" X="0" Y="234" Width="370" Height="0" />
+        <Control Id="Title" Type="Text" X="135" Y="20" Width="220" Height="60" Transparent="yes" NoPrefix="yes"
+                 Text="!(loc.ExitDialogTitle)" />
+        <Control Id="Description" Type="Text" X="135" Y="70" Width="220" Height="40" Transparent="yes" NoPrefix="yes"
+                 Text="!(loc.ExitDialogDescription)" />
+        <Control Id="About" Type="Text" X="135" Y="100" Width="220" Height="50" Transparent="yes" NoPrefix="yes"
+                 Hidden="yes" ShowCondition="NOT Installed"
+                 Text="Terraflux $(var.Version) is installed: in the Start menu, and the command terraflux in a new terminal. It updates itself from now on." />
+        <Control Id="Open" Type="CheckBox" X="135" Y="156" Width="220" Height="14" Hidden="yes"
+                 Property="OPENTERRAFLUX" CheckBoxValue="1" Text="Open Terraflux" ShowCondition="NOT Installed" />
+        <Control Id="Qgis" Type="CheckBox" X="135" Y="174" Width="220" Height="14" Hidden="yes"
+                 Property="ADDTOQGIS" CheckBoxValue="1" Text="Add Terraflux's tools to QGIS"
+                 ShowCondition="QGISHERE AND NOT QGISHASIT AND NOT QGISPLUGIN = 1 AND NOT Installed" />
+        <Control Id="QgisThen" Type="Text" X="147" Y="190" Width="208" Height="30" Transparent="yes" NoPrefix="yes"
+                 Hidden="yes" ShowCondition="QGISHERE AND NOT QGISHASIT AND NOT QGISPLUGIN = 1 AND NOT Installed"
+                 Text="Then open QGIS and tick Terraflux once in Plugins > Manage and Install Plugins > Installed." />
+      </Dialog>
+      <InstallUISequence>
+        <Show Dialog="InstalledDlg" OnExit="success" />
+      </InstallUISequence>
+      <AdminUISequence>
+        <Show Dialog="InstalledDlg" OnExit="success" />
+      </AdminUISequence>
     </UI>
     <UIRef Id="WixUI_Common" />
     <WixVariable Id="WixUIDialogBmp" Value="$(var.Dialog)" />
     <WixVariable Id="WixUIBannerBmp" Value="$(var.Banner)" />
-    <Property Id="WIXUI_EXITDIALOGOPTIONALTEXT"
-              Value="Terraflux $(var.Version) is installed: in the Start menu, and the command terraflux in a new terminal. It updates itself from now on." />
-    <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOXTEXT" Value="Open Terraflux" />
-    <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOX" Value="1" />
+    <Property Id="OPENTERRAFLUX" Value="1" />
     <SetProperty Id="WixShellExecTarget" Value="[INSTALLFOLDER]terraflux.exe" After="CostFinalize" Sequence="ui" />
     <CustomAction Id="OpenTerraflux" BinaryRef="Wix4UtilCA_X64" DllEntry="WixShellExec" Impersonate="yes" />
 
-    <!-- the QGIS plugin: Terraflux offers it when it opens and finds a QGIS; `msiexec /i ... QGISPLUGIN=1` puts it in
-         at once (an installation without pages). Taken out of QGIS's profiles when Terraflux is removed, not when a
-         new version takes its place. Neither ever stops the installer. -->
+    <!-- the QGIS plugin: the box of the last page puts it in, when a QGIS opened before is here without it (its
+         folder of profiles; the application offers it too, whenever it opens and finds such a QGIS);
+         `msiexec /i ... QGISPLUGIN=1` puts it in at once (an installation without pages). Taken out of QGIS's
+         profiles when Terraflux is removed, not when a new version takes its place. None ever stops the installer. -->
+    <Property Id="QGISHERE">
+      <DirectorySearch Id="Qgis3" Path="[AppDataFolder]QGIS\QGIS3\profiles" Depth="0" />
+      <DirectorySearch Id="Qgis4" Path="[AppDataFolder]QGIS\QGIS4\profiles" Depth="0" />
+    </Property>
+    <Property Id="QGISHASIT">
+      <DirectorySearch Id="Qgis3Plugin" Path="[AppDataFolder]QGIS\QGIS3\profiles\default\python\plugins\terraflux" Depth="0" />
+      <DirectorySearch Id="Qgis4Plugin" Path="[AppDataFolder]QGIS\QGIS4\profiles\default\python\plugins\terraflux" Depth="0" />
+    </Property>
+    <SetProperty Id="WixQuietExecCmdLine" Value="&quot;[INSTALLFOLDER]terraflux.exe&quot; qgis install"
+                 After="CostFinalize" Sequence="ui" />
+    <CustomAction Id="AddToQgis" BinaryRef="Wix4UtilCA_X64" DllEntry="WixQuietExec" Execute="immediate"
+                  Impersonate="yes" Return="ignore" />
     <Property Id="QGISPLUGIN" Secure="yes" />
     <SetProperty Id="PutInQgis" Value="&quot;[INSTALLFOLDER]terraflux.exe&quot; qgis install" Before="PutInQgis"
                  Sequence="execute" />

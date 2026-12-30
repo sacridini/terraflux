@@ -71,14 +71,15 @@ try {
         if ($LASTEXITCODE) { throw "the WiX extension $ext could not be added" }
     }
     # the pages' pictures: Terraflux's icon on its grey, at the left of the first and last pages, at the right of
-    # the banner of the others
+    # the banner of the others. The first and last pages are of the grey of Windows' dialogs, not white: the installer
+    # draws a check box on that grey, a stripe on any other colour
     Add-Type -AssemblyName System.Drawing
     $logo = [System.Drawing.Image]::FromFile((Resolve-Path assets\logo\png\terraflux-icon-256.png).Path)
-    function Write-Picture([int]$w, [int]$h, [int]$panel, [int]$size, [int]$x, [int]$y, [string]$path) {
+    function Write-Picture([int]$w, [int]$h, [int]$panel, [int]$size, [int]$x, [int]$y, [int]$back, [string]$path) {
         $bmp = New-Object System.Drawing.Bitmap $w, $h
         $g = [System.Drawing.Graphics]::FromImage($bmp)
         $g.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
-        $g.Clear([System.Drawing.Color]::White)
+        $g.Clear([System.Drawing.Color]::FromArgb($back, $back, $back))
         if ($panel -gt 0) {
             $grey = New-Object System.Drawing.SolidBrush ([System.Drawing.Color]::FromArgb(43, 43, 43))
             $g.FillRectangle($grey, 0, 0, $panel, $h)
@@ -90,8 +91,8 @@ try {
     }
     $dialog = Join-Path (Resolve-Path $out).Path "dialog.bmp"
     $banner = Join-Path (Resolve-Path $out).Path "banner.bmp"
-    Write-Picture 493 312 164 112 26 70 $dialog
-    Write-Picture 493 58 0 44 441 7 $banner
+    Write-Picture 493 312 164 112 26 70 240 $dialog
+    Write-Picture 493 58 0 44 441 7 255 $banner
     $logo.Dispose()
     $msi = "$out\terraflux-$version-x64.msi"
     $stageFull = (Resolve-Path $stage).Path

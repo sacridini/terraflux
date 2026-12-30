@@ -17,8 +17,9 @@ application, they come at Terraflux's speed, and an error in a tool does not clo
 You need [Terraflux](/quickstart/) and QGIS **3.34 or newer** (QGIS 4 included). Open QGIS at least once before, so that
 it makes its folders.
 
-1. **Put the plugin in QGIS.** Terraflux offers it when it finds a QGIS on the computer. You can also choose
-   **Help > QGIS plugin...** in Terraflux and press **Add to QGIS**, or write `terraflux qgis install` in a terminal.
+1. **Put the plugin in QGIS.** On Windows, tick **Add Terraflux's tools to QGIS** on the installer's last page. On any
+   system, Terraflux offers the plugin when it finds a QGIS on the computer. You can also choose **Help > QGIS
+   plugin...** in Terraflux and press **Add to QGIS**, or write `terraflux qgis install` in a terminal.
 2. **Open QGIS** (close it first if it was open).
 3. **Tick Terraflux** in **Plugins > Manage and Install Plugins... > Installed**. This is done once.
 4. Open the toolbox with **Processing > Toolbox** and look for the group **Terraflux**.

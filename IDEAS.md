@@ -6374,7 +6374,9 @@ QGIS já tem equivalentes, ou não fazem sentido lá.
    embutido no programa), `terraflux qgis install | uninstall | status | repair [--json]`, "Help > QGIS plugin..." no app
    e "Check and repair..." no QGIS. O app oferece o plugin uma vez, quando acha um QGIS sem ele: serve também a quem só
    atualiza o Terraflux e nunca vê um instalador. O carregador guarda o caminho do Terraflux em `program.txt`, na pasta
-   dele. Windows: `QGISPLUGIN=1` no `msiexec` instala junto, e desinstalar o Terraflux tira o plugin (não ao atualizar).
+   dele. Windows: a última página do instalador tem a caixa "Add Terraflux's tools to QGIS" (2026-12-30; desmarcada, e
+   só onde há um QGIS sem o plugin), `QGISPLUGIN=1` no `msiexec` instala junto, e desinstalar o Terraflux tira o plugin
+   (não ao atualizar).
    macOS e Linux: `terraflux qgis uninstall` antes de apagar; o carregador que sobra só diz que falta o Terraflux. Não
    feito: dizer que a versão do QGIS está fora da faixa (o próprio QGIS recusa o plugin e diz por quê) e detectar o QGIS
    aberto (a mensagem sempre pede para reabri-lo).

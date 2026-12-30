@@ -24,7 +24,8 @@ Windows 10 and 11, 64-bit.
     asking for the administrator's permission, in `%LOCALAPPDATA%\Programs\Terraflux`, adds a shortcut to the
     **Start menu**, and puts its folder on your **PATH**, so that `terraflux` works in any new terminal
     (PowerShell or the command prompt). It brings GDAL (the folder `gdal`) and the Visual C++ and OpenMP runtimes.
-    Its last page says Terraflux is installed and opens it.
+    Its last page says Terraflux is installed and opens it. If you have QGIS, a box there also adds
+    [Terraflux's tools to QGIS](/app/qgis-plugin/).
 
     **Updates.** Terraflux asks GitHub for a newer version when it starts (once a day; turn it off in the settings,
     ⚙). When there is one, **Update to X.Y.Z** appears in orange at the top: a click saves the model, downloads the
