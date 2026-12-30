@@ -1,0 +1,7 @@
+# The pictures of QGIS in the change detection tutorials (website/tools/qgis_shots.py).
+tutorials/change-detection/transitions:
+  - { name: qgis-from-to, window: from_to, show: [map], search: transitions }
+tutorials/change-detection/forest-gain-and-loss:
+  - { name: qgis-morphological, window: morphological, show: [map], search: habitat }
+tutorials/change-detection/comparing-maps:
+  - { name: qgis-outcome, window: outcome, show: [map], search: simulated map }

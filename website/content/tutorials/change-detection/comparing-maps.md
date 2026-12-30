@@ -255,6 +255,110 @@ layers = [{ from = "outcome.map" }]
     terraflux run compare_2011.toml --out output
     ```
 
+### Disagreement, kappa and the errors in QGIS
+
+With the [QGIS plugin](/app/qgis-plugin/), add [`sibuyan_landuse.tif`](/data/tutorials/land-change/what-land-change-models-are/sibuyan_landuse.tif) and [`sibuyan_drivers.tif`](/data/tutorials/land-change/what-land-change-models-are/sibuyan_drivers.tif). The
+simulated map is a tool's too: the ordered allocation, from the first date to the areas of the second. *Land use at the end
+of the simulation* is not made by default: choose where to save it.
+
+```tfqgisrun
+tool: simulate_ordered
+id: simulated
+with:
+  start: sibuyan_landuse.tif
+  drivers: ["sibuyan_drivers.tif"]
+  observed: ["sibuyan_landuse.tif"]
+  order: [2, 3, 4, 5, 1]
+make: [maps, map]
+expect:
+  map: |
+    value,cells
+    1,4160
+    2,1404
+    3,1090
+    4,288
+    5,284
+```
+
+Compare it with the map of 2011 (the second band, in **Advanced Parameters**), and do the same with the map of 1997, the
+null model:
+
+```tfqgisrun
+tool: validate_futures
+id: disagreement
+with:
+  reference: sibuyan_landuse.tif
+  reference_band: 2
+  simulated: "@simulated.map"
+  original: sibuyan_landuse.tif
+expect:
+  metrics: |
+    total_quantity,total_allocation,kappa,kappasimulation
+    0,0.121,0.800,0.392
+```
+
+```tfqgisrun
+tool: validate_futures
+id: null_model
+with:
+  reference: sibuyan_landuse.tif
+  reference_band: 2
+  simulated: sibuyan_landuse.tif
+expect:
+  metrics: |
+    total_quantity,total_allocation,kappa
+    0.078,0.025,0.820
+```
+
+```tfqgisrun
+tool: validate_kappa
+id: kappa
+with:
+  reference: sibuyan_landuse.tif
+  reference_band: 2
+  simulated: "@simulated.map"
+expect:
+  table: |
+    kappa,kappa_location,kappa_histogram,correctness
+    0.800,0.800,1.000,87.9
+```
+
+```tfqgisrun
+tool: change_components
+id: components
+with:
+  from: "@simulated.map"
+  to: sibuyan_landuse.tif
+  to_band: 2
+  analysis: error
+expect:
+  overall: |
+    quantity,exchange,shift,overall
+    0,542,332,874
+```
+
+The hits (1), the wrong hits (2), the misses (3) and the false alarms (4) are a rule on the three maps:
+
+```tfqgisrun
+tool: raster_calc
+id: outcome
+with:
+  a: sibuyan_landuse.tif
+  b: sibuyan_landuse.tif
+  b_band: 2
+  c: "@simulated.map"
+  expression: "1 if b != a and c == b else 2 if b != a and c != a else 3 if b != a else 4 if c != a else 0"
+expect:
+  map: |
+    value,cells
+    1,294
+    2,116
+    3,333
+    4,425
+```
+
+![Hits and errors of the simulation, in QGIS](/img/tutorials/change-detection/comparing-maps/qgis-outcome.png "The outcome of the simulation in QGIS: 1 hits, 2 wrong hits, 3 misses and 4 false alarms.")
+
 ### Disagreement, kappa and the errors in Python
 
 The comparisons are in `tf.simulate`: [`tf.simulate.futures_validation`][terraflux.simulate.futures_validation] is
@@ -509,6 +613,51 @@ For the null model, the same table ([[change.resolutions]] with the 1997 map as 
 at 4 km, mostly in quantity, which coarsening cannot remove; the numbers are in this tutorial's data,
 `resolutions.csv`.
 
+### At coarser resolutions in QGIS
+
+```tfqgisrun
+tool: change_resolutions
+id: resolutions
+with:
+  comp: "@simulated.map"
+  ref: sibuyan_landuse.tif
+  ref_band: 2
+expect:
+  table: |
+    Resolution,Quantity,Exchange,Shift,Overall
+    250,0.00,7.50,4.59,12.10
+    4000,2.96,3.16,0.38,6.50
+```
+
+```tfqgisrun
+tool: change_memberships
+id: shares
+with:
+  map: sibuyan_landuse.tif
+  map_band: 2
+  factor: 4
+expect:
+  stack: |
+    band,cells,mean
+    1,408,0.631
+```
+
+```tfqgisrun
+tool: change_composite
+id: composite
+with:
+  comp: "@simulated.map"
+  ref: sibuyan_landuse.tif
+  ref_band: 2
+  factor: 4
+expect:
+  table: |
+    comp,comp_1,comp_2,comp_3
+    1,0.595,0.008,0.023
+    2,0.000,0.149,0.013
+    3,0.033,0.002,0.128
+```
+
 ### At coarser resolutions in Python
 
 [`tf.simulate.difference_resolutions`][terraflux.simulate.difference_resolutions] is [[change.resolutions]],
@@ -630,6 +779,41 @@ At 250 m the two maps differ by 0.068 of forest share on average: 0.0003 of quan
 equal, as the areas were), 0.004 of strata (the model has slightly too much forest around some classes of 1997 and
 too little around others) and 0.064 of element. The element component is the allocation of the continuous map;
 it shrinks as the blocks grow (0.034 at 16 km) and disappears when the whole island is one block.
+
+### Continuous maps in QGIS
+
+The forest's share in 5 × 5 cells on both maps, then their deviation with the classes of 1997 as the strata:
+
+```tfqgisrun
+tool: raster_calc
+id: observed_forest
+with:
+  a: sibuyan_landuse.tif
+  a_band: 2
+  expression: "nbmean(a == 1, 2)"
+```
+
+```tfqgisrun
+tool: raster_calc
+id: simulated_forest
+with:
+  a: "@simulated.map"
+  expression: "nbmean(a == 1, 2)"
+```
+
+```tfqgisrun
+tool: change_mad
+id: mad
+with:
+  grid1: "@simulated_forest.map"
+  grid2: "@observed_forest.map"
+  strata: sibuyan_landuse.tif
+expect:
+  table: |
+    Resolution,Quantity,Strata,Element,Total
+    250,0.0003,0.0039,0.0635,0.0678
+    16000,0.0003,0.0039,0.0342,0.0384
+```
 
 ### Continuous maps in Python
 
@@ -757,6 +941,26 @@ table; the standard errors are the short calculation of the formula above, in a 
     several resolutions. For a map of change: the sample design, the error matrix in estimated area proportions,
     user's, producer's and overall accuracy, and the estimated areas with their confidence intervals (Olofsson et
     al., 2014). Report kappa only if a journal insists, and then with the disagreement components beside it.
+
+### Areas of change from a sample in QGIS
+
+The two tables are files: [`sample.csv`](/data/tutorials/change-detection/comparing-maps/sample.csv) (a row per stratum of the
+map, a column per reference class) and [`mapped.csv`](/data/tutorials/change-detection/comparing-maps/mapped.csv) (the cells of
+each stratum). Drag them into QGIS:
+
+```tfqgisrun
+tool: change_sample_to_population
+id: scaled
+with:
+  matrix: sample.csv
+  population: mapped.csv
+expect:
+  table: |
+    map,map_1,map_2,map_3
+    1,3993.6,124.8,41.6
+    2,50.7,484.2,28.2
+    3,25.0,100.1,2377.9
+```
 
 ### Areas of change from a sample in Python
 

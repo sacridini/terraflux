@@ -456,6 +456,90 @@ five; the others have too few cells to fit anything to.
     (0.7% exchange, 1.8% shift). Forest lost 35.2 km² (11.9%) and gained none; 57% of its losses became
     grassland." Pontius et al. (2004) and Pontius & Santacruz (2014) are the references for the measures.
 
+### In QGIS
+
+With the [QGIS plugin](/app/qgis-plugin/), add [`sibuyan_landuse.tif`](/data/tutorials/land-change/what-land-change-models-are/sibuyan_landuse.tif). The two dates are bands of one file: give it twice and choose the second band for the
+later map, in **Advanced Parameters**.
+
+```tfqgisrun
+tool: change_crosstab
+id: crosstab
+with:
+  from: sibuyan_landuse.tif
+  to: sibuyan_landuse.tif
+  to_band: 2
+expect:
+  table: |
+    from,from_1,from_2,from_3,from_4,from_5
+    1,4160,126,320,116,1
+    3,0,77,745,16,1
+    4,0,61,7,156,0
+```
+
+The tools of a series take the file once, with its bands as the dates:
+
+```tfqgisrun
+tool: change_transitions
+id: transitions
+with:
+  maps: ["sibuyan_landuse.tif"]
+```
+
+```tfqgisrun
+tool: change_suggest
+id: suggest
+with:
+  maps: ["sibuyan_landuse.tif"]
+  least: 5
+expect:
+  table: |
+    cells,from,to,of_change,of_class,suggested
+    320,1,3,43.1,6.8,1
+    61,4,2,8.2,27.2,1
+    18,2,3,2.4,1.6,0
+```
+
+The components of the change, and where each transition happened (13 is forest to grassland, 42 rice to coconut):
+
+```tfqgisrun
+tool: change_components
+id: components
+with:
+  from: sibuyan_landuse.tif
+  to: sibuyan_landuse.tif
+  to_band: 2
+expect:
+  table: |
+    Category,Gain,Loss,Quantity,Exchange,Shift
+    1,0,563,563,0,0
+    3,345,94,251,50,138
+    4,132,68,64,14,122
+  overall: |
+    quantity,exchange,shift,allocation,overall
+    563,50,130,180,743
+```
+
+```tfqgisrun
+tool: raster_calc
+id: from_to
+with:
+  a: sibuyan_landuse.tif
+  b: sibuyan_landuse.tif
+  b_band: 2
+  expression: "0 if a == b else a * 10 + b"
+expect:
+  map: |
+    value,cells
+    0,6483
+    12,126
+    13,320
+    14,116
+    32,77
+    42,61
+```
+
+![The transitions in QGIS](/img/tutorials/change-detection/transitions/qgis-from-to.png "Where each transition happened, in QGIS: a colour for each pair of classes, and 0 where nothing changed.")
+
 ### In Python
 
 The library has all of this in `tf.simulate`, its land change module: [`tf.simulate.changes`][terraflux.simulate.changes]

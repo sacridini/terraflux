@@ -345,6 +345,71 @@ against a uniform 1.31%; coconut (0.64%) and other land (0.03%) were avoided.
     in the first period and forest in the second." Cite Aldwaik and Pontius (2012) for the method and OpenLand
     (Exavier & Zeilhofer, 2020) for the software it reproduces.
 
+### In QGIS
+
+With the [QGIS plugin](/app/qgis-plugin/), add [`pie_landuse.tif`](/data/tutorials/land-change/clue-s-ideas/pie_landuse.tif): its three bands are the dates, read from their names. The transition tables are
+not made by default: choose where to save them.
+
+```tfqgisrun
+tool: change_intensity
+id: intensity
+with:
+  maps: ["pie_landuse.tif"]
+  gain: 2
+  loss: 1
+make: [interval, category_gain, category_loss, transition_gain, transition_loss, category_gain_stationarity, category_loss_stationarity, transition_gain_stationarity, transition_loss_stationarity]
+expect:
+  interval: |
+    year_from,PercentChange,St,U
+    1985,3.589,0.598,0.556
+    1991,4.188,0.523,0.556
+  category_gain: |
+    Gtj,To,year_from
+    1.349,2,1985
+    0.934,2,1991
+  category_loss: |
+    Lti,From,year_from
+    1.032,3,1985
+    0.693,1,1991
+  transition_gain: |
+    Rtin,From,year_from,Wtn
+    0.655,1,1985,0.712
+    0.580,1,1991,0.554
+  transition_loss: |
+    Qtmj,To,year_from,Vtm
+    0.796,2,1985,0.586
+    0.628,2,1991,0.478
+```
+
+The one interval of Sibuyan, with [`sibuyan_landuse.tif`](/data/tutorials/land-change/what-land-change-models-are/sibuyan_landuse.tif): run it once for each class whose gains you want
+to examine (here grassland).
+
+```tfqgisrun
+tool: change_intensity
+id: sibuyan
+with:
+  maps: ["sibuyan_landuse.tif"]
+  gain: 3
+  loss: 1
+make: [interval, category_gain, category_loss, transition_gain, transition_loss]
+expect:
+  category_gain: |
+    To,Gtj
+    4,3.274
+    3,2.261
+  category_loss: |
+    From,Lti
+    1,0.851
+    4,2.168
+  transition_loss: |
+    To,Qtmj,Vtm
+    4,2.88,1.31
+    3,2.10,1.31
+```
+
+Maps in files of their own work too: select them all in **Land cover maps**, with the year in each name, or write the years
+in **Dates**.
+
 ### In Python
 
 The intensity analysis is a method of the object [`tf.simulate.changes`][terraflux.simulate.changes] gives for a series of

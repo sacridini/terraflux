@@ -423,6 +423,121 @@ spurious change and the elasticity (morphological change), and ΔFAD_AV and ΔAV
 your question (FAD's change). Give the maps' source and resolution, the classes counted as forest, and the windows
 in metres. Show the morphological change map with the simple one.
 
+### In QGIS
+
+With the [QGIS plugin](/app/qgis-plugin/), add [`sibuyan_landuse.tif`](/data/tutorials/land-change/what-land-change-models-are/sibuyan_landuse.tif). The two dates are bands of one file: give it twice and choose the second band for the
+later map, in **Advanced Parameters**. **Habitat classes** says what is forest: class 1.
+
+```tfqgisrun
+tool: change_simple
+id: simple
+with:
+  before: sibuyan_landuse.tif
+  after: sibuyan_landuse.tif
+  after_band: 2
+  foreground: [1]
+expect:
+  stats: |
+    stable_foreground,loss,gain,stable_background
+    4160,563,0,2503
+```
+
+```tfqgisrun
+tool: change_morphological
+id: morphological
+with:
+  before: sibuyan_landuse.tif
+  after: sibuyan_landuse.tif
+  after_band: 2
+  foreground: [1]
+expect:
+  stats: |
+    foreground_before,loss,gain,spurious,stable_foreground,elasticity
+    4723,208,0,375,4141,1.05
+```
+
+![The morphological change in QGIS](/img/tutorials/change-detection/forest-gain-and-loss/qgis-morphological.png "The morphological change of Sibuyan's forest in QGIS, in GuidosToolbox's colours and with the names of its codes.")
+
+What the change did to the forest left, over several windows and then cell by cell, from the FOS maps of both dates:
+
+```tfqgisrun
+tool: change_fad
+id: fad
+with:
+  before: sibuyan_landuse.tif
+  after: sibuyan_landuse.tif
+  after_band: 2
+  foreground: [1]
+  windows: [7, 13, 27]
+expect:
+  stats: |
+    scale,other_class,delta_fad_av,delta_avcon
+    7,657,-0.93,-7.79
+    13,959,-1.75,-7.97
+    27,1083,-3.41,-8.47
+```
+
+```tfqgisrun
+tool: fragmentation_fos
+id: fos_before
+with:
+  map: sibuyan_landuse.tif
+  foreground: [1]
+  window: 13
+```
+
+```tfqgisrun
+tool: fragmentation_fos
+id: fos_after
+with:
+  map: sibuyan_landuse.tif
+  map_band: 2
+  foreground: [1]
+  window: 13
+```
+
+```tfqgisrun
+tool: change_fos
+id: fos_change
+with:
+  before: "@fos_before.map"
+  after: "@fos_after.map"
+expect:
+  stats: |
+    loss,common,other_class,increased_percent
+    563,4160,959,100
+```
+
+Plum Island is [`pie_landuse.tif`](/data/tutorials/land-change/clue-s-ideas/pie_landuse.tif), from its first band (1985) to its third (1999):
+
+```tfqgisrun
+tool: change_simple
+id: plum_simple
+with:
+  before: pie_landuse.tif
+  after: pie_landuse.tif
+  after_band: 3
+  foreground: [1]
+expect:
+  stats: |
+    loss,gain
+    4906,1270
+```
+
+```tfqgisrun
+tool: change_morphological
+id: plum
+with:
+  before: pie_landuse.tif
+  after: pie_landuse.tif
+  after_band: 3
+  foreground: [1]
+expect:
+  stats: |
+    loss,gain,spurious,elasticity
+    0,0,6176,2.76
+```
+
 ### In Python
 
 The four analyses of the part are functions of the library: [`tf.simple_change`][terraflux.simple_change] is
