@@ -81,7 +81,12 @@ fn dinamica_on_sibuyan() {
     same_bits("single", &mk.single, &reference(case, "single").data);
     same_bits("multi", &mk.multi, &reference(case, "multi").data);
     let Some(Value::Table(w)) = r.get("woe.table") else { panic!() };
-    same_bits("weights", &w.rows.concat(), &reference(case, "weights").data);
+    // (the drivers are names here, codes from 1; their places in alphabetical order, from 0, in the reference)
+    let variable = w.columns.iter().position(|c| c == "variable").unwrap();
+    assert!(w.labels.contains_key("variable"));
+    let mut rows = w.rows.clone();
+    rows.iter_mut().for_each(|r| r[variable] -= 1.0);
+    same_bits("weights", &rows.concat(), &reference(case, "weights").data);
     let Some(Value::Patches(p)) = r.get("patches.patches") else { panic!() };
     let obs = reference(case, "observed");
     let k = obs.shape[1];
