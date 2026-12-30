@@ -42,6 +42,7 @@ help = "Learns a field of a table, classes or values, from its other fields, as 
 tags = ["machine learning", "random forest", "gradient boosting", "scikit-learn", "permutation importance", "partial dependence", "regression"]
 shared = ["learning"]
 required = ["table"]
+optional = ["predictor"]
 fields = { column = "table", fold = "table", predictor = "table" }
 shown = ["column", "columns", "method", "n_estimators", "cv", "predictor"]
 kinds = { columns = "list" }

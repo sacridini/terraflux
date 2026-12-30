@@ -12,10 +12,11 @@ The file lists the pages and, for each, its pictures (written to static/img/<pag
         show: [classes]                                   # the results left on, "other.map" for another block's
         extent: [x0, y0, x1, y1]                          # as shares of the layer, from its bottom left (default: all, with a margin)
         search: density                                   # what is typed in the toolbox
-        band: CANAPE_CODE                                 # the band these colours are for (default: the first)
+        band: CANAPE_CODE                                 # the band shown, by its name or number (default: the first)
         max: 0.1                                          # the ramp's end, when the text has the reader set it
         by: ProtConn                                      # polygons or points: Graduated on this field (`classes`, `ramp`)
         colours: { 1: ["#1f7a3d", Interior] }             # a value's colour and name, when the text has the reader give them
+      - { name: model, model: /data/tutorials/x.model3 }  # a model of the site in the model designer
 
 QGIS has no window on the screen (Qt's offscreen platform) and a profile of its own in website/.cache, in English: the
 user's is never touched. QGIS: `--qgis`, TERRAFLUX_QGIS or the one installed. terraflux: TERRAFLUX_EXE, else target/.
@@ -37,7 +38,7 @@ SITE, ROOT = HERE.parent, HERE.parents[1]
 sys.path[:0] = [str(SITE), str(HERE)]
 
 import yaml
-from check_qgis_blocks import BLOCK, DOWNLOAD
+from check_qgis_blocks import BLOCK, gather
 from lib import qgisrun
 
 INI = """[PythonPlugins]
@@ -65,7 +66,7 @@ from qgis.PyQt.QtCore import QEventLoop, Qt, QTimer
 from qgis.PyQt.QtWidgets import QApplication, QDialog, QDockWidget, QLineEdit, QTreeView, QWidget
 from qgis.PyQt.QtGui import QColor
 from qgis.core import (QgsClassificationEqualInterval, QgsGraduatedSymbolRenderer, QgsPalettedRasterRenderer, QgsProject,
-                       QgsRasterLayer, QgsRectangle, QgsStyle, QgsVectorLayer)
+                       QgsRasterLayer, QgsRectangle, QgsSettings, QgsStyle, QgsVectorLayer)
 from qgis.utils import iface
 
 job = json.load(open(os.environ["TF_SHOTS"], encoding="utf-8"))
@@ -84,11 +85,24 @@ def layer(path):
 
 def main():
     import processing
+    # (no window asks which transformation to use between two CRSs: no one would answer it)
+    QgsSettings().setValue("Projections/promptWhenMultipleTransformsExist", False)
+    QgsSettings().setValue("app/projections/promptWhenMultipleTransformsExist", False)
     win = iface.mainWindow()
     for page in job["pages"]:
         os.chdir(page["folder"])
         QgsProject.instance().clear()
         names, by_id = {}, {}
+        for shot in page["models"]:
+            from processing.modeler.ModelerDialog import ModelerDialog
+            from qgis.core import QgsProcessingModelAlgorithm
+            model = QgsProcessingModelAlgorithm()
+            if not model.fromFile(shot["model"]):
+                raise ValueError("no model in " + shot["model"])
+            d = ModelerDialog.create(model)
+            d.resize(*shot.get("size", (1360, 760))); d.show(); rest(1200)
+            d.view().centerOn(d.view().scene().itemsBoundingRect().center()); rest(300)
+            d.grab().save(shot["file"]); d.hide(); rest(100)
         for step in page["steps"]:
             for f in step["files"]:
                 layer(os.path.abspath(f))
@@ -130,21 +144,35 @@ def main():
                     graduated.updateClasses(first, shot.get("classes", 5)); graduated.updateColorRamp(ramp)
                     first.setRenderer(graduated); first.triggerRepaint()
                     iface.layerTreeView().refreshLayerSymbology(first.id())
-                if "colours" in shot:    # (what the reader gives by hand in the layer's properties)
-                    names = [first.bandName(b + 1).partition(": ")[2] for b in range(first.bandCount())]
-                    band = names.index(shot["band"]) + 1 if "band" in shot else 1
-                    first.setRenderer(QgsPalettedRasterRenderer(first.dataProvider(), band, [
-                        QgsPalettedRasterRenderer.Class(float(v), QColor(c), t) for v, (c, t) in shot["colours"].items()]))
-                    first.triggerRepaint(); iface.layerTreeView().refreshLayerSymbology(first.id())
-                if "max" in shot:    # (Symbology > Max, the ramp's end)
+                def ends(least, most):
                     r = first.renderer().clone(); shader = r.shader().rasterShaderFunction()
                     low, high = shader.minimumValue(), shader.maximumValue()
                     items = shader.colorRampItemList()
                     for it in items:
-                        it.value = low + (it.value - low) * (shot["max"] - low) / (high - low); it.label = f"{it.value:g}"
-                    shader.setColorRampItemList(items); shader.setMaximumValue(shot["max"])
-                    r.setClassificationMax(shot["max"]); first.setRenderer(r); first.triggerRepaint()
+                        it.value = least + (it.value - low) * (most - least) / (high - low); it.label = f"{it.value:g}"
+                    shader.setColorRampItemList(items); shader.setMinimumValue(least); shader.setMaximumValue(most)
+                    r.setClassificationMin(least); r.setClassificationMax(most); first.setRenderer(r); first.triggerRepaint()
                     iface.layerTreeView().refreshLayerSymbology(first.id())
+                band = 1
+                if "band" in shot:    # (Symbology > Band)
+                    called = [first.bandName(b + 1).partition(": ")[2] for b in range(first.bandCount())]
+                    band = called.index(str(shot["band"])) + 1 if str(shot["band"]) in called else int(shot["band"])
+                    r = first.renderer()
+                    if hasattr(r, "classes"):
+                        r = QgsPalettedRasterRenderer(first.dataProvider(), band, r.classes())
+                    else:
+                        r = r.clone()
+                        (r.setInputBand if hasattr(r, "setInputBand") else r.setBand)(band)
+                    first.setRenderer(r); first.triggerRepaint(); iface.layerTreeView().refreshLayerSymbology(first.id())
+                    if not hasattr(r, "classes"):    # (Min / max, for the ramp of this band)
+                        s = first.dataProvider().bandStatistics(band)
+                        ends(s.minimumValue, s.maximumValue)
+                if "colours" in shot:    # (what the reader gives by hand in the layer's properties)
+                    first.setRenderer(QgsPalettedRasterRenderer(first.dataProvider(), band, [
+                        QgsPalettedRasterRenderer.Class(float(v), QColor(c), t) for v, (c, t) in shot["colours"].items()]))
+                    first.triggerRepaint(); iface.layerTreeView().refreshLayerSymbology(first.id())
+                if "max" in shot:    # (Symbology > Max, the ramp's end)
+                    ends(first.renderer().shader().rasterShaderFunction().minimumValue(), shot["max"])
                 e, (x0, y0, x1, y1) = first.extent(), shot.get("extent", (-0.04, -0.04, 1.04, 1.04))
                 w, h = e.width(), e.height()
                 iface.setActiveLayer(first)
@@ -205,11 +233,12 @@ def main() -> int:
                 before[step.id] = step
             folder, images = pathlib.Path(held) / str(len(pages)), SITE / "static" / "img" / page
             folder.mkdir(), images.mkdir(parents=True, exist_ok=True)
-            for data in set(DOWNLOAD.findall(text)):
-                shutil.copy(SITE / "static" / "data" / data, folder)
+            gather(text, before.values(), folder)
             for s in shots:
                 s["file"] = str(images / f"{s['name']}.png")
-                if s.get("form", s.get("window")) not in before:
+                if "model" in s:
+                    s["model"] = str(SITE / "static" / s["model"].lstrip("/"))
+                elif s.get("form", s.get("window")) not in before:
                     sys.exit(f"{page}: {s['name']}: no block {s.get('form', s.get('window'))!r}")
             # (a block runs when a picture needs it, or a block that runs reads it)
             needed = [s["window"] for s in shots if "window" in s]
@@ -217,7 +246,7 @@ def main() -> int:
             needed += [src.id for s in shots if "form" in s for src in read_by(before[s["form"]])]
             for n in needed:
                 needed += [src.id for src in read_by(before[n]) if src.id not in needed]
-            pages.append({"folder": str(folder), "steps": [{
+            pages.append({"folder": str(folder), "models": [s for s in shots if "model" in s], "steps": [{
                 "id": s.id, "tool": s.tool["name"], "code": s.code(), "files": s.files() if s.id in needed or any(x.get("form") == s.id for x in shots) else [],
                 "given": {(f"INPUT_{f['name']}" if i else f["name"]).upper(): ", ".join(map(str, v)) if isinstance(v, list) and not i else v
                           for f, i, v in s.filled},
@@ -234,9 +263,16 @@ def main() -> int:
             env["QT_QPA_FONTDIR"] = "C:\\Windows\\Fonts"
         for k in ("PYTHONPATH", "PYTHONHOME"):
             env.pop(k, None)
-        r = subprocess.run([a.qgis, "--nologo", "--noversioncheck", "--lang", "en", "--profiles-path", str(profile), "--profile", "shots",
-                            "--code", str(code)], env=env, check=False, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=300)
-        words = said.read_text(encoding="utf-8") if said.exists() else f"QGIS ended without a word:\n{r.stdout[-1500:]}\n{r.stderr[-2500:]}"
+        r = subprocess.Popen([a.qgis, "--nologo", "--noversioncheck", "--lang", "en", "--profiles-path", str(profile), "--profile", "shots",
+                              "--code", str(code)], env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace")
+        try:
+            heard = r.communicate(timeout=900)[0]
+        except subprocess.TimeoutExpired:
+            if os.name == "nt":    # (QGIS is a child of its .bat, and would go on without it)
+                subprocess.run(["taskkill", "/F", "/T", "/PID", str(r.pid)], check=False, capture_output=True)
+            r.kill()
+            heard = "stopped after 15 minutes\n" + r.communicate()[0]
+        words = said.read_text(encoding="utf-8") if said.exists() else f"QGIS ended without a word:\n{heard[-4000:]}"
     print(words)
     return words != "ok"
 

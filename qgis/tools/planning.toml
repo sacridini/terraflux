@@ -409,11 +409,12 @@ create = ["maps", "benefit"]
 # -- Zonation projects ----------------------------------------------------------------------------------------------------
 [[tool]]
 op = "prioritize.zonation_project"
+kinds = { path = "file", output = "folder" }
 title = "Run a Zonation project"
 help = "Runs a Zonation 5 project (.z5 settings file, with its feature list and link files) as the z5 program does: the priority rank and the performance curves."
 tags = ["zonation", "z5", "project", "ranking", "priority"]
 shown = ["path", "flags", "mode"]
 only_outputs = ["rank", "curves", "features", "auc", "iterations"]
-names = { path = "Zonation settings file .z5 (path)", flags = "Switches of z5 (such as -w -c)", mode = "Marginal loss rule", bits = "Bits of z5", output = "Folder for z5's own output files (path)" }
+names = { path = "Zonation settings file (.z5)", flags = "Switches of z5 (such as -w -c)", mode = "Marginal loss rule", bits = "Bits of z5", output = "Folder for z5's own output files" }
 output_names = { rank = "Priority rank", curves = "Performance curves", features = "Features", auc = "Area under the curve", iterations = "Iterations" }
 create = ["rank", "curves"]

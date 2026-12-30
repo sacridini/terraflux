@@ -211,7 +211,7 @@ tags = ["spatialEco", "ruggedness", "vrm", "terrain"]
 shared = ["terrain"]
 shown = ["s"]
 defaults = { s = 3 }
-output_names = { map = "Ruggedness" }
+output_names = { map = "Ruggedness (VRM)" }
 
 [[tool]]
 op = "surface.srr"

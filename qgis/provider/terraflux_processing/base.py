@@ -2,6 +2,7 @@
 """What every tool shares: terraflux run with the panel's messages, its folder of work made and removed."""
 
 import csv
+import io
 import math
 import re
 import shutil
@@ -23,6 +24,8 @@ from . import process
 
 _CSVT = {ogr.OFTInteger: "Integer", ogr.OFTInteger64: "Integer64", ogr.OFTReal: "Real"}
 
+ARCHIVES = ("/vsizip/", "/vsitar/", "/vsigzip/", "/vsi7z/", "/vsirar/")    # (GDAL reads a file in them by these paths)
+
 
 def name_columns(table):
     """Names for the columns a table calls by a number (the pairs of a matrix: id, 1.0, 3.0): id_1, id_3. GDAL takes a
@@ -42,8 +45,32 @@ def name_columns(table):
         f.write(rest)
 
 
-def number_columns(table):
-    """The table a tool reads: itself, or a copy with the numbers `name_columns` took from its columns' names."""
+def out_of_archive(path):
+    """A copy of a file of an archive and of those with its name (.shx, .dbf, .aux.xml...), as a file of the disk."""
+    path = path.replace("\\", "/")
+    if gdal.VSIStatL(path) is None or gdal.VSIStatL(path).IsDirectory():
+        inside = [n for n in gdal.ReadDir(path) or [] if not n.endswith("/")]
+        if len(inside) != 1:    # (the archive alone names its only file)
+            return path
+        path = f"{path}/{inside[0]}"
+    parent, _, name = path.rpartition("/")
+    stem = name.partition(".")[0]
+    folder = Path(QgsProcessingUtils.generateTempFilename(name)).parent
+    folder.mkdir(parents=True, exist_ok=True)
+    for n in {name, *(n for n in gdal.ReadDir(parent) or [] if n.partition(".")[0] == stem)}:
+        source = gdal.VSIFOpenL(f"{parent}/{n}", "rb")
+        if source is None:
+            continue
+        with open(folder / n, "wb") as f:
+            while part := gdal.VSIFReadL(1, 1 << 22, source):
+                f.write(part)
+        gdal.VSIFCloseL(source)
+    return str(folder / name)
+
+
+def number_columns(table, drop=None):
+    """The table a tool reads: itself, or a copy with the numbers `name_columns` took from its columns' names, and
+    without the column `drop`."""
     if Path(table).suffix.lower() != ".csv":
         return table
     with open(table, encoding="utf-8-sig", errors="replace", newline="") as f:
@@ -51,9 +78,15 @@ def number_columns(table):
         named = [h.rpartition("_") for h in head]
         back = [n if stem in ((head[0], "column") if k else ("column",)) and _number(n) else h
                 for k, (h, (stem, _, n)) in enumerate(zip(head, named))]
-        if back == head:
+        if back == head and drop not in head:
             return table
         rest = f.read()
+    if drop in head:
+        at = head.index(drop)
+        lines = csv.reader(io.StringIO(rest, newline=""))
+        out = io.StringIO(newline="")
+        csv.writer(out, lineterminator="\n").writerows([*row[:at], *row[at + 1:]] for row in lines)
+        back, rest = [*back[:at], *back[at + 1:]], out.getvalue()
     copy = QgsProcessingUtils.generateTempFilename(Path(table).name)
     with open(copy, "w", encoding="utf-8", newline="") as f:
         csv.writer(f, lineterminator="\n").writerow(back)

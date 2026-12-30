@@ -22,6 +22,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import zipfile
 
 HERE = pathlib.Path(__file__).resolve().parent
 SITE, ROOT = HERE.parent, HERE.parents[1]
@@ -113,6 +114,8 @@ def equal(said: str, found) -> bool:
 
 
 def compare(said, found) -> list[str]:
+    if not isinstance(said, list) and isinstance(found, (list, tuple)):    # (a number alone: how many rows)
+        return [] if equal(str(said), len(found[1])) else [f"the page says {said} rows, QGIS gives {len(found[1])}"]
     if not isinstance(said, list):
         return [] if equal(str(said), found) else [f"the page says {said}, QGIS gives {found}"]
     (names, rows), wrong = found, []
@@ -122,12 +125,33 @@ def compare(said, found) -> list[str]:
     at = [names.index(c) for c in said[0]]
     for row in said[1:]:
         same = [r for r in rows if equal(row[0], r[at[0]])]
+        for v, i in zip(row[1:], at[1:]):    # (several with that name: the next columns tell, as in a table of pairs)
+            same = same if len(same) < 2 else [r for r in same if equal(v, r[i])]
         if len(same) != 1:
             wrong.append(f"{len(same)} rows with {said[0][0]} = {row[0]}")
             continue
         wrong += [f"{said[0][0]} = {row[0]}: the page says {c} = {v}, QGIS gives {same[0][i]}"
                   for c, v, i in zip(said[0], row, at) if not equal(v, same[0][i])]
     return wrong
+
+
+def gather(text: str, steps, folder: pathlib.Path) -> None:
+    """The files the page links, and the files and folders of its zips that a block takes, in a folder."""
+    code = "\n".join(s.code() for s in steps)
+    for data in sorted(set(DOWNLOAD.findall(text))):
+        file = shutil.copy(SITE / "static" / "data" / data, folder)
+        if data.endswith(".zip"):
+            with zipfile.ZipFile(file) as z:
+                for member in z.namelist():
+                    parent, _, name = member.rpartition("/")
+                    parent = parent.rpartition("/")[2]
+                    if name and f'"{member.partition("/")[0]}/' in code:    # (a path into the zip's folder: a project)
+                        z.extract(member, folder)
+                    if name and f'"{name}"' in code:
+                        (folder / name).write_bytes(z.read(member))
+                    if name and parent and f'"{parent}"' in code:
+                        (folder / parent).mkdir(exist_ok=True)
+                        (folder / parent / name).write_bytes(z.read(member))
 
 
 def main() -> int:
@@ -160,11 +184,10 @@ def main() -> int:
                     continue
                 folder = pathlib.Path(held) / str(len(pages))
                 folder.mkdir()
-                for data in set(DOWNLOAD.findall(text)):
-                    shutil.copy(SITE / "static" / "data" / data, folder)
+                gather(text, before.values(), folder)
                 pages.append({"page": name, "folder": str(folder), "steps": [
                     {"id": s.id, "code": s.code(),
-                     "read": [(o["name"], o["kind"]) for o in s.tool["outputs"] if o["name"] in s.expect or (a.show and o in s.made)]}
+                     "read": [(o["name"], o["kind"]) for o in s.tool["outputs"] if o["name"] in s.expect or (a.show and o in s.made and o["kind"] != "model")]}
                     for s in before.values()]})
         if not pages:
             print("no page with a tfqgisrun block")

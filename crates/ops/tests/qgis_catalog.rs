@@ -35,7 +35,8 @@ fn setting_fits(kind: &str, p: &PortSpec) -> bool {
     match kind {
         "bool" => matches!(p.ty, Type::Bool | Type::Any),
         "integer" | "number" => matches!(p.ty, Type::Number | Type::Integer | Type::Any),
-        "choice" => !p.choices.is_empty(),
+        // (a setting of several forms, one of them a word: the kind of load of every class, or one for each)
+        "choice" => !p.choices.is_empty() || p.ty == Type::Any,
         "text" | "field" | "file" | "folder" | "list" | "value" | "by_class" | "table" => {
             matches!(p.ty, Type::Text | Type::Any)
         }
@@ -193,7 +194,7 @@ fn the_qgis_tools_are_the_operators_as_they_are() {
                         let choices = |v: &Value| -> Vec<String> {
                             v.as_array().unwrap().iter().map(|c| c.as_str().unwrap().to_string()).collect()
                         };
-                        if kind == "choice" && choices(&e["choices"]) != p.choices {
+                        if kind == "choice" && !p.choices.is_empty() && choices(&e["choices"]) != p.choices {
                             bad.push(format!("{op}: the choices of {name} are {:?}", p.choices));
                         }
                     }

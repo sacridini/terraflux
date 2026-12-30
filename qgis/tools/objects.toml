@@ -122,6 +122,8 @@ outlines = "objects.to_vector"
 "do.objects" = "attributes.objects"
 "ids.objects" = "do.objects"
 "outlines.objects" = "do.objects"
+[flows.objects.fixed]
+"read.numbers" = true
 [flows.objects.inputs]
 map = "read.map"
 image = "attributes.image"
@@ -312,6 +314,8 @@ required = ["map"]
 read = "segment.from_map"
 [tool.wires]
 "do.objects" = "read.objects"
+[tool.fixed]
+"read.numbers" = true
 [tool.inputs]
 map = "read.map"
 
@@ -381,6 +385,8 @@ outlines = "objects.to_vector"
 [tool.wires]
 "do.objects" = "read.objects"
 "outlines.objects" = "do.objects"
+[tool.fixed]
+"read.numbers" = true
 [tool.inputs]
 map = "read.map"
 reference = "do.reference"
@@ -900,6 +906,8 @@ absorbing = "absorbed"
 "attributes.objects" = ["absorbing.objects", "deleting.objects", "cutting.objects", "merging.objects", "read.objects"]
 "ids.objects" = "attributes.objects"
 "outlines.objects" = "attributes.objects"
+[tool.fixed]
+"read.numbers" = true
 [tool.inputs]
 map = "read.map"
 image = ["absorbing.image", "attributes.image"]
@@ -925,6 +933,7 @@ shown = ["classes", "min"]
 kinds = { classes = "records" }
 names = { classes = "Classes and rules (name, rule, parent, colour)", min = "Least membership of a class" }
 docs = { classes = "A table with a row for each class and the columns name and rule, and if wanted parent and colour. Rules such as above(mean_red, 40, 60) or mean_nir > 80 and area > 500." }
+output_names = { map = "Classes (numbers, in the order of the table)" }
 [tool.results]
 map = "do.map"
 table = "do.table"

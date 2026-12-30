@@ -85,7 +85,7 @@ fn predictors_match_the_library() {
                 let Value::Table(t) = &out["layers"] else { panic!() };
                 check(
                     &format!("{name} layers"),
-                    &t.rows.iter().flatten().copied().collect::<Vec<_>>(),
+                    &t.rows.iter().flat_map(|r| r[1..].to_vec()).collect::<Vec<_>>(),
                     &z[&format!("{name}/layers")].data,
                 );
                 let Value::Json(m) = &out["models"] else { panic!() };

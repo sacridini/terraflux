@@ -54,6 +54,9 @@ pub struct Training {
     /// before it was kept: no warning is made for it.
     #[serde(default)]
     pub baseline: Option<f64>,
+    /// The names of the classes learnt from a table's column of text (1 is the first), as [`crate::Table::labels`].
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub classes: Vec<String>,
 }
 
 impl Training {
@@ -70,7 +73,7 @@ impl Training {
             (true, x.columns.iter().map(|c| pick.iter().map(|&k| c[k]).collect()).collect())
         };
         let baseline = leave_one_out(&sample);
-        Training { rows, sampled, summary, sample, baseline }
+        Training { rows, sampled, summary, sample, baseline, classes: Vec::new() }
     }
 
     /// The predictors, in the model's order.
@@ -396,7 +399,14 @@ mod tests {
 
     #[test]
     fn a_model_without_a_training_gives_nothing() {
-        let t = Training { rows: 0, sampled: false, summary: Vec::new(), sample: Vec::new(), baseline: None };
+        let t = Training {
+            rows: 0,
+            sampled: false,
+            summary: Vec::new(),
+            sample: Vec::new(),
+            baseline: None,
+            classes: Vec::new(),
+        };
         assert!(assess(&t, &frame(&[1.0], &[1.0]), Kind::Mess).unwrap().is_none());
         assert!(Kind::parse("other").is_err());
     }

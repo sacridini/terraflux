@@ -29,17 +29,17 @@ EVERY_BAND = ("raster.clip", "raster.convert", "raster.fill", "raster.match", "r
 # the operators that read the values of their `like` too, not only its grid
 LIKE_READ = ("segment.from_vector", "prioritize.refine")
 # what a result in memory is written as: a table (model.py makes it), or a file only Terraflux reads
-WRITTEN = {"index_lists": "table", "folds": "table", "tables": "table", "agents": "table", "futures_library": "table", "markov": "table", "demand": "table", "regional": "table", "patches": "table", "glm": "model", "woe": "model"}
+WRITTEN = {"index_lists": "table", "folds": "table", "tables": "table", "agents": "table", "futures_library": "table", "markov": "table", "demand": "table", "regional": "table", "patches": "table", "report": "table", "glm": "model", "woe": "model"}
 KEYS = {"op", "name", "title", "help", "tags", "shown", "hidden", "create", "names", "docs", "defaults", "kinds", "geometry",
         "limits", "needs", "output_names", "output_docs", "output_geometry", "shared", "group", "layers", "renamed",
         "kinds_inputs", "sets", "skip", "only", "only_outputs",
-        "fields", "required", "kinds_outputs", "extra", "said", "saved", "lines", "drawn"}
+        "fields", "required", "kinds_outputs", "extra", "said", "saved", "lines", "drawn", "choices"}
 FLOW = {"nodes", "wires", "fixed", "inputs", "settings", "results", "optional", "main", "loops", "or_else", "when", "given"}
 # the settings a table's file gives, in the shape the operator reads (model.py makes it)
 OF_TABLES = ("rows", "lists", "grouped", "nested", "records", "matrix", "counts", "markov", "patches", "demand", "regional_demand", "types", "futures_demand", "futures_potential", "futures_patches")
 # the settings drawn on the map, over an input (`drawn`)
 DRAWN = ("merge_lines", "cut_lines", "delete_points", "absorb_points")
-KINDS = ("bool", "choice", "integer", "number", "list", "value", "text", "by_class", "table", "field", "file", "folder",
+KINDS = ("bool", "choice", "integer", "number", "list", "value", "text", "by_class", "class_lists", "table", "field", "file", "folder",
          "json", "pairs", "written", "by_line", *OF_TABLES, *DRAWN)
 SITE = "https://sacridini.github.io/terraflux"
 
@@ -95,7 +95,8 @@ def whole(tool: dict, shared: dict, among: set) -> dict:
 # what the layers of an input of several are called, told in its help
 ORDERS = {"names": ". Each layer goes by its name.",
           "dates": ". The year in each layer's name is its date (land_2010); without one, the order of the list counts.",
-          "order": "."}
+          "order": ".",
+          "bands": ". Of a file of several bands, every one."}
 DATES = "The maps' dates, separated by commas, in the order of the list. Empty: the year in each layer's name."
 
 
@@ -267,7 +268,7 @@ def entry(tool: dict, sig: dict, labels: dict, subjects: list, shared: dict) -> 
     for i in sig["inputs"]:
         n = i["name"]
         kind = tool.get("kinds_inputs", {}).get(n) or FILES.get(i["type"])
-        if n in tool.get("layers", {}) or i["type"] == "stack":
+        if n in tool.get("layers", {}) or i["type"] == "stack" and kind != "vectors":
             kind = "layers"
         elif i["type"] in ("number", "integer"):
             kind = "number"
@@ -279,11 +280,13 @@ def entry(tool: dict, sig: dict, labels: dict, subjects: list, shared: dict) -> 
             continue
         e = {"name": n, "kind": kind, "required": i["required"] or n in tool.get("required", ()),
              "label": tool.get("renamed", {}).get(n) or label(n), "doc": doc(i)}
-        if kind in ("vector", "layer"):
+        if kind in ("vector", "vectors", "layer"):
             e["geometry"] = tool.get("geometry", {}).get(n, "any")
         if kind == "raster" and (op in EVERY_BAND or n == "like" and "whose cells to fill" not in i["doc"]
                                  and op not in LIKE_READ):    # (`like`: only its grid is read)
             e["no_band"] = True
+        elif kind == "raster" and i["type"] != "map" and ("stack" in i["doc"] or n == "image"):
+            e["every_band"] = True    # (an image: its bands are read together, unless one is chosen)
         if kind == "layers":
             e["named"] = tool.get("layers", {}).get(n, "names")
             e["doc"] = e["doc"].rstrip(".") + ORDERS[e["named"]]
@@ -311,9 +314,9 @@ def entry(tool: dict, sig: dict, labels: dict, subjects: list, shared: dict) -> 
         if n in tool.get("lines", ()):
             e["lines"] = True
         if e["kind"] is None:
-            e["kind"] = "choice" if p.get("choices") else {"any": "list"}.get(p["type"], p["type"])
+            e["kind"] = "choice" if p.get("choices") or n in tool.get("choices", {}) else {"any": "list"}.get(p["type"], p["type"])
         if e["kind"] == "choice":
-            e["choices"] = p["choices"]
+            e["choices"] = tool.get("choices", {}).get(n) or p["choices"]
             e["whole"] = p["type"] == "integer"
         if e["kind"] not in KINDS:
             raise SystemExit(f"{op}: the setting {n} ({p['type']}) does not fit a form: give its kind, or hide it")

@@ -106,7 +106,9 @@ fn workflow_matches_the_library() {
         vec![("model", fit["model"].clone()), ("records", records)],
         serde_json::json!({"n_repeats": 3, "seed": 7}),
     );
-    check("importance", &flat(&imp["importance"]), &z["importance"].data);
+    let Value::Table(t) = &imp["importance"] else { panic!() };
+    check("importance", &t.rows.iter().flat_map(|r| r[1..].to_vec()).collect::<Vec<_>>(), &z["importance"].data);
+    assert_eq!(serde_json::json!(t.labels["predictor"]), meta["importance"]);
     let Value::Json(order) = &imp["predictors"] else { panic!() };
     assert_eq!(order, &meta["importance"]);
 }

@@ -230,16 +230,60 @@ pub fn qml(renderer: &str) -> String {
     )
 }
 
+/// The colour of 0 on a map of codes with no names: the ground the others stand on (no change, not a hilltop).
+const ZERO: Color32 = Color32::from_rgb(226, 226, 226);
+
+/// The look of a map of codes that nothing names, with its 0 quiet and the colours of the others from the first on.
+fn quiet_zero(mut look: Look) -> Look {
+    if look.product.is_none()
+        && let Coloring::Classes(classes) = &mut look.coloring
+        && classes.len() > 1
+        && let Some(zero) = classes.iter().position(|(v, _)| *v == 0.0)
+    {
+        for k in (zero + 1..classes.len()).rev() {
+            classes[k].1 = classes[k - 1].1;
+        }
+        classes[zero].1 = ZERO;
+    }
+    look
+}
+
+/// A map of a row with a cell of each class of the maps of a value, when the first of them has not all; None for one
+/// map, or for maps that are not all of classes.
+fn every_class(value: &Value, first: &Look, look_at: &impl Fn(&Source) -> Look) -> Option<Source> {
+    let codes = |l: &Look| match &l.coloring {
+        Coloring::Classes(c) => Some(c.iter().map(|(v, _)| *v).collect::<Vec<f64>>()),
+        _ => None,
+    };
+    let mut all = codes(first)?;
+    let had = all.len();
+    for band in 1..layers(value) {
+        all.extend(codes(&look_at(&band_source(value, band)?))?);
+    }
+    all.sort_by(f64::total_cmp);
+    all.dedup();
+    (all.len() > had)
+        .then(|| Source::Map(Map::new(std::sync::Arc::new(terraflux_raster::Grid::new(all.len(), 1)), all)))
+        .filter(|s| codes(&look_at(s)).is_some())
+}
+
 /// The style file (`.qml`) of a map a run gave at `node.port`, as the Viewer shows it at first: by what made it, in
-/// its legend; of a value of several maps, the first. None when it is not a map.
+/// its legend; of a value of several maps, the first, with the classes of them all. None when it is not a map.
 pub fn style_of(nodes: &[terraflux_graph::Node], node: &str, port: &str, value: &Value) -> Option<String> {
     if matches!(value, Value::Vector(_)) {
         return None;
     }
-    let src = band_source(value, 0)?;
-    let look = crate::builder::look_of(&src, crate::builder::default_palette(nodes, node, port, Some(&src)));
+    let look_at =
+        |src: &Source| crate::builder::look_of(src, crate::builder::default_palette(nodes, node, port, Some(src)));
+    let mut src = band_source(value, 0)?;
+    let mut look = look_at(&src);
+    // (a class that only a later map has, such as a use of the land that appears, has its colour too)
+    if let Some(all) = every_class(value, &look, &look_at) {
+        look = look_at(&all);
+        src = all;
+    }
     let legend = crate::legend_view::legend_in(nodes, node, port, &src);
-    let look = legend.as_ref().map_or_else(|| look.clone(), |c| crate::legend_view::apply(&look, c));
+    let look = legend.as_ref().map_or_else(|| quiet_zero(look.clone()), |c| crate::legend_view::apply(&look, c));
     Some(qml(&renderer(&look, legend.as_deref(), 1)))
 }
 
@@ -1214,6 +1258,38 @@ mod tests {
 
     fn look(coloring: Coloring) -> Look {
         Look { coloring, counts: Vec::new(), product: None }
+    }
+
+    #[test]
+    fn a_zero_without_a_name_is_quiet() {
+        let c = crate::palette::class_colour;
+        let of = |codes: &[f64]| {
+            let classes = codes.iter().enumerate().map(|(i, v)| (*v, c(i))).collect();
+            match quiet_zero(look(Coloring::Classes(classes))).coloring {
+                Coloring::Classes(out) => out,
+                _ => panic!(),
+            }
+        };
+        assert_eq!(of(&[0.0, 1.0, 2.0]), [(0.0, ZERO), (1.0, c(0)), (2.0, c(1))]);
+        assert_eq!(of(&[-1.0, 0.0, 1.0]), [(-1.0, c(0)), (0.0, ZERO), (1.0, c(1))]);
+        assert_eq!(of(&[1.0, 2.0]), [(1.0, c(0)), (2.0, c(1))]);
+        assert_eq!(of(&[0.0]), [(0.0, c(0))]);
+    }
+
+    #[test]
+    fn the_classes_that_come_later_have_their_colours() {
+        let grid = Arc::new(terraflux_raster::Grid::new(2, 1));
+        let stack = |maps: [[f64; 2]; 2]| {
+            Value::Stack(terraflux_ops::Stack {
+                grid: grid.clone(),
+                keys: vec![terraflux_ops::Key::Name("2000".into()), terraflux_ops::Key::Name("2001".into())],
+                layers: maps.map(|m| Arc::new(m.to_vec())).to_vec(),
+            })
+        };
+        let classes = |v: &Value| style_of(&[], "sim", "maps", v).unwrap().matches("<paletteEntry").count();
+        assert_eq!(classes(&stack([[1.0, 1.0], [1.0, 0.0]])), 2);
+        assert_eq!(classes(&stack([[1.0, 2.0], [3.0, 1.0]])), 3);
+        assert_eq!(classes(&stack([[1.0, 2.0], [2.0, 1.0]])), 2);
     }
 
     #[test]

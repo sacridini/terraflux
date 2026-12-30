@@ -94,6 +94,21 @@ fn frame_of(args: &Args, port: &str) -> Result<(Frame, Option<Arc<Grid>>)> {
     }
 }
 
+/// The conditions a model knows and the new ones. New maps the model does not have (a selection left them out) are
+/// left out, with a warning.
+fn both_sides(ctx: &mut Ctx, args: &Args) -> Result<(Frame, Frame, Option<Arc<Grid>>)> {
+    let (reference, _) = frame_of(args, "reference")?;
+    let (target, grid) = frame_of(args, "env")?;
+    let (kept, other): (Vec<String>, Vec<String>) =
+        target.names.iter().cloned().partition(|n| reference.names.contains(n));
+    if grid.is_none() || other.is_empty() || kept.is_empty() {
+        return Ok((reference, target, grid));
+    }
+    ctx.warn(format!("node {:?}: maps that are not in the reference, left out: {}", args.node, other.join(", ")));
+    let target = target.select(&kept).map_err(|e| bad(args, e))?;
+    Ok((reference, target, grid))
+}
+
 /// The result as a stack on the grid of the target, or a table.
 fn frame_out(f: Frame, grid: Option<Arc<Grid>>) -> Outputs {
     let v = match grid {
@@ -118,7 +133,7 @@ fn sides(sig: OpSignature) -> OpSignature {
         Type::Any,
         "the conditions the model knows: a table of the predictors (e.g. its presences and background) or a stack",
     ))
-    .input(PortSpec::new("env", Type::Any, "the new conditions: a stack of the predictors (by name), or a table"))
+    .input(PortSpec::new("env", Type::Any, "the new conditions: a stack of the predictors (by name; maps the reference does not have are left out), or a table"))
     .output(PortSpec::new("result", Type::Any, "a stack on the new conditions' grid, or a table"))
 }
 
@@ -136,9 +151,8 @@ impl Operator for Mess {
         .param(PortSpec::optional("full", Type::Bool, "every predictor's MESS too (default false)"))
     }
 
-    fn run(&self, _ctx: &mut Ctx, args: &Args) -> Result<Outputs> {
-        let (reference, _) = frame_of(args, "reference")?;
-        let (target, grid) = frame_of(args, "env")?;
+    fn run(&self, ctx: &mut Ctx, args: &Args) -> Result<Outputs> {
+        let (reference, target, grid) = both_sides(ctx, args)?;
         let f = extrapolation::mess(&reference, &target, args.param("full", false)?).map_err(|e| bad(args, e))?;
         Ok(frame_out(f, grid))
     }
@@ -183,9 +197,8 @@ impl Operator for Mop {
         .param(PortSpec::optional("rescale", Type::Bool, "the distances rescaled to 0-1 (default false)"))
     }
 
-    fn run(&self, _ctx: &mut Ctx, args: &Args) -> Result<Outputs> {
-        let (reference, _) = frame_of(args, "reference")?;
-        let (target, grid) = frame_of(args, "env")?;
+    fn run(&self, ctx: &mut Ctx, args: &Args) -> Result<Outputs> {
+        let (reference, target, grid) = both_sides(ctx, args)?;
         let kind: String = args.param("type", "basic".into())?;
         let distance: String = args.param("distance", "euclidean".into())?;
         let r#where: String = args.param("where", "in_range".into())?;
@@ -217,9 +230,8 @@ impl Operator for Exdet {
         ))
     }
 
-    fn run(&self, _ctx: &mut Ctx, args: &Args) -> Result<Outputs> {
-        let (reference, _) = frame_of(args, "reference")?;
-        let (target, grid) = frame_of(args, "env")?;
+    fn run(&self, ctx: &mut Ctx, args: &Args) -> Result<Outputs> {
+        let (reference, target, grid) = both_sides(ctx, args)?;
         let f = extrapolation::exdet(&reference, &target).map_err(|e| bad(args, e))?;
         Ok(frame_out(f, grid))
     }
@@ -1468,7 +1480,7 @@ impl Operator for Importance {
             .output(PortSpec::new(
                 "importance",
                 Type::Table,
-                "importance and sd per predictor, the most important first",
+                "predictor, importance and sd, the most important first",
             ))
             .output(PortSpec::new("predictors", Type::Any, "the predictors, most important first")),
         )
@@ -1483,8 +1495,9 @@ impl Operator for Importance {
             |k: usize, of: usize| ctx.progress(Some(k as f64 / of as f64), format!("shuffle {} of {of}", k + 1));
         let rows = workflow::importance(m, &x, &y, args.param("n_repeats", 5)?, args.param("seed", 1)?, &mut tell)
             .map_err(|e| bad(args, e))?;
-        let mut t = Table::new(vec!["importance".into(), "sd".into()]);
-        t.rows = rows.iter().map(|r| vec![r.1, r.2]).collect();
+        let mut t = Table::new(vec!["predictor".into(), "importance".into(), "sd".into()]);
+        t.rows = rows.iter().enumerate().map(|(i, r)| vec![(i + 1) as f64, r.1, r.2]).collect();
+        t.labels.insert("predictor".into(), rows.iter().map(|r| r.0.clone()).collect());
         let names: Vec<&String> = rows.iter().map(|r| &r.0).collect();
         Ok(outputs([("importance", Value::Table(t)), ("predictors", Value::Json(serde_json::json!(names)))]))
     }
@@ -1647,8 +1660,14 @@ impl Operator for AutocorrelationRange {
             args.param("deg_to_metre", 111_325.0)?,
         )
         .map_err(|e| bad(args, e))?;
-        let mut t = Table::new(["range", "sill", "nugget", "kappa"].iter().map(|s| s.to_string()).collect());
-        t.rows = fits.iter().map(|f| vec![f.range, f.sill, f.nugget, f.kappa]).collect();
+        let mut t = Table::new(["layer", "range", "sill", "nugget", "kappa"].iter().map(|s| s.to_string()).collect());
+        t.rows =
+            fits.iter().enumerate().map(|(i, f)| vec![(i + 1) as f64, f.range, f.sill, f.nugget, f.kappa]).collect();
+        let names = match args.get("env") {
+            Some(Value::Stack(s)) => s.keys.iter().map(|k| k.to_string()).collect(),
+            _ => vec!["env".to_string()],
+        };
+        t.labels.insert("layer".into(), names);
         let models: Vec<&str> = fits.iter().map(|f| f.model).collect();
         Ok(outputs([
             ("range", Value::Number(range)),

@@ -38,6 +38,35 @@ fn tile(m: &Map, row: usize, n: usize, path: &Path) -> Map {
 }
 
 #[test]
+fn a_band_is_asked_for_by_name_by_number_or_by_place() {
+    let dir = root().join("target/tmp/bands");
+    std::fs::create_dir_all(&dir).unwrap();
+    let write = |file: &str, names: [Option<&str>; 3]| {
+        let bands = (1..)
+            .zip(names)
+            .map(|(k, name)| terraflux_raster::Band { name: name.map(String::from), data: vec![f64::from(k); 4] });
+        let raster = terraflux_raster::Raster {
+            grid: terraflux_raster::Grid::new(2, 2),
+            bands: bands.collect(),
+            dtype: terraflux_raster::DataType::U8,
+            nodata: None,
+        };
+        let path = dir.join(file);
+        terraflux_ops::prepare::write_with_crs(&raster, &path).unwrap();
+        path.to_str().unwrap().to_string()
+    };
+    let band = |path: &str, b: &str| Rasters::open(path, Some(b), None).map(|r| r.map().unwrap().data[0]);
+    let dates = write("dates.tif", [Some("1990"), Some("2000"), Some("2010")]);
+    assert_eq!(["2000", "2", "#2"].map(|b| band(&dates, b).unwrap()), [2.0, 3.0, 2.0]);
+    // a number is a name first (a class's band); its place is always its place
+    let classes = write("classes.tif", [Some("3"), Some("1"), Some("2")]);
+    assert_eq!(["1", "#1", "#2", "#3"].map(|b| band(&classes, b).unwrap()), [2.0, 1.0, 2.0, 3.0]);
+    let unnamed = write("unnamed.tif", [None; 3]);
+    assert_eq!(["1", "#1", "#2", "#3"].map(|b| band(&unnamed, b).unwrap()), [2.0, 1.0, 2.0, 3.0]);
+    assert!(["#0", "#4", "#", "4"].iter().all(|b| band(&unnamed, b).is_err()));
+}
+
+#[test]
 fn batch_runs_an_operator_on_every_raster() {
     let dir = root().join("target/tmp/batch");
     let _ = std::fs::remove_dir_all(&dir);

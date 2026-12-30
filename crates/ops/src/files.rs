@@ -441,7 +441,7 @@ fn series_names(files: &[PathBuf]) -> Vec<String> {
 
 impl Rasters {
     /// The rasters a path names (a file, a folder, a pattern), headers only; `band` chooses the layer of the
-    /// map (by name or 0-based number), `nodata` replaces the files' no-data value.
+    /// map (by name, by 0-based number or as #1, #2...), `nodata` replaces the files' no-data value.
     pub fn open(path: &str, band: Option<&str>, nodata: Option<f64>) -> Result<Rasters> {
         Rasters::open_files(path, files_of(path)?, band, nodata)
     }
@@ -495,9 +495,10 @@ impl Rasters {
             None => 0,
             Some(b) => match layers.iter().position(|l| l.name == b) {
                 Some(i) => i,
+                // (#2: the second band, also where a band is named by a number: a class's)
                 None => b
-                    .parse::<usize>()
-                    .ok()
+                    .strip_prefix('#')
+                    .map_or_else(|| b.parse::<usize>().ok(), |n| n.parse::<usize>().ok()?.checked_sub(1))
                     .filter(|&i| i < layers.len())
                     .ok_or_else(|| Error::msg(format!("{path} has no band {b:?}")))?,
             },
@@ -809,7 +810,8 @@ impl Operator for Read {
         .param(PortSpec::optional(
             "band",
             Type::Text,
-            "the band where a node takes a raster or any value (map algebra), by name or 0-based number (default the first)",
+            "the band where a node takes a raster or any value (map algebra), by name, by 0-based number, or as #1, \
+             #2... whatever the names (default the first)",
         ))
         .param(PortSpec::optional("nodata", Type::Number, "a no-data value replacing the files'"))
         .param(PortSpec::optional(

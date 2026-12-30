@@ -62,7 +62,7 @@ shown = ["s"]
 kinds = { s = "value" }
 names = { map = "Elevation model", s = "Window (odd number of cells, or rows, columns)" }
 defaults = { s = "3" }
-output_names = { map = "Ruggedness" }
+output_names = { map = "Ruggedness (TRI)" }
 
 [[tool]]
 op = "surface.spherical_sd"

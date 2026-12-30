@@ -33,7 +33,7 @@ impl Operator for Ndr {
             "biophysical",
             Type::Table,
             "by class: lucode, load_n, eff_n, crit_len_n, proportion_subsurface_n (nitrogen); load_p, eff_p, \
-             crit_len_p (phosphorus)",
+             crit_len_p (phosphorus); optionally InVEST's load_type_n and load_type_p",
         ))
         .input(PortSpec::new("watersheds", Type::Vector, "the watershed polygons (the model runs inside them)"))
         .output(PortSpec::new("n_surface_export", Type::Map, "the surface nitrogen that reaches the streams, kg/ha/yr"))
@@ -68,8 +68,8 @@ impl Operator for Ndr {
         .param(PortSpec::optional(
             "load_type_n",
             Type::Any,
-            "measured-runoff (default: the load as given) or application-rate (times 1 - eff_n), for every class; \
-             or by class, {\"<lucode>\": type}",
+            "measured-runoff (the load as given) or application-rate (times 1 - eff_n), for every class; or by \
+             class, {\"<lucode>\": type}; default the biophysical table's column of this name, else measured-runoff",
         ))
         .param(PortSpec::optional("load_type_p", Type::Any, "the same for phosphorus"))
         .param(PortSpec::optional("method", Type::Text, "the routing: mfd (default) or d8").choices(["mfd", "d8"]))
@@ -80,8 +80,9 @@ impl Operator for Ndr {
     }
 }
 
-/// Whether each class's load is an application rate: one type for all, or one per class code.
-fn application_rates(args: &Args, port: &str, codes: &[i64]) -> Result<Vec<bool>> {
+/// Whether each class's load is an application rate: one type for all, or one per class code; without the setting,
+/// as the table's column of its name says (InVEST's), else none.
+fn application_rates(args: &Args, port: &str, table: &Table, codes: &[i64]) -> Result<Vec<bool>> {
     let kind = |s: &str| -> Result<bool> {
         match s.trim().to_lowercase().as_str() {
             "application-rate" => Ok(true),
@@ -90,7 +91,21 @@ fn application_rates(args: &Args, port: &str, codes: &[i64]) -> Result<Vec<bool>
         }
     };
     match args.params.get(port) {
-        None | Some(serde_json::Value::Null) => Ok(vec![false; codes.len()]),
+        None | Some(serde_json::Value::Null) => {
+            let at = |name: &str| table.columns.iter().position(|c| c.trim().eq_ignore_ascii_case(name));
+            let (Some(code), Some(column)) = (at("lucode"), at(port)) else { return Ok(vec![false; codes.len()]) };
+            codes
+                .iter()
+                .map(|&c| {
+                    let row = table.rows.iter().find(|r| r[code] == c as f64);
+                    let said = row.and_then(|r| table.label(&table.columns[column], r[column]));
+                    said.map_or_else(
+                        || Err(Error::msg(format!("the biophysical table's {port} lacks the class {c}"))),
+                        kind,
+                    )
+                })
+                .collect()
+        }
         Some(serde_json::Value::String(s)) => Ok(vec![kind(s)?; codes.len()]),
         Some(serde_json::Value::Object(by)) => codes
             .iter()
@@ -318,7 +333,7 @@ fn ndr(args: &Args) -> Result<Outputs> {
     let mut wide: std::collections::BTreeMap<String, Vec<f64>> = Default::default();
     let mut retained = Vec::new();
     for x in &nutrients {
-        let app = application_rates(args, &format!("load_type_{x}"), &codes)?;
+        let app = application_rates(args, &format!("load_type_{x}"), table_of(args, "biophysical")?, &codes)?;
         let (load, eff) = (column(&format!("load_{x}")), column(&format!("eff_{x}")));
         let load: Vec<f64> =
             (0..codes.len()).map(|c| if app[c] { load[c] * (1.0 - eff[c]) } else { load[c] }).collect();

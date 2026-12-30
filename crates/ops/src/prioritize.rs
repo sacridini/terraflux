@@ -1027,6 +1027,21 @@ fn z_of(args: &Args, name: &str) -> Result<Option<Vec<f64>>> {
     Ok(Some(z))
 }
 
+/// A solver's choice for a map: its whole numbers are whole within a tolerance (-1e-17 is a 0, which a legend of 0 and
+/// 1 shows).
+fn whole(v: f64) -> f64 {
+    let near = v.round();
+    if (v - near).abs() < 1e-6 { near + 0.0 } else { v }
+}
+
+/// The features by their names in a table with a row for each (their numbers when they have no names).
+fn with_names(mut t: Table, names: &[String]) -> Table {
+    if names.iter().enumerate().any(|(i, n)| *n != (i + 1).to_string()) {
+        t.labels.insert("feature".into(), names.to_vec());
+    }
+    t
+}
+
 /// The extinction risk of the features (their amount held and total; z one or per feature): a row per feature
 /// (its number, the share held, z, the risk) and their sum (the expected number of features lost) last.
 fn risk_table(held: &[f64], total: &[f64], z: &[f64]) -> Result<Table> {
@@ -3005,6 +3020,7 @@ impl Operator for Optimize {
             };
             coverage.rows.push(vec![(f + 1) as f64, held, t.value[k], t.total[k], f64::from(u8::from(met))]);
         }
+        let by_name = |t: Table| if zoned { t } else { with_names(t, &u.names) };
         let risk = match &p.objective {
             milp::Objective::MinExtinctionRisk(_, z, _) => {
                 let held: Vec<f64> = coverage.rows.iter().map(|r| r[1]).collect();
@@ -3015,10 +3031,10 @@ impl Operator for Optimize {
         let mut out = outputs([
             ("selection", Value::Table(selection)),
             ("summary", Value::Table(summary)),
-            ("coverage", Value::Table(coverage)),
+            ("coverage", Value::Table(by_name(coverage))),
         ]);
         if let Some(r) = risk {
-            out.insert("extinction_risk".into(), Value::Table(r));
+            out.insert("extinction_risk".into(), Value::Table(by_name(r)));
         }
         if u.raster {
             let grid = match args.get("zone_costs") {
@@ -3028,7 +3044,7 @@ impl Operator for Optimize {
             let on_grid = |v: &[f64]| {
                 let mut out = vec![f64::NAN; grid.width * grid.height];
                 for (i, &c) in u.cells.iter().enumerate() {
-                    out[c] = v[i];
+                    out[c] = whole(v[i]);
                 }
                 out
             };
@@ -3514,11 +3530,12 @@ impl Operator for Evaluate {
         // per unit: a column each, and with maps a map each
         let mut per_unit: Vec<(String, Vec<f64>)> =
             vec![("solution".into(), s.clone()), ("rarity".into(), milp::rare_richness(u, &s, rescale).map_err(err)?)];
-        let mut out = outputs([("summary", Value::Table(summary)), ("representation", Value::Table(rep))]);
+        let mut out =
+            outputs([("summary", Value::Table(summary)), ("representation", Value::Table(with_names(rep, &u.names)))]);
         if let Some(z) = z_of(args, "extinction_z")? {
             out.insert(
                 "extinction_risk".into(),
-                Value::Table(risk_table(&e.held, &u.totals, &z).map_err(|x| err(x.to_string()))?),
+                Value::Table(with_names(risk_table(&e.held, &u.totals, &z).map_err(|x| err(x.to_string()))?, &u.names)),
             );
         }
         let gap: f64 = args.param("gap", 0.1)?;
@@ -3590,7 +3607,7 @@ impl Operator for Evaluate {
                     rel(short),
                 ]);
             }
-            out.insert("coverage".into(), Value::Table(cov));
+            out.insert("coverage".into(), Value::Table(with_names(cov, &u.names)));
             if let Ok((scores, totals)) = milp::ferrier(u, &t, &s) {
                 for (name, v) in u.names.iter().zip(&scores) {
                     per_unit.push((format!("ferrier_{name}"), v.clone()));

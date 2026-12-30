@@ -18,9 +18,9 @@ tags = ["land use change", "dinamica ego", "markov", "weights of evidence", "pat
 shared = ["land"]
 shown = ["times", "expansion", "isometry"]
 create = ["maps"]
-names = { increment = "Step of the drivers' ranges", categorical = "Categorical drivers", expansion = "Share of the change that expands patches", isometry = "Isometry of the patches", prune_factor = "Cells ranked per change", tolerance = "Tolerance of the ranges (degrees)", min_delta = "Smallest range (cells)", max_delta = "Largest range (cells)", possible = "Cells a transition can happen in", fix_abnormal = "Finite weights for the ranges without change" }
-docs = { increment = "auto, or a number in the drivers' units.", categorical = "The names of the drivers that are classes, separated by commas.", expansion = "0 to 1. Empty: the one observed between the two maps.", isometry = "1 keeps the shapes the drivers give; above it the patches are rounder." }
-kinds = { increment = "value", categorical = "list" }
+names = { increment = "Step of the drivers' ranges", ranges = "Step of each driver", categorical = "Categorical drivers", expansion = "Share of the change that expands patches", isometry = "Isometry of the patches", prune_factor = "Cells ranked per change", tolerance = "Tolerance of the ranges (degrees)", min_delta = "Smallest range (cells)", max_delta = "Largest range (cells)", possible = "Cells a transition can happen in", fix_abnormal = "Finite weights for the ranges without change" }
+docs = { increment = "auto, or a number in the drivers' units.", ranges = "By name, for the drivers that need one of their own (dist_roads: 250, slope: 2). The others keep the step above.", categorical = "The names of the drivers that are classes, separated by commas.", expansion = "0 to 1. Empty: the one observed between the two maps.", isometry = "1 keeps the shapes the drivers give; above it the patches are rounder." }
+kinds = { increment = "value", ranges = "by_class", categorical = "list" }
 defaults = { fix_abnormal = false, times = 5, steps = 1 }
 limits = { expansion = [0, 1], times = [1, 1000] }
 output_names = { weights = "Weights of evidence" }
@@ -58,6 +58,7 @@ times = "simulation.times"
 expansion = "patches.expansion"
 isometry = "patches.isometry"
 increment = "woe.increment"
+ranges = "woe.ranges"
 categorical = "woe.categorical"
 tolerance = "woe.tolerance"
 min_delta = "woe.min_delta"
@@ -91,9 +92,9 @@ tags = ["weights of evidence", "land use change", "dinamica ego", "calibration",
 shared = ["land"]
 optional = ["rates"]
 create = ["table"]
-names = { increment = "Step of the drivers' ranges", categorical = "Categorical drivers", tolerance = "Tolerance of the ranges (degrees)", min_delta = "Smallest range (cells)", max_delta = "Largest range (cells)", possible = "Cells a transition can happen in", fix_abnormal = "Finite weights for the ranges without change", rates = "Transition rates (table)" }
-docs = { increment = "auto, or a number in the drivers' units.", categorical = "The names of the drivers that are classes, separated by commas.", rates = "The transitions calibrated, those with a rate. Empty: every one seen between the maps." }
-kinds = { increment = "value", categorical = "list", rates = "markov" }
+names = { increment = "Step of the drivers' ranges", ranges = "Step of each driver", categorical = "Categorical drivers", tolerance = "Tolerance of the ranges (degrees)", min_delta = "Smallest range (cells)", max_delta = "Largest range (cells)", possible = "Cells a transition can happen in", fix_abnormal = "Finite weights for the ranges without change", rates = "Transition rates (table)" }
+docs = { increment = "auto, or a number in the drivers' units.", ranges = "By name, for the drivers that need one of their own (dist_roads: 250, slope: 2). The others keep the step above.", categorical = "The names of the drivers that are classes, separated by commas.", rates = "The transitions calibrated, those with a rate. Empty: every one seen between the maps." }
+kinds = { increment = "value", ranges = "by_class", categorical = "list", rates = "markov" }
 defaults = { fix_abnormal = false }
 output_names = { table = "Weights of evidence", model = "Weights as a model" }
 output_docs = { table = "A row per range of each driver and transition, as Dinamica EGO's report. The drivers are numbered from 0 in the order of their names." }
@@ -115,6 +116,7 @@ drivers = "fit.drivers"
 [tool.settings]
 rates = "chain.*"
 increment = "fit.increment"
+ranges = "fit.ranges"
 categorical = "fit.categorical"
 tolerance = "fit.tolerance"
 min_delta = "fit.min_delta"
@@ -217,7 +219,9 @@ title = "Suitability of each class (logistic regression)"
 help = "Fits a logistic regression of where each class of land use is on the drivers, and maps the probability of each class: a band per class, for the tools that simulate."
 tags = ["logistic regression", "glm", "suitability", "clue-s", "drivers"]
 shared = ["land"]
-names = { landscape = "Land use" }
+names = { landscape = "Land use", formulas = "Drivers of each class" }
+docs = { formulas = "A line for each class (1: elevation, slope), with the names of the layers. Empty: every class on every driver." }
+kinds = { formulas = "class_lists" }
 create = ["suitability"]
 output_names = { suitability = "Suitability of each class", model = "Regressions" }
 [tool.nodes]
@@ -229,6 +233,7 @@ map = "glm.predict"
 landscape = ["fit.landscape", "map.landscape"]
 drivers = ["fit.drivers", "map.drivers"]
 [tool.settings]
+formulas = "fit.formulas"
 maxit = "fit.maxit"
 epsilon = "fit.epsilon"
 [tool.results]
@@ -324,6 +329,7 @@ out_times = "observed.out_times"
 demand_table = "table.table"
 regional_table = "regional.*"
 elasticity = "allocate.elasticity"
+formulas = "fit.formulas"
 allowed = "allocate.allowed"
 neighbourhood = "allocate.neighbourhood.rules"
 [flows.demand.results]
@@ -332,9 +338,9 @@ map = "simulation.landscape"
 info = "simulation.info"
 
 [shared.demand]
-names = { history = "Steps each cell has had its class", suitability = "Suitability of your own", start = "Land use the simulation starts from", elasticity = "Resistance to change of each class", allowed = "Conversion matrix (table)", neighbourhood = "Share of the neighbours each class needs", scale = "Step of the iteration", max_iter = "Iterations of a step, at most", max_diff = "Largest difference accepted (cells)", mean_diff = "Mean difference accepted (cells)", jitter = "Jitter of the suitability", order = "Classes in the order served", stochastic = "Draw the cells by their suitability" }
-docs = { drivers = "What explains where each class is, a layer each: a logistic regression per class. Not needed with a suitability of your own.", start = "The map of the start of the demand.", suitability = "In place of the regressions: a band per class, named by it, as the tools that map the suitability write it.", observed = "The demand goes in a straight line through these maps and beyond them. Not needed with a demand of your own.", history = "Empty: 1.", elasticity = "0 changes freely, 1 never: one number for all, or by class (1: 0.8, 2: 0.2).", allowed = "A row and a column per class, in the order of the classes: 1 where the change from the row to the column is allowed, 0 where not.", neighbourhood = "By class (1: 0.3): a cell becomes of the class only where at least this share of the 3 x 3 cells around it is.", jitter = "Empty: 0.0001.", max_iter = "Empty: 1000.", scale = "The iteration moves by the difference in cells times this: with many cells, a smaller one. Empty: 0.0005.", max_diff = "Empty: 5 cells.", mean_diff = "Empty: 5 cells.", order = "The first takes its cells first." }
-kinds = { elasticity = "by_class", neighbourhood = "by_class", allowed = "matrix", order = "list", scale = "number", max_iter = "integer", max_diff = "number", mean_diff = "number", jitter = "number", stochastic = "bool" }
+names = { formulas = "Drivers of each class", history = "Steps each cell has had its class", suitability = "Suitability of your own", start = "Land use the simulation starts from", elasticity = "Resistance to change of each class", allowed = "Conversion matrix (table)", neighbourhood = "Share of the neighbours each class needs", scale = "Step of the iteration", max_iter = "Iterations of a step, at most", max_diff = "Largest difference accepted (cells)", mean_diff = "Mean difference accepted (cells)", jitter = "Jitter of the suitability", order = "Classes in the order served", stochastic = "Draw the cells by their suitability" }
+docs = { formulas = "A line for each class (1: elevation, slope), with the names of the layers. Empty: every class on every driver.", drivers = "What explains where each class is, a layer each: a logistic regression per class. Not needed with a suitability of your own.", start = "The map of the start of the demand.", suitability = "In place of the regressions: a band per class, named by it, as the tools that map the suitability write it.", observed = "The demand goes in a straight line through these maps and beyond them. Not needed with a demand of your own.", history = "Empty: 1.", elasticity = "0 changes freely, 1 never: one number for all, or by class (1: 0.8, 2: 0.2).", allowed = "A row and a column per class, in the order of the classes: 1 where the change from the row to the column is allowed, 0 where not.", neighbourhood = "By class (1: 0.3): a cell becomes of the class only where at least this share of the 3 x 3 cells around it is.", jitter = "Empty: 0.0001.", max_iter = "Empty: 1000.", scale = "The iteration moves by the difference in cells times this: with many cells, a smaller one. Empty: 0.0005.", max_diff = "Empty: 5 cells.", mean_diff = "Empty: 5 cells.", order = "The first takes its cells first." }
+kinds = { formulas = "class_lists", elasticity = "by_class", neighbourhood = "by_class", allowed = "matrix", order = "list", scale = "number", max_iter = "integer", max_diff = "number", mean_diff = "number", jitter = "number", stochastic = "bool" }
 
 [[tool]]
 name = "simulate_clue_s"

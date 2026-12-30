@@ -17,6 +17,7 @@ import sys
 import tempfile
 import time
 import unittest
+import zipfile
 from pathlib import Path
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
@@ -342,6 +343,103 @@ class Tools(unittest.TestCase):
         print(f"[{each:.2f} s for a tool on 25 cells] ", end="", file=sys.stderr)
         self.assertLess(each, 3)
 
+    def test_layers_of_the_same_name_are_numbered(self):
+        from terraflux_processing import model
+
+        self.assertEqual(model.layer_names("names", ["Result", "dem", "Result", "Result"]),
+                         ["Result", "dem", "Result 2", "Result 3"])
+        self.assertEqual(model.layer_names("names", ["Result", "Result", "Result 2"]), ["Result", "Result 3", "Result 2"])
+        self.assertEqual(model.layer_names("dates", ["cover_1990", "cover_2010"]), ["1990", "2010"])
+
+    def test_tables_with_numbers_for_names(self):
+        """GDAL takes a first line with a number for a row of values: the tables of classes have their names back."""
+        from terraflux_processing import model
+        from terraflux_processing.algorithm import _plain
+
+        def read(text, matrix=False):
+            file = self.dir / f"numbers{len(list(self.dir.glob('numbers*')))}.csv"
+            file.write_text(text, encoding="utf-8")
+            v = QgsVectorLayer(str(file), "numbers", "ogr")
+            rows = [dict(zip([f.name() for f in v.fields()], map(_plain, f.attributes()))) for f in v.getFeatures()]
+            return model.headed(rows, matrix)
+
+        self.assertEqual(model.demand(read("year,1,2\n2000,10,20.5\n2001,11,19\n")),
+                         {"classes": [1, 2], "rows": [[10, 20.5], [11, 19]], "times": [2000, 2001]})
+        self.assertEqual(model.demand(read("year,class_1,class_2\n2000,10,20\n")),
+                         {"classes": [1, 2], "rows": [[10, 20]], "times": [2000]})
+        self.assertEqual(model.matrix(read("1,2\n1,0\n1,1\n", True)), [[1, 0], [1, 1]])
+        self.assertEqual([list(r.values()) for r in read("1,0\n1,1\n", True)], [[1, 0], [1, 1]])
+        self.assertEqual(model.regional_demand(read("region,year,1,2\n1,2000,5,6\n2,2000,7,8\n"))["ids"], [1, 2])
+
+    def test_objects_from_tool_to_tool(self):
+        """The objects of a map keep their numbers (two cells that touch at a corner), one band keeps its name, a file
+        of several bands gives them all, and a GeoPackage's table joins without its key."""
+        make = Maker(self.dir)
+        ids = make.raster("ids", np.array([[2, 1, 1], [1, 2, 1], [3, 3, 3]], float))
+        bands = self.run_tool("stack_rename", {"INPUT_STACK": [ids, ids], "NAMES": "red, nir",
+                                               "OUTPUT_STACK": str(self.dir / "two.tif")})["OUTPUT_STACK"]
+        r = self.run_tool("stack_rename", {"INPUT_STACK": [bands, ids], "NAMES": "red, nir, ndvi",
+                                           "OUTPUT_STACK": str(self.dir / "three.tif")})
+        self.assertEqual(QgsRasterLayer(r["OUTPUT_STACK"], "three").bandCount(), 3)
+        one = self.run_tool("stack_rename", {"INPUT_STACK": [ids], "NAMES": "ndvi", "OUTPUT_STACK": str(self.dir / "one.tif")})
+        given = {"INPUT_MAP": ids, "INPUT_IMAGE": one["OUTPUT_STACK"], "FEATURES": "mean", "OUTPUT_MAP": "TEMPORARY_OUTPUT"}
+        r = self.run_tool("objects_calc", given | {"EXPRESSION": "out twice = mean_ndvi * 2",
+                                                   "OUTPUT_POLYGONS": str(self.dir / "objects.gpkg")})
+        rows = self.rows(r["OUTPUT_POLYGONS"])
+        self.assertEqual([(w["value"], w["cells"], w["twice"]) for w in rows], [(1, 4, 2), (2, 2, 4), (3, 3, 6)])
+        r = self.run_tool("objects_join", given | {"INPUT_TABLE": r["OUTPUT_POLYGONS"], "COLUMNS": "twice",
+                                                   "OUTPUT_POLYGONS": str(self.dir / "joined.gpkg")})
+        self.assertEqual([w["twice"] for w in self.rows(r["OUTPUT_POLYGONS"])], [2, 4, 6])
+
+    def test_layers_inside_a_zip(self):
+        """A raster and a shapefile that QGIS reads from a zip."""
+        import processing
+
+        make = Maker(self.dir)
+        ids = Path(make.raster("inside", np.array([[2, 1], [1, 2]], float)))
+        shape = processing.run("native:creategrid", {"TYPE": 2, "EXTENT": ids.as_posix(), "HSPACING": 1, "VSPACING": 1,
+                                                     "OUTPUT": str(self.dir / "cells.shp")})["OUTPUT"]
+        with zipfile.ZipFile(self.dir / "both.zip", "w") as z:
+            for f in [ids, *Path(shape).parent.glob("cells.*")]:
+                z.write(f, f"data/{f.name}")
+        place = f"/vsizip/{(self.dir / 'both.zip').as_posix()}/data"
+        r = self.run_tool("raster_reclassify", {"INPUT_MAP": f"{place}/{ids.name}", "RULES": "2 -> 5",
+                                                "OUTPUT_MAP": str(self.dir / "out.tif")})
+        self.assertEqual(sorted(gdal.Open(r["OUTPUT_MAP"]).ReadAsArray().ravel().tolist()), [1, 1, 5, 5])
+        r = self.run_tool("vector_buffer", {"INPUT_VECTOR": f"{place}/cells.shp", "DISTANCE": 1,
+                                            "OUTPUT_VECTOR": str(self.dir / "wide.gpkg")})
+        self.assertEqual(len(self.rows(r["OUTPUT_VECTOR"])), QgsVectorLayer(shape, "cells", "ogr").featureCount())
+
+    def test_layers_of_any_name(self):
+        """The names QGIS gives have spaces and accents, which the inputs of an operator have not."""
+        up = np.add.outer(np.arange(20.0), np.arange(20.0))
+        maps = []
+        for k, (name, values) in enumerate((("Slope or aspect", up), ("Relevo (médio)", -up), ("Result", up % 7), ("Result", up % 5))):
+            maps.append(QgsRasterLayer(raster(self.dir / f"any{k}.tif", values), name))
+        r = self.run_tool("raster_correlation", {"INPUT_X": maps, "OUTPUT_PAIRS": str(self.dir / "pairs_any.csv"),
+                                                 "OUTPUT_MATRIX": str(self.dir / "matrix_any.csv")})
+        text = Path(r["OUTPUT_MATRIX"]).read_text(encoding="utf-8")
+        for name in ("Slope or aspect", "Relevo (médio)", "Result", "Result 2"):
+            self.assertIn(name, text)
+        rows = {frozenset((w["x"], w["y"])): w for w in self.rows(r["OUTPUT_PAIRS"])}
+        self.assertAlmostEqual(rows[frozenset(("Slope or aspect", "Relevo (médio)"))]["correlation"], -1)
+
+    def test_an_expression_reads_other_layers(self):
+        """The field calculator and the filter take other vector layers, a file's or in memory, by their names."""
+        square = QgsGeometry.fromWkt("POLYGON((0 0, 10 0, 10 10, 0 10, 0 0))")
+        points = layer("Point", [(QgsGeometry.fromWkt(f"POINT({x} 5)"), []) for x in (5, 8, 14)])
+        parks = layer("Polygon", [(square, [])])
+        parks.setName("City parks")
+        r = self.run_tool("vector_calc", {"INPUT_VECTOR": points, "INPUT_OTHERS": [parks, points],
+                                          "EXPRESSION": "out inside = within(City_parks)\nout far = distance(City_parks)",
+                                          "OUTPUT_VECTOR": str(self.dir / "inside.gpkg")})
+        got = [(f["inside"], f["far"]) for f in QgsVectorLayer(r["OUTPUT_VECTOR"], "r", "ogr").getFeatures()]
+        self.assertEqual([(bool(a), b) for a, b in got], [(True, 0), (True, 0), (False, 4)])
+        r = self.run_tool("vector_filter", {"INPUT_VECTOR": points, "INPUT_OTHERS": [parks],
+                                            "EXPRESSION": "within(City_parks)",
+                                            "OUTPUT_VECTOR": str(self.dir / "kept.gpkg")})
+        self.assertEqual(QgsVectorLayer(r["OUTPUT_VECTOR"], "r", "ogr").featureCount(), 2)
+
     def test_places_are_points_or_areas(self):
         """An input that takes a vector layer or a raster: a point and the cell it is in are the same place."""
         resistance = raster(self.dir / "resistance.tif", 1 + np.add.outer(np.arange(20), np.arange(20)) % 7, gdal.GDT_Float32)
@@ -395,6 +493,23 @@ class Tools(unittest.TestCase):
         rows = self.rows(r["OUTPUT_TABLE"])
         self.assertEqual([(w["class"], w["ca"], w["pland"], w["np"]) for w in rows], [(1, 200, 50, 1), (2, 200, 50, 1)])
 
+    def test_the_band_that_the_form_says(self):
+        """The first band of a file of several unless another is chosen, whatever the bands are called."""
+        cover = np.ones((3, 20, 20))
+        cover[1, :, 10:] = 2
+        cover[2, :, 5:] = 3
+        for names in (None, ("3", "1", "2"), ("1990", "2000", "2010")):
+            path = raster(self.dir / f"bands_{names and names[0]}.tif", cover, gdal.GDT_Byte, 3)
+            d = gdal.Open(path, gdal.GA_Update)
+            for b, name in enumerate(names or ()):
+                d.GetRasterBand(b + 1).SetDescription(name)
+            d = None
+            for given, classes in (({}, [1]), ({"BAND_MAP": 1}, [1]), ({"BAND_MAP": 2}, [1, 2]), ({"BAND_MAP": 3}, [1, 3]),
+                                   ({"BAND_MAP": None}, [1, 1, 2, 1, 3])):
+                r = self.run_tool("metrics_class", {"INPUT_MAP": path, "METRICS": "ca", "OUTPUT_TABLE": "TEMPORARY_OUTPUT",
+                                                    **given})
+                self.assertEqual([w["class"] for w in self.rows(r["OUTPUT_TABLE"])], classes, (names, given))
+
     def test_the_simulations_of_the_library(self):
         """CLUMondo and FUTURES with the settings of models the Python library saved: the maps it gives."""
         bridge = Path(__file__).parents[2] / "tests" / "data" / "bridge"
@@ -417,6 +532,26 @@ class Tools(unittest.TestCase):
             "PATCH_SIZES": table("sizes", ["subregion", "size"], sizes), "NEIGHBORHOOD": 6, "COMPACTNESS_MEAN": 0.5,
             "COMPACTNESS_RANGE": 0.2, "OUTPUT_MAPS": str(self.dir / "towns.tif")})
         self.assertTrue(same(r["OUTPUT_MAPS"], bridge / "futures" / "expected.tif"))
+
+    def test_the_drivers_of_each_class(self):
+        """The step of each driver in the weights of evidence, and the drivers each class's regression takes."""
+        inputs = Path(__file__).parents[2] / "tests" / "data" / "inputs"
+        use, drivers = str(inputs / "sibuyan_landuse.tif"), Maker(self.dir).bands(inputs / "sibuyan_drivers.tif")
+        r = self.run_tool("weights_of_evidence", {
+            "INPUT_T0": use, "INPUT_T1": use, "BAND_T1": 2, "INPUT_DRIVERS": drivers, "RANGES": "dist_roads: 250, slope: 2",
+            "OUTPUT_TABLE": str(self.dir / "weights.csv"), "OUTPUT_MODEL": str(self.dir / "weights.json")})
+        ranges = json.loads(Path(r["OUTPUT_MODEL"]).read_text(encoding="utf-8"))
+        ranges = ranges.get("ranges") or ranges
+        self.assertIn("dist_roads", json.dumps(ranges))
+        given = {"INPUT_LANDSCAPE": use, "INPUT_DRIVERS": drivers, "OUTPUT_SUITABILITY": str(self.dir / "fit.tif"),
+                 "OUTPUT_MODEL": str(self.dir / "fit.json")}
+        r = self.run_tool("suitability_logistic", given | {
+            "FORMULAS": "1: elevation, slope\n2: dist_sea\n3: slope; 4: slope; 5: dist_urban"})
+        model = json.loads(Path(r["OUTPUT_MODEL"]).read_text(encoding="utf-8"))
+        self.assertEqual({f["class"]: f["drivers"] for f in model["fits"]}, {
+            1: ["elevation", "slope"], 2: ["dist_sea"], 3: ["slope"], 4: ["slope"], 5: ["dist_urban"]})
+        with self.assertRaisesRegex(Exception, "give a class and its layers"):
+            self.run_tool("suitability_logistic", given | {"FORMULAS": "elevation, slope"})
 
     def bare(self, made, given, folder):
         """The operator run by terraflux with only the settings `given` in the form (and those an output turns on),

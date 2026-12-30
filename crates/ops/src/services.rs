@@ -465,6 +465,19 @@ fn access_of(args: &Args, lu: &LandUse) -> Result<Vec<f32>> {
     }
 }
 
+/// The layer of a threat in a stack: the one of its name, else the only one of its name and a date (crops_2020).
+fn threat_layer<'a>(stack: &'a Stack, name: &str) -> Option<&'a Arc<Vec<f64>>> {
+    stack.by_name(name).or_else(|| {
+        let dated = |k: &Key| {
+            let k = k.to_string().to_lowercase();
+            k.strip_prefix(&name.to_lowercase()).is_some_and(|rest| !rest.chars().any(char::is_alphabetic))
+        };
+        let mut found = stack.keys.iter().zip(&stack.layers).filter(|(k, _)| dated(k));
+        let (_, layer) = found.next()?;
+        found.next().is_none().then_some(layer)
+    })
+}
+
 /// The threat maps of a scenario by name, as regions (1 where the threat is: a value other than 0).
 fn regions(stack: &Stack, threats: &[Threat], lu: &LandUse, scenario: &str) -> Result<Vec<Vec<u8>>> {
     if stack.grid.width != lu.map.grid.width || stack.grid.height != lu.map.grid.height {
@@ -473,9 +486,14 @@ fn regions(stack: &Stack, threats: &[Threat], lu: &LandUse, scenario: &str) -> R
     threats
         .iter()
         .map(|t| {
-            let v = stack
-                .by_name(&t.name)
-                .ok_or_else(|| Error::msg(format!("no {scenario} map of the threat {:?}", t.name)))?;
+            let v = threat_layer(stack, &t.name).ok_or_else(|| {
+                let names: Vec<String> = stack.keys.iter().map(|k| k.to_string()).collect();
+                Error::msg(format!(
+                    "no {scenario} map of the threat {:?}: name its layer as the threat (the layers: {})",
+                    t.name,
+                    names.join(", ")
+                ))
+            })?;
             if v.iter().any(|x| !x.is_nan() && !(0.0..=1.0).contains(x)) {
                 return Err(Error::msg(format!("the {scenario} map of {:?} must hold values from 0 to 1", t.name)));
             }
@@ -503,7 +521,11 @@ impl Operator for Habitat {
             Type::Table,
             "by class: lucode, habitat (0 to 1) and a column per threat (its sensitivity, 0 to 1)",
         ))
-        .input(PortSpec::new("threat_maps", Type::Stack, "the current map of each threat, by its name (0 to 1)"))
+        .input(PortSpec::new(
+            "threat_maps",
+            Type::Stack,
+            "the current map of each threat (0 to 1), by its name: crops, or with a date, crops_2020",
+        ))
         .input(PortSpec::optional("future", Type::Map, "a future land use"))
         .input(PortSpec::optional("future_threat_maps", Type::Stack, "the future's threat maps"))
         .input(PortSpec::optional("base", Type::Map, "a base land use, for the rarity"))
@@ -1251,4 +1273,24 @@ pub fn connectivity_index(args: &Args) -> Result<Outputs> {
     let w32: Vec<f32> = weight.data.iter().map(|&x| x as f32).collect();
     let con = connectivity(&weight_floor(&w32), &thresholds(&slope), &r, &channel, xcell.abs().powi(2))?;
     Ok(outputs([("map", f32_map(&m.grid, &con.ic))]))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_threat_finds_its_layer_with_or_without_a_date() {
+        let stack = |names: &[&str]| Stack {
+            grid: Arc::new(Grid::new(1, 1)),
+            keys: names.iter().map(|n| Key::Name((*n).to_string())).collect(),
+            layers: (0..names.len()).map(|k| Arc::new(vec![k as f64])).collect(),
+        };
+        let of = |names: &[&str], threat: &str| threat_layer(&stack(names), threat).map(|v| v[0]);
+        assert_eq!(of(&["roads", "crops"], "crops"), Some(1.0));
+        assert_eq!(of(&["crops_irrigated_2020", "Crops 2020"], "crops"), Some(1.0));
+        assert_eq!(of(&["crops_2020", "crops"], "crops"), Some(1.0), "its own name first");
+        assert_eq!(of(&["crops_2020", "crops_2040"], "crops"), None, "one of two dates is not guessed");
+        assert_eq!(of(&["old_crops"], "crops"), None);
+    }
 }

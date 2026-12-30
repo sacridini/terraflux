@@ -398,8 +398,11 @@ labels are always the form's; an unknown tool or field fails with a warning of t
 tool: fragmentation_fad            # the name in qgis/provider/terraflux_processing/catalog.json
 id: fad                            # for a later block: map: "@fad.map"
 with: { map: input.tif, window: 27 }     # only what the reader changes; files the page links under /data/
+                                   # (map_band: 2 reads that band of the file)
 make: [classes, stats]             # optional: other results than those made by default
-expect:                            # what comes out: the first column finds the row, rounded to the digits written
+save: { stats: windows.csv }       # optional: a result saved with a name, for a later tool that goes by names
+expect:                            # what comes out: the first column finds the row (and the next, when several rows have it), rounded to the digits written
+                                   # (vector: 196 alone is how many features or rows)
   stats: |
     window,intact_percent,average
     27,7.35,73.54
@@ -408,7 +411,7 @@ expect:                            # what comes out: the first column finds the 
 
 - Say what to open and why, and where a result is seen; the theory is above and is not repeated. The first section of a
   page links [the plugin's page](/app/qgis-plugin/). What the reader needs has a download: a map that only the library
-  ships goes to `static/data/`.
+  ships goes to `static/data/`. A block names a file of a linked zip by its own name, without the folder.
 - A graph's step without a tool of its own (a rule on two maps) is Terraflux's *Raster calculator* or a tool of QGIS.
   Parts on building models (loops, groups, plots) have no section.
 - `python website/tools/draft_qgis_blocks.py tutorials/<category>/<part>.md` drafts the blocks from the part's graphs, with

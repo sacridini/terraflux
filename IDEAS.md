@@ -6379,10 +6379,13 @@ QGIS já tem equivalentes, ou não fazem sentido lá.
    feito: dizer que a versão do QGIS está fora da faixa (o próprio QGIS recusa o plugin e diz por quê) e detectar o QGIS
    aberto (a mensagem sempre pede para reabri-lo).
 7. A página e o tutorial no site. **Feita a página** (2026-12-29): `website/content/app/qgis-plugin.md`, com a lista das
-   ferramentas tirada do catálogo (bloco `tfqgis`). **Começados os tutoriais** (2026-12-29): uma seção `### In QGIS` em
-   cada parte dos tutoriais, antes de `### In Python`, com o piloto nas três partes de "Fragmentation". Cada ferramenta é um
-   bloco `tfqgisrun` lido do catálogo; `website/tools/check_qgis_blocks.py` roda os blocos num QGIS e confere os números, e
-   `website/tools/qgis_shots.py` tira as figuras. Faltam as outras categorias e o tutorial de entrada "Terraflux in QGIS".
+   ferramentas tirada do catálogo (bloco `tfqgis`). **Feitos os tutoriais** (2026-12-30): uma seção `### In QGIS` em
+   cada parte de todas as categorias, antes de `### In Python` (fora: "Building models", que é do aplicativo, e as partes
+   sem o que fazer numa ferramenta), e o tutorial de entrada "Terraflux in QGIS" (a primeira ferramenta, um modelo do
+   QGIS pronto para baixar, um lote). Cada ferramenta é um bloco `tfqgisrun` lido do catálogo;
+   `website/tools/check_qgis_blocks.py` roda os blocos num QGIS e confere os números, e `website/tools/qgis_shots.py`
+   tira as figuras. Rodar as ferramentas com os dados dos tutoriais achou defeitos do plugin e dos operadores que a
+   suíte não via (as linhas de QGIS e as das tabelas no CHANGELOG).
 8. A versão 2 e as compostas. **Feito** (2026-12-29): 133 ferramentas, testadas no 3.34, 3.40, 3.44 e 4.4. Entraram
    superfícies e formas de relevo, o resto da hidrologia, estatística espacial, paisagens neutras, a validação de mudança
    simulada, as redes de habitat do MSPA, o ProtConn por região e em grade, movimento animal e priorização (prioritizr,
@@ -6393,7 +6396,7 @@ QGIS já tem equivalentes, ou não fazem sentido lá.
    caminhos de menor custo, caminhadas aleatórias, krigagem com o variograma ajustado, distribuição de espécies, objetos
    de uma imagem e a sua classificação. A simulação de mudança de uso não virou ferramenta: tem escolhas demais para um
    formulário, e "Run a Terraflux model" abre os modelos prontos. Só em inglês, como o Terraflux.
-   **Todos os operadores** (pedido do usuário, 2026-12-29; revoga o "Fora" acima e a frase sobre as simulações): 510
+   **Todos os operadores** (pedido do usuário, 2026-12-29; revoga o "Fora" acima e a frase sobre as simulações): 513
    ferramentas com 544 dos 559 operadores. Entraram as simulações de mudança de uso (Dinamica EGO, CLUE-S, PLUS, MOLUSCE,
    CLUMondo, FUTURES, CRAFTY, agentes), SWAT+, vetores, tabelas, rasters, relevo, objetos (também as correções à mão, por
    linhas e pontos desenhados, e as regras), movimento, espécies, Biodiverse, aprendizado de máquina, incerteza, lote,

@@ -24,11 +24,12 @@ help = "The quality of the habitat under the threats around it, and its rarity, 
 tags = ["invest", "threats", "biodiversity", "degradation"]
 shared = ["invest"]
 shown = ["threats", "half_saturation"]
-hidden = ["access"]
+kinds_inputs = { access = "layer" }
+geometry = { access = "polygon" }
 layers = { threat_maps = "names", future_threat_maps = "names", base_threat_maps = "names" }
 kinds = { threats = "table" }
-names = { sensitivity = "Sensitivity of each class", threat_maps = "Threat maps", future = "Future land use map", future_threat_maps = "Future threat maps", base = "Base land use map (for the rarity)", base_threat_maps = "Threat maps of the base", threats = "Threats table", half_saturation = "Half-saturation constant" }
-docs = { threat_maps = "A raster per threat, each layer named as its threat in the table.", threats = "InVEST's threats table: threat, max_dist, weight and decay." }
+names = { sensitivity = "Sensitivity of each class", threat_maps = "Threat maps", future = "Future land use map", future_threat_maps = "Future threat maps", base = "Base land use map (for the rarity)", base_threat_maps = "Threat maps of the base", access = "Access to the threats", threats = "Threats table", half_saturation = "Half-saturation constant" }
+docs = { access = "How much of the threats reaches each place, from 0 (well protected) to 1: polygons with a field named access (1 outside them), or a raster.", threat_maps = "A raster per threat, each layer named as its threat in the table, with or without a date: crops, crops_2020.", threats = "InVEST's threats table: threat, max_dist, weight and decay." }
 defaults = { half_saturation = 0.05 }
 create = ["quality"]
 output_names = { quality = "Habitat quality", degradation = "Degradation", threats = "Degradation by threat", quality_future = "Future habitat quality", degradation_future = "Future degradation", quality_base = "Habitat quality of the base", degradation_base = "Degradation of the base", rarity = "Rarity", rarity_future = "Future rarity", rarity_table = "Rarity by class" }
@@ -41,8 +42,10 @@ help = "The nitrogen and phosphorus that reach the streams, as InVEST's nutrient
 tags = ["invest", "nutrient", "nitrogen", "phosphorus", "water quality"]
 shared = ["invest"]
 shown = ["threshold", "nitrogen", "phosphorus"]
-hidden = ["load_type_n", "load_type_p", "runoff_proxy_mean"]
-names = { runoff_proxy = "Runoff proxy", nitrogen = "Model nitrogen", phosphorus = "Model phosphorus", subsurface_critical_length = "Subsurface critical length of nitrogen (m)", subsurface_efficiency = "Largest subsurface retention of nitrogen" }
+hidden = ["runoff_proxy_mean"]
+names = { runoff_proxy = "Runoff proxy", nitrogen = "Model nitrogen", phosphorus = "Model phosphorus", subsurface_critical_length = "Subsurface critical length of nitrogen (m)", subsurface_efficiency = "Largest subsurface retention of nitrogen", load_type_n = "Nitrogen loads are", load_type_p = "Phosphorus loads are" }
+choices = { load_type_n = ["measured-runoff", "application-rate"], load_type_p = ["measured-runoff", "application-rate"] }
+docs = { load_type_n = "What the loads of the table are, for every class: what the runoff carries, or what is applied (then multiplied by 1 - eff_n). Not set: the column load_type_n of the biophysical table says it for each class; without it, measured runoff.", load_type_p = "The same for phosphorus (load_type_p)." }
 defaults = { threshold = 1000, subsurface_critical_length = 200, subsurface_efficiency = 0.8 }
 skip = ["runoff_proxy_mean"]
 create = ["n_total_export", "p_surface_export", "watershed_table"]

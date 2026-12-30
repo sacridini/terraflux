@@ -2702,3 +2702,23 @@ fn the_out_of_bag_error_needs_a_forest_with_bootstrap() {
         assert!(e.contains(want), "{e}");
     }
 }
+
+/// The classes learnt from a column of text go by their names in the table predicted, also after the model's file.
+#[test]
+fn the_classes_of_a_table_keep_their_names() {
+    let mut t = Table::new(["ndvi", "class"].map(String::from).to_vec());
+    t.labels.insert("class".into(), ["water", "forest"].map(String::from).to_vec());
+    t.rows = (0..40).map(|i| if i % 2 == 0 { vec![-0.5 - i as f64 * 0.01, 1.0] } else { vec![0.5, 2.0] }).collect();
+    let fit =
+        run("ml.fit", vec![("table", Value::Table(t))], serde_json::json!({ "column": "class", "n_estimators": 5 }));
+    let Value::MlModel(m) = &fit["model"] else { panic!("model") };
+    let text = serde_json::to_string(&**m).unwrap();
+    let again = Value::MlModel(Arc::new(serde_json::from_str(&text).unwrap()));
+    let mut rows = Table::new(vec!["ndvi".into()]);
+    rows.rows = vec![vec![-0.6], vec![0.5]];
+    let out = run("ml.predict", vec![("model", again), ("table", Value::Table(rows))], serde_json::json!({}));
+    let Value::Table(p) = &out["table"] else { panic!("table") };
+    assert_eq!(p.columns[..4], ["ndvi", "prediction", "p_water", "p_forest"].map(String::from));
+    let named: Vec<_> = p.rows.iter().map(|r| p.label("prediction", r[1]).unwrap()).collect();
+    assert_eq!(named, ["water", "forest"]);
+}

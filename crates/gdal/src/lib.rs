@@ -1274,7 +1274,12 @@ fn write_layer(path: &Path, layer: &str, v: &Vector, integers: &[String], append
             Some(Geometry::Polygon(_) | Geometry::MultiPolygon(_)) => 6,
             _ => 0,
         };
-        let lyr = unsafe { (a.GDALDatasetCreateLayer)(ds, cstr(layer).as_ptr(), srs, gtype, std::ptr::null_mut()) };
+        // (a field may be called fid, as in a table exported from a GeoPackage, whose own key has that name)
+        let key = cstr("FID=ogc_fid");
+        let mut options = [key.as_ptr().cast_mut(), std::ptr::null_mut()];
+        let taken = vector_driver(path)? == "GPKG" && v.attributes.iter().any(|(n, _)| n.eq_ignore_ascii_case("fid"));
+        let options = if taken { options.as_mut_ptr() } else { std::ptr::null_mut() };
+        let lyr = unsafe { (a.GDALDatasetCreateLayer)(ds, cstr(layer).as_ptr(), srs, gtype, options) };
         if !srs.is_null() {
             unsafe { (a.OSRDestroySpatialReference)(srs) };
         }

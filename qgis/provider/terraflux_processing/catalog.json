@@ -12677,6 +12677,14 @@
      "advanced": true
     },
     {
+     "name": "ranges",
+     "kind": "by_class",
+     "required": false,
+     "label": "Step of each driver",
+     "doc": "By name, for the drivers that need one of their own (dist_roads: 250, slope: 2). The others keep the step above.",
+     "advanced": true
+    },
+    {
      "name": "categorical",
      "kind": "list",
      "required": false,
@@ -12857,6 +12865,9 @@
      "increment": [
       "woe.increment"
      ],
+     "ranges": [
+      "woe.ranges"
+     ],
      "categorical": [
       "woe.categorical"
      ],
@@ -12997,6 +13008,14 @@
      "advanced": true
     },
     {
+     "name": "ranges",
+     "kind": "by_class",
+     "required": false,
+     "label": "Step of each driver",
+     "doc": "By name, for the drivers that need one of their own (dist_roads: 250, slope: 2). The others keep the step above.",
+     "advanced": true
+    },
+    {
      "name": "categorical",
      "kind": "list",
      "required": false,
@@ -13118,6 +13137,9 @@
      ],
      "increment": [
       "fit.increment"
+     ],
+     "ranges": [
+      "fit.ranges"
      ],
      "categorical": [
       "fit.categorical"
@@ -13487,6 +13509,14 @@
    ],
    "params": [
     {
+     "name": "formulas",
+     "kind": "class_lists",
+     "required": false,
+     "label": "Drivers of each class",
+     "doc": "A line for each class (1: elevation, slope), with the names of the layers. Empty: every class on every driver.",
+     "advanced": true
+    },
+    {
      "name": "maxit",
      "kind": "integer",
      "required": false,
@@ -13545,6 +13575,9 @@
      ]
     },
     "settings": {
+     "formulas": [
+      "fit.formulas"
+     ],
      "maxit": [
       "fit.maxit"
      ],
@@ -13814,6 +13847,14 @@
      "advanced": true
     },
     {
+     "name": "formulas",
+     "kind": "class_lists",
+     "required": false,
+     "label": "Drivers of each class",
+     "doc": "A line for each class (1: elevation, slope), with the names of the layers. Empty: every class on every driver.",
+     "advanced": true
+    },
+    {
      "name": "allowed",
      "kind": "matrix",
      "required": false,
@@ -14013,6 +14054,9 @@
      "elasticity": [
       "allocate.elasticity"
      ],
+     "formulas": [
+      "fit.formulas"
+     ],
      "allowed": [
       "allocate.allowed"
      ],
@@ -14159,6 +14203,14 @@
      "required": false,
      "label": "Demand of each region (table)",
      "doc": "As the demand of your own, with one more column, region.",
+     "advanced": true
+    },
+    {
+     "name": "formulas",
+     "kind": "class_lists",
+     "required": false,
+     "label": "Drivers of each class",
+     "doc": "A line for each class (1: elevation, slope), with the names of the layers. Empty: every class on every driver.",
      "advanced": true
     },
     {
@@ -14326,6 +14378,9 @@
      ],
      "regional_table": [
       "regional.*"
+     ],
+     "formulas": [
+      "fit.formulas"
      ],
      "allowed": [
       "allocate.allowed"
@@ -18766,7 +18821,8 @@
      "kind": "raster",
      "required": true,
      "label": "Land cover map",
-     "doc": "A map of classes (its zones) or a stack (a row per layer), or rasters on disk"
+     "doc": "A map of classes (its zones) or a stack (a row per layer), or rasters on disk",
+     "every_band": true
     },
     {
      "name": "plots",
@@ -21031,7 +21087,7 @@
     {
      "name": "predictor",
      "kind": "field",
-     "required": true,
+     "required": false,
      "label": "Field whose effect is drawn",
      "doc": "For the partial dependence.",
      "advanced": false,
@@ -24506,8 +24562,7 @@
       "m/h",
       "km/d"
      ],
-     "whole": false,
-     "default": "km/d"
+     "whole": false
     },
     {
      "name": "column",
@@ -25970,7 +26025,7 @@
      "kind": "layers",
      "required": true,
      "label": "Rasters of covariates",
-     "doc": "Rasters on one grid, north up, with names without spaces. Each layer goes by its name.",
+     "doc": "Rasters on one grid, north up, with names without spaces. The columns are cov_ and the name (cov alone with one raster). Each layer goes by its name.",
      "named": "names"
     }
    ],
@@ -26217,6 +26272,21 @@
      "doc": "The seed of R's generator (1)",
      "advanced": true,
      "default": 1
+    },
+    {
+     "name": "where",
+     "kind": "choice",
+     "required": false,
+     "label": "Values taken at",
+     "doc": "The end of each step, its start, or both: with both, the names in the model end in _start and _end (cov_elevation_end).",
+     "advanced": true,
+     "choices": [
+      "end",
+      "start",
+      "both"
+     ],
+     "whole": false,
+     "default": "end"
     },
     {
      "name": "transform",
@@ -26480,6 +26550,9 @@
      ],
      "seed": [
       "random.seed"
+     ],
+     "where": [
+      "values.where"
      ],
      "formula": [
       "fit.formula"
@@ -27856,15 +27929,6 @@
      "label": "Distances",
      "doc": "A row for each pair: a, b (the names of the bands) and distance",
      "create": true,
-     "needs": [],
-     "sets": {}
-    },
-    {
-     "name": "distance",
-     "kind": "number",
-     "label": "Distance (two maps)",
-     "doc": "The distance, when there are two UDs",
-     "create": false,
      "needs": [],
      "sets": {}
     }
@@ -30133,7 +30197,8 @@
      "kind": "raster",
      "required": true,
      "label": "Image",
-     "doc": "One band or several."
+     "doc": "One band or several.",
+     "every_band": true
     }
    ],
    "params": [
@@ -30271,7 +30336,8 @@
      "kind": "raster",
      "required": true,
      "label": "Image",
-     "doc": "One band or several."
+     "doc": "One band or several.",
+     "every_band": true
     },
     {
      "name": "samples",
@@ -30503,7 +30569,8 @@
      "kind": "raster",
      "required": true,
      "label": "Image",
-     "doc": "The image the objects' attributes are measured on. A layer of several bands."
+     "doc": "The image the objects' attributes are measured on. A layer of several bands.",
+     "every_band": true
     }
    ],
    "params": [
@@ -30585,7 +30652,9 @@
      "ids.objects": "do.objects",
      "outlines.objects": "do.objects"
     },
-    "fixed": {},
+    "fixed": {
+     "read.numbers": true
+    },
     "inputs": {
      "map": [
       "read.map"
@@ -30642,7 +30711,8 @@
      "kind": "raster",
      "required": true,
      "label": "Image",
-     "doc": "One band or several."
+     "doc": "One band or several.",
+     "every_band": true
     },
     {
      "name": "bounds",
@@ -30800,7 +30870,8 @@
      "kind": "raster",
      "required": true,
      "label": "Image",
-     "doc": "One band or several."
+     "doc": "One band or several.",
+     "every_band": true
     },
     {
      "name": "bounds",
@@ -30947,7 +31018,8 @@
      "kind": "raster",
      "required": true,
      "label": "Image",
-     "doc": "One band or several."
+     "doc": "One band or several.",
+     "every_band": true
     },
     {
      "name": "bounds",
@@ -31112,7 +31184,8 @@
      "kind": "raster",
      "required": true,
      "label": "Image",
-     "doc": "One band or several."
+     "doc": "One band or several.",
+     "every_band": true
     },
     {
      "name": "bounds",
@@ -31284,7 +31357,8 @@
      "kind": "raster",
      "required": true,
      "label": "Image",
-     "doc": "One band or several."
+     "doc": "One band or several.",
+     "every_band": true
     },
     {
      "name": "bounds",
@@ -31444,7 +31518,8 @@
      "kind": "raster",
      "required": true,
      "label": "Image",
-     "doc": "One band or several."
+     "doc": "One band or several.",
+     "every_band": true
     },
     {
      "name": "seeds",
@@ -31673,7 +31748,8 @@
      "kind": "raster",
      "required": true,
      "label": "Image",
-     "doc": "One band or several."
+     "doc": "One band or several.",
+     "every_band": true
     },
     {
      "name": "markers",
@@ -31846,7 +31922,8 @@
      "kind": "raster",
      "required": true,
      "label": "Image",
-     "doc": "One band or several."
+     "doc": "One band or several.",
+     "every_band": true
     },
     {
      "name": "bounds",
@@ -31980,7 +32057,8 @@
      "kind": "raster",
      "required": true,
      "label": "Image",
-     "doc": "One band or several."
+     "doc": "One band or several.",
+     "every_band": true
     },
     {
      "name": "bounds",
@@ -32093,7 +32171,8 @@
      "kind": "raster",
      "required": true,
      "label": "Image",
-     "doc": "One band or several."
+     "doc": "One band or several.",
+     "every_band": true
     },
     {
      "name": "bounds",
@@ -32266,7 +32345,8 @@
      "kind": "raster",
      "required": true,
      "label": "Image",
-     "doc": "One band or several."
+     "doc": "One band or several.",
+     "every_band": true
     },
     {
      "name": "reference",
@@ -32495,7 +32575,8 @@
      "kind": "raster",
      "required": true,
      "label": "Image",
-     "doc": "One band or several."
+     "doc": "One band or several.",
+     "every_band": true
     },
     {
      "name": "map",
@@ -32574,7 +32655,9 @@
      "outlines.objects": "attributes.objects",
      "do.objects": "read.objects"
     },
-    "fixed": {},
+    "fixed": {
+     "read.numbers": true
+    },
     "inputs": {
      "image": [
       "do.image",
@@ -32742,7 +32825,8 @@
      "kind": "raster",
      "required": true,
      "label": "Image",
-     "doc": "One band or several."
+     "doc": "One band or several.",
+     "every_band": true
     }
    ],
    "params": [
@@ -32928,7 +33012,9 @@
      "do.objects": "read.objects",
      "outlines.objects": "do.objects"
     },
-    "fixed": {},
+    "fixed": {
+     "read.numbers": true
+    },
     "inputs": {
      "map": [
       "read.map"
@@ -32977,7 +33063,8 @@
      "kind": "raster",
      "required": true,
      "label": "Image",
-     "doc": "The image the objects' attributes are measured on. A layer of several bands."
+     "doc": "The image the objects' attributes are measured on. A layer of several bands.",
+     "every_band": true
     }
    ],
    "params": [
@@ -33041,7 +33128,9 @@
      "ids.objects": "do.objects",
      "outlines.objects": "do.objects"
     },
-    "fixed": {},
+    "fixed": {
+     "read.numbers": true
+    },
     "inputs": {
      "map": [
       "read.map"
@@ -33102,7 +33191,8 @@
      "kind": "raster",
      "required": true,
      "label": "Image",
-     "doc": "The image the objects' attributes are measured on. A layer of several bands."
+     "doc": "The image the objects' attributes are measured on. A layer of several bands.",
+     "every_band": true
     }
    ],
    "params": [
@@ -33204,7 +33294,9 @@
      "ids.objects": "do.objects",
      "outlines.objects": "do.objects"
     },
-    "fixed": {},
+    "fixed": {
+     "read.numbers": true
+    },
     "inputs": {
      "map": [
       "read.map"
@@ -33277,7 +33369,8 @@
      "kind": "raster",
      "required": true,
      "label": "Image",
-     "doc": "The image the objects' attributes are measured on. A layer of several bands."
+     "doc": "The image the objects' attributes are measured on. A layer of several bands.",
+     "every_band": true
     },
     {
      "name": "samples",
@@ -33396,7 +33489,9 @@
      "ids.objects": "do.objects",
      "outlines.objects": "do.objects"
     },
-    "fixed": {},
+    "fixed": {
+     "read.numbers": true
+    },
     "inputs": {
      "map": [
       "read.map"
@@ -33467,7 +33562,8 @@
      "kind": "raster",
      "required": true,
      "label": "Image",
-     "doc": "The image the objects' attributes are measured on. A layer of several bands."
+     "doc": "The image the objects' attributes are measured on. A layer of several bands.",
+     "every_band": true
     },
     {
      "name": "table",
@@ -33539,7 +33635,9 @@
      "ids.objects": "do.objects",
      "outlines.objects": "do.objects"
     },
-    "fixed": {},
+    "fixed": {
+     "read.numbers": true
+    },
     "inputs": {
      "map": [
       "read.map"
@@ -33601,7 +33699,8 @@
      "kind": "raster",
      "required": true,
      "label": "Image",
-     "doc": "The image the objects' attributes are measured on. A layer of several bands."
+     "doc": "The image the objects' attributes are measured on. A layer of several bands.",
+     "every_band": true
     }
    ],
    "params": [
@@ -33736,7 +33835,9 @@
      "ids.objects": "do.objects",
      "outlines.objects": "do.objects"
     },
-    "fixed": {},
+    "fixed": {
+     "read.numbers": true
+    },
     "inputs": {
      "map": [
       "read.map"
@@ -33817,7 +33918,8 @@
      "kind": "raster",
      "required": true,
      "label": "Image",
-     "doc": "The image the objects' attributes are measured on. A layer of several bands."
+     "doc": "The image the objects' attributes are measured on. A layer of several bands.",
+     "every_band": true
     },
     {
      "name": "mask",
@@ -33937,7 +34039,9 @@
      "ids.objects": "do.objects",
      "outlines.objects": "do.objects"
     },
-    "fixed": {},
+    "fixed": {
+     "read.numbers": true
+    },
     "inputs": {
      "map": [
       "read.map"
@@ -34015,7 +34119,8 @@
      "kind": "raster",
      "required": true,
      "label": "Image",
-     "doc": "The image the objects' attributes are measured on. A layer of several bands."
+     "doc": "The image the objects' attributes are measured on. A layer of several bands.",
+     "every_band": true
     },
     {
      "name": "surface",
@@ -34144,7 +34249,9 @@
      "ids.objects": "do.objects",
      "outlines.objects": "do.objects"
     },
-    "fixed": {},
+    "fixed": {
+     "read.numbers": true
+    },
     "inputs": {
      "map": [
       "read.map"
@@ -34225,7 +34332,8 @@
      "kind": "raster",
      "required": true,
      "label": "Image",
-     "doc": "The image the objects' attributes are measured on. A layer of several bands."
+     "doc": "The image the objects' attributes are measured on. A layer of several bands.",
+     "every_band": true
     }
    ],
    "params": [
@@ -34291,6 +34399,7 @@
      "outlines.objects": "do.objects"
     },
     "fixed": {
+     "read.numbers": true,
      "do.by": "condition"
     },
     "inputs": {
@@ -34354,7 +34463,8 @@
      "kind": "raster",
      "required": true,
      "label": "Image",
-     "doc": "Any image on the same grid, for the objects' own attributes."
+     "doc": "Any image on the same grid, for the objects' own attributes.",
+     "every_band": true
     },
     {
      "name": "series",
@@ -34497,7 +34607,9 @@
      "ids.objects": "do.objects",
      "outlines.objects": "do.objects"
     },
-    "fixed": {},
+    "fixed": {
+     "read.numbers": true
+    },
     "inputs": {
      "map": [
       "read.map"
@@ -35239,7 +35351,8 @@
      "kind": "raster",
      "required": true,
      "label": "Image",
-     "doc": "One band or several."
+     "doc": "One band or several.",
+     "every_band": true
     },
     {
      "name": "samples",
@@ -35441,7 +35554,8 @@
      "kind": "raster",
      "required": true,
      "label": "Image",
-     "doc": "One band or several."
+     "doc": "One band or several.",
+     "every_band": true
     },
     {
      "name": "samples",
@@ -35692,14 +35806,16 @@
      "kind": "raster",
      "required": true,
      "label": "Image of the first date",
-     "doc": "One band or several, on the grid of the second date."
+     "doc": "One band or several, on the grid of the second date.",
+     "every_band": true
     },
     {
      "name": "after",
      "kind": "raster",
      "required": true,
      "label": "Image of the second date",
-     "doc": "One band or several."
+     "doc": "One band or several.",
+     "every_band": true
     },
     {
      "name": "samples_before",
@@ -36195,7 +36311,8 @@
      "kind": "raster",
      "required": true,
      "label": "Image",
-     "doc": "The image the objects' attributes are measured on. A layer of several bands."
+     "doc": "The image the objects' attributes are measured on. A layer of several bands.",
+     "every_band": true
     }
    ],
    "params": [
@@ -36317,7 +36434,9 @@
      "ids.objects": "attributes.objects",
      "outlines.objects": "attributes.objects"
     },
-    "fixed": {},
+    "fixed": {
+     "read.numbers": true
+    },
     "inputs": {
      "map": [
       "read.map"
@@ -36383,7 +36502,8 @@
      "kind": "raster",
      "required": true,
      "label": "Image",
-     "doc": "The image the objects' attributes are measured on. A layer of several bands."
+     "doc": "The image the objects' attributes are measured on. A layer of several bands.",
+     "every_band": true
     }
    ],
    "params": [
@@ -36417,7 +36537,7 @@
     {
      "name": "map",
      "kind": "raster",
-     "label": "Objects (numbers)",
+     "label": "Classes (numbers, in the order of the table)",
      "doc": "The class (1.. in the list) of each cell's object, no value if none",
      "create": true,
      "needs": [],
@@ -36457,7 +36577,9 @@
      "ids.objects": "do.objects",
      "outlines.objects": "do.objects"
     },
-    "fixed": {},
+    "fixed": {
+     "read.numbers": true
+    },
     "inputs": {
      "map": [
       "read.map"
@@ -36665,7 +36787,8 @@
      "kind": "raster",
      "required": true,
      "label": "Image",
-     "doc": "One band or several."
+     "doc": "One band or several.",
+     "every_band": true
     },
     {
      "name": "prompts",
@@ -36907,7 +37030,8 @@
      "kind": "raster",
      "required": true,
      "label": "Image",
-     "doc": "The image the objects' attributes are measured on. A layer of several bands."
+     "doc": "The image the objects' attributes are measured on. A layer of several bands.",
+     "every_band": true
     }
    ],
    "params": [
@@ -36998,7 +37122,9 @@
      "ids.objects": "do.objects",
      "outlines.objects": "do.objects"
     },
-    "fixed": {},
+    "fixed": {
+     "read.numbers": true
+    },
     "inputs": {
      "map": [
       "read.map"
@@ -37928,7 +38054,8 @@
      "kind": "raster",
      "required": true,
      "label": "Planning units (a map)",
-     "doc": "The cells with a value are the planning units (the cost map)."
+     "doc": "The cells with a value are the planning units (the cost map).",
+     "every_band": true
     }
    ],
    "params": [],
@@ -37964,7 +38091,8 @@
      "kind": "raster",
      "required": true,
      "label": "Planning units (a map)",
-     "doc": "The cells with a value are the planning units (the cost map)."
+     "doc": "The cells with a value are the planning units (the cost map).",
+     "every_band": true
     }
    ],
    "params": [
@@ -38010,7 +38138,8 @@
      "kind": "raster",
      "required": true,
      "label": "Planning units (a map)",
-     "doc": "The cells with a value are the planning units (the cost map)."
+     "doc": "The cells with a value are the planning units (the cost map).",
+     "every_band": true
     }
    ],
    "params": [
@@ -38056,7 +38185,8 @@
      "kind": "raster",
      "required": true,
      "label": "Planning units (a map)",
-     "doc": "The cells with a value are the planning units (the cost map)."
+     "doc": "The cells with a value are the planning units (the cost map).",
+     "every_band": true
     },
     {
      "name": "y",
@@ -38156,7 +38286,8 @@
      "kind": "raster",
      "required": true,
      "label": "Planning units (a map)",
-     "doc": "The cells with a value are the planning units (the cost map)."
+     "doc": "The cells with a value are the planning units (the cost map).",
+     "every_band": true
     },
     {
      "name": "resistance",
@@ -38273,7 +38404,8 @@
      "kind": "raster",
      "required": true,
      "label": "Planning units (a map)",
-     "doc": "The cells with a value are the planning units (the cost map)."
+     "doc": "The cells with a value are the planning units (the cost map).",
+     "every_band": true
     }
    ],
    "params": [],
@@ -39712,9 +39844,9 @@
    "params": [
     {
      "name": "path",
-     "kind": "text",
+     "kind": "file",
      "required": true,
-     "label": "Zonation settings file .z5 (path)",
+     "label": "Zonation settings file (.z5)",
      "doc": "The project's settings file (.z5)",
      "advanced": false
     },
@@ -39749,9 +39881,9 @@
     },
     {
      "name": "output",
-     "kind": "text",
+     "kind": "folder",
      "required": false,
-     "label": "Folder for z5's own output files (path)",
+     "label": "Folder for z5's own output files",
      "doc": "A folder for z5's output files: rankmap.tif, feature_curves.csv, summary_curves.csv, feature_density_curves.csv, group_curves.csv (with -g) and features_info.csv; with -p the files of the calls in post_processing/ and with -s/-e impacts/; the same digits as z5",
      "advanced": true
     }
@@ -39906,8 +40038,8 @@
      "kind": "layers",
      "required": true,
      "label": "Maps or bands",
-     "doc": "The stack (or the bands of a file).",
-     "named": "order"
+     "doc": "The stack (or the bands of a file). Of a file of several bands, every one.",
+     "named": "bands"
     }
    ],
    "params": [
@@ -41764,10 +41896,10 @@
    "params": [
     {
      "name": "folder",
-     "kind": "text",
+     "kind": "folder",
      "required": true,
-     "label": "Folder of the tiles (or a pattern, such as C:/tiles/*.tif)",
-     "doc": "The path typed or pasted: every raster in it is a tile.",
+     "label": "Folder of the tiles",
+     "doc": "Every raster in it is a tile. A pattern can be typed too: C:/tiles/*.tif.",
      "advanced": false
     },
     {
@@ -42641,7 +42773,7 @@
     {
      "name": "map",
      "kind": "raster",
-     "label": "Ruggedness",
+     "label": "Ruggedness (TRI)",
      "doc": "The TRI",
      "create": true,
      "needs": [],
@@ -43749,7 +43881,7 @@
      "kind": "list",
      "required": false,
      "label": "Weights of the benefits",
-     "doc": "A number for each layer of the benefits, separated by commas. Empty: 1 each.",
+     "doc": "A number for each layer of the benefits (in the order of their names), separated by commas. Empty: 1 each.",
      "advanced": true
     },
     {
@@ -44110,7 +44242,7 @@
      "kind": "list",
      "required": false,
      "label": "Weights of the benefits",
-     "doc": "A number for each layer of the benefits, separated by commas. Empty: 1 each.",
+     "doc": "A number for each layer of the benefits (in the order of their names), separated by commas. Empty: 1 each.",
      "advanced": true
     },
     {
@@ -44406,7 +44538,7 @@
      "kind": "list",
      "required": false,
      "label": "Weights of the benefits",
-     "doc": "A number for each layer of the benefits, separated by commas. Empty: 1 each.",
+     "doc": "A number for each layer of the benefits (in the order of their names), separated by commas. Empty: 1 each.",
      "advanced": true
     },
     {
@@ -45358,7 +45490,7 @@
      "kind": "layers",
      "required": true,
      "label": "Threat maps",
-     "doc": "A raster per threat, each layer named as its threat in the table. Each layer goes by its name.",
+     "doc": "A raster per threat, each layer named as its threat in the table, with or without a date: crops, crops_2020. Each layer goes by its name.",
      "named": "names"
     },
     {
@@ -45390,6 +45522,14 @@
      "label": "Threat maps of the base",
      "doc": "The base's threat maps (optional). Each layer goes by its name.",
      "named": "names"
+    },
+    {
+     "name": "access",
+     "kind": "layer",
+     "required": false,
+     "label": "Access to the threats",
+     "doc": "How much of the threats reaches each place, from 0 (well protected) to 1: polygons with a field named access (1 outside them), or a raster.",
+     "geometry": "polygon"
     }
    ],
    "params": [
@@ -45563,7 +45703,7 @@
      "kind": "table",
      "required": true,
      "label": "Biophysical table",
-     "doc": "By class: lucode, load_n, eff_n, crit_len_n, proportion_subsurface_n (nitrogen); load_p, eff_p, crit_len_p (phosphorus)"
+     "doc": "By class: lucode, load_n, eff_n, crit_len_n, proportion_subsurface_n (nitrogen); load_p, eff_p, crit_len_p (phosphorus); optionally InVEST's load_type_n and load_type_p"
     },
     {
      "name": "watersheds",
@@ -45628,6 +45768,32 @@
      "doc": "That largest retention, 0 to 1",
      "advanced": true,
      "default": 0.8
+    },
+    {
+     "name": "load_type_n",
+     "kind": "choice",
+     "required": false,
+     "label": "Nitrogen loads are",
+     "doc": "What the loads of the table are, for every class: what the runoff carries, or what is applied (then multiplied by 1 - eff_n). Not set: the column load_type_n of the biophysical table says it for each class; without it, measured runoff.",
+     "advanced": true,
+     "choices": [
+      "measured-runoff",
+      "application-rate"
+     ],
+     "whole": false
+    },
+    {
+     "name": "load_type_p",
+     "kind": "choice",
+     "required": false,
+     "label": "Phosphorus loads are",
+     "doc": "The same for phosphorus (load_type_p).",
+     "advanced": true,
+     "choices": [
+      "measured-runoff",
+      "application-rate"
+     ],
+     "whole": false
     },
     {
      "name": "method",
@@ -48145,10 +48311,53 @@
      "name": "folds",
      "kind": "integer",
      "required": false,
-     "label": "Spatial blocks of the cross-validation",
-     "doc": "K spatial blocks (5), or {method: blocks, quadrants, checkerboard, random, jackknife or clusters, and its settings}; blocks take size \"auto\" (the predictors' range of autocorrelation)",
+     "label": "Folds of the cross-validation",
+     "doc": "",
      "advanced": true,
      "default": 5
+    },
+    {
+     "name": "fold_method",
+     "kind": "choice",
+     "required": false,
+     "label": "Folds are",
+     "doc": "Blocks of land (default), at random, the four quadrants, a checkerboard, clusters of the records, or a fold for each record.",
+     "advanced": true,
+     "choices": [
+      "blocks",
+      "random",
+      "quadrants",
+      "checkerboard",
+      "clusters",
+      "jackknife"
+     ],
+     "whole": false,
+     "default": "blocks"
+    },
+    {
+     "name": "block_size",
+     "kind": "number",
+     "required": false,
+     "label": "Side of the blocks (m)",
+     "doc": "Empty: chosen from the extent of the records.",
+     "advanced": true
+    },
+    {
+     "name": "trees",
+     "kind": "integer",
+     "required": false,
+     "label": "Trees (random forest)",
+     "doc": "Random_forest: the trees (default 100)",
+     "advanced": true,
+     "default": 100
+    },
+    {
+     "name": "depth",
+     "kind": "integer",
+     "required": false,
+     "label": "Deepest tree (random forest)",
+     "doc": "Empty: trees grow to the end.",
+     "advanced": true
     },
     {
      "name": "regmult",
@@ -48225,7 +48434,7 @@
      "name": "importance",
      "kind": "table",
      "label": "Importance of the predictors",
-     "doc": "Importance and sd per predictor, the most important first",
+     "doc": "Predictor, importance and sd, the most important first",
      "create": true,
      "needs": [],
      "sets": {}
@@ -48244,6 +48453,25 @@
      "kind": "table",
      "label": "Records used",
      "doc": "X, y, presence, the predictors and the fold",
+     "create": false,
+     "needs": [],
+     "sets": {}
+    },
+    {
+     "name": "report",
+     "kind": "table",
+     "label": "Preparation, step by step",
+     "doc": "Per step: the presences, those removed and why",
+     "create": false,
+     "needs": [],
+     "sets": {},
+     "of": "report"
+    },
+    {
+     "name": "predictions",
+     "kind": "table",
+     "label": "Predictions for the records left out",
+     "doc": "With cross-validation, the records with a column prediction: the suitability from the model fitted without the record's fold (none in fold 0), to score the model on what it did not see or to feed a model stacked on it (an ensemble, a calibration, the distance to an expert range: Merow et al. 2017)",
      "create": false,
      "needs": [],
      "sets": {}
@@ -48309,7 +48537,19 @@
       "records.background"
      ],
      "folds": [
-      "records.folds"
+      "records.folds.k"
+     ],
+     "fold_method": [
+      "records.folds.method"
+     ],
+     "block_size": [
+      "records.folds.size"
+     ],
+     "trees": [
+      "model.n_estimators"
+     ],
+     "depth": [
+      "model.max_depth"
      ],
      "regmult": [
       "model.regmult"
@@ -48332,6 +48572,8 @@
      "importance": "importance.importance",
      "curves": "curves.curves",
      "records": "records.records",
+     "report": "records.report",
+     "predictions": "model.predictions",
      "threshold": "model.threshold"
     }
    }
@@ -48635,7 +48877,8 @@
      "kind": "raster",
      "required": true,
      "label": "Map whose cells count",
-     "doc": "A map or a stack: its grid"
+     "doc": "A map or a stack: its grid",
+     "every_band": true
     }
    ],
    "params": [
@@ -49548,7 +49791,8 @@
      "kind": "raster",
      "required": true,
      "label": "Map whose cells are the squares",
-     "doc": "Any map of the environment."
+     "doc": "Any map of the environment.",
+     "every_band": true
     }
    ],
    "params": [
@@ -50055,7 +50299,8 @@
      "kind": "raster",
      "required": true,
      "label": "Suitability map",
-     "doc": "The predictors: a stack (by name) or a map"
+     "doc": "The predictors: a stack (by name) or a map",
+     "every_band": true
     },
     {
      "name": "presences",
@@ -50286,7 +50531,8 @@
      "kind": "raster",
      "required": true,
      "label": "Suitability map",
-     "doc": "The predictors: a stack (by name) or a map"
+     "doc": "The predictors: a stack (by name) or a map",
+     "every_band": true
     },
     {
      "name": "train",
@@ -50387,10 +50633,17 @@
     {
      "name": "reference",
      "kind": "layers",
-     "required": true,
+     "required": false,
      "label": "Environment the model knows",
      "doc": "A map for each variable. Each layer goes by its name.",
      "named": "names"
+    },
+    {
+     "name": "records",
+     "kind": "table",
+     "required": false,
+     "label": "Or the records the model learnt from",
+     "doc": "A table with a column for each variable: the Records used of a distribution model."
     },
     {
      "name": "env",
@@ -50422,7 +50675,33 @@
      "needs": [],
      "sets": {}
     }
-   ]
+   ],
+   "flow": {
+    "nodes": {
+     "do": "sdm.mess"
+    },
+    "wires": {},
+    "fixed": {},
+    "inputs": {
+     "reference": [
+      "do.reference"
+     ],
+     "records": [
+      "do.reference"
+     ],
+     "env": [
+      "do.env"
+     ]
+    },
+    "settings": {
+     "full": [
+      "do.full"
+     ]
+    },
+    "results": {
+     "result": "do.result"
+    }
+   }
   },
   {
    "op": "sdm.mop",
@@ -50443,10 +50722,17 @@
     {
      "name": "reference",
      "kind": "layers",
-     "required": true,
+     "required": false,
      "label": "Environment the model knows",
      "doc": "A map for each variable. Each layer goes by its name.",
      "named": "names"
+    },
+    {
+     "name": "records",
+     "kind": "table",
+     "required": false,
+     "label": "Or the records the model learnt from",
+     "doc": "A table with a column for each variable: the Records used of a distribution model."
     },
     {
      "name": "env",
@@ -50550,7 +50836,51 @@
      "needs": [],
      "sets": {}
     }
-   ]
+   ],
+   "flow": {
+    "nodes": {
+     "do": "sdm.mop"
+    },
+    "wires": {},
+    "fixed": {},
+    "inputs": {
+     "reference": [
+      "do.reference"
+     ],
+     "records": [
+      "do.reference"
+     ],
+     "env": [
+      "do.env"
+     ]
+    },
+    "settings": {
+     "type": [
+      "do.type"
+     ],
+     "distance": [
+      "do.distance"
+     ],
+     "percentage": [
+      "do.percentage"
+     ],
+     "where": [
+      "do.where"
+     ],
+     "scale": [
+      "do.scale"
+     ],
+     "center": [
+      "do.center"
+     ],
+     "rescale": [
+      "do.rescale"
+     ]
+    },
+    "results": {
+     "result": "do.result"
+    }
+   }
   },
   {
    "op": "sdm.exdet",
@@ -50571,10 +50901,17 @@
     {
      "name": "reference",
      "kind": "layers",
-     "required": true,
+     "required": false,
      "label": "Environment the model knows",
      "doc": "A map for each variable. Each layer goes by its name.",
      "named": "names"
+    },
+    {
+     "name": "records",
+     "kind": "table",
+     "required": false,
+     "label": "Or the records the model learnt from",
+     "doc": "A table with a column for each variable: the Records used of a distribution model."
     },
     {
      "name": "env",
@@ -50596,7 +50933,29 @@
      "needs": [],
      "sets": {}
     }
-   ]
+   ],
+   "flow": {
+    "nodes": {
+     "do": "sdm.exdet"
+    },
+    "wires": {},
+    "fixed": {},
+    "inputs": {
+     "reference": [
+      "do.reference"
+     ],
+     "records": [
+      "do.reference"
+     ],
+     "env": [
+      "do.env"
+     ]
+    },
+    "settings": {},
+    "results": {
+     "result": "do.result"
+    }
+   }
   },
   {
    "op": "sdm.migrate",
@@ -54664,7 +55023,8 @@
      "kind": "raster",
      "required": false,
      "label": "Map to summarise",
-     "doc": "A map or a stack of maps whose statistics are given"
+     "doc": "A map or a stack of maps whose statistics are given",
+     "every_band": true
     },
     {
      "name": "classes",
@@ -55570,7 +55930,7 @@
     {
      "name": "map",
      "kind": "raster",
-     "label": "Ruggedness",
+     "label": "Ruggedness (VRM)",
      "doc": "The VRM",
      "create": true,
      "needs": [],
@@ -57397,7 +57757,8 @@
      "kind": "raster",
      "required": true,
      "label": "Map to check",
-     "doc": "The map or stack checked"
+     "doc": "The map or stack checked",
+     "every_band": true
     },
     {
      "name": "within",
@@ -57470,7 +57831,8 @@
      "kind": "raster",
      "required": true,
      "label": "Map to check",
-     "doc": "The map, stack or number checked"
+     "doc": "The map, stack or number checked",
+     "every_band": true
     }
    ],
    "params": [
@@ -60022,6 +60384,14 @@
      "label": "Features",
      "doc": "The features",
      "geometry": "any"
+    },
+    {
+     "name": "others",
+     "kind": "vectors",
+     "required": false,
+     "label": "Other layers the expression names",
+     "doc": "Each by the name of its layer, for within(parks), intersects, dwithin(rivers, 500), count(trees, \"within\") and distance(roads).",
+     "geometry": "any"
     }
    ],
    "params": [
@@ -60053,7 +60423,33 @@
      "sets": {},
      "geometry": "any"
     }
-   ]
+   ],
+   "flow": {
+    "nodes": {
+     "do": "vector.calc"
+    },
+    "wires": {},
+    "fixed": {},
+    "inputs": {
+     "vector": [
+      "do.vector"
+     ],
+     "others": [
+      "do.*"
+     ]
+    },
+    "settings": {
+     "expression": [
+      "do.expression"
+     ],
+     "column": [
+      "do.column"
+     ]
+    },
+    "results": {
+     "vector": "do.vector"
+    }
+   }
   },
   {
    "op": "vector.filter",
@@ -60076,6 +60472,14 @@
      "required": true,
      "label": "Features",
      "doc": "The features",
+     "geometry": "any"
+    },
+    {
+     "name": "others",
+     "kind": "vectors",
+     "required": false,
+     "label": "Other layers the expression names",
+     "doc": "Each by the name of its layer, for within(parks), intersects, dwithin(rivers, 500), count(trees, \"within\") and distance(roads).",
      "geometry": "any"
     }
    ],
@@ -60100,7 +60504,30 @@
      "sets": {},
      "geometry": "any"
     }
-   ]
+   ],
+   "flow": {
+    "nodes": {
+     "do": "vector.filter"
+    },
+    "wires": {},
+    "fixed": {},
+    "inputs": {
+     "vector": [
+      "do.vector"
+     ],
+     "others": [
+      "do.*"
+     ]
+    },
+    "settings": {
+     "expression": [
+      "do.expression"
+     ]
+    },
+    "results": {
+     "vector": "do.vector"
+    }
+   }
   },
   {
    "op": "vector.cluster",
@@ -60709,7 +61136,8 @@
      "kind": "raster",
      "required": true,
      "label": "Raster",
-     "doc": "A map or a stack (or rasters on disk, by strips)"
+     "doc": "A map or a stack (or rasters on disk, by strips)",
+     "every_band": true
     }
    ],
    "params": [
@@ -60814,7 +61242,8 @@
      "kind": "raster",
      "required": true,
      "label": "Raster",
-     "doc": "A map or a stack"
+     "doc": "A map or a stack",
+     "every_band": true
     }
    ],
    "params": [],
@@ -60895,7 +61324,8 @@
      "kind": "raster",
      "required": true,
      "label": "Raster",
-     "doc": "A map or a stack (or rasters on disk, by strips)"
+     "doc": "A map or a stack (or rasters on disk, by strips)",
+     "every_band": true
     }
    ],
    "params": [

@@ -11,6 +11,7 @@ READ = {"raster": ("raster.read", "raster"), "vector": ("vector.read", "vector")
 WRITE = {"raster": ("raster.write", "value"), "vector": ("vector.write", "vector"), "table": ("table.write", "table"),
          "model": ("ml.write", "model")}
 VALUES = ("number", "text", "bool")    # (what a result that is not a file can be)
+PORT = re.compile(r"[^A-Za-z0-9_-]+")    # (what the name of an operator's input may not have)
 YEAR = re.compile(r"(?<!\d)(?:1[89]|2[01])\d\d(?!\d)")
 
 
@@ -26,18 +27,26 @@ def of_tool(tool, inputs, params, outputs):
         given = inputs[n]
         if i["kind"] == "number":
             wired[n] = given
-        elif i["kind"] == "layers" and flow and any(p.endswith(".*") for p in flow["inputs"][n]):
+        elif i["kind"] in ("layers", "vectors") and flow and any(p.endswith(".*") for p in flow["inputs"][n]):
+            op, port = READ["raster" if i["kind"] == "layers" else "vector"]
             wired[n] = {}
-            for k, (name, node) in enumerate(given.items()):
-                nodes.append({"id": f"in_{n}__{k + 1}", "op": "raster.read", "params": node})
-                wired[n][name] = f"in_{n}__{k + 1}.raster"
+            ports = numbered([PORT.sub("_", name) for name in given], "_")
+            for k, (name, node) in enumerate(zip(ports, given.values())):
+                nodes.append({"id": f"in_{n}__{k + 1}", "op": op, "params": {k: v for k, v in node.items() if k != "named"}})
+                wired[n][name] = f"in_{n}__{k + 1}.{port}"
         elif i["kind"] == "layers" and len(given) > 1:
+            # (an input's name has only letters, digits, _ and -: any other name is given to the layer afterwards)
+            again = sorted(given) if any(PORT.search(name) for name in given) else None
             of = {}
             for k, (name, node) in enumerate(given.items()):
                 nodes.append({"id": f"in_{n}__{k + 1}", "op": "raster.read", "params": node})
-                of[name] = f"in_{n}__{k + 1}.raster"
+                of[f"layer_{again.index(name):03}" if again else name] = f"in_{n}__{k + 1}.raster"
             nodes.append({"id": f"in_{n}", "op": "stack.of", "inputs": of})
             wired[n] = f"in_{n}.stack"
+            if again:
+                nodes.append({"id": f"in_{n}__named", "op": "stack.rename", "inputs": {"stack": wired[n]},
+                              "params": {"names": again}})
+                wired[n] = f"in_{n}__named.stack"
         else:
             # (one file of several bands is a series as it is)
             kind, node = i["kind"], given
@@ -46,8 +55,14 @@ def of_tool(tool, inputs, params, outputs):
             elif kind == "layer":    # (a vector layer or a raster: what was given says which)
                 kind, node = given["kind"], {k: v for k, v in given.items() if k != "kind"}
             op, port = READ[kind]
+            called, node = node.get("named"), {k: v for k, v in node.items() if k != "named"}
             nodes.append({"id": f"in_{n}", "op": op, "params": node})
             wired[n] = f"in_{n}.{port}"
+            if called:    # (a map alone, whose name counts: a stack of one)
+                nodes += [{"id": f"in_{n}__one", "op": "stack.of", "inputs": {"one": wired[n]}},
+                          {"id": f"in_{n}__named", "op": "stack.rename", "inputs": {"stack": f"in_{n}__one.stack"},
+                           "params": {"names": [called]}}]
+                wired[n] = f"in_{n}__named.stack"
     if flow:
         numbers = [o["name"] for o in tool["outputs"] if o["kind"] in VALUES]
         nodes += _of_flow(flow, wired, params, [*outputs, *numbers])
@@ -168,13 +183,21 @@ def _of_flow(flow, wired, params, asked):
     return [n for name, n in made.items() if name in needed and name not in inside]
 
 
+def numbered(names, sep):
+    """The names, the repeated ones with a number: Result, Result 2, Result 3."""
+    out = []
+    for name in names:
+        free = (n for k in range(1, len(names) + 1) for n in [name if k == 1 else f"{name}{sep}{k}"]
+                if n not in out and (k == 1 or n not in names))
+        out.append(next(free))
+    return out
+
+
 def layer_names(named, names):
     """What each raster of an input of several is called in the series, which Terraflux orders by these names:
-    "names", the layers' own; "dates", the year in each name (when every one has one of its own); else their order."""
+    "names", the layers' own, the repeated ones numbered (QGIS calls every result of a tool the same); "dates", the year in each name (when every one has one of its own); else their order."""
     if named == "names":
-        if len(set(names)) < len(names):
-            raise ValueError(f"two layers have the same name: {', '.join(names)}")
-        return list(names)
+        return numbered(names, " ")
     if named == "dates":
         years = [YEAR.findall(n) for n in names]
         if all(years) and len({y[-1] for y in years}) == len(names):
@@ -187,6 +210,33 @@ def layer_names(named, names):
 def rows(table):
     """A row as an object: [{from: 1, to: 2, cells: 40}, ...]."""
     return [{k: v for k, v in row.items() if v is not None} for row in table]
+
+
+def headed(table, matrix=False):
+    """The rows under the table's own names. GDAL takes a first line with a number in it (year, 1, 2) for a row of
+    values, and calls the columns field_1, field_2..."""
+    names = list(table[0])
+    first = [table[0][k] for k in names]
+    if len(table) < 2 or any(k != f"field_{i + 1}" for i, k in enumerate(names)) or None in first:
+        return table
+    words = [v for v in first if isinstance(v, str) and _as_number(v) is v]
+    if not words and not (matrix and len(table) == len(names) + 1):    # (numbers alone: the names of a square matrix)
+        return table
+    said = [str(v) if isinstance(v, str) else f"{v:g}" for v in first]
+    return [{n: _as_number(v) for n, v in zip(said, row.values())} for row in table[1:]]
+
+
+def _as_number(v):
+    if not isinstance(v, str):
+        return v
+    try:
+        return int(v)
+    except ValueError:
+        pass
+    try:
+        return float(v)
+    except ValueError:
+        return v
 
 
 def _class(name):
@@ -291,7 +341,7 @@ def nested(table):
 
 def records(table):
     """The rows without the columns they leave empty."""
-    return [{k: str(v) for k, v in row.items() if v is not None and k in _fields(table)} for row in table]
+    return [{k: str(v) for k, v in row.items() if v not in (None, "") and k in _fields(table)} for row in table]
 
 
 def matrix(table):
@@ -379,8 +429,13 @@ def _of_folds(folds):
             for use, records in zip(("train", "test"), fold.values() if isinstance(fold, dict) else fold) for i in records]
 
 
+def _of_report(steps):
+    """The steps of a preparation: what each did last, after the counts."""
+    return [{k: s.get(k) for k in ("step", "presences", "removed", "detail")} for s in steps]
+
+
 TABLES_OF = {"index_lists": _of_index_lists, "folds": _of_folds, "markov": _of_markov, "patches": _of_patches, "demand": _of_demand, "regional": _of_regional,
-             "futures_library": _of_library}
+             "futures_library": _of_library, "report": _of_report}
 OF_TABLES = {f.__name__: f for f in (rows, lists, grouped, nested, records, matrix, counts, markov, patches, demand, regional_demand, types, futures_demand, futures_potential,
                                      futures_patches)}
 
@@ -418,6 +473,19 @@ def by_line(text):
     """A list of what each line says; a line alone as itself."""
     out = [line.strip() for line in text.splitlines() if line.strip()]
     return out[0] if len(out) == 1 else out
+
+
+def class_lists(text):
+    """"1: elevation, slope", a line for each class, as {"1": ["elevation", "slope"]}."""
+    out = {}
+    for line in (line.strip() for line in text.replace(";", "\n").splitlines()):
+        if line:
+            name, colon, values = line.partition(":")
+            names = [v.strip() for v in values.split(",") if v.strip()]
+            if not colon or not name.strip() or not names:
+                raise ValueError(f"{line!r}: give a class and its layers (1: elevation, slope), a line for each class")
+            out[name.strip()] = names
+    return out
 
 
 def written(text):

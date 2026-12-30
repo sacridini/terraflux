@@ -190,7 +190,24 @@ fn invest_models_match_the_library() {
                         codes.iter().zip(m[x].as_array().unwrap()).map(|(c, t)| (c.to_string(), t.clone())).collect();
                     params[x] = serde_json::Value::Object(by);
                 }
+                // the same types in the table's columns, as InVEST's tables have them
+                let mut typed = c.table("biophysical");
+                let Value::Table(t) = &mut typed else { panic!() };
+                for x in ["load_type_n", "load_type_p"] {
+                    let kinds = ["measured-runoff", "application-rate"];
+                    t.columns.push(x.into());
+                    t.labels.insert(x.into(), kinds.map(String::from).to_vec());
+                    for (row, of) in t.rows.iter_mut().zip(m[x].as_array().unwrap()) {
+                        row.push(kinds.iter().position(|k| of == k).unwrap() as f64 + 1.0);
+                    }
+                }
+                let mut by_table = inputs.clone();
+                by_table[3] = ("biophysical", typed);
+                let by_table = run("services.ndr", by_table, m["params"].clone());
                 let out = run("services.ndr", inputs, params);
+                for k in ["n_total_export", "p_surface_export"].into_iter().filter(|k| out.contains_key(*k)) {
+                    check(&out_map(&by_table, k), &out_map(&out, k), &format!("{name} {k} by the table"));
+                }
                 for k in [
                     "n_surface_export",
                     "n_subsurface_export",

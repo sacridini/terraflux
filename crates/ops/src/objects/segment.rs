@@ -330,10 +330,20 @@ impl Operator for FromMap {
             PortSpec::optional("neighbours", Type::Integer, "which cells touch: 4 (default, sharing an edge) or 8")
                 .choices([4, 8]),
         )
+        .param(PortSpec::optional(
+            "numbers",
+            Type::Bool,
+            "the values are the numbers of objects (a map objects.to_map wrote): an object for each value, whatever its \
+             pieces, in the order of the numbers, so that 1, 2, 3... stay as they are; 0 is no object (default false)",
+        ))
     }
 
     fn run(&self, _ctx: &mut Ctx, args: &Args) -> Result<Outputs> {
         let m = args.map("map")?;
+        if args.param("numbers", false)? {
+            let (labels, value) = numbered(&m.data).map_err(|e| Error::msg(format!("node {:?}: {e}", args.node)))?;
+            return from_map_out(Objects::from_labels(m.grid.clone(), labels, value.len())?, value);
+        }
         let n: usize = args.param("neighbours", 4)?;
         if n != 4 && n != 8 {
             return Err(Error::msg(format!("node {:?}: neighbours {n}: 4 or 8", args.node)));
@@ -351,11 +361,46 @@ impl Operator for FromMap {
                 value[l as usize - 1] = v;
             }
         }
-        let area = o.cell_area();
-        let mut t = Table::new(["id", "value", "cells", "area"].map(String::from).to_vec());
-        t.rows =
-            (0..o.count).map(|k| vec![(k + 1) as f64, value[k], o.cells[k] as f64, o.cells[k] as f64 * area]).collect();
-        let o = o.with_table(t.clone())?;
-        Ok(outputs([("objects", Value::Objects(Arc::new(o))), ("table", Value::Table(t))]))
+        from_map_out(o, value)
     }
+}
+
+/// The objects, and their table with the map's value of each.
+fn from_map_out(o: Objects, value: Vec<f64>) -> Result<Outputs> {
+    let area = o.cell_area();
+    let mut t = Table::new(["id", "value", "cells", "area"].map(String::from).to_vec());
+    t.rows =
+        (0..o.count).map(|k| vec![(k + 1) as f64, value[k], o.cells[k] as f64, o.cells[k] as f64 * area]).collect();
+    let o = o.with_table(t.clone())?;
+    Ok(outputs([("objects", Value::Objects(Arc::new(o))), ("table", Value::Table(t))]))
+}
+
+/// The label of every cell of a map of objects' numbers, and the number of each label: the numbers in order, those
+/// that no cell has left out.
+fn numbered(data: &[f64]) -> std::result::Result<(Vec<u32>, Vec<f64>), String> {
+    let mut top = 0u32;
+    for &v in data.iter().filter(|v| !v.is_nan()) {
+        if v < 0.0 || v.fract() != 0.0 || v > f64::from(u32::MAX - 1) {
+            return Err(format!("{v} is not the number of an object: a whole number, 0 for none"));
+        }
+        top = top.max(v as u32);
+    }
+    // (a list as long as the largest number, unless a few large numbers would make it far longer than the map)
+    let labels: Vec<u32> = data.iter().map(|v| if v.is_nan() { 0 } else { *v as u32 }).collect();
+    if top as usize <= data.len().max(1 << 16) {
+        let mut id = vec![0u32; top as usize + 1];
+        labels.iter().for_each(|&l| id[l as usize] = 1);
+        id[0] = 0;
+        let mut value = Vec::new();
+        for (n, i) in id.iter_mut().enumerate().filter(|(_, i)| **i == 1) {
+            value.push(n as f64);
+            *i = value.len() as u32;
+        }
+        return Ok((labels.into_iter().map(|l| id[l as usize]).collect(), value));
+    }
+    let mut kept: Vec<u32> = labels.iter().copied().filter(|&l| l != 0).collect();
+    kept.sort_unstable();
+    kept.dedup();
+    let id = |l: u32| if l == 0 { 0 } else { kept.binary_search(&l).map_or(0, |k| k as u32 + 1) };
+    Ok((labels.into_iter().map(id).collect(), kept.iter().map(|&l| f64::from(l)).collect()))
 }

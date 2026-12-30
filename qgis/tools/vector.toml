@@ -347,26 +347,51 @@ output_names = { vector = "Located features" }
 
 # -- Attributes -------------------------------------------------------------------------------------------------------
 [[tool]]
+name = "vector_calc"
 op = "vector.calc"
 title = "Field calculator (Terraflux)"
 help = "Computes a field for every feature from an expression over its fields and geometry (geometry.area, geometry.length), in Python's syntax; a script of several lines gives several fields."
 tags = ["field calculator", "expression", "compute field", "attribute", "script"]
 shared = ["vector_layer"]
 shown = ["expression", "column"]
-names = { expression = "Expression or script", column = "Name of the new field" }
-docs = { expression = "Such as geometry.area / 10000, or lines of name = value with out name for each field given.", column = "Not needed by a script that says out." }
+kinds_inputs = { others = "vectors" }
+names = { others = "Other layers the expression names", expression = "Expression or script", column = "Name of the new field" }
+docs = { others = "Each by the name of its layer, for within(parks), intersects, dwithin(rivers, 500), count(trees, \"within\") and distance(roads).", expression = "Such as geometry.area / 10000, or lines of name = value with out name for each field given.", column = "Not needed by a script that says out." }
 defaults = { column = "" }
 output_names = { vector = "Features with the field" }
+optional = ["others"]
+[tool.nodes]
+do = "vector.calc"
+[tool.inputs]
+vector = "do.vector"
+others = "do.*"
+[tool.settings]
+expression = "do.expression"
+column = "do.column"
+[tool.results]
+vector = "do.vector"
 
 [[tool]]
+name = "vector_filter"
 op = "vector.filter"
 title = "Filter features by an expression"
 help = "Keeps the features where an expression over their fields and geometry is true, in Python's syntax (geometry.area > 10000 and land == \"forest\")."
 tags = ["filter", "query", "select by expression", "where"]
 shared = ["vector_layer"]
-names = { expression = "Keep where" }
-docs = { expression = "Such as geometry.area > 10000 and uso == \"forest\"." }
+kinds_inputs = { others = "vectors" }
+names = { others = "Other layers the expression names", expression = "Keep where" }
+docs = { others = "Each by the name of its layer, for within(parks), intersects, dwithin(rivers, 500), count(trees, \"within\") and distance(roads).", expression = "Such as geometry.area > 10000 and uso == \"forest\"." }
 output_names = { vector = "Features kept" }
+optional = ["others"]
+[tool.nodes]
+do = "vector.filter"
+[tool.inputs]
+vector = "do.vector"
+others = "do.*"
+[tool.settings]
+expression = "do.expression"
+[tool.results]
+vector = "do.vector"
 
 [[tool]]
 op = "vector.cluster"

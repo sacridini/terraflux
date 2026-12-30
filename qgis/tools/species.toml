@@ -11,14 +11,15 @@ shown = ["algorithm", "accessible", "background", "seed"]
 geometry = { occurrences = "point", within = "polygon" }
 kinds_inputs = { occurrences = "vector", env = "layers", future = "layers" }
 optional = ["future"]
-kinds = { thin = "number", accessible = "number", vif = "number", background = "integer", folds = "integer" }
-names = { occurrences = "Presences of the species", env = "Environment (climate, terrain, vegetation...)", within = "Area of study", future = "Environment to project to", algorithm = "Model", thin = "Least distance between records (m)", accessible = "Area within reach of the records (m)", vif = "Largest collinearity of the predictors (VIF)", background = "Background points", folds = "Spatial blocks of the cross-validation", regmult = "Regularisation (maxnet)", classes = "Feature classes (maxnet)", scale = "Scale of the suitability", seed = "Seed" }
-docs = { occurrences = "A point for each record.", env = "A map for each variable, of the same grid.", within = "Polygons. The background comes only from there.", future = "The same variables in another time or place, with the same names in the same order.", accessible = "The background points come from this far around the records. Empty: from the whole map.", thin = "Empty: records are not thinned." }
-defaults = { vif = 10, background = 10000, folds = 5, seed = 1 }
-kinds_outputs = { map = "map", projected = "map" }
+kinds = { thin = "number", accessible = "number", vif = "number", background = "integer", folds = "integer", block_size = "number", trees = "integer", depth = "integer" }
+choices = { fold_method = ["blocks", "random", "quadrants", "checkerboard", "clusters", "jackknife"] }
+names = { occurrences = "Presences of the species", env = "Environment (climate, terrain, vegetation...)", within = "Area of study", future = "Environment to project to", algorithm = "Model", thin = "Least distance between records (m)", accessible = "Area within reach of the records (m)", vif = "Largest collinearity of the predictors (VIF)", background = "Background points", folds = "Folds of the cross-validation", fold_method = "Folds are", block_size = "Side of the blocks (m)", trees = "Trees (random forest)", depth = "Deepest tree (random forest)", regmult = "Regularisation (maxnet)", classes = "Feature classes (maxnet)", scale = "Scale of the suitability", seed = "Seed" }
+docs = { occurrences = "A point for each record.", env = "A map for each variable, of the same grid.", within = "Polygons. The background comes only from there.", future = "The same variables in another time or place, with the same names in the same order.", accessible = "The background points come from this far around the records. Empty: from the whole map.", thin = "Empty: records are not thinned.", fold_method = "Blocks of land (default), at random, the four quadrants, a checkerboard, clusters of the records, or a fold for each record.", block_size = "Empty: chosen from the extent of the records.", depth = "Empty: trees grow to the end." }
+defaults = { vif = 10, background = 10000, folds = 5, fold_method = "blocks", seed = 1, trees = 100 }
+kinds_outputs = { map = "map", projected = "map", report = "report", predictions = "table" }
 needs = { projected = ["future"] }
 create = ["map", "metrics", "importance"]
-output_names = { map = "Suitability", projected = "Suitability projected", metrics = "Cross-validation", summary = "Cross-validation in all", importance = "Importance of the predictors", curves = "Response curves", records = "Records used", threshold = "Threshold of presence" }
+output_names = { map = "Suitability", projected = "Suitability projected", metrics = "Cross-validation", summary = "Cross-validation in all", importance = "Importance of the predictors", curves = "Response curves", records = "Records used", report = "Preparation, step by step", predictions = "Predictions for the records left out", threshold = "Threshold of presence" }
 
 [tool.nodes]
 records = "sdm.prepare"
@@ -50,7 +51,11 @@ accessible = "records.area"
 thin = "records.thin"
 vif = "records.predictors"
 background = "records.background"
-folds = "records.folds"
+folds = "records.folds.k"
+fold_method = "records.folds.method"
+block_size = "records.folds.size"
+trees = "model.n_estimators"
+depth = "model.max_depth"
 regmult = "model.regmult"
 classes = "model.classes"
 scale = "model.type"
@@ -64,6 +69,8 @@ summary = "model.summary"
 importance = "importance.importance"
 curves = "curves.curves"
 records = "records.records"
+report = "records.report"
+predictions = "model.predictions"
 threshold = "model.threshold"
 
 # -- Records of a species ----------------------------------------------------------------------------------------------
@@ -410,12 +417,13 @@ rate = "do.rate"
 
 # -- New environments -----------------------------------------------------------------------------------------------------
 [shared.novelty]
-names = { reference = "Environment the model knows", env = "New environment" }
-docs = { reference = "A map for each variable.", env = "The same variables in another time or place, with the same names." }
-kinds_inputs = { reference = "layers", env = "layers" }
+names = { reference = "Environment the model knows", records = "Or the records the model learnt from", env = "New environment" }
+docs = { reference = "A map for each variable.", records = "A table with a column for each variable: the Records used of a distribution model.", env = "The same variables in another time or place, with the same names." }
+kinds_inputs = { reference = "layers", records = "table", env = "layers" }
 kinds_outputs = { result = "map" }
 
 [[tool]]
+name = "sdm_mess"
 op = "sdm.mess"
 title = "Novel environments (MESS)"
 help = "Where a new environment is outside what a model knows: the multivariate environmental similarity surface (Elith et al. 2010), negative where the model extrapolates, as the R package dismo."
@@ -424,8 +432,20 @@ shared = ["novelty"]
 shown = ["full"]
 names = { full = "Also the similarity of each variable" }
 output_names = { result = "Similarity" }
+optional = ["reference", "records"]
+[tool.nodes]
+do = "sdm.mess"
+[tool.inputs]
+reference = "do.reference"
+records = "do.reference"
+env = "do.env"
+[tool.settings]
+full = "do.full"
+[tool.results]
+result = "do.result"
 
 [[tool]]
+name = "sdm_mop"
 op = "sdm.mop"
 title = "Novel environments (MOP)"
 help = "The distance of each new environment to the nearest ones a model knows, and where the variables leave its ranges: the mobility-oriented parity, as the R package mop."
@@ -434,14 +454,41 @@ shared = ["novelty"]
 shown = ["type", "distance", "percentage"]
 names = { type = "Detail of what leaves the ranges", distance = "Distance", where = "Places measured", percentage = "Share of the nearest reference (%)", scale = "Scale the variables", center = "Centre the variables", rescale = "Distances from 0 to 1" }
 output_names = { result = "Parity" }
+optional = ["reference", "records"]
+[tool.nodes]
+do = "sdm.mop"
+[tool.inputs]
+reference = "do.reference"
+records = "do.reference"
+env = "do.env"
+[tool.settings]
+type = "do.type"
+distance = "do.distance"
+percentage = "do.percentage"
+where = "do.where"
+scale = "do.scale"
+center = "do.center"
+rescale = "do.rescale"
+[tool.results]
+result = "do.result"
 
 [[tool]]
+name = "sdm_exdet"
 op = "sdm.exdet"
 title = "Novel environments (ExDet)"
 help = "Where a variable is outside the range a model knows (below 0), or a combination of them is new (above 1), and which variable counts the most (Mesgaran et al. 2014)."
 tags = ["exdet", "extrapolation", "mahalanobis", "climate change", "sdm"]
 shared = ["novelty"]
 output_names = { result = "Extrapolation" }
+optional = ["reference", "records"]
+[tool.nodes]
+do = "sdm.exdet"
+[tool.inputs]
+reference = "do.reference"
+records = "do.reference"
+env = "do.env"
+[tool.results]
+result = "do.result"
 
 # -- Species in the landscape -----------------------------------------------------------------------------------------------
 [[tool]]

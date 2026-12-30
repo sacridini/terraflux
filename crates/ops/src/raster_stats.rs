@@ -35,6 +35,17 @@ pub(crate) struct Layers {
     pub data: Vec<Arc<Vec<f64>>>,
 }
 
+impl Layers {
+    /// Names the layers in the columns of a table that hold their numbers (1..); a map alone has no name to tell.
+    fn name_in(&self, table: &mut Table, columns: &[&str]) {
+        if self.names.len() > 1 {
+            for c in columns {
+                table.labels.insert(c.to_string(), self.names.clone());
+            }
+        }
+    }
+}
+
 pub(crate) fn layers(args: &Args, port: &str) -> Result<Layers> {
     let node = args.node;
     let one = |m: &Map| Layers { grid: m.grid.clone(), names: vec![port.to_string()], data: vec![m.data.clone()] };
@@ -262,6 +273,8 @@ impl Operator for Stats {
                 histogram.rows.push(vec![layer, (b + 1) as f64, from, to, c as f64, c as f64 / n]);
             }
         }
+        l.name_in(&mut table, &["layer"]);
+        l.name_in(&mut histogram, &["layer"]);
         Ok(outputs([("table", Value::Table(table)), ("histogram", Value::Table(histogram))]))
     }
 }
@@ -645,6 +658,9 @@ impl Operator for Correlation {
         for (&(a, b), (f, pearson)) in pairs.iter().zip(&fits) {
             table.rows.push(vec![(a + 1) as f64, (b + 1) as f64, f[0], f[1], f[2], f[3], f[4], pearson * pearson]);
         }
+        l.name_in(&mut matrix, &["layer"]);
+        l.name_in(&mut covariance, &["layer"]);
+        l.name_in(&mut table, &["x", "y"]);
         Ok(outputs([
             ("matrix", Value::Table(matrix)),
             ("covariance", Value::Table(covariance)),
@@ -831,6 +847,7 @@ impl Operator for Standardize {
             }
             _ => Value::Map(Map { grid: l.grid.clone(), data: out.remove(0) }),
         };
+        l.name_in(&mut table, &["layer"]);
         Ok(outputs([("map", map), ("table", Value::Table(table))]))
     }
 }
@@ -969,6 +986,7 @@ mod tests {
         let o = run(&Correlation, vec![("x", s)], serde_json::json!({}));
         let m = table(&o, "matrix");
         assert_eq!(m.columns, ["layer", "a", "b", "c"]);
+        assert_eq!(m.labels["layer"], ["a", "b", "c"]);
         assert!(close(m.rows[0][2], 1.0) && close(m.rows[0][3], -1.0) && close(m.rows[1][1], 1.0));
         assert!(close(m.rows[0][1], 1.0));
         let c = table(&o, "covariance");
@@ -976,6 +994,7 @@ mod tests {
         assert!(close(c.rows[0][1], 2.5) && close(c.rows[0][2], 10.0 / 3.0));
         let p = table(&o, "pairs");
         assert_eq!(p.rows[0][..3], [1.0, 2.0, 4.0]);
+        assert!(p.labels["x"] == ["a", "b", "c"] && p.labels["y"] == ["a", "b", "c"]);
         assert!(close(p.rows[0][5], 2.0) && close(p.rows[0][6], 0.0) && close(p.rows[0][7], 1.0));
         // Spearman's of a monotone curve: 1
         let o = run(

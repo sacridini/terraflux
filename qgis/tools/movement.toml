@@ -259,6 +259,7 @@ tags = ["move2", "speed", "velocity", "gps"]
 shared = ["tracks"]
 names = { units = "Units", column = "Name of the new field" }
 shown = ["units"]
+defaults = { units = "" }
 output_geometry = { tracks = "point" }
 output_names = { tracks = "Locations", table = "Locations (table)" }
 
@@ -476,7 +477,7 @@ geometry = { tracks = "any" }
 required = ["cov"]
 kinds = { stats = "list" }
 names = { tracks = "Locations or steps", cov = "Rasters of covariates", where = "Values taken at", stats = "Summaries along a step" }
-docs = { cov = "Rasters on one grid, north up, with names without spaces.", where = "end, start, both, or along the cells each step crosses.", stats = "With along: mean, min, max, ascent, descent, delta. Empty: all six." }
+docs = { cov = "Rasters on one grid, north up, with names without spaces. The columns are cov_ and the name (cov alone with one raster).", where = "end, start, both, or along the cells each step crosses.", stats = "With along: mean, min, max, ascent, descent, delta. Empty: all six." }
 needs = { along = ["where"] }
 output_names = { tracks = "Locations or steps with values", table = "Values (table)", along = "Cells crossed by each step" }
 
@@ -503,8 +504,10 @@ shown = ["formula", "n_control", "track", "n_paths", "n_steps"]
 kinds = { time = "text" }
 fields = { track = "tracks", time = "tracks" }
 geometry = { tracks = "point" }
-names = { tracks = "Locations", cov = "Covariate maps", x1 = "Covariates to compare (log-RSS)", x2 = "Reference covariates (log-RSS)", like = "Map whose cells count the paths", time = "Field of the time", track = "Field of the animal", n_control = "Random steps per observed step", seed = "Seed of the random steps", formula = "Formula", transform = "Selection turned into resistance by", c = "Shape of the transformation", r_max = "Resistance of the least selected cell", scale = "Selection scaled by", ci = "Interval of the log-RSS", level = "Confidence level", n_boot = "Bootstrap samples", n_steps = "Steps of each simulated path", n_paths = "Simulated paths per animal", n_candidates = "Candidate steps per simulated step (default 1000000: slow)", tolerance_outside = "Share of candidates allowed outside the maps", sim_seed = "Seed of the simulation", include_start = "Count the start of each path" }
-docs = { tracks = "Points of the animals' locations with their time, projected, each animal's rows following one another in time.", cov = "Rasters on one grid, north up, in the tracks' projected coordinate system, with names without spaces. In the model they are cov_ and the name (cov alone with one raster).", x1 = "A table with every term's column: the covariates (cov_name), sl_ and ta_; one row for each case.", x2 = "The same columns, one row: the reference.", like = "For the use of the landscape by the paths.", formula = "Such as case_ ~ cov_elevation + log(sl_) + cos(ta_). Empty: every covariate with log(sl_) and cos(ta_)." }
+names = { tracks = "Locations", cov = "Covariate maps", x1 = "Covariates to compare (log-RSS)", x2 = "Reference covariates (log-RSS)", like = "Map whose cells count the paths", time = "Field of the time", track = "Field of the animal", n_control = "Random steps per observed step", where = "Values taken at", seed = "Seed of the random steps", formula = "Formula", transform = "Selection turned into resistance by", c = "Shape of the transformation", r_max = "Resistance of the least selected cell", scale = "Selection scaled by", ci = "Interval of the log-RSS", level = "Confidence level", n_boot = "Bootstrap samples", n_steps = "Steps of each simulated path", n_paths = "Simulated paths per animal", n_candidates = "Candidate steps per simulated step (default 1000000: slow)", tolerance_outside = "Share of candidates allowed outside the maps", sim_seed = "Seed of the simulation", include_start = "Count the start of each path" }
+docs = { tracks = "Points of the animals' locations with their time, projected, each animal's rows following one another in time.", cov = "Rasters on one grid, north up, in the tracks' projected coordinate system, with names without spaces. In the model they are cov_ and the name (cov alone with one raster).", x1 = "A table with every term's column: the covariates (cov_name), sl_ and ta_; one row for each case.", x2 = "The same columns, one row: the reference.", like = "For the use of the landscape by the paths.", where = "The end of each step, its start, or both: with both, the names in the model end in _start and _end (cov_elevation_end).", formula = "Such as case_ ~ cov_elevation + log(sl_) + cos(ta_). Empty: every covariate with log(sl_) and cos(ta_)." }
+choices = { where = ["end", "start", "both"] }
+defaults = { where = "end" }
 extra = { cov = "map" }
 layers = { cov = "names" }
 optional = ["x1", "x2", "like"]
@@ -552,6 +555,7 @@ time = "steps.time"
 track = "steps.track"
 n_control = "random.n_control"
 seed = "random.seed"
+where = "values.where"
 formula = "fit.formula"
 transform = "resist.transform"
 c = "resist.c"
@@ -743,7 +747,8 @@ kinds_inputs = { ud_b = "raster" }
 shown = ["method", "mask_quantile", "gc"]
 names = { ud = "Use of the space", ud_b = "Other use of the space", method = "Method", mask_quantile = "Cells kept inside the volume contour", reg = "Regularisation (sinkhorn)", max_iter = "Most iterations (sinkhorn)", tol = "Stop when changing less than (sinkhorn)", gc = "Great-circle distances (longitude and latitude)", threshold = "Largest cost of a move", exact_max_iter = "Most iterations (exact)" }
 defaults = { gc = false }
-output_names = { table = "Distances", distance = "Distance (two maps)" }
+only_outputs = ["table"]
+output_names = { table = "Distances" }
 
 [[tool]]
 op = "move.validate"

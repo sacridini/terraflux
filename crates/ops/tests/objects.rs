@@ -50,6 +50,26 @@ fn noisy(w: usize, h: usize) -> Map {
     map(w, h, data)
 }
 
+/// A map of objects' numbers is read back as it is: pieces that touch at a corner, or not at all, stay one object, 0 is
+/// none, and the numbers no cell has are skipped.
+#[test]
+fn a_map_of_numbers_keeps_its_objects() {
+    let read = |data: Vec<f64>| {
+        let out = run(
+            "segment.from_map",
+            vec![("map", Value::Map(map(3, 2, data)))],
+            serde_json::json!({ "numbers": true }),
+        )?;
+        let (Value::Objects(o), Value::Table(t)) = (&out["objects"], &out["table"]) else { panic!("types") };
+        Ok::<_, terraflux_ops::Error>((o.labels.to_vec(), t.rows.iter().map(|r| r[1]).collect::<Vec<_>>()))
+    };
+    assert_eq!(read(vec![2.0, 1.0, 2.0, 0.0, 2.0, NAN]).unwrap(), (vec![2, 1, 2, 0, 2, 0], vec![1.0, 2.0]));
+    assert_eq!(read(vec![7.0, 3.0, 7.0, 0.0, 3.0, NAN]).unwrap(), (vec![2, 1, 2, 0, 1, 0], vec![3.0, 7.0]));
+    let far = 4e9;
+    assert_eq!(read(vec![far, 5.0, 0.0, 0.0, far, NAN]).unwrap(), (vec![2, 1, 0, 0, 2, 0], vec![5.0, far]));
+    assert!(read(vec![1.5, 1.0, 1.0, 1.0, 1.0, 1.0]).is_err());
+}
+
 /// Each object of a map is connected, of one value, and the ids are contiguous in the order of the first cell.
 fn check(m: &Map, o: &Objects, neighbours: u32) {
     let (w, h) = (m.grid.width, m.grid.height);

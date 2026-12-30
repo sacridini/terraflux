@@ -595,8 +595,11 @@ impl Operator for Fit {
             }
             None => None,
         };
-        let f = fit_model(args, &x, &y, regression, &mut || !ctx.stopped())?
-            .with_training(novelty::Training::of(&x, args.param("seed", 1)?));
+        let mut training = novelty::Training::of(&x, args.param("seed", 1)?);
+        if let Some((t, column)) = named.as_ref().filter(|_| !regression) {
+            training.classes = t.labels.get(column).cloned().unwrap_or_default();
+        }
+        let f = fit_model(args, &x, &y, regression, &mut || !ctx.stopped())?.with_training(training);
         // the out-of-bag error: each record predicted by the trees that did not draw it
         let oob_table = match (&f, with_oob) {
             (Fitted::Forest(m), true) => {
@@ -778,7 +781,14 @@ impl Operator for Predict {
                 let mut out = t.clone();
                 out.columns.push("prediction".into());
                 if !classes.is_empty() {
-                    out.columns.extend(classes.iter().map(|c| format!("p_{}", class_label(*c))));
+                    // (classes learnt from text go by their names)
+                    let mut said = Table::new(vec!["prediction".into()]);
+                    if let Some(t) = model.training().filter(|t| !t.classes.is_empty()) {
+                        said.labels.insert("prediction".into(), t.classes.clone());
+                    }
+                    let name = |c: f64| said.label("prediction", c).map_or_else(|| class_label(c), str::to_string);
+                    out.columns.extend(classes.iter().map(|&c| format!("p_{}", name(c))));
+                    out.labels.extend(said.labels);
                 }
                 for (i, row) in out.rows.iter_mut().enumerate() {
                     row.push(best(&cols, i));

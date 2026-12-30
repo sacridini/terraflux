@@ -24,6 +24,19 @@ version.
 - **The size classes of `landscape.accounting` in their order** (`crates/ops/src/landscape.rs`), in the Viewer's legend and in QGIS: they were in the order of GuidosToolbox's codes (4, 5, 2, 3, 1).
 - **Hot spots, local clusters and trends in colours that say what they are** (`crates/ops/src/landscape.rs`): the maps of `stats.getis_ord` (spots), `stats.lisa` (clusters, quadrant) and `stats.trend` (trend) open with their classes named, red and blue for high and low, grey where nothing is significant.
 - **The species and the benefits by their names** in the tables of `sdm.area_of_habitat` (a first column `species`) and `restoration.plan` (`species`, `benefits`): they were rows in the order of the layers.
+- **The layers by their names** in the tables of `raster.stats`, `raster.correlation` and `raster.standardize` (`crates/ops/src/raster_stats.rs`): the rows of several maps were 1, 2, 3 in the order of the stack.
+- **A band by its place, `#2`, in `raster.read`** (`crates/ops/src/files.rs`): a number is first looked for among the bands' names, so that of a file whose bands are called 1, 2, 3 (the classes of a suitability) `1` is the first band and not the second. The QGIS plugin asks for bands so.
+- **`ml.predict` on a table names the classes** learnt from a column of text (`crates/ops/src/ml/mod.rs`): `prediction` said 1, 2, 3 and the probabilities `p_1`, `p_2`.
+- **QGIS: every class of a series of maps has its colour** (`crates/app/src/qgis.rs`): a class that only a later year has was left transparent.
+- **`segment.from_map` with `numbers: true`** (`crates/ops/src/objects/segment.rs`) reads a map of objects' numbers as it is: an object for each number, whatever its pieces, 0 for none. Without it, an object whose cells touch at a corner came back as two.
+- **A GeoPackage with a field called `fid`** (`crates/gdal/src/lib.rs`): it could not be written; the file's own key is then `ogc_fid`.
+- **The map of a plan has whole numbers** (`prioritize.optimize`): a solver's -1e-17 is 0.
+- **The features by their names** in the tables of `prioritize.optimize` (`coverage`, `extinction_risk`) and `prioritize.evaluate` (`representation`, `coverage`, `extinction_risk`) (`crates/ops/src/prioritize.rs`): they were 1, 2, 3 in the order of the layers.
+- **`sdm.mess`, `sdm.mop` and `sdm.exdet` leave out the new maps that the reference does not have** (`crates/ops/src/sdm/mod.rs`), with a warning: a model that kept 4 of 9 variables stopped them on the whole stack of a scenario.
+- **The predictors and the layers by their names** in the tables of `sdm.importance` (a first column `predictor`) and `sdm.autocorrelation_range` (`layers`, a first column `layer`) (`crates/ops/src/sdm/mod.rs`): they were rows in the order of the layers.
+- **InVEST's `load_type_n` and `load_type_p` columns are read by `services.ndr`** (`crates/ops/src/services/ndr.rs`): a biophysical table made for InVEST was taken as measured runoff whatever its columns said; the settings of the same names still win.
+- **A threat of `services.habitat_quality` finds its layer with a date** (`crates/ops/src/services.rs`): the threat `crops` is the layer `crops` or `crops_2020`, and the message lists the layers when none is.
+- **A 0 without a name is light grey in QGIS** (`crates/app/src/qgis.rs`), on a map of codes that nothing names (a condition, a map of change): it had the strongest colour.
 - **A legend of ten lines in QGIS for GuidosToolbox's isochrones and resistances** (`crates/app/src/qgis.rs`), with the codes' names: it had a line for each of the 100 costs.
 - **Maps are written faster** (`crates/raster/src/tiff.rs`): the strips of a GeoTIFF are compressed by several threads, within Terraflux's limit of cores. The files are the same, byte by byte.
 

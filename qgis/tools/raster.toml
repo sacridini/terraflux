@@ -18,7 +18,7 @@ op = "stack.rename"
 title = "Stack maps and name the bands"
 help = "Puts several maps of one grid, or the bands of a file, into one file, a band for each, with the names given; the values can be scaled and shifted on the way (digital numbers to reflectance)."
 tags = ["stack", "merge", "bands", "rename", "scale", "reflectance"]
-layers = { stack = "order" }
+layers = { stack = "bands" }
 shown = ["names", "scale", "offset"]
 kinds = { names = "list" }
 names = { stack = "Maps or bands", names = "Name of each band, in the order of the list", scale = "Multiply the values by", offset = "Then add" }
@@ -309,9 +309,9 @@ title = "Mosaic a folder of tiles"
 help = "Joins the rasters of a folder, or of a pattern, into one; where they overlap the cells of the last file count (gdalwarp)."
 tags = ["mosaic", "merge", "tiles", "gdalwarp"]
 shown = ["folder", "crs", "resolution", "resampling"]
-names = { folder = "Folder of the tiles (or a pattern, such as C:/tiles/*.tif)", crs = "Coordinate system of the mosaic", resolution = "Cell size of the mosaic", resampling = "Resampling" }
-docs = { folder = "The path typed or pasted: every raster in it is a tile.", crs = "Empty: that of the first file.", resolution = "One number, or two (x, y). Empty: kept by GDAL." }
-kinds = { resolution = "value" }
+names = { folder = "Folder of the tiles", crs = "Coordinate system of the mosaic", resolution = "Cell size of the mosaic", resampling = "Resampling" }
+docs = { folder = "Every raster in it is a tile. A pattern can be typed too: C:/tiles/*.tif.", crs = "Empty: that of the first file.", resolution = "One number, or two (x, y). Empty: kept by GDAL." }
+kinds = { folder = "folder", resolution = "value" }
 output_names = { raster = "Mosaic" }
 [tool.nodes]
 read = "raster.read"
