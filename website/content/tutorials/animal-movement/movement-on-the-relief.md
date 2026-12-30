@@ -543,6 +543,236 @@ params = { path = "resistance.tif" }
 
 Run it with ++ctrl+enter++ on the last node (or `terraflux run`). In the application, the nodes are in the library's subject **Animal movement**, and the template **Movement on the relief** has them; the file of the tracks is the one of node 1.
 
+### In QGIS
+
+With the [QGIS plugin](/app/qgis-plugin/), the relief comes first: the Copernicus DEM, put on UTM 32N with **More options
+of gdalwarp** `-dstnodata nan`, its slope, its ruggedness and the energy of walking:
+
+```tfqgisrun
+tool: data_download
+id: dem_ll
+with:
+  source: copernicus_dem
+  dem_resolution: 30
+  extent: [6.38, 45.94, 6.52, 46.08]
+  cellsize: 0.0003
+```
+
+```tfqgisrun
+tool: raster_reproject
+id: dem
+with:
+  raster: "@dem_ll.raster"
+  crs: EPSG:32632
+  resolution: 30
+  resampling: bilinear
+  options: "-dstnodata nan"
+```
+
+```tfqgisrun
+tool: surface_terrain
+id: slope
+with:
+  map: "@dem.raster"
+  v: slope
+  unit: degrees
+```
+
+```tfqgisrun
+tool: surface_tri
+id: tri
+with:
+  map: "@dem.raster"
+  s: 3
+```
+
+```tfqgisrun
+tool: cost_energy_landscape
+id: energy
+with:
+  dem: "@dem.raster"
+  mass: 80
+  unit: kcal
+  neigh: 8
+  model: animal
+```
+
+Then the tracks, from [`bargy_ibex_2013.csv`](/data/tutorials/animal-movement/movement-on-the-relief/bargy_ibex_2013.csv), on the DEM's zone, one location about every
+hour:
+
+```tfqgisrun
+tool: move_read_tracks
+id: read
+with:
+  path: bargy_ibex_2013.csv
+```
+
+```tfqgisrun
+tool: vector_reproject
+id: utm
+with:
+  vector: "@read.tracks"
+  crs: EPSG:32632
+```
+
+```tfqgisrun
+tool: move_resample
+id: resample
+with:
+  tracks: "@utm.vector"
+  rate: 1h
+  tolerance: 5min
+```
+
+```tfqgisrun
+tool: move_filter_min_n_burst
+id: bursts
+with:
+  tracks: "@resample.tracks"
+```
+
+*Integrated step selection (iSSF)* makes the rest of the chain from these locations: the steps, the distributions of all the animals, the random
+steps, the values and the fit. It names each column `cov_` and the layer's name, so name the layers `energy`, `slope`, `tri` and `dem` (++f2++ in the
+**Layers** panel) or take the page's own: [`energy.tif`](/data/tutorials/animal-movement/movement-on-the-relief/energy.tif), [`slope.tif`](/data/tutorials/animal-movement/movement-on-the-relief/slope.tif), [`tri.tif`](/data/tutorials/animal-movement/movement-on-the-relief/tri.tif) and
+[`dem.tif`](/data/tutorials/animal-movement/movement-on-the-relief/dem.tif). The model with the relief at the end of the step:
+
+```tfqgisrun
+tool: issf
+id: ssf_end
+with:
+  tracks: "@bursts.tracks"
+  cov: [energy.tif, slope.tif, tri.tif]
+  formula: "case_ ~ cov_energy + cov_slope + cov_tri + log(sl_) + cos(ta_) + log(sl_):cov_slope"
+expect:
+  table: |
+    term,coef,se
+    cov_energy,0.1057,0.0309
+    cov_slope,0.0226,0.0116
+    cov_tri,-0.0367,0.0138
+    log(sl_),0.0717,0.0350
+    cos(ta_),-0.0102,0.0296
+```
+
+The model used from the log-RSS on needs the height at both ends: with **Values taken at** `both`, in **Advanced Parameters**, the names end in `_start` and
+`_end`. The same run gives the log-RSS, the paths, their density and the resistance, none made by default. The steps to compare are
+[`steps-to-compare.csv`](/data/tutorials/animal-movement/movement-on-the-relief/steps-to-compare.csv) and [`step-of-reference.csv`](/data/tutorials/animal-movement/movement-on-the-relief/step-of-reference.csv).
+
+```tfqgisrun
+tool: issf
+id: ssf_sim
+with:
+  tracks: "@bursts.tracks"
+  cov: [energy.tif, slope.tif, dem.tif]
+  x1: steps-to-compare.csv
+  x2: step-of-reference.csv
+  like: dem.tif
+  where: both
+  formula: "case_ ~ cov_energy_end + I(cov_energy_end^2) + cov_slope_end + I(cov_dem_end/1000) + I((cov_dem_end/1000)^2) + abs(cov_dem_end - cov_dem_start) + log(sl_) + cos(ta_) + log(sl_):cov_slope_end"
+  ci: se
+  n_paths: 10
+  n_steps: 300
+  n_candidates: 5000
+  sim_seed: 11
+make: [table, fit, log_rss, paths, density, resistance]
+```
+
+```tfqgisrun
+tool: move_validate_tracks
+id: check
+with:
+  use: "@bursts.tracks"
+  surface: "@ssf_sim.resistance"
+  kind: resistance
+  quantile: 0.9
+```
+
+The values along the step have a tool of their own, after *Steps* and *Add random steps to observed steps*. That one draws from the fits of each ibex, not
+of all of them, so the coefficients differ a little from the page's:
+
+```tfqgisrun
+tool: move_steps
+id: steps
+with:
+  tracks: "@bursts.tracks"
+```
+
+```tfqgisrun
+tool: move_random_steps
+id: random
+with:
+  steps: "@steps.steps"
+  n_control: 10
+  seed: 1
+```
+
+```tfqgisrun
+tool: move_extract_covariates
+id: ends
+with:
+  tracks: "@random.steps"
+  cov: [energy.tif, slope.tif, tri.tif]
+  where: end
+```
+
+```tfqgisrun
+tool: move_extract_covariates
+id: climb
+with:
+  tracks: "@ends.tracks"
+  cov: [dem.tif]
+  where: along
+  stats: [ascent, delta]
+```
+
+```tfqgisrun
+tool: move_extract_covariates
+id: both
+with:
+  tracks: "@climb.tracks"
+  cov: [dem.tif]
+  where: both
+```
+
+```tfqgisrun
+tool: move_surface_distance
+id: distance
+with:
+  steps: "@both.tracks"
+  dem: "@dem.raster"
+```
+
+*Field calculator (Terraflux)* makes the size of the net height change, and *Group and summarise a table* (**Tables**)
+compares the observed and the random steps:
+
+```tfqgisrun
+tool: vector_calc
+id: change
+with:
+  vector: "@distance.steps"
+  expression: "abs(cov_along_delta)"
+  column: change
+```
+
+```tfqgisrun
+tool: table_aggregate
+id: used
+with:
+  table: "@change.vector"
+  by: [case_]
+  columns: [cov_slope, cov_tri, cov_energy, cov_along_ascent, change, sl_, sl_surface_]
+  stats: [mean]
+```
+
+The model with the values along the step:
+
+```tfqgisrun
+tool: move_fit_issf
+id: ssf_full
+with:
+  steps: "@distance.steps"
+  formula: "case_ ~ cov_energy + cov_slope + cov_tri + cov_along_ascent + cov_along_delta + log(sl_) + cos(ta_) + log(sl_):cov_slope"
+```
+
 ### In Python
 
 The DEM comes from the model (it writes `dem.tif`, UTM 32N); everything else is the library, and the tracks are read from the same file:

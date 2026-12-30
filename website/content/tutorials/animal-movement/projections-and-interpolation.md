@@ -280,6 +280,273 @@ figures below use 0 to 1000), the same for every track or a list per track; `sig
 or one per step; `tracks` how many (named 1, 2...) or their names; `start` the first location. The tracks have
 no coordinate system: x and y are in the units of `sigma`.
 
+### In QGIS
+
+With the [QGIS plugin](/app/qgis-plugin/), start from [`fishers.csv.gz`](/data/tutorials/animal-movement/ideas/fishers.csv.gz)
+and make the clean tracks of [part 2](../cleaning-and-measures/#in-qgis):
+
+```tfqgisrun
+tool: move_read_tracks
+id: read
+with:
+  path: fishers.csv.gz
+```
+
+```tfqgisrun
+tool: vector_filter
+id: located
+with:
+  vector: "@read.tracks"
+  expression: "not isnull(geometry.x)"
+```
+
+```tfqgisrun
+tool: move_filter_movebank_visible
+id: visible
+with:
+  tracks: "@located.vector"
+```
+
+```tfqgisrun
+tool: move_filter_unique
+id: unique
+with:
+  tracks: "@visible.tracks"
+```
+
+*Local projection of tracks* gives the tracks in metres and, as a text in the results, the projection itself
+(*Projection (PROJ)*, read it in the tool's log):
+
+```tfqgisrun
+tool: move_aeqd_crs
+id: aeqd
+with:
+  tracks: "@unique.tracks"
+expect:
+  crs: "+proj=aeqd +lat_0=42.807093 +lon_0=-73.693649 +x_0=0 +y_0=0 +ellps=WGS84 +datum=WGS84 +units=m +no_defs"
+```
+
+The distances are then straight lines in metres, and the length of each animal's line comes out in the same unit:
+
+```tfqgisrun
+tool: move_distance
+id: dist
+with:
+  tracks: "@aeqd.tracks"
+```
+
+```tfqgisrun
+tool: move_track_lines
+id: lines
+with:
+  tracks: "@aeqd.tracks"
+```
+
+```tfqgisrun
+tool: vector_calc
+id: lengths
+with:
+  vector: "@lines.lines"
+  expression: "geometry.length / 1000"
+  column: km
+expect:
+  vector: |
+    individual-local-identifier,km
+    F1,115.9
+    F3,78.4
+    M4,375.9
+    M5,608.8
+```
+
+The elevation is *Download environmental data onto a grid* (**Raster tools**), here the Copernicus DEM, and then
+*Reproject a raster*, with the projection above written in **New coordinate system**:
+
+```tfqgisrun
+tool: data_download
+id: dem
+with:
+  source: copernicus_dem
+  dem_resolution: 30
+  extent: [-74.0, 42.65, -73.33, 42.9]
+  cellsize: 0.0003
+```
+
+```tfqgisrun
+tool: raster_reproject
+id: dem_local
+with:
+  raster: "@dem.raster"
+  crs: "+proj=aeqd +lat_0=42.807093 +lon_0=-73.693649 +datum=WGS84 +units=m"
+  resolution: 30
+```
+
+For M4 every 10 minutes, keep its records with the filter (in an expression the hyphens of the field's name are
+written `_`), then *Interpolate locations at given times*. **Keep only the records at the times** drops the recorded
+ones in between:
+
+```tfqgisrun
+tool: vector_filter
+id: m4
+with:
+  vector: "@unique.tracks"
+  expression: "individual_local_identifier == \"M4\""
+```
+
+```tfqgisrun
+tool: move_interpolate
+id: every10
+with:
+  tracks: "@m4.vector"
+  times: 10 mins
+  max_time_lag: 3600
+  omit: true
+```
+
+Of those times, the ones left without a location are inside a gap of more than an hour. A filter and
+*Group and summarise a table* (**Tables**) count them:
+
+```tfqgisrun
+tool: vector_filter
+id: empty
+with:
+  vector: "@every10.tracks"
+  expression: "isnull(geometry.x)"
+```
+
+```tfqgisrun
+tool: table_aggregate
+id: n_times
+with:
+  table: "@every10.tracks"
+  columns: [timestamp]
+  stats: [count]
+expect:
+  table: |
+    n
+    7203
+```
+
+```tfqgisrun
+tool: table_aggregate
+id: n_empty
+with:
+  table: "@empty.vector"
+  columns: [timestamp]
+  stats: [count]
+expect:
+  table: |
+    n
+    3367
+```
+
+With **Times or interval** left empty, the tool instead places the records that have a time and no location. It takes
+the tracks before the filter of part 1:
+
+```tfqgisrun
+tool: move_filter_movebank_visible
+id: all_visible
+with:
+  tracks: "@read.tracks"
+```
+
+```tfqgisrun
+tool: move_filter_unique
+id: all_unique
+with:
+  tracks: "@all_visible.tracks"
+```
+
+```tfqgisrun
+tool: move_interpolate
+id: filled
+with:
+  tracks: "@all_unique.tracks"
+```
+
+```tfqgisrun
+tool: vector_filter
+id: unfilled
+with:
+  vector: "@filled.tracks"
+  expression: "isnull(geometry.x)"
+```
+
+```tfqgisrun
+tool: table_aggregate
+id: n_unfilled
+with:
+  table: "@unfilled.vector"
+  columns: [timestamp]
+  stats: [count]
+expect:
+  table: |
+    n
+    208
+```
+
+A table of your own goes into *Make tracks from points or a table*, by **Table of locations**, with the names of its
+fields. Here the file is the first 200 locations of F2 in UTM zone 18,
+[`locations.csv`](/data/tutorials/animal-movement/projections-and-interpolation/locations.csv):
+
+```tfqgisrun
+tool: move_as_tracks
+id: tracks
+with:
+  table: locations.csv
+  x: easting
+  y: northing
+  crs: EPSG:32618
+  time: seconds
+  track: animal
+```
+
+The tracks keep the fields under their names, which the next tools are told in **Field of the time** and **Field of the
+animal** (**Advanced Parameters**):
+
+```tfqgisrun
+tool: move_distance
+id: mine
+with:
+  tracks: "@tracks.tracks"
+  time: seconds
+  track: animal
+```
+
+```tfqgisrun
+tool: table_aggregate
+id: mine_total
+with:
+  table: "@mine.tracks"
+  columns: [distance]
+  stats: [sum]
+expect:
+  table: |
+    n,distance_sum
+    200,12738.6
+```
+
+Last, Brownian tracks and their turns. **Times (numbers)** is the list of times, typed separated by commas, and
+**Number of tracks, or their names** how many; the same **Seed of the random draws** (**Advanced Parameters**) gives the
+same tracks:
+
+```tfqgisrun
+tool: move_simulate_brownian
+id: brown
+with:
+  t: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+  sigma: 1
+  tracks: 4
+  seed: 1
+```
+
+```tfqgisrun
+tool: move_turn_angle
+id: turns
+with:
+  tracks: "@brown.tracks"
+  units: deg
+```
+
 ### In Python
 
 The four nodes, on the cleaned tracks of part 2. [`tf.move.aeqd_crs`][terraflux.move.aeqd_crs] gives the projection

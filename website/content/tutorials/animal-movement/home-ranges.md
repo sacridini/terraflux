@@ -518,6 +518,520 @@ The distribution indices need kernel estimates made on the same grid, which one 
 distributions are cut to the cells inside each level's isopleth (the `levels` of the polygons, or `levels`) and divided
 by their sum, one row per level: the overlap of the cores (0.5) is then not drowned by the tails.
 
+### In QGIS
+
+With the [QGIS plugin](/app/qgis-plugin/), start from [`fishers.csv.gz`](/data/tutorials/animal-movement/ideas/fishers.csv.gz),
+clean the tracks as in [part 2](../cleaning-and-measures/#in-qgis), keep M4, project it and thin it. A filter's
+expression writes `individual_local_identifier` for the field with hyphens:
+
+```tfqgisrun
+tool: move_read_tracks
+id: read
+with:
+  path: fishers.csv.gz
+```
+
+```tfqgisrun
+tool: vector_filter
+id: located
+with:
+  vector: "@read.tracks"
+  expression: "not isnull(geometry.x)"
+```
+
+```tfqgisrun
+tool: move_filter_movebank_visible
+id: visible
+with:
+  tracks: "@located.vector"
+```
+
+```tfqgisrun
+tool: move_filter_unique
+id: unique
+with:
+  tracks: "@visible.tracks"
+```
+
+```tfqgisrun
+tool: vector_filter
+id: m4
+with:
+  vector: "@unique.tracks"
+  expression: "individual_local_identifier == \"M4\""
+```
+
+```tfqgisrun
+tool: move_aeqd_crs
+id: aeqd
+with:
+  tracks: "@m4.vector"
+```
+
+```tfqgisrun
+tool: move_thin_time
+id: thin
+with:
+  tracks: "@aeqd.tracks"
+  interval: 10 mins
+```
+
+*Home ranges* is one tool for the three methods, chosen in **Method**; **Share of the use inside (0 to 1)** takes both
+levels. The settings of a method are under **Advanced Parameters**: **Bandwidth (KDE)**, **Cell size (map units)** and
+**Box around the locations grown by (KDE)** of the kernel, **Neighbours, radius or distance (LoCoH)** of the hulls.
+*Home ranges* holds a polygon for each level with its area in m²:
+
+```tfqgisrun
+tool: move_home_range
+id: mcp
+with:
+  tracks: "@thin.tracks"
+  method: mcp
+  levels: [0.5, 0.95]
+expect:
+  polygons: |
+    level,area
+    0.5,1768430
+    0.95,8076526
+```
+
+The kernel with the reference bandwidth and with the plug-in one; *Bandwidths (KDE)* is not made by default:
+
+```tfqgisrun
+tool: move_home_range
+id: kde
+with:
+  tracks: "@thin.tracks"
+  method: kde
+  levels: [0.5, 0.95]
+  bandwidth: ref
+  res: 25
+  factor: 1.25
+make: [polygons, bandwidths]
+expect:
+  polygons: |
+    level,area
+    0.5,2381351
+    0.95,9989586
+  bandwidths: |
+    individual-local-identifier,hx,hy
+    M4,261,261
+```
+
+```tfqgisrun
+tool: move_home_range
+id: pi
+with:
+  tracks: "@thin.tracks"
+  method: kde
+  levels: [0.5, 0.95]
+  bandwidth: pi
+  res: 25
+  factor: 1.25
+make: [polygons, bandwidths]
+expect:
+  polygons: |
+    level,area
+    0.5,478556
+    0.95,3211321
+```
+
+```tfqgisrun
+tool: move_home_range
+id: locoh
+with:
+  tracks: "@thin.tracks"
+  method: locoh
+  levels: [0.5, 0.95]
+  n: 47
+expect:
+  polygons: |
+    level,area
+    0.5,323743
+    0.95,3414239
+```
+
+**Bandwidth (KDE)** also takes `ref_scaled`, `lscv` or a number of metres, which is the slider of this page (130.5 is half of the reference):
+
+```tfqgisrun
+tool: move_home_range
+id: half
+with:
+  tracks: "@thin.tracks"
+  method: kde
+  levels: [0.5, 0.95]
+  bandwidth: 130.5
+  res: 25
+  factor: 1.25
+```
+
+For the dynamic Brownian bridge, four tools. *Suggest the window of the Brownian bridges* proposes the window and
+margin from the sampling:
+
+```tfqgisrun
+tool: move_suggest_window
+id: window
+with:
+  tracks: "@thin.tracks"
+expect:
+  table: |
+    track,window_size,margin
+    M4,25,7
+```
+
+*Motion variance (dynamic Brownian bridge)* takes them, with **Error of the locations (m)**:
+
+```tfqgisrun
+tool: move_dbbmm_variance
+id: var
+with:
+  tracks: "@thin.tracks"
+  location_error: 20
+  window_size: 25
+  margin: 7
+```
+
+Then the distribution in cells of 50 m, and its contours with *Volume contours of a use of space*. *Contours* is not made
+by default: choose where to save it:
+
+```tfqgisrun
+tool: move_dbbmm_ud
+id: ud
+with:
+  tracks: "@var.tracks"
+  res: 50
+```
+
+```tfqgisrun
+tool: move_ud_volume
+id: volume
+with:
+  ud: "@ud.ud"
+  levels: [0.5, 0.95]
+make: [volume, polygons]
+expect:
+  polygons: |
+    level,area
+    0.5,605054
+    0.95,7869124
+```
+
+The bridges across gaps longer than 2 hours are left out with one more tool, and the last two run again:
+
+```tfqgisrun
+tool: move_mask_segments
+id: masked
+with:
+  tracks: "@var.tracks"
+  gap: 2
+```
+
+```tfqgisrun
+tool: move_dbbmm_ud
+id: ud_gap
+with:
+  tracks: "@masked.tracks"
+  res: 50
+```
+
+```tfqgisrun
+tool: move_ud_volume
+id: volume_gap
+with:
+  ud: "@ud_gap.ud"
+  levels: [0.5, 0.95]
+make: [volume, polygons]
+expect:
+  polygons: |
+    level,area
+    0.5,249058
+    0.95,3601067
+```
+
+![The volume of the bridges in QGIS](/img/tutorials/animal-movement/home-ranges/qgis-bridges.png "The *Volume* of the dynamic Brownian bridges with the gaps over 2 hours left out, in QGIS: the darker the cell, the more used.")
+
+The directional bridge has its own two tools. To compare it with the isotropic one of the same window, *Use of the
+space (dynamic Brownian bridges)* also takes the thinned track with the window and margin under **Advanced Parameters**:
+
+```tfqgisrun
+tool: move_dbgb_variance
+id: gvar
+with:
+  tracks: "@thin.tracks"
+  location_error: 20
+  window_size: 31
+  margin: 15
+```
+
+```tfqgisrun
+tool: move_dbgb_ud
+id: gud
+with:
+  tracks: "@gvar.tracks"
+  res: 50
+```
+
+```tfqgisrun
+tool: move_ud_volume
+id: gvolume
+with:
+  ud: "@gud.ud"
+  levels: [0.5, 0.95]
+make: [volume, polygons]
+expect:
+  polygons: |
+    level,area
+    0.5,590074
+    0.95,7158017
+```
+
+```tfqgisrun
+tool: move_dbbmm_ud
+id: iso31
+with:
+  tracks: "@thin.tracks"
+  location_error: 20
+  res: 50
+  window_size: 31
+  margin: 15
+```
+
+```tfqgisrun
+tool: move_ud_volume
+id: iso31_volume
+with:
+  ud: "@iso31.ud"
+  levels: [0.5, 0.95]
+make: [volume, polygons]
+expect:
+  polygons: |
+    level,area
+    0.5,646538
+    0.95,7321487
+```
+
+The simulated patrol is [`patrol.csv`](/data/tutorials/animal-movement/home-ranges/patrol.csv), made into tracks first
+(it has no coordinate system, its x and y are metres):
+
+```tfqgisrun
+tool: move_as_tracks
+id: patrol
+with:
+  table: patrol.csv
+  x: x
+  y: y
+  time: time
+  track: track
+```
+
+```tfqgisrun
+tool: move_dbbmm_ud
+id: patrol_iso
+with:
+  tracks: "@patrol.tracks"
+  location_error: 3
+  res: 10
+  window_size: 31
+  margin: 15
+  time: time
+  track: track
+```
+
+```tfqgisrun
+tool: move_ud_volume
+id: patrol_iso_volume
+with:
+  ud: "@patrol_iso.ud"
+  levels: [0.5, 0.95]
+make: [volume, polygons]
+expect:
+  polygons: |
+    level,area
+    0.5,77095
+    0.95,331654
+```
+
+```tfqgisrun
+tool: move_dbgb_variance
+id: patrol_var
+with:
+  tracks: "@patrol.tracks"
+  location_error: 3
+  window_size: 31
+  margin: 15
+  time: time
+  track: track
+```
+
+```tfqgisrun
+tool: move_dbgb_ud
+id: patrol_dir
+with:
+  tracks: "@patrol_var.tracks"
+  res: 10
+  time: time
+  track: track
+```
+
+```tfqgisrun
+tool: move_ud_volume
+id: patrol_dir_volume
+with:
+  ud: "@patrol_dir.ud"
+  levels: [0.5, 0.95]
+make: [volume, polygons]
+expect:
+  polygons: |
+    level,area
+    0.5,50794
+    0.95,243611
+```
+
+New locations against a distribution: the distribution of the locations before 6 March, then *Outer probability of
+locations* on the later ones:
+
+```tfqgisrun
+tool: vector_filter
+id: first
+with:
+  vector: "@thin.tracks"
+  expression: "timestamp < \"2010-03-06\""
+```
+
+```tfqgisrun
+tool: vector_filter
+id: second
+with:
+  vector: "@thin.tracks"
+  expression: "timestamp >= \"2010-03-06\""
+```
+
+```tfqgisrun
+tool: move_dbbmm_ud
+id: ud_first
+with:
+  tracks: "@first.vector"
+  location_error: 20
+  res: 50
+  window_size: 25
+  margin: 7
+  ext_factor: 1.0
+```
+
+```tfqgisrun
+tool: move_ud_outer_probability
+id: outer
+with:
+  points: "@second.vector"
+  ud: "@ud_first.ud"
+```
+
+The share of the later locations inside the 95 % contour (those with an outer probability of at most 0.95) and the
+median of the outer probability, with *Filter the rows of a table* and *Group and summarise a table* (**Tables**):
+
+```tfqgisrun
+tool: table_aggregate
+id: outer_all
+with:
+  table: "@outer.points"
+  columns: [outer_probability]
+  stats: [median, max]
+expect:
+  table: |
+    n,outer_probability_median
+    1277,0.63
+```
+
+```tfqgisrun
+tool: table_filter
+id: inside
+with:
+  table: "@outer.points"
+  expression: "outer_probability <= 0.95"
+```
+
+```tfqgisrun
+tool: table_aggregate
+id: n_inside
+with:
+  table: "@inside.table"
+  columns: [outer_probability]
+  stats: [count]
+expect:
+  table: |
+    n
+    1193
+```
+
+For the seven fishers near Albany, leave M5 out, project and thin to 30 minutes. With all of them in the tracks, *Home
+ranges* puts them on one grid:
+
+```tfqgisrun
+tool: vector_filter
+id: near
+with:
+  vector: "@unique.tracks"
+  expression: "individual_local_identifier != \"M5\""
+```
+
+```tfqgisrun
+tool: move_aeqd_crs
+id: aeqd_all
+with:
+  tracks: "@near.vector"
+```
+
+```tfqgisrun
+tool: move_thin_time
+id: thin_all
+with:
+  tracks: "@aeqd_all.tracks"
+  interval: 30 mins
+```
+
+```tfqgisrun
+tool: move_home_range
+id: kde_all
+with:
+  tracks: "@thin_all.tracks"
+  method: kde
+  levels: [0.5, 0.95]
+  bandwidth: ref
+expect:
+  polygons: |
+    fid,individual-local-identifier,area
+    7,M1,31049804
+    13,M4,10227938
+```
+
+*Intensity of use of tracks* gives the last column of the page's table of the animals, on the same thinned tracks:
+
+```tfqgisrun
+tool: move_intensity_use
+id: use
+with:
+  tracks: "@thin_all.tracks"
+expect:
+  table: |
+    individual-local-identifier,intensity_use
+    F1,33.9
+    M2,27.9
+    M4,60.4
+```
+
+*Overlap of home ranges* reads the polygons; **Pairs** `all` compares each animal with each other:
+
+```tfqgisrun
+tool: move_home_range_overlap
+id: overlap
+with:
+  polygons: "@kde_all.polygons"
+  which: all
+```
+
+It gives the share of the first animal's polygon that the second covers (`hr`). The plugin's tool takes no
+distributions, so the other five indices (`phr`, `vi`, `ba`, `udoi`, `hd`) are not made in QGIS.
+
 ### In Python
 
 Everything above is in the library, as `tf.move` (amt's `hr_*` functions under their own names, and move2utils'

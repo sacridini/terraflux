@@ -277,6 +277,153 @@ params = { unit = "30 mins", criterion = "first" }
 from Sunday. The result is a track with at most one location per interval, but not a regular one: an interval
 without a fix gives none. For steps of a regular interval, see [[move.resample]] in part 4.
 
+### In QGIS
+
+With the [QGIS plugin](/app/qgis-plugin/), each node is a tool of the **Animal movement** group (the filter of part 1
+is in **Vector analysis**), and each takes the *Locations* of the one before. Start from
+[`fishers.csv.gz`](/data/tutorials/animal-movement/ideas/fishers.csv.gz), as in [part 1](../ideas/#in-qgis):
+
+```tfqgisrun
+tool: move_read_tracks
+id: read
+with:
+  path: fishers.csv.gz
+```
+
+```tfqgisrun
+tool: vector_filter
+id: located
+with:
+  vector: "@read.tracks"
+  expression: "not isnull(geometry.x)"
+```
+
+Then the two filters. The duplicates follow **Record kept** `subsets`, the default:
+
+```tfqgisrun
+tool: move_filter_movebank_visible
+id: visible
+with:
+  tracks: "@located.vector"
+```
+
+```tfqgisrun
+tool: move_filter_unique
+id: unique
+with:
+  tracks: "@visible.tracks"
+```
+
+The five measures are five tools in a row, each adding its column to the *Locations* of the one before. Choose the
+**Units** of each, the ones of the graph:
+
+```tfqgisrun
+tool: move_time_lags
+id: lags
+with:
+  tracks: "@unique.tracks"
+  units: min
+```
+
+```tfqgisrun
+tool: move_distance
+id: dist
+with:
+  tracks: "@lags.tracks"
+```
+
+```tfqgisrun
+tool: move_speed
+id: speed
+with:
+  tracks: "@dist.tracks"
+  units: km/h
+```
+
+```tfqgisrun
+tool: move_azimuth
+id: heading
+with:
+  tracks: "@speed.tracks"
+  units: deg
+```
+
+```tfqgisrun
+tool: move_turn_angle
+id: turn
+with:
+  tracks: "@heading.tracks"
+  units: deg
+expect:
+  tracks: |
+    event-id,time_lag,distance,speed,azimuth
+    170635812,3.92,13.23,0.20,60.48
+    170635813,10.83,12.16,0.07,-124.52
+```
+
+The last layer holds all five. **Steps as line segments** draws each step as a line with these columns: colour it by
+`speed` to see where an animal ran and where it lingered.
+
+```tfqgisrun
+tool: move_segments
+id: segments
+with:
+  tracks: "@turn.tracks"
+```
+
+The median time lag and speed of each animal are *Group and summarise a table* (**Tables**), on the same layer:
+
+```tfqgisrun
+tool: table_aggregate
+id: medians
+with:
+  table: "@turn.tracks"
+  by: [individual-local-identifier]
+  columns: [time_lag, speed]
+  stats: [median]
+expect:
+  table: |
+    individual-local-identifier,time_lag_median,speed_median
+    F1,10.02,0.14
+    F2,2.03,0.99
+    M1,15.03,0.10
+    M5,2.02,0.88
+```
+
+For the impossible speeds, *Filter the rows of a table* keeps the steps above 10 km/h (its **Keep where** is under
+**Advanced Parameters**), and the same summary counts them:
+
+```tfqgisrun
+tool: table_filter
+id: fast
+with:
+  table: "@turn.tracks"
+  expression: "speed > 10"
+```
+
+```tfqgisrun
+tool: table_aggregate
+id: n_fast
+with:
+  table: "@fast.table"
+  columns: [time_lag]
+  stats: [count]
+expect:
+  table: |
+    n
+    19
+```
+
+Last, one location per 30 minutes, the **Interval** written as in the graph:
+
+```tfqgisrun
+tool: move_filter_per_interval
+id: thin
+with:
+  tracks: "@unique.tracks"
+  unit: 30 mins
+```
+
 ### In Python
 
 The same nodes, in the same order, on the library's copy of the fishers. Every filter has a function that keeps the

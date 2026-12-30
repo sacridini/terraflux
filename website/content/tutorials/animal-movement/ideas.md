@@ -252,6 +252,64 @@ Vectors are written as GeoPackage files (`results/lines.gpkg`), which QGIS, R's 
     location to read its attributes (its `timestamp`, its animal, the collar's columns): the quickest way to check
     that the time and the animal are the columns you expect.
 
+### In QGIS
+
+With the [QGIS plugin](/app/qgis-plugin/), the four nodes are four tools of the Processing Toolbox: three of Terraflux's
+**Animal movement** group and the filter, in **Vector analysis**. The first one takes the file itself,
+[`fishers.csv.gz`](/data/tutorials/animal-movement/ideas/fishers.csv.gz), in **Movebank CSV file**, so nothing has to be
+added to the project before. Keep **Order by animal and time** (**Advanced Parameters**) ticked:
+
+```tfqgisrun
+tool: move_read_tracks
+id: read
+with:
+  path: fishers.csv.gz
+```
+
+*Locations* is a layer of all the records, those without a position among them. In **Keep where**, the condition that
+keeps the records with a location:
+
+```tfqgisrun
+tool: vector_filter
+id: located
+with:
+  vector: "@read.tracks"
+  expression: "not isnull(geometry.x)"
+```
+
+The line of each animal, from the locations kept:
+
+```tfqgisrun
+tool: move_track_lines
+id: lines
+with:
+  tracks: "@located.vector"
+expect:
+  lines: |
+    individual-local-identifier,n_locations
+    F1,1349
+    F3,1501
+    M4,8958
+    M5,13099
+```
+
+And the table of the animals, from all the records:
+
+```tfqgisrun
+tool: move_track_data
+id: animals
+with:
+  tracks: "@read.tracks"
+expect:
+  tracks: |
+    individual-local-identifier,tag-local-identifier
+    F1,1072
+    F2,1465
+```
+
+*Tracks* opens with a single colour: give each animal its own in the layer's symbology (**Categorized**, on
+`individual-local-identifier`), and add a map of land cover under it.
+
 ### In Python
 
 The model is four calls of `tf.move` (move2's `mt_*` and amt's functions under their own names), on the file of this

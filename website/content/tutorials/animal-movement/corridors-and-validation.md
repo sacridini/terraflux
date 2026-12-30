@@ -351,6 +351,414 @@ adds, for each raster input, the columns `<name>_along_<stat>`: `mean`, `min` an
 those the line touches, in the order of their number**, not along the step: the node puts them in order along the step for
 the ascent and the descent.
 
+### In QGIS
+
+With the [QGIS plugin](/app/qgis-plugin/), the surface comes first. *Download environmental data onto a grid*, **Raster
+tools**, gives the land cover (**Data source** `esa_worldcover`):
+
+```tfqgisrun
+tool: data_download
+id: cover
+with:
+  source: esa_worldcover
+  extent: [-74.0, 42.65, -73.74, 42.9]
+  cellsize: 0.0003
+  resampling: mode
+```
+
+*Reproject a raster* puts it on the tracks' map, with cells of 100 m and **Resampling** `mode`:
+
+```tfqgisrun
+tool: raster_reproject
+id: flat
+with:
+  raster: "@cover.raster"
+  crs: "+proj=aeqd +lat_0=42.79 +lon_0=-73.88 +datum=WGS84 +units=m"
+  resolution: 100
+  resampling: mode
+```
+
+*Reclassify by rules* gives the resistance, one rule a line, and *Connectivity in every direction (Omniscape)* the current:
+
+```tfqgisrun
+tool: raster_reclassify
+id: resistance
+with:
+  map: "@flat.raster"
+  rules: "10 -> 1\n20 -> 5\n30 -> 10\n40 -> 20\n50 -> 100\n60 -> 50\n80 -> 500\n90 -> 5\n* -> nan"
+```
+
+```tfqgisrun
+tool: circuit_omniscape
+id: current
+with:
+  resistance: "@resistance.map"
+  radius: 30
+  block_size: 5
+```
+
+The tracks: clean them as in [part 2](../cleaning-and-measures/#in-qgis) from
+[`fishers.csv.gz`](/data/tutorials/animal-movement/ideas/fishers.csv.gz), leave M5 out, project them with **Center**
+`-73.88, 42.79` (longitude and latitude, **Advanced Parameters**) so that they share the surface's map, and thin:
+
+```tfqgisrun
+tool: move_read_tracks
+id: read
+with:
+  path: fishers.csv.gz
+```
+
+```tfqgisrun
+tool: vector_filter
+id: located
+with:
+  vector: "@read.tracks"
+  expression: "not isnull(geometry.x)"
+```
+
+```tfqgisrun
+tool: move_filter_movebank_visible
+id: visible
+with:
+  tracks: "@located.vector"
+```
+
+```tfqgisrun
+tool: move_filter_unique
+id: unique
+with:
+  tracks: "@visible.tracks"
+```
+
+```tfqgisrun
+tool: vector_filter
+id: near
+with:
+  vector: "@unique.tracks"
+  expression: "individual_local_identifier != \"M5\""
+```
+
+```tfqgisrun
+tool: move_aeqd_crs
+id: aeqd
+with:
+  tracks: "@near.vector"
+  center: [-73.88, 42.79]
+```
+
+```tfqgisrun
+tool: move_thin_time
+id: thin
+with:
+  tracks: "@aeqd.tracks"
+  interval: 30 mins
+```
+
+The distributions are those of [part 6](../home-ranges/#in-qgis), with the grid of the surface in **Map whose cells to
+use**:
+
+```tfqgisrun
+tool: move_dbbmm_variance
+id: ud_var
+with:
+  tracks: "@thin.tracks"
+  location_error: 20
+```
+
+```tfqgisrun
+tool: move_mask_segments
+id: ud_masked
+with:
+  tracks: "@ud_var.tracks"
+  gap: 2
+```
+
+```tfqgisrun
+tool: move_dbbmm_ud
+id: ud
+with:
+  tracks: "@ud_masked.tracks"
+  like: "@resistance.map"
+```
+
+*Corridors in tracks* gives the corridor segments as the lines of its result, here with the two thresholds of the page.
+Run it again with the thresholds left empty, which takes them from the tracks, and choose where to save the table of
+thresholds, not made by default:
+
+```tfqgisrun
+tool: move_corridor
+id: corridor
+with:
+  tracks: "@thin.tracks"
+  speed_threshold: 0.05
+  circvar_threshold: 0.2
+```
+
+```tfqgisrun
+tool: move_corridor
+id: thresholds
+with:
+  tracks: "@thin.tracks"
+make: [lines, thresholds]
+expect:
+  thresholds: |
+    speed_threshold,circvar_threshold
+    0.157,0.376
+```
+
+The validation has two tools. *Validate a connectivity surface with use maps* reads a distribution, and *Validate a
+connectivity surface with tracks* lines or locations, with the field of the animal (**Field of the animal**, **Advanced
+Parameters**):
+
+```tfqgisrun
+tool: move_validate
+id: v_ud
+with:
+  use: "@ud.ud"
+  surface: "@current.current"
+  kind: current
+  quantile: 0.9
+expect:
+  table: |
+    track,n_cells,rho,use_fraction,area_fraction,use_ratio
+    pooled,4702,0.047,0.068,0.100,0.68
+    F1,558,-0.026,0.314,0.100,3.14
+```
+
+```tfqgisrun
+tool: move_validate_tracks
+id: v_lines
+with:
+  use: "@corridor.lines"
+  surface: "@current.current"
+  kind: current
+  quantile: 0.9
+  track: individual-local-identifier
+expect:
+  table: |
+    track,n_cells,rho,use_fraction,area_fraction,use_ratio
+    pooled,13248,0.046,0.269,0.077,3.48
+```
+
+```tfqgisrun
+tool: move_validate_tracks
+id: v_pts
+with:
+  use: "@thin.tracks"
+  surface: "@current.current"
+  kind: current
+  quantile: 0.9
+expect:
+  table: |
+    track,n_cells,rho,use_fraction,area_fraction,use_ratio
+    pooled,18170,0.086,0.075,0.065,1.15
+```
+
+For the resistance, **Kind of the surface** is `resistance`. The control is the current of a landscape of one resistance,
+made with *Raster calculator (Terraflux)*:
+
+```tfqgisrun
+tool: move_validate
+id: v_res
+with:
+  use: "@ud.ud"
+  surface: "@resistance.map"
+  kind: resistance
+  quantile: 0.9
+expect:
+  table: |
+    track,n_cells,rho,use_fraction,area_fraction,use_ratio
+    pooled,4702,0.167,0.909,0.701,1.30
+```
+
+```tfqgisrun
+tool: raster_calc
+id: uniform
+with:
+  a: "@resistance.map"
+  expression: "a * 0 + 1"
+```
+
+```tfqgisrun
+tool: circuit_omniscape
+id: control
+with:
+  resistance: "@uniform.map"
+  radius: 30
+  block_size: 5
+```
+
+```tfqgisrun
+tool: move_validate
+id: v_control
+with:
+  use: "@ud.ud"
+  surface: "@control.current"
+  quantile: 0.9
+expect:
+  table: |
+    track,n_cells,use_fraction,area_fraction
+    pooled,4702,0.000,0.100
+```
+
+The other sizes of the surface's corridors are the **Quantile** of the scores:
+
+```tfqgisrun
+tool: move_validate
+id: q50
+with:
+  use: "@ud.ud"
+  surface: "@current.current"
+  quantile: 0.5
+expect:
+  table: |
+    track,use_fraction,use_ratio
+    pooled,0.671,1.34
+```
+
+```tfqgisrun
+tool: move_validate
+id: q75
+with:
+  use: "@ud.ud"
+  surface: "@current.current"
+  quantile: 0.75
+expect:
+  table: |
+    track,use_fraction,use_ratio
+    pooled,0.212,0.85
+```
+
+```tfqgisrun
+tool: move_validate
+id: q95
+with:
+  use: "@ud.ud"
+  surface: "@current.current"
+  quantile: 0.95
+expect:
+  table: |
+    track,use_fraction,use_ratio
+    pooled,0.053,1.07
+```
+
+For the distances between the distributions, six fishers (M4 out too) on cells of 250 m, a band for each. *Distance between uses of
+space* gives a table with the 15 pairs; **Method** `exact` is the exact solver:
+
+```tfqgisrun
+tool: vector_filter
+id: six
+with:
+  vector: "@thin.tracks"
+  expression: "individual_local_identifier != \"M4\""
+```
+
+```tfqgisrun
+tool: move_dbbmm_variance
+id: var6
+with:
+  tracks: "@six.vector"
+  location_error: 20
+```
+
+```tfqgisrun
+tool: move_mask_segments
+id: masked6
+with:
+  tracks: "@var6.tracks"
+  gap: 2
+```
+
+```tfqgisrun
+tool: move_dbbmm_ud
+id: ud6
+with:
+  tracks: "@masked6.tracks"
+  res: 250
+```
+
+```tfqgisrun
+tool: move_ud_distance
+id: dist
+with:
+  ud: "@ud6.ud"
+expect:
+  table: |
+    a,b,distance
+    F2,M1,2179.6
+```
+
+```tfqgisrun
+tool: move_ud_distance
+id: dist_exact
+with:
+  ud: "@ud6.ud"
+  method: exact
+expect:
+  table: |
+    a,b,distance
+    F2,M1,1952.4
+```
+
+Last, the values along the steps, on the tracks at 10 minutes. The elevation is the one of
+[part 5](../step-selection/#in-qgis), [`elevation.tif`](/data/tutorials/animal-movement/step-selection/elevation.tif) (or
+download it again):
+
+```tfqgisrun
+tool: move_resample
+id: resample
+with:
+  tracks: "@aeqd.tracks"
+  rate: 10min
+  tolerance: 1min
+```
+
+```tfqgisrun
+tool: move_filter_min_n_burst
+id: bursts
+with:
+  tracks: "@resample.tracks"
+```
+
+```tfqgisrun
+tool: move_steps
+id: steps
+with:
+  tracks: "@bursts.tracks"
+```
+
+```tfqgisrun
+tool: move_random_steps
+id: random
+with:
+  steps: "@steps.steps"
+  n_control: 5
+  seed: 1
+```
+
+*Raster values at locations or steps* with **Values taken at** `along` reads every cell each step crosses; the column
+names start with `cov_` and the layer's name:
+
+```tfqgisrun
+tool: move_extract_covariates
+id: along
+with:
+  tracks: "@random.steps"
+  cov: [elevation.tif]
+  where: along
+  stats: [ascent, descent, delta]
+```
+
+```tfqgisrun
+tool: table_aggregate
+id: by_case
+with:
+  table: "@along.tracks"
+  by: [case_]
+  columns: [cov_along_ascent, cov_along_descent, cov_along_delta]
+  stats: [mean]
+```
+
 ### In Python
 
 The surface comes from the model above (it writes `resistance.tif`); the rest is the library:

@@ -209,6 +209,144 @@ here, square degrees on tracks in longitude and latitude (as amt), which is one 
 locations and its constant columns) with the columns `cum_dist`, `tot_dist`, `straightness`, `msd`, `sinuosity`
 and `tac`.
 
+### In QGIS
+
+With the [QGIS plugin](/app/qgis-plugin/), start from [`fishers.csv.gz`](/data/tutorials/animal-movement/ideas/fishers.csv.gz)
+and make the projected tracks of [part 3](../projections-and-interpolation/#in-qgis):
+
+```tfqgisrun
+tool: move_read_tracks
+id: read
+with:
+  path: fishers.csv.gz
+```
+
+```tfqgisrun
+tool: vector_filter
+id: located
+with:
+  vector: "@read.tracks"
+  expression: "not isnull(geometry.x)"
+```
+
+```tfqgisrun
+tool: move_filter_movebank_visible
+id: visible
+with:
+  tracks: "@located.vector"
+```
+
+```tfqgisrun
+tool: move_filter_unique
+id: unique
+with:
+  tracks: "@visible.tracks"
+```
+
+```tfqgisrun
+tool: move_aeqd_crs
+id: aeqd
+with:
+  tracks: "@unique.tracks"
+```
+
+Then the four tools of the steps, in order. **Rate** and **Tolerance** take texts with a unit:
+
+```tfqgisrun
+tool: move_resample
+id: resample
+with:
+  tracks: "@aeqd.tracks"
+  rate: 10min
+  tolerance: 1min
+```
+
+```tfqgisrun
+tool: move_filter_min_n_burst
+id: bursts
+with:
+  tracks: "@resample.tracks"
+  min_n: 3
+```
+
+```tfqgisrun
+tool: move_steps
+id: steps
+with:
+  tracks: "@bursts.tracks"
+```
+
+*Day or night of locations* takes the steps as they are; tick **Also dawn and dusk**. The time of a step is that of its
+end (**Time of a step taken at**, **Advanced Parameters**):
+
+```tfqgisrun
+tool: move_time_of_day
+id: tod
+with:
+  tracks: "@steps.steps"
+  include_crepuscule: true
+```
+
+*Group and summarise a table* (**Tables**) gives the number of steps of each time of day and their lengths:
+
+```tfqgisrun
+tool: table_aggregate
+id: by_tod
+with:
+  table: "@tod.tracks"
+  by: [tod]
+  columns: [sl_]
+  stats: [median, mean]
+expect:
+  table: |
+    tod,n,sl__median,sl__mean
+    day,1553,22.6,55.8
+    dusk,46,24.7,62.0
+    night,5661,85.0,123.6
+    dawn,220,65.3,117.5
+```
+
+The net squared displacement reads the projected tracks, one value per location, in square metres. Its largest value
+for each animal is another summary:
+
+```tfqgisrun
+tool: move_nsd
+id: nsd
+with:
+  tracks: "@aeqd.tracks"
+```
+
+```tfqgisrun
+tool: table_aggregate
+id: nsd_max
+with:
+  table: "@nsd.tracks"
+  by: [individual-local-identifier]
+  columns: [nsd]
+  stats: [max]
+expect:
+  table: |
+    individual-local-identifier,nsd_max
+    F3,2730027
+    M2,69419121
+```
+
+*Summary of tracks* takes the bursts, the resampled tracks. Its layer *Tracks* has a line for each animal with the
+summaries in its attributes, distances in metres and the mean squared displacement (`msd`) in square metres:
+
+```tfqgisrun
+tool: move_track_summary
+id: summary
+with:
+  tracks: "@bursts.tracks"
+expect:
+  tracks: |
+    individual-local-identifier,n_locations,cum_dist,straightness,sinuosity,tac
+    F1,1300,114220,0.006,0.106,1.763
+    M2,1520,173790,0.026,0.089,1.795
+    M5,2760,371118,0.004,0.107,1.757
+```
+
 ### In Python
 
 The model's nodes, one function each, on the projected tracks of part 3. [`tf.move.resample`][terraflux.move.resample]

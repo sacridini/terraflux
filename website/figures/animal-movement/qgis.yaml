@@ -1,0 +1,3 @@
+# The pictures of QGIS in the animal movement tutorials (website/tools/qgis_shots.py).
+tutorials/animal-movement/home-ranges:
+  - { name: qgis-bridges, window: volume_gap, show: [volume], extent: [0.2, 0.2, 0.8, 0.8], search: brownian }

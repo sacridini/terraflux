@@ -281,6 +281,257 @@ you give (amt's `make_distribution`), [[move.random_numbers]] draws from either.
 `ta_distr`, they replace the per-track fits of [[move.random_steps]]: one distribution for all the animals,
 or a distribution taken from another study.
 
+### In QGIS
+
+With the [QGIS plugin](/app/qgis-plugin/), make the steps of [part 4](../steps-and-summaries/#in-qgis) from
+[`fishers.csv.gz`](/data/tutorials/animal-movement/ideas/fishers.csv.gz):
+
+```tfqgisrun
+tool: move_read_tracks
+id: read
+with:
+  path: fishers.csv.gz
+```
+
+```tfqgisrun
+tool: vector_filter
+id: located
+with:
+  vector: "@read.tracks"
+  expression: "not isnull(geometry.x)"
+```
+
+```tfqgisrun
+tool: move_filter_movebank_visible
+id: visible
+with:
+  tracks: "@located.vector"
+```
+
+```tfqgisrun
+tool: move_filter_unique
+id: unique
+with:
+  tracks: "@visible.tracks"
+```
+
+```tfqgisrun
+tool: move_aeqd_crs
+id: aeqd
+with:
+  tracks: "@unique.tracks"
+```
+
+```tfqgisrun
+tool: move_resample
+id: resample
+with:
+  tracks: "@aeqd.tracks"
+  rate: 10min
+  tolerance: 1min
+```
+
+```tfqgisrun
+tool: move_filter_min_n_burst
+id: bursts
+with:
+  tracks: "@resample.tracks"
+```
+
+```tfqgisrun
+tool: move_steps
+id: steps
+with:
+  tracks: "@bursts.tracks"
+```
+
+The random steps, ten for each observed one, with R's generator. *Distributions of each animal* is not made by default:
+choose where to save it to see the fits:
+
+```tfqgisrun
+tool: move_random_steps
+id: random
+with:
+  steps: "@steps.steps"
+  n_control: 10
+  seed: 1
+make: [steps, distributions]
+expect:
+  distributions: |
+    individual-local-identifier,sl_shape,sl_scale,ta_kappa
+    F1,0.647,115.5,0.349
+    M2,0.622,143.9,0.266
+    M5,0.955,126.9,0.367
+```
+
+The landscape is *Download environmental data onto a grid* (**Raster tools**), twice, over the same extent and cell
+size, and *Raster calculator (Terraflux)* for the forest:
+
+```tfqgisrun
+tool: data_download
+id: dem
+with:
+  source: copernicus_dem
+  dem_resolution: 30
+  extent: [-74.0, 42.65, -73.33, 42.9]
+  cellsize: 0.0003
+```
+
+```tfqgisrun
+tool: data_download
+id: cover
+with:
+  url: https://esa-worldcover.s3.eu-central-1.amazonaws.com/v200/2021/map/ESA_WorldCover_10m_2021_v200_N42W075_Map.tif
+  extent: [-74.0, 42.65, -73.33, 42.9]
+  cellsize: 0.0003
+  resampling: mode
+```
+
+```tfqgisrun
+tool: raster_calc
+id: forest_map
+with:
+  a: "@cover.raster"
+  expression: "1 if a == 10 else 0"
+```
+
+**Rasters of covariates** names each column `cov_` and the name of its layer. Name the two layers `forest` and `elevation` (double-click
+the name in the Layers panel), or take the page's own, [`forest.tif`](/data/tutorials/animal-movement/step-selection/forest.tif)
+and [`elevation.tif`](/data/tutorials/animal-movement/step-selection/elevation.tif) (5 MB). The values are read at the end of each step (**Values taken at**):
+
+```tfqgisrun
+tool: move_extract_covariates
+id: covariates
+with:
+  tracks: "@random.steps"
+  cov: [forest.tif, elevation.tif]
+  where: end
+```
+
+A count and the means of the observed and the random steps, with *Group and summarise a table* (**Tables**):
+
+```tfqgisrun
+tool: table_aggregate
+id: used
+with:
+  table: "@covariates.tracks"
+  by: [case_]
+  columns: [cov_forest, cov_elevation, sl_]
+  stats: [mean, median]
+expect:
+  table: |
+    case_,n,cov_forest_mean,cov_elevation_mean,sl__median
+    1,6026,0.964,184.5,55.8
+    0,60260,0.910,184.0,66.2
+```
+
+The lengths are clipped at 1 m with *Field calculator (Terraflux)* (**Vector analysis**), and the model is fitted. The
+strata, one for each step of each animal, are made by the tool when **Strata** is empty:
+
+```tfqgisrun
+tool: vector_calc
+id: clipped
+with:
+  vector: "@covariates.tracks"
+  expression: "sl_ if sl_ > 1 else 1"
+  column: sl_clip
+```
+
+```tfqgisrun
+tool: move_fit_issf
+id: fit
+with:
+  steps: "@clipped.vector"
+  formula: "case_ ~ cov_forest + I(cov_elevation / 100) + log(sl_clip) + cos(ta_)"
+expect:
+  table: |
+    term,coef,se,exp_coef
+    cov_forest,1.221,0.078,3.391
+    I(cov_elevation/100),0.219,0.129,1.244
+    log(sl_clip),0.027,0.010,1.027
+    cos(ta_),-0.236,0.019,0.790
+```
+
+A stratum of `step_id_` alone mixes the animals, the pitfall of this part; **Strata** is where it would be written:
+
+```tfqgisrun
+tool: move_fit_issf
+id: mixed
+with:
+  steps: "@clipped.vector"
+  formula: "case_ ~ cov_forest + I(cov_elevation / 100) + log(sl_clip) + cos(ta_)"
+  strata: step_id_
+expect:
+  table: |
+    term,coef
+    cov_forest,1.06
+    I(cov_elevation/100),-0.03
+```
+
+For forest by day and by night, label each step and make the product in a column; the formula takes it:
+
+```tfqgisrun
+tool: move_time_of_day
+id: tod
+with:
+  tracks: "@clipped.vector"
+```
+
+```tfqgisrun
+tool: vector_calc
+id: night
+with:
+  vector: "@tod.tracks"
+  expression: "cov_forest if tod == \"night\" else 0"
+  column: forest_night
+```
+
+```tfqgisrun
+tool: move_fit_issf
+id: fit_night
+with:
+  steps: "@night.vector"
+  formula: "case_ ~ cov_forest + forest_night + I(cov_elevation / 100) + log(sl_clip) + cos(ta_)"
+expect:
+  table: |
+    term,coef,se
+    cov_forest,1.328,0.217
+    forest_night,-0.124,0.232
+    I(cov_elevation/100),0.218,0.129
+```
+
+The chart of the number of random steps is the same chain with another **Random steps per observed step**. The two
+distributions of all the animals together are *Fit a distribution of steps*, with **Distribution** `gamma` for the
+lengths and `vonmises` for the turns:
+
+```tfqgisrun
+tool: move_fit_distribution
+id: sl
+with:
+  values: "@steps.steps"
+  name: gamma
+expect:
+  table: |
+    shape,scale
+    0.794,137.2
+```
+
+```tfqgisrun
+tool: move_fit_distribution
+id: ta
+with:
+  values: "@steps.steps"
+  name: vonmises
+expect:
+  table: |
+    kappa
+    0.083
+```
+
+*Add random steps to observed steps* always draws from the fits of each animal. *Integrated step selection (iSSF)* does the whole chain of this part
+from the locations, with these two distributions, and *Simulate paths from selection coefficients* takes distributions given by their
+parameters.
+
 ### In Python
 
 The data are the same calls, and the model is the library's `tf.move.fit_issf`. The steps are those of part 4 (10 minutes, tolerance 1 minute, projected), and the random

@@ -225,6 +225,161 @@ first location and then each one at which the travel since the last kept reaches
 longest chain whose successive travel is `distance` \( \pm \) `tolerance`. Both give the locations kept (`output` selected,
 the default), or all of them with the column `thin_selected` (`flag`).
 
+### In QGIS
+
+With the [QGIS plugin](/app/qgis-plugin/), the nodes are tools of the **Animal movement** group (the filter is in
+**Vector analysis**). Give *Read a Movebank file* the track with the errors,
+[`m4-with-errors.csv`](/data/tutorials/animal-movement/cleaning-and-thinning/m4-with-errors.csv):
+
+```tfqgisrun
+tool: move_read_tracks
+id: read
+with:
+  path: m4-with-errors.csv
+```
+
+The GPS filter. Its limits are written as values; left empty, they are 5 satellites, a DOP of 10 and 100 m:
+
+```tfqgisrun
+tool: move_filter_gps_quality
+id: quality
+with:
+  tracks: "@read.tracks"
+  sat_min: 5
+  dop_max: 10
+```
+
+**Maximum speed from body mass** needs no tracks, and gives the limit with its interval. Choose `running` in **How it
+moves**, which starts at `flying`:
+
+```tfqgisrun
+tool: move_max_speed
+id: limit
+with:
+  mass: 4.5
+  mode: running
+expect:
+  v_max: 10.47
+  lower: 9.77
+  upper: 11.17
+  kmh: 37.7
+```
+
+*Impossible speeds in tracks* takes the mass and the mode too (or a speed of your own, in **Speed limit (m/s)**), and adds
+the column `is_outlier`:
+
+```tfqgisrun
+tool: move_flag_speed
+id: speed
+with:
+  tracks: "@quality.tracks"
+  mass: 4.5
+  mode: running
+```
+
+```tfqgisrun
+tool: vector_filter
+id: clean
+with:
+  vector: "@speed.tracks"
+  expression: "is_outlier == 0"
+```
+
+To see what the speed limit caught, *Group and summarise a table* (**Tables**) counts the flagged locations by what was
+done to each, on a filtered copy of them:
+
+```tfqgisrun
+tool: table_filter
+id: flagged
+with:
+  table: "@speed.tracks"
+  expression: "is_outlier == 1"
+```
+
+```tfqgisrun
+tool: table_aggregate
+id: caught
+with:
+  table: "@flagged.table"
+  by: [injected]
+  columns: [step_speed]
+  stats: [count]
+expect:
+  table: |
+    injected,n
+    "",17
+    "jump, good-looking fix",10
+```
+
+The empty name is the untouched fixes. Then the three thinnings, all from the clean track. The **Interval** of the time
+thinning takes a text such as `10 mins`; the **Method** of the distance thinning is `step` unless `interval` is chosen:
+
+```tfqgisrun
+tool: move_thin_time
+id: thin
+with:
+  tracks: "@clean.vector"
+  interval: 10 mins
+```
+
+```tfqgisrun
+tool: move_thin_distance
+id: by_distance
+with:
+  tracks: "@clean.vector"
+  distance: 100
+```
+
+```tfqgisrun
+tool: move_thin_distance
+id: by_interval
+with:
+  tracks: "@clean.vector"
+  distance: 100
+  method: interval
+```
+
+The locations each one kept, counted with the same tool (nothing in **Group by the columns** counts the whole layer):
+
+```tfqgisrun
+tool: table_aggregate
+id: n_thin
+with:
+  table: "@thin.tracks"
+  columns: [timestamp]
+  stats: [count]
+expect:
+  table: |
+    n
+    2202
+```
+
+```tfqgisrun
+tool: table_aggregate
+id: n_by_distance
+with:
+  table: "@by_distance.tracks"
+  columns: [timestamp]
+  stats: [count]
+expect:
+  table: |
+    n
+    2601
+```
+
+```tfqgisrun
+tool: table_aggregate
+id: n_by_interval
+with:
+  table: "@by_interval.tracks"
+  columns: [timestamp]
+  stats: [count]
+expect:
+  table: |
+    n
+    1656
+```
+
 ### In Python
 
 ```python
